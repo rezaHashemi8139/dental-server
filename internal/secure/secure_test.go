@@ -12,6 +12,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/proto"
+
+	dentalv1 "dental-server/gen/dental/v1"
 )
 
 func TestPassword(t *testing.T) {
@@ -84,6 +88,70 @@ func TestSealedBoxKeyVector(t *testing.T) {
 	const want = "77defcb63219db93339edc125d4289adb3e97e0eceb698e237e137f222e0a387"
 	if got := hex.EncodeToString(key); got != want {
 		t.Fatalf("sealed box key = %s, want %s", got, want)
+	}
+}
+
+func TestSignedSealedBox(t *testing.T) {
+	signer, err := NewSigner(RandomBytes(32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	clientPub := client.PublicKey().Bytes()
+	aad := bytes.Repeat([]byte{9}, 16)
+	box, err := Seal(clientPub, []byte("database keys"), aad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer.SignSealedBox(box, clientPub, aad)
+	if !VerifySealedBox(signer.PublicKey(), box, clientPub, aad) {
+		t.Fatal("signature does not verify")
+	}
+
+	// Someone in the middle who swapped the client's key for their own cannot pass
+	// the box off as sealed to the client.
+	attacker, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	if VerifySealedBox(signer.PublicKey(), box, attacker.PublicKey().Bytes(), aad) {
+		t.Error("signature verifies for another client key")
+	}
+	if VerifySealedBox(signer.PublicKey(), box, clientPub, bytes.Repeat([]byte{8}, 16)) {
+		t.Error("signature verifies for another installation")
+	}
+	other, _ := NewSigner(RandomBytes(32))
+	if VerifySealedBox(other.PublicKey(), box, clientPub, aad) {
+		t.Error("signature verifies with another server key")
+	}
+	for name, tamper := range map[string]func(b *dentalv1.SealedBox){
+		"server key": func(b *dentalv1.SealedBox) { b.ServerPublicKey[0] ^= 1 },
+		"nonce":      func(b *dentalv1.SealedBox) { b.Nonce[0] ^= 1 },
+		"ciphertext": func(b *dentalv1.SealedBox) { b.Ciphertext[0] ^= 1 },
+		"signature":  func(b *dentalv1.SealedBox) { b.Signature[0] ^= 1 },
+		"unsigned":   func(b *dentalv1.SealedBox) { b.Signature = nil },
+	} {
+		changed := proto.Clone(box).(*dentalv1.SealedBox)
+		tamper(changed)
+		if VerifySealedBox(signer.PublicKey(), changed, clientPub, aad) {
+			t.Errorf("signature verifies with a changed %s", name)
+		}
+	}
+}
+
+// Fixed vector shared with the desktop app's tests, so both sides provably sign and
+// verify the same bytes.
+func TestSealedBoxSignatureVector(t *testing.T) {
+	signer, err := NewSigner(bytes.Repeat([]byte{4}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	box := &dentalv1.SealedBox{
+		ServerPublicKey: bytes.Repeat([]byte{3}, 32),
+		Nonce:           bytes.Repeat([]byte{5}, 24),
+		Ciphertext:      []byte("ciphertext"),
+	}
+	signer.SignSealedBox(box, bytes.Repeat([]byte{2}, 32), bytes.Repeat([]byte{6}, 16))
+	const want = "56b91b7af6f68c1870b484be387855ca01d6fb5dc957b3dd80e1cdd6d7e0390ba8cb8a3b40110bd4ffda78ebb1992378411a372db43ae5f38fe3c86168fb2f01"
+	if got := hex.EncodeToString(box.GetSignature()); got != want {
+		t.Fatalf("sealed box signature = %s, want %s", got, want)
 	}
 }
 

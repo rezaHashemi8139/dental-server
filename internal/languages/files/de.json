@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 46,
+    "version": 47,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -91,6 +91,7 @@
       "serverUnreachable": "Keine Verbindung zum Server. Prüfen Sie Ihre Internetverbindung.",
       "busy": "Die vorherige Anfrage läuft noch. Bitte warten Sie einen Moment.",
       "invalidGrant": "Die gespeicherten Anmeldedaten sind ungültig. Melden Sie sich einmal mit Internetverbindung an.",
+      "untrustedKeys": "Die Antwort des Servers konnte nicht überprüft werden, daher wurden Sie nicht angemeldet. Möglicherweise steht etwas zwischen diesem Computer und dem Server (etwa ein Proxy). Prüfen Sie die Verbindung oder wenden Sie sich an den Support.",
       "clockTampered": "Datum und Uhrzeit des Computers sind falsch. Korrigieren Sie sie und versuchen Sie es erneut.",
       "offlineExpired": "Der Offline-Zugang ist abgelaufen. Verbinden Sie sich mit dem Internet, um sich anzumelden.",
       "offlineNotAvailable": "Der Server ist nicht erreichbar, und dieser Benutzer hat sich auf diesem Computer noch nie mit Internetverbindung angemeldet.",

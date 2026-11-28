@@ -196,6 +196,34 @@ func OpenSealed(clientPrivate *ecdh.PrivateKey, box *dentalv1.SealedBox, aad []b
 	return aead.Open(nil, box.GetNonce(), box.GetCiphertext(), aad)
 }
 
+// sealedBoxSignatureContext separates SealedBox signatures from every other message
+// the same key signs (offline grants).
+const sealedBoxSignatureContext = "dental/sealed-box-signature/v1"
+
+// sealedBoxSigningInput is what a SealedBox signature covers (see crypto.proto).
+// Every part but the ciphertext has a fixed length, so the concatenation is unambiguous.
+func sealedBoxSigningInput(box *dentalv1.SealedBox, clientPublicKey, aad []byte) []byte {
+	var b []byte
+	b = append(b, sealedBoxSignatureContext...)
+	b = append(b, aad...)
+	b = append(b, clientPublicKey...)
+	b = append(b, box.GetServerPublicKey()...)
+	b = append(b, box.GetNonce()...)
+	return append(b, box.GetCiphertext()...)
+}
+
+// SignSealedBox signs a box made by Seal for clientPublicKey and aad, so the client
+// can tell it comes from this server and was sealed to its own key.
+func (s *Signer) SignSealedBox(box *dentalv1.SealedBox, clientPublicKey, aad []byte) {
+	box.Signature = s.Sign(sealedBoxSigningInput(box, clientPublicKey, aad))
+}
+
+// VerifySealedBox is the client side of SignSealedBox. The server never needs it; it exists for tests.
+func VerifySealedBox(serverKey ed25519.PublicKey, box *dentalv1.SealedBox, clientPublicKey, aad []byte) bool {
+	return len(box.GetSignature()) == ed25519.SignatureSize &&
+		ed25519.Verify(serverKey, sealedBoxSigningInput(box, clientPublicKey, aad), box.GetSignature())
+}
+
 // ---------------------------------------------------------------------------
 // Offline grants: Ed25519.
 

@@ -251,6 +251,9 @@ func (e *testEnv) login(inst *dentalv1.RegisterResponse, username, password stri
 		return nil, fail(connect.CodePermissionDenied, res.GetBillingReason())
 	}
 
+	if !secure.VerifySealedBox(e.signerPublic, res.GetDatabaseKeys(), clientKey.PublicKey().Bytes(), inst.GetInstallationId()) {
+		e.t.Fatal("sealed keys signature invalid")
+	}
 	plain, err := secure.OpenSealed(clientKey, res.GetDatabaseKeys(), inst.GetInstallationId())
 	if err != nil {
 		e.t.Fatalf("open sealed keys: %v", err)

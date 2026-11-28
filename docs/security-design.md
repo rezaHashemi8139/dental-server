@@ -74,11 +74,18 @@ on sale and its purchase limit allows; they can upgrade later.
    installation id + secret, username + password and the public key.
 2. Server checks the secret, the password, membership of the installation's clinic and the
    clinic owner's subscription (in force, and covering this clinic and installation).
-3. Server returns a session token, the `DatabaseKeys` sealed to the one-time key,
-   and a signed `OfflineGrant` (expiry = now + `installations.offline_access`, but never
+3. Server returns a session token, the `DatabaseKeys` sealed to the one-time key and
+   signed with the server's Ed25519 key (over the installation id, the client's one-time
+   public key and the whole box; see `SealedBox` in `crypto.proto`), and a signed `OfflineGrant` (expiry = now + `installations.offline_access`, but never
    later than the end of the owner's paid time).
+   The app checks that signature against the public key built into it and its own
+   one-time key before opening the box. TLS already protects the keys, but the signature
+   still holds when TLS does not (an intercepting proxy with its own root certificate, a
+   plain `http://` address): someone in the middle who swapped the one-time key for their
+   own could otherwise read the keys and seal them again to the app, unnoticed.
 4. App opens the database (current key, or next key if a previous rotation was not
-   confirmed), rekeys to the next key, verifies, then `ConfirmKeyRotation`.
+   confirmed), rekeys to the next key, verifies, then `ConfirmKeyRotation`. The server
+   then keeps only the new key; the previous one is gone from it.
 5. App updates the offline vault (below) with the new key for every user in it.
 
 ## Offline login
@@ -132,6 +139,10 @@ on the server stops working offline too, without waiting for those users to try.
 
 The database is closed and the key is wiped from memory. The next person needs
 their own credentials.
+
+An online session whose token the server no longer accepts (revoked, for example by
+a password change or reset, or past `SESSION_TTL`, 12 hours by default) ends at once
+in the app, like a logout.
 
 ## Blocking a stolen computer
 

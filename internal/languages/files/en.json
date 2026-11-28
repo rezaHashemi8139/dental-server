@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 46,
+    "version": 47,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -91,6 +91,7 @@
       "serverUnreachable": "Could not connect to the server. Check your internet connection.",
       "busy": "The previous request is still in progress. Please wait a moment.",
       "invalidGrant": "The saved login information is not valid. Log in once with an internet connection.",
+      "untrustedKeys": "The server's answer could not be verified, so you were not logged in. Something may be standing between this computer and the server (such as a proxy). Check the connection or contact support.",
       "clockTampered": "The computer's date and time are wrong. Correct them and try again.",
       "offlineExpired": "Offline access has expired. Connect to the internet to log in.",
       "offlineNotAvailable": "The server cannot be reached, and this user has not logged in on this computer with an internet connection before.",

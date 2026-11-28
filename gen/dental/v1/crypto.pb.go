@@ -33,6 +33,20 @@ const (
 //	plain   = XChaCha20-Poly1305-Open(key, nonce, ciphertext, aad)
 //
 // The AAD is the installation id (16 raw UUID bytes).
+//
+// A box from the server is also signed, so it cannot be swapped on the way even if
+// TLS is broken (an intercepting proxy, a plain http:// address): someone in the
+// middle could otherwise replace the client's one-time public key with their own,
+// read the box and seal it again to the client. The signature is Ed25519, with the
+// same server key as SignedOfflineGrant, over
+//
+//	"dental/sealed-box-signature/v1" || aad || client_public || server_public_key
+//	  || nonce || ciphertext
+//
+// (fixed-length parts, then the ciphertext last). The client verifies it against the
+// public key built into the app and its own one-time public key BEFORE opening the
+// box, and refuses a box without a valid signature. Boxes the app seals locally
+// (the offline vault) are not signed.
 type SealedBox struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The server's one-time X25519 public key (32 bytes).
@@ -40,7 +54,9 @@ type SealedBox struct {
 	// 24 bytes.
 	Nonce []byte `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
 	// A serialized message, encrypted. Its type is given by the field holding the box.
-	Ciphertext    []byte `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
+	Ciphertext []byte `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
+	// Ed25519 signature (64 bytes) of the server, as described above.
+	Signature     []byte `protobuf:"bytes,4,opt,name=signature,proto3" json:"signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -92,6 +108,13 @@ func (x *SealedBox) GetNonce() []byte {
 func (x *SealedBox) GetCiphertext() []byte {
 	if x != nil {
 		return x.Ciphertext
+	}
+	return nil
+}
+
+func (x *SealedBox) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
 	}
 	return nil
 }
@@ -330,13 +353,14 @@ var File_dental_v1_crypto_proto protoreflect.FileDescriptor
 
 const file_dental_v1_crypto_proto_rawDesc = "" +
 	"\n" +
-	"\x16dental/v1/crypto.proto\x12\tdental.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"m\n" +
+	"\x16dental/v1/crypto.proto\x12\tdental.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\x01\n" +
 	"\tSealedBox\x12*\n" +
 	"\x11server_public_key\x18\x01 \x01(\fR\x0fserverPublicKey\x12\x14\n" +
 	"\x05nonce\x18\x02 \x01(\fR\x05nonce\x12\x1e\n" +
 	"\n" +
 	"ciphertext\x18\x03 \x01(\fR\n" +
-	"ciphertext\"s\n" +
+	"ciphertext\x12\x1c\n" +
+	"\tsignature\x18\x04 \x01(\fR\tsignature\"s\n" +
 	"\fDatabaseKeys\x12'\n" +
 	"\x0fcurrent_version\x18\x01 \x01(\rR\x0ecurrentVersion\x12\x1f\n" +
 	"\vcurrent_key\x18\x02 \x01(\fR\n" +

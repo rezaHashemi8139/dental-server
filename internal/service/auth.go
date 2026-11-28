@@ -353,6 +353,8 @@ func (s *AuthService) sealAndSign(
 	if err != nil {
 		return nil, nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
+	// Signed, so nobody in the middle can swap the client's key for their own (see crypto.proto).
+	s.d.Signer.SignSealedBox(sealed, clientPublicKey, uuidBytes(installationID))
 
 	grantBytes, err := proto.Marshal(&dentalv1.OfflineGrant{
 		InstallationId: uuidBytes(installationID),

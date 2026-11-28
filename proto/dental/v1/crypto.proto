@@ -13,6 +13,18 @@ import "google/protobuf/timestamp.proto";
 //                         info = "dental/sealed-box/v1"), 32 bytes
 //   plain   = XChaCha20-Poly1305-Open(key, nonce, ciphertext, aad)
 // The AAD is the installation id (16 raw UUID bytes).
+//
+// A box from the server is also signed, so it cannot be swapped on the way even if
+// TLS is broken (an intercepting proxy, a plain http:// address): someone in the
+// middle could otherwise replace the client's one-time public key with their own,
+// read the box and seal it again to the client. The signature is Ed25519, with the
+// same server key as SignedOfflineGrant, over
+//   "dental/sealed-box-signature/v1" || aad || client_public || server_public_key
+//     || nonce || ciphertext
+// (fixed-length parts, then the ciphertext last). The client verifies it against the
+// public key built into the app and its own one-time public key BEFORE opening the
+// box, and refuses a box without a valid signature. Boxes the app seals locally
+// (the offline vault) are not signed.
 message SealedBox {
   // The server's one-time X25519 public key (32 bytes).
   bytes server_public_key = 1;
@@ -20,6 +32,8 @@ message SealedBox {
   bytes nonce = 2;
   // A serialized message, encrypted. Its type is given by the field holding the box.
   bytes ciphertext = 3;
+  // Ed25519 signature (64 bytes) of the server, as described above.
+  bytes signature = 4;
 }
 
 // Keys of the encrypted local database (SQLCipher raw keys).
