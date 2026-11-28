@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 49,
+    "version": 50,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -393,6 +393,10 @@
     "back": "Patient list",
     "edit": "Edit details",
     "notGiven": "Not given",
+    "columns": {
+      "name": "Name",
+      "mobile": "Mobile number"
+    },
     "fields": {
       "identityCode": "Identification code",
       "firstName": "First name",

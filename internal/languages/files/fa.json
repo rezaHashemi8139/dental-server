@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 65,
+    "version": 66,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -393,6 +393,10 @@
     "back": "فهرست بیماران",
     "edit": "ویرایش مشخصات",
     "notGiven": "ثبت نشده",
+    "columns": {
+      "name": "نام",
+      "mobile": "شماره موبایل"
+    },
     "fields": {
       "identityCode": "کد شناسایی",
       "firstName": "نام",

@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 49,
+    "version": 50,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -393,6 +393,10 @@
     "back": "Patientenliste",
     "edit": "Angaben bearbeiten",
     "notGiven": "Nicht angegeben",
+    "columns": {
+      "name": "Name",
+      "mobile": "Mobilnummer"
+    },
     "fields": {
       "identityCode": "Identifikationscode",
       "firstName": "Vorname",
