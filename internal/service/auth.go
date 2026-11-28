@@ -85,6 +85,10 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
 	now := s.d.Now()
+	account := userAccount(req.GetUsername())
+	if err := s.d.Attempts.check(ctx, account, now); err != nil {
+		return nil, err
+	}
 
 	tx, err := s.d.DB.Begin(ctx)
 	if err != nil {
@@ -103,6 +107,8 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		WHERE i.id = $1 FOR UPDATE OF i`, installationID,
 	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !secure.SecretMatches(req.GetInstallationSecret(), secretHash)) {
+		// Counted for the address only: the password was not checked.
+		s.d.Attempts.failed(ctx, "", now)
 		return nil, fail(connect.CodeUnauthenticated, reasonInvalidInstallation)
 	}
 	if err != nil {
@@ -129,8 +135,10 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		return nil, internal(err)
 	}
 	if !secure.VerifyPassword(req.GetPassword(), passwordHash) {
+		s.d.Attempts.failed(ctx, account, now)
 		return nil, fail(connect.CodeUnauthenticated, reasonInvalidCredentials)
 	}
+	s.d.Attempts.succeeded(account)
 	if disabledAt.Valid {
 		return nil, fail(connect.CodePermissionDenied, reasonUserDisabled)
 	}
@@ -252,6 +260,11 @@ func (s *AuthService) billingOnlyLogin(ctx context.Context, tx pgx.Tx, user *den
 }
 
 func (s *AuthService) ChangePassword(ctx context.Context, req *dentalv1.ChangePasswordRequest) (*dentalv1.ChangePasswordResponse, error) {
+	now := s.d.Now()
+	account := userAccount(req.GetUsername())
+	if err := s.d.Attempts.check(ctx, account, now); err != nil {
+		return nil, err
+	}
 	tx, err := s.d.DB.Begin(ctx)
 	if err != nil {
 		return nil, internal(err)
@@ -270,8 +283,10 @@ func (s *AuthService) ChangePassword(ctx context.Context, req *dentalv1.ChangePa
 		return nil, internal(err)
 	}
 	if !secure.VerifyPassword(req.GetCurrentPassword(), passwordHash) {
+		s.d.Attempts.failed(ctx, account, now)
 		return nil, fail(connect.CodeUnauthenticated, reasonInvalidCredentials)
 	}
+	s.d.Attempts.succeeded(account)
 	if disabledAt.Valid {
 		return nil, fail(connect.CodePermissionDenied, reasonUserDisabled)
 	}
@@ -285,7 +300,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, req *dentalv1.ChangePa
 		return nil, internal(err)
 	}
 	if _, err := tx.Exec(ctx, `
-		UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL`, userID, s.d.Now()); err != nil {
+		UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL`, userID, now); err != nil {
 		return nil, internal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {

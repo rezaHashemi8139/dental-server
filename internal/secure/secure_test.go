@@ -2,6 +2,8 @@ package secure
 
 import (
 	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -48,6 +50,63 @@ func TestKeyWrapper(t *testing.T) {
 	}
 	if _, err := w.Unwrap(wrapped, []byte("installation-b")); err == nil {
 		t.Error("key unwrapped for another installation")
+	}
+	if w.NeedsRewrap(wrapped) {
+		t.Error("a key wrapped with the current key needs rewrapping")
+	}
+}
+
+func TestKeyWrapperRotation(t *testing.T) {
+	oldKey, newKey := RandomBytes(32), RandomBytes(32)
+	aad := []byte("installation-a")
+	secret := RandomBytes(32)
+
+	old, _ := NewKeyWrapper(oldKey)
+	wrappedOld := old.Wrap(secret, aad)
+	// The format before key ids: nonce || ciphertext, aad alone.
+	block, _ := aes.NewCipher(oldKey)
+	gcm, _ := cipher.NewGCM(block)
+	nonce := RandomBytes(gcm.NonceSize())
+	legacy := gcm.Seal(nonce, nonce, secret, aad)
+
+	rotated, err := NewKeyWrapper(newKey, oldKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{"old key": wrappedOld, "legacy format": legacy} {
+		got, err := rotated.Unwrap(data, aad)
+		if err != nil || !bytes.Equal(got, secret) {
+			t.Errorf("%s: unwrap = %x, %v", name, got, err)
+		}
+		if !rotated.NeedsRewrap(data) {
+			t.Errorf("%s: does not need rewrapping", name)
+		}
+	}
+	wrappedNew := rotated.Wrap(secret, aad)
+	if rotated.NeedsRewrap(wrappedNew) || bytes.Equal(wrappedNew[1:5], wrappedOld[1:5]) {
+		t.Error("new keys are not wrapped with the current key")
+	}
+
+	// Once the old key is gone, what it wrapped no longer opens, and nothing else is affected.
+	retired, _ := NewKeyWrapper(newKey)
+	if _, err := retired.Unwrap(wrappedOld, aad); err == nil {
+		t.Error("unwrapped without the key that wrapped it")
+	}
+	if _, err := retired.Unwrap(legacy, aad); err == nil {
+		t.Error("legacy format unwrapped without its key")
+	}
+	if got, err := retired.Unwrap(wrappedNew, aad); err != nil || !bytes.Equal(got, secret) {
+		t.Errorf("unwrap after retiring the old key = %x, %v", got, err)
+	}
+
+	// The header is authenticated too: another key id makes it fail.
+	tampered := bytes.Clone(wrappedNew)
+	tampered[0] = 0x02
+	if _, err := rotated.Unwrap(tampered, aad); err == nil {
+		t.Error("unwrapped with a changed header")
+	}
+	if _, err := NewKeyWrapper(newKey, newKey); err == nil {
+		t.Error("the same key accepted twice")
 	}
 }
 

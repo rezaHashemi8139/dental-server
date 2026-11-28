@@ -103,7 +103,9 @@ const (
 
 // AdminServiceClient is a client for the dental.v1.AdminService service.
 type AdminServiceClient interface {
-	// Fails with UNAUTHENTICATED "invalid_credentials" or PERMISSION_DENIED "user_disabled".
+	// Fails with RESOURCE_EXHAUSTED "too_many_attempts" (too many wrong passwords for the
+	// administrator or from this address; see AuthService), UNAUTHENTICATED
+	// "invalid_credentials" or PERMISSION_DENIED "user_disabled".
 	Login(context.Context, *v1.AdminServiceLoginRequest) (*v1.AdminServiceLoginResponse, error)
 	// Ends the session at once and removes its cookie.
 	Logout(context.Context, *v1.AdminServiceLogoutRequest) (*v1.AdminServiceLogoutResponse, error)
@@ -113,7 +115,8 @@ type AdminServiceClient interface {
 	// Changes the logged-in administrator's own password, proven with the current one.
 	// Ends every other session of the administrator; this one keeps working.
 	//
-	// Fails with "weak_password", PERMISSION_DENIED "invalid_credentials" (the current
+	// Fails with "weak_password", RESOURCE_EXHAUSTED "too_many_attempts" (as Login),
+	// PERMISSION_DENIED "invalid_credentials" (the current
 	// password is wrong; not UNAUTHENTICATED, as the session itself is fine) or
 	// INVALID_ARGUMENT "password_unchanged" (the new password equals the current one).
 	ChangePassword(context.Context, *v1.AdminServiceChangePasswordRequest) (*v1.AdminServiceChangePasswordResponse, error)
@@ -627,7 +630,9 @@ func (c *adminServiceClient) DeleteUser(ctx context.Context, req *v1.DeleteUserR
 
 // AdminServiceHandler is an implementation of the dental.v1.AdminService service.
 type AdminServiceHandler interface {
-	// Fails with UNAUTHENTICATED "invalid_credentials" or PERMISSION_DENIED "user_disabled".
+	// Fails with RESOURCE_EXHAUSTED "too_many_attempts" (too many wrong passwords for the
+	// administrator or from this address; see AuthService), UNAUTHENTICATED
+	// "invalid_credentials" or PERMISSION_DENIED "user_disabled".
 	Login(context.Context, *v1.AdminServiceLoginRequest) (*v1.AdminServiceLoginResponse, error)
 	// Ends the session at once and removes its cookie.
 	Logout(context.Context, *v1.AdminServiceLogoutRequest) (*v1.AdminServiceLogoutResponse, error)
@@ -637,7 +642,8 @@ type AdminServiceHandler interface {
 	// Changes the logged-in administrator's own password, proven with the current one.
 	// Ends every other session of the administrator; this one keeps working.
 	//
-	// Fails with "weak_password", PERMISSION_DENIED "invalid_credentials" (the current
+	// Fails with "weak_password", RESOURCE_EXHAUSTED "too_many_attempts" (as Login),
+	// PERMISSION_DENIED "invalid_credentials" (the current
 	// password is wrong; not UNAUTHENTICATED, as the session itself is fine) or
 	// INVALID_ARGUMENT "password_unchanged" (the new password equals the current one).
 	ChangePassword(context.Context, *v1.AdminServiceChangePasswordRequest) (*v1.AdminServiceChangePasswordResponse, error)

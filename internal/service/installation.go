@@ -46,7 +46,7 @@ func (s *InstallationService) Register(ctx context.Context, req *dentalv1.Regist
 	if newOwner := req.GetNewOwner(); newOwner != nil {
 		owner, ownerID, err = createOwner(ctx, tx, newOwner)
 	} else {
-		owner, ownerID, err = checkExistingOwner(ctx, tx, req.GetExistingOwner())
+		owner, ownerID, err = checkExistingOwner(ctx, s.d, tx, req.GetExistingOwner())
 	}
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func (s *InstallationService) Register(ctx context.Context, req *dentalv1.Regist
 // ListMyClinics lists the clinics an account owns or administers, and whether it can
 // add this computer to each, by the same rules as Register and AuthService.Login.
 func (s *InstallationService) ListMyClinics(ctx context.Context, req *dentalv1.ListMyClinicsRequest) (*dentalv1.ListMyClinicsResponse, error) {
-	a, err := checkAccount(ctx, s.d.DB, req.GetUsername(), req.GetPassword(), false)
+	a, err := checkAccount(ctx, s.d, s.d.DB, req.GetUsername(), req.GetPassword(), false)
 	if err != nil {
 		return nil, err
 	}
@@ -309,8 +309,8 @@ func ownedClinic(ctx context.Context, tx pgx.Tx, licenseNumber string, ownerID p
 
 // checkExistingOwner checks the credentials and identity of an existing account,
 // saving the identity if the account has none yet.
-func checkExistingOwner(ctx context.Context, tx pgx.Tx, o *dentalv1.ExistingOwner) (*dentalv1.User, pgtype.UUID, error) {
-	a, err := checkAccount(ctx, tx, o.GetUsername(), o.GetPassword(), true)
+func checkExistingOwner(ctx context.Context, d *Deps, tx pgx.Tx, o *dentalv1.ExistingOwner) (*dentalv1.User, pgtype.UUID, error) {
+	a, err := checkAccount(ctx, d, tx, o.GetUsername(), o.GetPassword(), true)
 	if err != nil {
 		return nil, a.ID, err
 	}
@@ -345,9 +345,14 @@ type checkedAccount struct {
 }
 
 // checkAccount proves an account with its password, as AuthService.Login does, and
-// fails with invalid_credentials, user_disabled or password_change_required.
+// fails with too_many_attempts, invalid_credentials, user_disabled or password_change_required.
 // forUpdate locks the account's row until the transaction ends.
-func checkAccount(ctx context.Context, q querier, username, password string, forUpdate bool) (checkedAccount, error) {
+func checkAccount(ctx context.Context, d *Deps, q querier, username, password string, forUpdate bool) (checkedAccount, error) {
+	now := d.Now()
+	account := userAccount(username)
+	if err := d.Attempts.check(ctx, account, now); err != nil {
+		return checkedAccount{}, err
+	}
 	query := `
 		SELECT id, username, full_name, password_hash, identity, disabled_at, must_change_password
 		FROM users WHERE lower(username) = lower($1)`
@@ -365,8 +370,10 @@ func checkAccount(ctx context.Context, q querier, username, password string, for
 		return a, internal(err)
 	}
 	if !secure.VerifyPassword(password, passwordHash) {
+		d.Attempts.failed(ctx, account, now)
 		return a, fail(connect.CodeUnauthenticated, reasonInvalidCredentials)
 	}
+	d.Attempts.succeeded(account)
 	if disabledAt.Valid {
 		return a, fail(connect.CodePermissionDenied, reasonUserDisabled)
 	}

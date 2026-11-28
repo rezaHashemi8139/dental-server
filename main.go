@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -37,6 +38,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "rewrap-keys" {
+		if err := rewrapKeys(); err != nil {
+			slog.Error("rewrap-keys failed", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
@@ -61,9 +69,16 @@ func run() error {
 	}
 	defer db.Pool.Close()
 
-	keys, err := secure.NewKeyWrapper(cfg.KeyEncryptionKey)
+	keys, err := secure.NewKeyWrapper(cfg.KeyEncryptionKey, cfg.PreviousKeyEncryptionKeys...)
 	if err != nil {
 		return err
+	}
+	if len(cfg.PreviousKeyEncryptionKeys) > 0 {
+		slog.Warn("previous key-encryption keys are set: run `dental-server rewrap-keys`, then remove them",
+			"count", len(cfg.PreviousKeyEncryptionKeys))
+	}
+	if cfg.PlainHTTP {
+		slog.Warn("serving plain HTTP (PLAIN_HTTP=true): only for development, or behind a reverse proxy that serves HTTPS")
 	}
 	signer, err := secure.NewSigner(cfg.SigningKey)
 	if err != nil {
@@ -86,14 +101,17 @@ func run() error {
 	}
 
 	deps := &service.Deps{
-		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, SessionTTL: cfg.SessionTTL, Now: time.Now,
+		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, SessionTTL: cfg.SessionTTL,
+		Attempts: service.NewAttempts(), Now: time.Now,
 	}
 
-	// Outermost first: log everything, refuse desktop apps that must update first,
-	// reject invalid input (before any database work), refuse calls while the
-	// database is not ready, then check the session.
+	// Outermost first: log everything, note the caller's address (for the limit on
+	// password guessing), refuse desktop apps that must update first, reject invalid
+	// input (before any database work), refuse calls while the database is not ready,
+	// then check the session.
 	interceptors := connect.WithInterceptors(
 		loggingInterceptor(),
+		service.ClientAddressInterceptor(cfg.ClientIPHeader),
 		service.AppVersionInterceptor(appReleases),
 		service.ValidateInterceptor(),
 		service.ReadyInterceptor(db.NotReady),
@@ -114,6 +132,7 @@ func run() error {
 	// The admin panel has its own sessions: AdminSessionInterceptor instead of SessionInterceptor.
 	mux.Handle(dentalv1connect.NewAdminServiceHandler(service.NewAdminService(deps), connect.WithInterceptors(
 		loggingInterceptor(),
+		service.ClientAddressInterceptor(cfg.ClientIPHeader),
 		service.ValidateInterceptor(),
 		service.ReadyInterceptor(db.NotReady),
 		service.AdminSessionInterceptor(deps),
@@ -121,12 +140,18 @@ func run() error {
 	// Status page for people and uptime monitors. Raw errors only without TLS (development).
 	mux.Handle("GET /{$}", &statuspage.Handler{DB: db.Pool, NotReady: db.NotReady, Version: version, Started: started, ShowErrors: !cfg.TLS()})
 
+	var handler http.Handler = mux
+	if cfg.TLS() {
+		handler = strictTransportSecurity(mux)
+	}
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		// gRPC needs HTTP/2. Over TLS it is negotiated; without TLS (development) allow h2c.
 		Protocols: protocols(cfg.TLS()),
+		// TLS 1.2 or later only; Go picks strong cipher suites by itself.
+		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 	}
 
 	errs := make(chan error, 1)
@@ -153,10 +178,19 @@ func run() error {
 	return server.Shutdown(shutdownCtx)
 }
 
-func protocols(tls bool) *http.Protocols {
+// strictTransportSecurity tells browsers (the admin panel) to use only HTTPS for
+// this host from now on, so a later plain http:// link cannot be intercepted.
+func strictTransportSecurity(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=63072000")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func protocols(useTLS bool) *http.Protocols {
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
-	if tls {
+	if useTLS {
 		p.SetHTTP2(true)
 	} else {
 		p.SetUnencryptedHTTP2(true)

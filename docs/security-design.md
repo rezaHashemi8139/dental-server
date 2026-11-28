@@ -68,6 +68,26 @@ on sale and its purchase limit allows; they can upgrade later.
   SHA-256 hash). The JWT names its `admin_sessions` row, which is checked on every call, so
   logging out or disabling the administrator ends the session at once, before the JWT expires.
 
+## Keys on the server
+
+- Each local-database key is stored wrapped with AES-256-GCM under `KEY_ENCRYPTION_KEY`, bound
+  to its installation id, so a copy of the database (a dump, a backup, a SQL injection) reveals
+  nothing without that key, and a key cannot be moved to another installation.
+- The wrapped value names the key-encryption key that wrapped it (a 4-byte id), so that key can
+  be replaced: `PREVIOUS_KEY_ENCRYPTION_KEYS` still unwrap, `dental-server rewrap-keys` moves
+  every stored key to the new one, then the old one is removed (README, "Replacing KEY_ENCRYPTION_KEY").
+- Secrets can be read from files (`NAME_FILE`) rather than environment variables.
+- Only HTTPS (TLS 1.2+) is served unless `PLAIN_HTTP=true` is set on purpose (development, or
+  behind a reverse proxy that serves HTTPS).
+
+## Password guessing
+
+The keys are only handed out for a correct password, so guessing is limited (in memory, per
+server process): after 10 wrong passwords for an account, or 50 wrong passwords or installation
+secrets from one address, within 15 minutes, every call that checks a password fails with
+`too_many_attempts` until those 15 minutes have passed. A correct password clears the account's
+count. Behind a reverse proxy, `CLIENT_IP_HEADER` names the header with the client's address.
+
 ## Online login
 
 1. App makes a one-time X25519 key pair and calls `AuthService.Login` with

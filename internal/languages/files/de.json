@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 47,
+    "version": 49,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -104,6 +104,7 @@
       "passwordUnchanged": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
       "passwordNoLongerValid": "Ihr Passwort ist auf dem Server nicht mehr gültig. Melden Sie sich erneut an.",
       "sessionRejected": "Ihre Sitzung wurde auf dem Server beendet (zum Beispiel wurde das Passwort geändert oder die Sitzung ist abgelaufen). Melden Sie sich erneut an.",
+      "tooManyAttempts": "Zu viele falsche Passwörter. Versuchen Sie es in {{minutes}} Minuten erneut.",
       "locked": "Die App ist gesperrt. Entsperren Sie sie zuerst mit Ihrem Passwort."
     }
   },
@@ -663,7 +664,8 @@
       "exitFirst": "Erfassen Sie zuerst das Gehen des vorherigen Eintrags, dann ein neues Kommen.",
       "notesTooLong": "Notizen dürfen höchstens {{max}} Zeichen lang sein.",
       "outsideDay": "Kommen und Gehen müssen am gewählten Tag liegen.",
-      "notAtWork": "Es gibt kein offenes Kommen, zu dem ein Gehen erfasst werden könnte."
+      "notAtWork": "Es gibt kein offenes Kommen, zu dem ein Gehen erfasst werden könnte.",
+      "disabled": "Die Arbeitszeiterfassung ist ausgeschaltet. Die Praxisleitung kann sie in den Einstellungen einschalten."
     }
   },
   "members": {
@@ -905,6 +907,17 @@
     "label": "Einstellungen",
     "title": "Einstellungen",
     "region": "Sprache und Region",
+    "clinic": {
+      "title": "Praxisbereiche",
+      "workHours": "Arbeitszeiten der Mitarbeitenden",
+      "workHoursHint": "Kommen und Gehen der Mitarbeitenden erfassen, mit Monatsbericht",
+      "errors": {
+        "notAllowed": "Nur die Praxisleitung kann Praxisbereiche ein- oder ausschalten."
+      }
+    },
+    "users": {
+      "title": "Benutzer der Praxis"
+    },
     "about": {
       "title": "Über",
       "version": "Version {{version}}",

@@ -95,39 +95,125 @@ func VerifyPassword(password, encoded string) bool {
 }
 
 // ---------------------------------------------------------------------------
-// Keys at rest: AES-256-GCM with the server's key-encryption key.
+// Keys at rest: AES-256-GCM with the server's key-encryption keys.
+//
+// Wrapped format:
+//
+//	0x01 || key id (4 bytes) || nonce (12) || AES-256-GCM(plain, aad = 0x01 || key id || aad)
+//
+// The key id names the key-encryption key that wrapped it (see KeyEncryptionKeyID), so
+// that key can be replaced: new keys are wrapped with the current one, earlier
+// ones still unwrap with a previous one until they are wrapped again (NeedsRewrap).
+// Keys wrapped before the format had a header (nonce || ciphertext, aad alone) still unwrap.
 
-type KeyWrapper struct {
+const (
+	wrapFormatV1  = 0x01
+	keyIDLength   = 4
+	wrapHeaderLen = 1 + keyIDLength
+	keyIDContext  = "dental/key-encryption-key-id/v1"
+)
+
+type wrapKey struct {
+	id   [keyIDLength]byte
 	aead cipher.AEAD
 }
 
-func NewKeyWrapper(key []byte) (*KeyWrapper, error) {
-	if len(key) != 32 {
-		return nil, errors.New("key-encryption key must be 32 bytes")
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	return &KeyWrapper{aead: aead}, nil
+type KeyWrapper struct {
+	// Wraps every new key.
+	current wrapKey
+	// The current key first, then the previous ones: all of them unwrap.
+	all []wrapKey
 }
 
-// Wrap encrypts plain, bound to aad. Output: nonce || ciphertext.
+// KeyEncryptionKeyID identifies a key-encryption key without revealing it.
+func KeyEncryptionKeyID(key []byte) [keyIDLength]byte {
+	sum := sha256.Sum256(append([]byte(keyIDContext), key...))
+	return [keyIDLength]byte(sum[:keyIDLength])
+}
+
+// NewKeyWrapper takes the current key-encryption key, which wraps new keys, and any
+// previous ones, which only unwrap keys they wrapped earlier. All are 32 bytes.
+func NewKeyWrapper(current []byte, previous ...[]byte) (*KeyWrapper, error) {
+	w := &KeyWrapper{}
+	seen := map[[keyIDLength]byte]bool{}
+	for i, key := range append([][]byte{current}, previous...) {
+		if len(key) != 32 {
+			return nil, errors.New("key-encryption key must be 32 bytes")
+		}
+		block, err := aes.NewCipher(key)
+		if err != nil {
+			return nil, err
+		}
+		aead, err := cipher.NewGCM(block)
+		if err != nil {
+			return nil, err
+		}
+		k := wrapKey{id: KeyEncryptionKeyID(key), aead: aead}
+		if seen[k.id] {
+			return nil, errors.New("the same key-encryption key is given twice")
+		}
+		seen[k.id] = true
+		if i == 0 {
+			w.current = k
+		}
+		w.all = append(w.all, k)
+	}
+	return w, nil
+}
+
+func wrapHeader(id [keyIDLength]byte) []byte {
+	return append([]byte{wrapFormatV1}, id[:]...)
+}
+
+// Wrap encrypts plain with the current key-encryption key, bound to aad.
 func (w *KeyWrapper) Wrap(plain, aad []byte) []byte {
-	nonce := RandomBytes(w.aead.NonceSize())
-	return w.aead.Seal(nonce, nonce, plain, aad)
+	header := wrapHeader(w.current.id)
+	nonce := RandomBytes(w.current.aead.NonceSize())
+	out := append(append([]byte{}, header...), nonce...)
+	return w.current.aead.Seal(out, nonce, plain, append(append([]byte{}, header...), aad...))
 }
 
+// Unwrap decrypts data from Wrap (or the older format without a header) bound to aad.
 func (w *KeyWrapper) Unwrap(data, aad []byte) ([]byte, error) {
-	n := w.aead.NonceSize()
-	if len(data) < n {
-		return nil, errors.New("wrapped key too short")
+	if k, ok := w.keyFor(data); ok {
+		rest := data[wrapHeaderLen:]
+		n := k.aead.NonceSize()
+		if len(rest) < n {
+			return nil, errors.New("wrapped key too short")
+		}
+		return k.aead.Open(nil, rest[:n], rest[n:], append(append([]byte{}, data[:wrapHeaderLen]...), aad...))
 	}
-	return w.aead.Open(nil, data[:n], data[n:], aad)
+	// The format without a header names no key: try each one.
+	for _, k := range w.all {
+		n := k.aead.NonceSize()
+		if len(data) < n {
+			return nil, errors.New("wrapped key too short")
+		}
+		if plain, err := k.aead.Open(nil, data[:n], data[n:], aad); err == nil {
+			return plain, nil
+		}
+	}
+	return nil, errors.New("wrapped key cannot be opened with any key-encryption key")
+}
+
+// keyFor returns the key that data names in its header, if it has one naming a known key.
+func (w *KeyWrapper) keyFor(data []byte) (wrapKey, bool) {
+	if len(data) < wrapHeaderLen || data[0] != wrapFormatV1 {
+		return wrapKey{}, false
+	}
+	for _, k := range w.all {
+		if [keyIDLength]byte(data[1:wrapHeaderLen]) == k.id {
+			return k, true
+		}
+	}
+	return wrapKey{}, false
+}
+
+// NeedsRewrap reports whether data was not wrapped with the current key-encryption
+// key in the current format, so it should be unwrapped and wrapped again.
+func (w *KeyWrapper) NeedsRewrap(data []byte) bool {
+	k, ok := w.keyFor(data)
+	return !ok || k.id != w.current.id
 }
 
 // ---------------------------------------------------------------------------

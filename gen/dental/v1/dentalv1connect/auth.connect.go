@@ -68,6 +68,7 @@ type AuthServiceClient interface {
 	// force that covers this clinic and this installation.
 	//
 	// Fails with:
+	// - RESOURCE_EXHAUSTED "too_many_attempts" (see above);
 	// - UNAUTHENTICATED "invalid_installation" / "invalid_credentials";
 	// - PERMISSION_DENIED "installation_revoked" / "user_disabled" / "not_a_member";
 	// - FAILED_PRECONDITION "no_clinic": the installation was registered before clinics
@@ -86,9 +87,9 @@ type AuthServiceClient interface {
 	// account with a temporary password can set its own before the first login.
 	// Ends every session of the account.
 	//
-	// Fails with "weak_password", UNAUTHENTICATED "invalid_credentials",
-	// PERMISSION_DENIED "user_disabled" or INVALID_ARGUMENT "password_unchanged"
-	// (the new password equals the current one).
+	// Fails with "weak_password", RESOURCE_EXHAUSTED "too_many_attempts" (see above),
+	// UNAUTHENTICATED "invalid_credentials", PERMISSION_DENIED "user_disabled" or
+	// INVALID_ARGUMENT "password_unchanged" (the new password equals the current one).
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// Confirms that the local database now uses the next key. Needs session.
 	ConfirmKeyRotation(context.Context, *v1.ConfirmKeyRotationRequest) (*v1.ConfirmKeyRotationResponse, error)
@@ -250,6 +251,7 @@ type AuthServiceHandler interface {
 	// force that covers this clinic and this installation.
 	//
 	// Fails with:
+	// - RESOURCE_EXHAUSTED "too_many_attempts" (see above);
 	// - UNAUTHENTICATED "invalid_installation" / "invalid_credentials";
 	// - PERMISSION_DENIED "installation_revoked" / "user_disabled" / "not_a_member";
 	// - FAILED_PRECONDITION "no_clinic": the installation was registered before clinics
@@ -268,9 +270,9 @@ type AuthServiceHandler interface {
 	// account with a temporary password can set its own before the first login.
 	// Ends every session of the account.
 	//
-	// Fails with "weak_password", UNAUTHENTICATED "invalid_credentials",
-	// PERMISSION_DENIED "user_disabled" or INVALID_ARGUMENT "password_unchanged"
-	// (the new password equals the current one).
+	// Fails with "weak_password", RESOURCE_EXHAUSTED "too_many_attempts" (see above),
+	// UNAUTHENTICATED "invalid_credentials", PERMISSION_DENIED "user_disabled" or
+	// INVALID_ARGUMENT "password_unchanged" (the new password equals the current one).
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// Confirms that the local database now uses the next key. Needs session.
 	ConfirmKeyRotation(context.Context, *v1.ConfirmKeyRotationRequest) (*v1.ConfirmKeyRotationResponse, error)

@@ -32,6 +32,8 @@ type testEnv struct {
 	installation dentalv1connect.InstallationServiceClient
 	auth         dentalv1connect.AuthServiceClient
 	signerPublic ed25519.PublicKey
+	// The key-encryption key deps.Keys started with.
+	keyEncryptionKey []byte
 	// Distinct identification codes for signUp, above the range used by registerRequest.
 	nextPerson int
 }
@@ -56,12 +58,13 @@ func newTestEnv(t *testing.T) *testEnv {
 		t.Fatal(err)
 	}
 
-	keys, _ := secure.NewKeyWrapper(secure.RandomBytes(32))
+	keyEncryptionKey := secure.RandomBytes(32)
+	keys, _ := secure.NewKeyWrapper(keyEncryptionKey)
 	signer, _ := secure.NewSigner(secure.RandomBytes(32))
 	adminTokens, _ := secure.NewTokenSigner(secure.RandomBytes(32))
-	deps := &Deps{DB: db, Keys: keys, Signer: signer, AdminTokens: adminTokens, SessionTTL: time.Hour, Now: time.Now}
+	deps := &Deps{DB: db, Keys: keys, Signer: signer, AdminTokens: adminTokens, SessionTTL: time.Hour, Attempts: NewAttempts(), Now: time.Now}
 
-	interceptors := connect.WithInterceptors(ValidateInterceptor(), SessionInterceptor(deps))
+	interceptors := connect.WithInterceptors(ClientAddressInterceptor(""), ValidateInterceptor(), SessionInterceptor(deps))
 	mux := http.NewServeMux()
 	mux.Handle(dentalv1connect.NewInstallationServiceHandler(NewInstallationService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewAuthServiceHandler(NewAuthService(deps), interceptors))
@@ -70,7 +73,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.Handle(dentalv1connect.NewPatientServiceHandler(NewPatientService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewBillingServiceHandler(NewBillingService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewAdminServiceHandler(NewAdminService(deps),
-		connect.WithInterceptors(ValidateInterceptor(), AdminSessionInterceptor(deps))))
+		connect.WithInterceptors(ClientAddressInterceptor(""), ValidateInterceptor(), AdminSessionInterceptor(deps))))
 
 	server := httptest.NewUnstartedServer(mux)
 	server.EnableHTTP2 = true
@@ -81,8 +84,9 @@ func newTestEnv(t *testing.T) *testEnv {
 		t: t, deps: deps, server: server,
 		installation: dentalv1connect.NewInstallationServiceClient(server.Client(), server.URL, connect.WithGRPC()),
 		auth:         dentalv1connect.NewAuthServiceClient(server.Client(), server.URL, connect.WithGRPC()),
-		signerPublic: signer.PublicKey(),
-		nextPerson:   1_000_000,
+		signerPublic:     signer.PublicKey(),
+		keyEncryptionKey: keyEncryptionKey,
+		nextPerson:       1_000_000,
 	}
 }
 

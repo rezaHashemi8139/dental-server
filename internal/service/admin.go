@@ -30,6 +30,11 @@ func NewAdminService(d *Deps) *AdminService {
 }
 
 func (s *AdminService) Login(ctx context.Context, req *dentalv1.AdminServiceLoginRequest) (*dentalv1.AdminServiceLoginResponse, error) {
+	now := s.d.Now()
+	account := adminAccount(req.GetUsername())
+	if err := s.d.Attempts.check(ctx, account, now); err != nil {
+		return nil, err
+	}
 	// Unknown administrators are checked against a dummy hash so timing does not reveal them.
 	var id pgtype.UUID
 	var passwordHash string
@@ -43,8 +48,10 @@ func (s *AdminService) Login(ctx context.Context, req *dentalv1.AdminServiceLogi
 		return nil, internal(err)
 	}
 	if !secure.VerifyPassword(req.GetPassword(), passwordHash) {
+		s.d.Attempts.failed(ctx, account, now)
 		return nil, fail(connect.CodeUnauthenticated, reasonInvalidCredentials)
 	}
+	s.d.Attempts.succeeded(account)
 	if disabledAt.Valid {
 		return nil, fail(connect.CodePermissionDenied, reasonUserDisabled)
 	}
@@ -52,7 +59,6 @@ func (s *AdminService) Login(ctx context.Context, req *dentalv1.AdminServiceLogi
 
 	// The session row is what Logout revokes; the JWT (cookie) names it and the
 	// CSRF token (response) must come with it, so both are needed on every call.
-	now := s.d.Now()
 	csrfToken, csrfHash := secure.NewToken()
 	expires := now.Add(s.d.SessionTTL)
 	var sessionID pgtype.UUID
@@ -121,14 +127,22 @@ func (s *AdminService) ChangePassword(ctx context.Context, req *dentalv1.AdminSe
 	}
 	defer tx.Rollback(ctx)
 
-	var passwordHash string
-	if err := tx.QueryRow(ctx, `SELECT password_hash FROM admins WHERE id = $1 FOR UPDATE`, session.AdminID).
-		Scan(&passwordHash); err != nil {
+	var username, passwordHash string
+	if err := tx.QueryRow(ctx, `SELECT username, password_hash FROM admins WHERE id = $1 FOR UPDATE`, session.AdminID).
+		Scan(&username, &passwordHash); err != nil {
 		return nil, internal(err)
 	}
+	// A stolen session must not be a way around the limit on guessing the password.
+	now := s.d.Now()
+	account := adminAccount(username)
+	if err := s.d.Attempts.check(ctx, account, now); err != nil {
+		return nil, err
+	}
 	if !secure.VerifyPassword(req.GetCurrentPassword(), passwordHash) {
+		s.d.Attempts.failed(ctx, account, now)
 		return nil, fail(connect.CodePermissionDenied, reasonInvalidCredentials)
 	}
+	s.d.Attempts.succeeded(account)
 	if req.GetNewPassword() == req.GetCurrentPassword() {
 		return nil, fail(connect.CodeInvalidArgument, reasonPasswordUnchanged)
 	}
@@ -139,7 +153,7 @@ func (s *AdminService) ChangePassword(ctx context.Context, req *dentalv1.AdminSe
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE admin_sessions SET revoked_at = $3 WHERE admin_id = $1 AND id <> $2 AND revoked_at IS NULL`,
-		session.AdminID, session.ID, s.d.Now()); err != nil {
+		session.AdminID, session.ID, now); err != nil {
 		return nil, internal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {

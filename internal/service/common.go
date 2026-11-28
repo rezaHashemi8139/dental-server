@@ -24,6 +24,8 @@ type Deps struct {
 	// Signs and verifies the admin panel's session tokens (JWT).
 	AdminTokens *secure.TokenSigner
 	SessionTTL  time.Duration
+	// Limits password guessing; nil sets no limit.
+	Attempts *Attempts
 	// Now is the clock; tests replace it.
 	Now func() time.Time
 }
@@ -77,6 +79,7 @@ const (
 	reasonPaymentRequired        = "payment_required"
 	reasonPaymentNotRequired     = "payment_not_required"
 	reasonPurchaseLimitReached   = "purchase_limit_reached"
+	reasonTooManyAttempts        = "too_many_attempts"
 )
 
 // querier is what both a connection pool and a transaction offer, for helpers

@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 47,
+    "version": 49,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -104,6 +104,7 @@
       "passwordUnchanged": "The new password must be different from the current one.",
       "passwordNoLongerValid": "Your password is no longer valid on the server. Log in again.",
       "sessionRejected": "Your session was ended on the server (for example, the password was changed or the session expired). Log in again.",
+      "tooManyAttempts": "Too many wrong passwords. Try again in {{minutes}} minutes.",
       "locked": "The app is locked. Unlock it with your password first."
     }
   },
@@ -663,7 +664,8 @@
       "exitFirst": "Record the exit of the previous entry first, then a new entry.",
       "notesTooLong": "Notes can be at most {{max}} characters.",
       "outsideDay": "Entries and exits must be on the chosen day.",
-      "notAtWork": "There is no open entry to record an exit for."
+      "notAtWork": "There is no open entry to record an exit for.",
+      "disabled": "Staff working hours are turned off. The clinic manager can turn them on in Settings."
     }
   },
   "members": {
@@ -905,6 +907,17 @@
     "label": "Settings",
     "title": "Settings",
     "region": "Language and region",
+    "clinic": {
+      "title": "Clinic sections",
+      "workHours": "Staff working hours",
+      "workHoursHint": "Record staff check-ins and check-outs, with a monthly report",
+      "errors": {
+        "notAllowed": "Only the clinic manager can turn clinic sections on or off."
+      }
+    },
+    "users": {
+      "title": "Clinic users"
+    },
     "about": {
       "title": "About",
       "version": "Version {{version}}",

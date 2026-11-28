@@ -81,12 +81,34 @@ internal/service/       RPC implementations
 internal/statuspage/    HTML status page at / (server + database health)
 main.go                 server setup, interceptors, graceful shutdown
 createadmin.go          `create-admin` command: the first administrator of the admin panel
+rewrapkeys.go           `rewrap-keys` command: moves stored keys to a new KEY_ENCRYPTION_KEY
 ```
 
 ## Production
 
-Set `TLS_CERT_FILE` and `TLS_KEY_FILE`: the desktop app only talks to the server over TLS.
-Without them the server runs plain HTTP/2 (h2c), which is for local development only.
+Set `TLS_CERT_FILE` and `TLS_KEY_FILE`: the desktop app only talks to the server over TLS
+(1.2 or later), and browsers are told to keep to HTTPS (HSTS). Without them the server refuses
+to start, unless `PLAIN_HTTP=true`: plain HTTP/2 (h2c), only for local development or behind a
+reverse proxy on the same host that serves HTTPS. Behind a proxy, set `CLIENT_IP_HEADER` to the
+header it sets to the client's address (e.g. `X-Real-IP`), so password guessing is limited per
+client (see `AuthService` in `proto/dental/v1/auth.proto`).
+
+Keep the secrets out of the environment: set `DATABASE_URL_FILE`, `KEY_ENCRYPTION_KEY_FILE`,
+`SIGNING_KEY_FILE` and `ADMIN_TOKEN_KEY_FILE` to files only the server's user can read (e.g.
+Docker or systemd secrets) instead of the variables themselves.
+
+### Replacing KEY_ENCRYPTION_KEY
+
+`KEY_ENCRYPTION_KEY` encrypts the local-database keys stored in PostgreSQL. To replace it (for
+example if it may have leaked), without locking any installation out:
+
+1. Generate a new key. Set it as `KEY_ENCRYPTION_KEY`, move the old one to
+   `PREVIOUS_KEY_ENCRYPTION_KEYS`, and restart. Everything keeps working; new keys use the new one.
+2. Run `dental-server rewrap-keys`: every stored key is wrapped again with the new key, in one
+   transaction (if one cannot be opened, nothing changes). Running it twice is harmless.
+3. Remove the old key from `PREVIOUS_KEY_ENCRYPTION_KEYS`, restart, and destroy it.
+
+Database backups made before step 2 still need the old key.
 
 ## Publishing a desktop app update
 
