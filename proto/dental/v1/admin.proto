@@ -135,6 +135,22 @@ service AdminService {
   // gives one account in full.
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {}
 
+  // Gives an account a temporary password, for a user who forgot theirs. As with
+  // MemberService.CreateUser, it only works with AuthService.ChangePassword: Login
+  // fails with FAILED_PRECONDITION "password_change_required" until the user chooses
+  // their own. Ends every session of the account at once.
+  //
+  // A disabled account can be reset too; it still cannot log in or change the
+  // password (PERMISSION_DENIED "user_disabled") until it is enabled again.
+  //
+  // Online, the old password fails at once with "invalid_credentials". A desktop
+  // app that cannot reach the server logs in from what the user's last online login
+  // on that computer left there, so it still takes the old password until that
+  // offline grant expires (LoginResponse.offline_grant) or the user logs in online.
+  //
+  // Fails with "weak_password" or NOT_FOUND "user_not_found".
+  rpc ResetUserPassword(ResetUserPasswordRequest) returns (ResetUserPasswordResponse) {}
+
   // Deletes an account for good, with everything it owns: its subscriptions and
   // payments, and its clinics with their installations, memberships and treatments.
   // Patients left in no clinic are deleted too; patients still in another clinic
@@ -702,6 +718,8 @@ message UserListItem {
   google.protobuf.Timestamp last_login_at = 11;
   // Installations that are not revoked, across the clinics the account owns.
   uint32 installation_count = 12;
+  // Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
+  string birth_date = 13;
 }
 
 message DeleteUserRequest {
@@ -710,3 +728,19 @@ message DeleteUserRequest {
 }
 
 message DeleteUserResponse {}
+
+message ResetUserPasswordRequest {
+  // 16 raw UUID bytes (UserListItem.user or GetUserResponse.user).
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  // The temporary password to give the user. Same rules as SignUpRequest.password.
+  string temporary_password = 2 [
+    (buf.validate.field).string.max_len = 256,
+    (buf.validate.field).cel = {
+      id: "weak_password"
+      message: "must have at least 8 characters, a lowercase letter, an uppercase letter and a digit"
+      expression: "size(this) >= 8 && this.matches('[a-z]') && this.matches('[A-Z]') && this.matches('[0-9]')"
+    }
+  ];
+}
+
+message ResetUserPasswordResponse {}

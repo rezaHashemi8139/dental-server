@@ -188,6 +188,64 @@ func TestAdminDeleteUser(t *testing.T) {
 	wantCode(t, err, connect.CodeNotFound, reasonUserNotFound)
 }
 
+// A reset password is temporary: it only works to choose a new one, and the
+// account's sessions and old password stop working at once.
+func TestAdminResetUserPassword(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	admin := e.admin(e.newAdmin("root"))
+	inst := e.register(1, "doctor")
+	e.subscribe("doctor", 1, 1, 30)
+	before, err := e.login(inst, "doctor", "Passw0rd-doctor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doctorID := before.res.GetUser().GetId()
+	reset := func(id []byte, password string) error {
+		_, err := admin.ResetUserPassword(ctx, &dentalv1.ResetUserPasswordRequest{Id: id, TemporaryPassword: password})
+		return err
+	}
+
+	wantCode(t, reset(doctorID, "weak"), connect.CodeInvalidArgument, reasonWeakPassword)
+	wantCode(t, reset(doctorID[:15], "Temp-passw0rd"), connect.CodeInvalidArgument, reasonInvalidArgument)
+	wantCode(t, reset(secure.RandomBytes(16), "Temp-passw0rd"), connect.CodeNotFound, reasonUserNotFound)
+	if err := reset(doctorID, "Temp-passw0rd"); err != nil {
+		t.Fatal(err)
+	}
+
+	// The session from before has ended; the old password is simply wrong, and the
+	// temporary one is only good for choosing a new password.
+	_, err = e.authWith(before.res.GetSessionToken()).GetProfile(ctx, &dentalv1.GetProfileRequest{})
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+	_, err = e.login(inst, "doctor", "Passw0rd-doctor")
+	wantCode(t, err, connect.CodeUnauthenticated, reasonInvalidCredentials)
+	_, err = e.login(inst, "doctor", "Temp-passw0rd")
+	wantCode(t, err, connect.CodeFailedPrecondition, reasonPasswordChangeRequired)
+	change := func(current, next string) error {
+		_, err := e.auth.ChangePassword(ctx, &dentalv1.ChangePasswordRequest{
+			Username: "doctor", CurrentPassword: current, NewPassword: next,
+		})
+		return err
+	}
+	if err := change("Temp-passw0rd", "New-passw0rd"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.login(inst, "doctor", "New-passw0rd"); err != nil {
+		t.Fatalf("login with the chosen password: %v", err)
+	}
+
+	// A disabled account can be reset, but stays locked out until it is enabled again.
+	if _, err := e.deps.DB.Exec(ctx, `UPDATE users SET disabled_at = now() WHERE username = 'doctor'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := reset(doctorID, "Temp2-passw0rd"); err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.login(inst, "doctor", "Temp2-passw0rd")
+	wantCode(t, err, connect.CodePermissionDenied, reasonUserDisabled)
+	wantCode(t, change("Temp2-passw0rd", "Newer-passw0rd"), connect.CodePermissionDenied, reasonUserDisabled)
+}
+
 // Deleting a subscription takes the payment that bought it.
 func TestAdminDeleteSubscription(t *testing.T) {
 	e := newTestEnv(t)

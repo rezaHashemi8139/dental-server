@@ -110,7 +110,12 @@ already-open database in place, refreshes the vault and confirms the rotation,
 exactly like a normal online login, and the user keeps working. If the server
 now refuses the user (`not_a_member`, `user_disabled`, `installation_revoked`,
 `subscription_inactive`, `clinic_limit_exceeded`, `device_limit_exceeded`, `no_clinic`),
-the session ends at once and offline access is removed.
+the session ends at once and offline access is removed. A refusal of the password
+itself (`invalid_credentials`, `password_change_required`) also ends the offline
+session and removes that user's vault entry; an online Login refused with
+`password_change_required` removes it too. So after `AdminService.ResetUserPassword`
+or a password change elsewhere, the old password keeps working offline on a computer
+only until it next reaches the server with it, or until its grant expires.
 
 After every online login the app also calls `MemberService.ListMembers` and
 removes the vault entries of users who are no longer members, so access removed

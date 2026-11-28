@@ -94,6 +94,9 @@ const (
 	AdminServiceListPatientsProcedure = "/dental.v1.AdminService/ListPatients"
 	// AdminServiceListUsersProcedure is the fully-qualified name of the AdminService's ListUsers RPC.
 	AdminServiceListUsersProcedure = "/dental.v1.AdminService/ListUsers"
+	// AdminServiceResetUserPasswordProcedure is the fully-qualified name of the AdminService's
+	// ResetUserPassword RPC.
+	AdminServiceResetUserPasswordProcedure = "/dental.v1.AdminService/ResetUserPassword"
 	// AdminServiceDeleteUserProcedure is the fully-qualified name of the AdminService's DeleteUser RPC.
 	AdminServiceDeleteUserProcedure = "/dental.v1.AdminService/DeleteUser"
 )
@@ -180,6 +183,21 @@ type AdminServiceClient interface {
 	// a page at a time: newest first (created_at, then id, both descending). GetUser
 	// gives one account in full.
 	ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error)
+	// Gives an account a temporary password, for a user who forgot theirs. As with
+	// MemberService.CreateUser, it only works with AuthService.ChangePassword: Login
+	// fails with FAILED_PRECONDITION "password_change_required" until the user chooses
+	// their own. Ends every session of the account at once.
+	//
+	// A disabled account can be reset too; it still cannot log in or change the
+	// password (PERMISSION_DENIED "user_disabled") until it is enabled again.
+	//
+	// Online, the old password fails at once with "invalid_credentials". A desktop
+	// app that cannot reach the server logs in from what the user's last online login
+	// on that computer left there, so it still takes the old password until that
+	// offline grant expires (LoginResponse.offline_grant) or the user logs in online.
+	//
+	// Fails with "weak_password" or NOT_FOUND "user_not_found".
+	ResetUserPassword(context.Context, *v1.ResetUserPasswordRequest) (*v1.ResetUserPasswordResponse, error)
 	// Deletes an account for good, with everything it owns: its subscriptions and
 	// payments, and its clinics with their installations, memberships and treatments.
 	// Patients left in no clinic are deleted too; patients still in another clinic
@@ -337,6 +355,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ListUsers")),
 			connect.WithClientOptions(opts...),
 		),
+		resetUserPassword: connect.NewClient[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse](
+			httpClient,
+			baseURL+AdminServiceResetUserPasswordProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ResetUserPassword")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteUser: connect.NewClient[v1.DeleteUserRequest, v1.DeleteUserResponse](
 			httpClient,
 			baseURL+AdminServiceDeleteUserProcedure,
@@ -371,6 +395,7 @@ type adminServiceClient struct {
 	updatePaymentAccount *connect.Client[v1.UpdatePaymentAccountRequest, v1.UpdatePaymentAccountResponse]
 	listPatients         *connect.Client[v1.ListPatientsRequest, v1.ListPatientsResponse]
 	listUsers            *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
+	resetUserPassword    *connect.Client[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse]
 	deleteUser           *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
 }
 
@@ -581,6 +606,15 @@ func (c *adminServiceClient) ListUsers(ctx context.Context, req *v1.ListUsersReq
 	return nil, err
 }
 
+// ResetUserPassword calls dental.v1.AdminService.ResetUserPassword.
+func (c *adminServiceClient) ResetUserPassword(ctx context.Context, req *v1.ResetUserPasswordRequest) (*v1.ResetUserPasswordResponse, error) {
+	response, err := c.resetUserPassword.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // DeleteUser calls dental.v1.AdminService.DeleteUser.
 func (c *adminServiceClient) DeleteUser(ctx context.Context, req *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error) {
 	response, err := c.deleteUser.CallUnary(ctx, connect.NewRequest(req))
@@ -672,6 +706,21 @@ type AdminServiceHandler interface {
 	// a page at a time: newest first (created_at, then id, both descending). GetUser
 	// gives one account in full.
 	ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error)
+	// Gives an account a temporary password, for a user who forgot theirs. As with
+	// MemberService.CreateUser, it only works with AuthService.ChangePassword: Login
+	// fails with FAILED_PRECONDITION "password_change_required" until the user chooses
+	// their own. Ends every session of the account at once.
+	//
+	// A disabled account can be reset too; it still cannot log in or change the
+	// password (PERMISSION_DENIED "user_disabled") until it is enabled again.
+	//
+	// Online, the old password fails at once with "invalid_credentials". A desktop
+	// app that cannot reach the server logs in from what the user's last online login
+	// on that computer left there, so it still takes the old password until that
+	// offline grant expires (LoginResponse.offline_grant) or the user logs in online.
+	//
+	// Fails with "weak_password" or NOT_FOUND "user_not_found".
+	ResetUserPassword(context.Context, *v1.ResetUserPasswordRequest) (*v1.ResetUserPasswordResponse, error)
 	// Deletes an account for good, with everything it owns: its subscriptions and
 	// payments, and its clinics with their installations, memberships and treatments.
 	// Patients left in no clinic are deleted too; patients still in another clinic
@@ -825,6 +874,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ListUsers")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceResetUserPasswordHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceResetUserPasswordProcedure,
+		svc.ResetUserPassword,
+		connect.WithSchema(adminServiceMethods.ByName("ResetUserPassword")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceDeleteUserHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceDeleteUserProcedure,
 		svc.DeleteUser,
@@ -879,6 +934,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceListPatientsHandler.ServeHTTP(w, r)
 		case AdminServiceListUsersProcedure:
 			adminServiceListUsersHandler.ServeHTTP(w, r)
+		case AdminServiceResetUserPasswordProcedure:
+			adminServiceResetUserPasswordHandler.ServeHTTP(w, r)
 		case AdminServiceDeleteUserProcedure:
 			adminServiceDeleteUserHandler.ServeHTTP(w, r)
 		default:
@@ -980,6 +1037,10 @@ func (UnimplementedAdminServiceHandler) ListPatients(context.Context, *v1.ListPa
 
 func (UnimplementedAdminServiceHandler) ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListUsers is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ResetUserPassword(context.Context, *v1.ResetUserPasswordRequest) (*v1.ResetUserPasswordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ResetUserPassword is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error) {

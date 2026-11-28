@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 41,
+    "version": 45,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -101,6 +101,7 @@
       "clinicLimitExceeded": "Der Praxisinhaber hat mehr Praxen, als sein Abonnement erlaubt. Erweitern Sie das Abonnement.",
       "deviceLimitExceeded": "Diese Praxis hat mehr Computer, als ihr Abonnement erlaubt. Erweitern Sie das Abonnement oder sperren Sie einen anderen Computer.",
       "passwordUnchanged": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
+      "passwordNoLongerValid": "Ihr Passwort ist auf dem Server nicht mehr gültig. Melden Sie sich erneut an.",
       "locked": "Die App ist gesperrt. Entsperren Sie sie zuerst mit Ihrem Passwort."
     }
   },
@@ -729,7 +730,28 @@
     "none": "Für diesen Monat sind keine Anlässe eingetragen.",
     "holiday": "Feiertag",
     "birthday": "Geburtstag von {{name}}",
+    "happyBirthday": "Alles Gute zum Geburtstag!",
     "source": "Quelle: {{source}}"
+  },
+  "reminders": {
+    "add": "Erinnerung hinzufügen",
+    "item": "Erinnerung: {{text}}",
+    "today": "Heutige Erinnerungen",
+    "birthdaysToday": "Heutige Geburtstage",
+    "dialog": {
+      "title": "Erinnerungen",
+      "none": "Für diesen Tag gibt es noch keine Erinnerungen.",
+      "new": "Neue Erinnerung",
+      "add": "Hinzufügen",
+      "delete": "Erinnerung löschen",
+      "close": "Schließen"
+    },
+    "errors": {
+      "invalidDay": "Der Tag ist ungültig.",
+      "empty": "Bitte geben Sie den Text der Erinnerung ein.",
+      "tooLong": "Eine Erinnerung darf höchstens {{max}} Zeichen lang sein.",
+      "notFound": "Diese Erinnerung existiert nicht mehr."
+    }
   },
   "account": {
     "menu": {
@@ -917,12 +939,91 @@
     "previousYears": "Frühere Jahre",
     "nextYears": "Spätere Jahre"
   },
+  "dateFormat": {
+    "weekdayDayMonthYear": "{{weekday}}, {{day}}. {{month}} {{year}}",
+    "dayMonthYear": "{{day}}. {{month}} {{year}}",
+    "monthYear": "{{month}} {{year}}",
+    "solarHijriMonth": "{{month}}",
+    "dateTime": "{{date}}, {{time}}"
+  },
   "currency": {
     "label": "Währung",
     "auto": "Wie die Sprache",
     "amount": "{{amount}} {{unit}}",
     "IRR": "Rial",
     "IRT": "Toman"
+  },
+  "numberWords": {
+    "zero": "null",
+    "units": {
+      "1": "eins",
+      "2": "zwei",
+      "3": "drei",
+      "4": "vier",
+      "5": "fünf",
+      "6": "sechs",
+      "7": "sieben",
+      "8": "acht",
+      "9": "neun",
+      "10": "zehn",
+      "11": "elf",
+      "12": "zwölf",
+      "13": "dreizehn",
+      "14": "vierzehn",
+      "15": "fünfzehn",
+      "16": "sechzehn",
+      "17": "siebzehn",
+      "18": "achtzehn",
+      "19": "neunzehn"
+    },
+    "tens": {
+      "2": "zwanzig",
+      "3": "dreißig",
+      "4": "vierzig",
+      "5": "fünfzig",
+      "6": "sechzig",
+      "7": "siebzig",
+      "8": "achtzig",
+      "9": "neunzig"
+    },
+    "hundreds": {
+      "1": "einhundert",
+      "2": "zweihundert",
+      "3": "dreihundert",
+      "4": "vierhundert",
+      "5": "fünfhundert",
+      "6": "sechshundert",
+      "7": "siebenhundert",
+      "8": "achthundert",
+      "9": "neunhundert"
+    },
+    "tensAndUnit": "{{unit}}und{{tens}}",
+    "tensAndOne": "einund{{tens}}",
+    "hundredsAndRest": "{{hundreds}}{{rest}}",
+    "scales": {
+      "1": {
+        "one": "eintausend",
+        "other": "{{count}}tausend",
+        "join": ""
+      },
+      "2": {
+        "one": "eine Million",
+        "other": "{{count}} Millionen",
+        "join": " "
+      },
+      "3": {
+        "one": "eine Milliarde",
+        "other": "{{count}} Milliarden",
+        "join": " "
+      },
+      "4": {
+        "one": "eine Billion",
+        "other": "{{count}} Billionen",
+        "join": " "
+      }
+    },
+    "decimal": "{{whole}} Komma {{fraction}}",
+    "negative": "minus {{amount}}"
   },
   "languageManager": {
     "title": "Sprachen",

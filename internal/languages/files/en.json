@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 41,
+    "version": 45,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -101,6 +101,7 @@
       "clinicLimitExceeded": "The clinic owner has more clinics than their subscription allows. Upgrade the subscription.",
       "deviceLimitExceeded": "This clinic has more computers than its subscription allows. Upgrade the subscription or block another computer.",
       "passwordUnchanged": "The new password must be different from the current one.",
+      "passwordNoLongerValid": "Your password is no longer valid on the server. Log in again.",
       "locked": "The app is locked. Unlock it with your password first."
     }
   },
@@ -729,7 +730,28 @@
     "none": "No occasions recorded for this month.",
     "holiday": "Holiday",
     "birthday": "{{name}}'s birthday",
+    "happyBirthday": "Happy birthday!",
     "source": "Source: {{source}}"
+  },
+  "reminders": {
+    "add": "Add reminder",
+    "item": "Reminder: {{text}}",
+    "today": "Today's reminders",
+    "birthdaysToday": "Birthdays today",
+    "dialog": {
+      "title": "Reminders",
+      "none": "No reminders for this day yet.",
+      "new": "New reminder",
+      "add": "Add",
+      "delete": "Delete reminder",
+      "close": "Close"
+    },
+    "errors": {
+      "invalidDay": "The day is not valid.",
+      "empty": "Write the reminder text.",
+      "tooLong": "A reminder can be at most {{max}} characters.",
+      "notFound": "This reminder no longer exists."
+    }
   },
   "account": {
     "menu": {
@@ -917,12 +939,91 @@
     "previousYears": "Earlier years",
     "nextYears": "Later years"
   },
+  "dateFormat": {
+    "weekdayDayMonthYear": "{{weekday}}, {{month}} {{day}}, {{year}}",
+    "dayMonthYear": "{{month}} {{day}}, {{year}}",
+    "monthYear": "{{month}} {{year}}",
+    "solarHijriMonth": "{{month}}",
+    "dateTime": "{{date}}, {{time}}"
+  },
   "currency": {
     "label": "Currency",
     "auto": "Follow language",
     "amount": "{{amount}} {{unit}}",
     "IRR": "Rial",
     "IRT": "Toman"
+  },
+  "numberWords": {
+    "zero": "zero",
+    "units": {
+      "1": "one",
+      "2": "two",
+      "3": "three",
+      "4": "four",
+      "5": "five",
+      "6": "six",
+      "7": "seven",
+      "8": "eight",
+      "9": "nine",
+      "10": "ten",
+      "11": "eleven",
+      "12": "twelve",
+      "13": "thirteen",
+      "14": "fourteen",
+      "15": "fifteen",
+      "16": "sixteen",
+      "17": "seventeen",
+      "18": "eighteen",
+      "19": "nineteen"
+    },
+    "tens": {
+      "2": "twenty",
+      "3": "thirty",
+      "4": "forty",
+      "5": "fifty",
+      "6": "sixty",
+      "7": "seventy",
+      "8": "eighty",
+      "9": "ninety"
+    },
+    "hundreds": {
+      "1": "one hundred",
+      "2": "two hundred",
+      "3": "three hundred",
+      "4": "four hundred",
+      "5": "five hundred",
+      "6": "six hundred",
+      "7": "seven hundred",
+      "8": "eight hundred",
+      "9": "nine hundred"
+    },
+    "tensAndUnit": "{{tens}}-{{unit}}",
+    "tensAndOne": "{{tens}}-one",
+    "hundredsAndRest": "{{hundreds}} {{rest}}",
+    "scales": {
+      "1": {
+        "one": "one thousand",
+        "other": "{{count}} thousand",
+        "join": " "
+      },
+      "2": {
+        "one": "one million",
+        "other": "{{count}} million",
+        "join": " "
+      },
+      "3": {
+        "one": "one billion",
+        "other": "{{count}} billion",
+        "join": " "
+      },
+      "4": {
+        "one": "one trillion",
+        "other": "{{count}} trillion",
+        "join": " "
+      }
+    },
+    "decimal": "{{whole}} point {{fraction}}",
+    "negative": "minus {{amount}}"
   },
   "languageManager": {
     "title": "Languages",

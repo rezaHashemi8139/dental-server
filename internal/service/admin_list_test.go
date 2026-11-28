@@ -321,6 +321,7 @@ func TestAdminListsUsers(t *testing.T) {
 	if _, err := e.deps.DB.Exec(ctx, `
 		UPDATE users SET created_at = now() - make_interval(days => CASE username WHEN 'alice' THEN 3 WHEN 'bob' THEN 2 ELSE 1 END),
 		                 email = CASE username WHEN 'bob' THEN 'Bob@Clinic.example' ELSE '' END,
+		                 birth_date = CASE username WHEN 'alice' THEN '1980-05-17' ELSE '' END,
 		                 disabled_at = CASE username WHEN 'carol' THEN now() END`); err != nil {
 		t.Fatal(err)
 	}
@@ -368,11 +369,12 @@ func TestAdminListsUsers(t *testing.T) {
 		alice.GetPlanName() != "test" ||
 		alice.GetPaidUntil() == nil || time.Until(alice.GetPaidUntil().AsTime()) < 29*24*time.Hour ||
 		alice.GetLastLoginAt() == nil || alice.GetIdentity().GetNumber() != personCode(1) ||
-		alice.GetPhone() != "09121234567" || alice.GetEmail() != "" || alice.GetDisabled() ||
+		alice.GetPhone() != "09121234567" || alice.GetEmail() != "" || alice.GetBirthDate() != "1980-05-17" ||
+		alice.GetDisabled() ||
 		len(alice.GetUser().GetId()) != 16 || alice.GetCreatedAt() == nil {
 		t.Errorf("alice = %v", alice)
 	}
-	if bob.GetEmail() != "Bob@Clinic.example" || bob.GetPlanName() != "" || bob.GetPaidUntil() != nil ||
+	if bob.GetEmail() != "Bob@Clinic.example" || bob.GetBirthDate() != "" || bob.GetPlanName() != "" || bob.GetPaidUntil() != nil ||
 		bob.GetLastLoginAt() != nil || bob.GetOwnedClinicCount() != 0 || bob.GetMemberClinicCount() != 0 ||
 		bob.GetInstallationCount() != 0 || bob.GetDisabled() {
 		t.Errorf("bob = %v", bob)

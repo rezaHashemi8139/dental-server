@@ -11,9 +11,45 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
+	"dental-server/internal/secure"
 )
 
-// Listing and deleting the accounts of the desktop app. GetUser (admin.go) gives one in full.
+// Listing, resetting and deleting the accounts of the desktop app. GetUser (admin.go) gives one in full.
+
+// ResetUserPassword gives the account a temporary password that must be changed
+// (AuthService.ChangePassword) before it can log in, and ends its sessions.
+func (s *AdminService) ResetUserPassword(ctx context.Context, req *dentalv1.ResetUserPasswordRequest) (*dentalv1.ResetUserPasswordResponse, error) {
+	id, ok := toUUID(req.GetId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	// Hashed before the transaction: it is slow on purpose.
+	passwordHash := secure.HashPassword(req.GetTemporaryPassword())
+
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
+	tag, err := tx.Exec(ctx, `
+		UPDATE users SET password_hash = $2, must_change_password = true, updated_at = now() WHERE id = $1`,
+		id, passwordHash)
+	if err != nil {
+		return nil, internal(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL`, id, s.d.Now()); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.ResetUserPasswordResponse{}, nil
+}
 
 func (s *AdminService) DeleteUser(ctx context.Context, req *dentalv1.DeleteUserRequest) (*dentalv1.DeleteUserResponse, error) {
 	id, ok := toUUID(req.GetId())
@@ -95,7 +131,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 
 	// The plan of the subscription in force at $4 (see subscriptionStatusSQL: active).
 	rows, err := s.d.DB.Query(ctx, `
-		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email,
+		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
 		       u.disabled_at IS NOT NULL, u.created_at,
 		       (SELECT count(*) FROM clinics c WHERE c.owner_id = u.id),
 		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id),
@@ -121,7 +157,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 		var lastLogin pgtype.Timestamptz
 		item := &dentalv1.UserListItem{User: &dentalv1.User{}, Identity: &dentalv1.PersonIdentity{}}
 		if err := rows.Scan(&id, &item.User.Username, &item.User.FullName, &item.Identity.Number, &item.Phone,
-			&item.Email, &item.Disabled, &createdAt, &owned, &member, &installations, &planName, &lastLogin); err != nil {
+			&item.Email, &item.BirthDate, &item.Disabled, &createdAt, &owned, &member, &installations, &planName, &lastLogin); err != nil {
 			return nil, internal(err)
 		}
 		item.User.Id = uuidBytes(id)
