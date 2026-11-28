@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 45,
+    "version": 46,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -102,6 +102,7 @@
       "deviceLimitExceeded": "Diese Praxis hat mehr Computer, als ihr Abonnement erlaubt. Erweitern Sie das Abonnement oder sperren Sie einen anderen Computer.",
       "passwordUnchanged": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
       "passwordNoLongerValid": "Ihr Passwort ist auf dem Server nicht mehr gültig. Melden Sie sich erneut an.",
+      "sessionRejected": "Ihre Sitzung wurde auf dem Server beendet (zum Beispiel wurde das Passwort geändert oder die Sitzung ist abgelaufen). Melden Sie sich erneut an.",
       "locked": "Die App ist gesperrt. Entsperren Sie sie zuerst mit Ihrem Passwort."
     }
   },

@@ -1912,8 +1912,11 @@ type GetClinicResponse struct {
 	// What the subscription in force allows; 0 when none is in force.
 	MaxClinics          uint32 `protobuf:"varint,8,opt,name=max_clinics,json=maxClinics,proto3" json:"max_clinics,omitempty"`
 	MaxDevicesPerClinic uint32 `protobuf:"varint,9,opt,name=max_devices_per_clinic,json=maxDevicesPerClinic,proto3" json:"max_devices_per_clinic,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// The clinic's staff: every member account, the owner first, then the others in
+	// the order they were added.
+	Members       []*ClinicMemberDetail `protobuf:"bytes,10,rep,name=members,proto3" json:"members,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetClinicResponse) Reset() {
@@ -2009,6 +2012,147 @@ func (x *GetClinicResponse) GetMaxDevicesPerClinic() uint32 {
 	return 0
 }
 
+func (x *GetClinicResponse) GetMembers() []*ClinicMemberDetail {
+	if x != nil {
+		return x.Members
+	}
+	return nil
+}
+
+// A member of a clinic, as the admin panel shows it under GetClinic.
+type ClinicMemberDetail struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	User  *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	// Identification code, for GetUser; empty if none is on file.
+	Identity *PersonIdentity `protobuf:"bytes,2,opt,name=identity,proto3" json:"identity,omitempty"`
+	Phone    string          `protobuf:"bytes,3,opt,name=phone,proto3" json:"phone,omitempty"`
+	// Empty when none was given.
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	// Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
+	BirthDate string `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	// Whether the member owns the clinic.
+	IsOwner bool `protobuf:"varint,6,opt,name=is_owner,json=isOwner,proto3" json:"is_owner,omitempty"`
+	// Whether the member may manage the clinic's members. The owner always may.
+	IsAdmin bool `protobuf:"varint,7,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
+	// The account is disabled: it cannot log in anywhere.
+	Disabled bool `protobuf:"varint,8,opt,name=disabled,proto3" json:"disabled,omitempty"`
+	// The account still has the temporary password it was created with
+	// (MemberService.CreateUser): no login until it is changed.
+	MustChangePassword bool                   `protobuf:"varint,9,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
+	AddedAt            *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
+	// The last login on one of this clinic's installations; unset if none.
+	LastLoginAt   *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_login_at,json=lastLoginAt,proto3" json:"last_login_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClinicMemberDetail) Reset() {
+	*x = ClinicMemberDetail{}
+	mi := &file_dental_v1_admin_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClinicMemberDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClinicMemberDetail) ProtoMessage() {}
+
+func (x *ClinicMemberDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_admin_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClinicMemberDetail.ProtoReflect.Descriptor instead.
+func (*ClinicMemberDetail) Descriptor() ([]byte, []int) {
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ClinicMemberDetail) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *ClinicMemberDetail) GetIdentity() *PersonIdentity {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
+}
+
+func (x *ClinicMemberDetail) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *ClinicMemberDetail) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *ClinicMemberDetail) GetBirthDate() string {
+	if x != nil {
+		return x.BirthDate
+	}
+	return ""
+}
+
+func (x *ClinicMemberDetail) GetIsOwner() bool {
+	if x != nil {
+		return x.IsOwner
+	}
+	return false
+}
+
+func (x *ClinicMemberDetail) GetIsAdmin() bool {
+	if x != nil {
+		return x.IsAdmin
+	}
+	return false
+}
+
+func (x *ClinicMemberDetail) GetDisabled() bool {
+	if x != nil {
+		return x.Disabled
+	}
+	return false
+}
+
+func (x *ClinicMemberDetail) GetMustChangePassword() bool {
+	if x != nil {
+		return x.MustChangePassword
+	}
+	return false
+}
+
+func (x *ClinicMemberDetail) GetAddedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AddedAt
+	}
+	return nil
+}
+
+func (x *ClinicMemberDetail) GetLastLoginAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastLoginAt
+	}
+	return nil
+}
+
 // A clinic in full, as the admin panel shows it under a subscription.
 type ClinicDetail struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2043,7 +2187,7 @@ type ClinicDetail struct {
 
 func (x *ClinicDetail) Reset() {
 	*x = ClinicDetail{}
-	mi := &file_dental_v1_admin_proto_msgTypes[33]
+	mi := &file_dental_v1_admin_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2055,7 +2199,7 @@ func (x *ClinicDetail) String() string {
 func (*ClinicDetail) ProtoMessage() {}
 
 func (x *ClinicDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[33]
+	mi := &file_dental_v1_admin_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2068,7 +2212,7 @@ func (x *ClinicDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClinicDetail.ProtoReflect.Descriptor instead.
 func (*ClinicDetail) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{33}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ClinicDetail) GetId() []byte {
@@ -2214,7 +2358,7 @@ type InstallationDetail struct {
 
 func (x *InstallationDetail) Reset() {
 	*x = InstallationDetail{}
-	mi := &file_dental_v1_admin_proto_msgTypes[34]
+	mi := &file_dental_v1_admin_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2226,7 +2370,7 @@ func (x *InstallationDetail) String() string {
 func (*InstallationDetail) ProtoMessage() {}
 
 func (x *InstallationDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[34]
+	mi := &file_dental_v1_admin_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2239,7 +2383,7 @@ func (x *InstallationDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallationDetail.ProtoReflect.Descriptor instead.
 func (*InstallationDetail) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{34}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *InstallationDetail) GetId() []byte {
@@ -2379,7 +2523,7 @@ type ListPaymentsRequest struct {
 
 func (x *ListPaymentsRequest) Reset() {
 	*x = ListPaymentsRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[35]
+	mi := &file_dental_v1_admin_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2391,7 +2535,7 @@ func (x *ListPaymentsRequest) String() string {
 func (*ListPaymentsRequest) ProtoMessage() {}
 
 func (x *ListPaymentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[35]
+	mi := &file_dental_v1_admin_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2404,7 +2548,7 @@ func (x *ListPaymentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPaymentsRequest.ProtoReflect.Descriptor instead.
 func (*ListPaymentsRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{35}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListPaymentsRequest) GetStatus() PaymentStatus {
@@ -2446,7 +2590,7 @@ type ListPaymentsResponse struct {
 
 func (x *ListPaymentsResponse) Reset() {
 	*x = ListPaymentsResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[36]
+	mi := &file_dental_v1_admin_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2458,7 +2602,7 @@ func (x *ListPaymentsResponse) String() string {
 func (*ListPaymentsResponse) ProtoMessage() {}
 
 func (x *ListPaymentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[36]
+	mi := &file_dental_v1_admin_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2471,7 +2615,7 @@ func (x *ListPaymentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPaymentsResponse.ProtoReflect.Descriptor instead.
 func (*ListPaymentsResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{36}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListPaymentsResponse) GetPayments() []*PaymentReview {
@@ -2504,7 +2648,7 @@ type PaymentReview struct {
 
 func (x *PaymentReview) Reset() {
 	*x = PaymentReview{}
-	mi := &file_dental_v1_admin_proto_msgTypes[37]
+	mi := &file_dental_v1_admin_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2516,7 +2660,7 @@ func (x *PaymentReview) String() string {
 func (*PaymentReview) ProtoMessage() {}
 
 func (x *PaymentReview) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[37]
+	mi := &file_dental_v1_admin_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2529,7 +2673,7 @@ func (x *PaymentReview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentReview.ProtoReflect.Descriptor instead.
 func (*PaymentReview) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{37}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PaymentReview) GetPayment() *Payment {
@@ -2579,7 +2723,7 @@ type ApprovePaymentRequest struct {
 
 func (x *ApprovePaymentRequest) Reset() {
 	*x = ApprovePaymentRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[38]
+	mi := &file_dental_v1_admin_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2591,7 +2735,7 @@ func (x *ApprovePaymentRequest) String() string {
 func (*ApprovePaymentRequest) ProtoMessage() {}
 
 func (x *ApprovePaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[38]
+	mi := &file_dental_v1_admin_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2604,7 +2748,7 @@ func (x *ApprovePaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovePaymentRequest.ProtoReflect.Descriptor instead.
 func (*ApprovePaymentRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{38}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ApprovePaymentRequest) GetId() []byte {
@@ -2632,7 +2776,7 @@ type ApprovePaymentResponse struct {
 
 func (x *ApprovePaymentResponse) Reset() {
 	*x = ApprovePaymentResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[39]
+	mi := &file_dental_v1_admin_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2644,7 +2788,7 @@ func (x *ApprovePaymentResponse) String() string {
 func (*ApprovePaymentResponse) ProtoMessage() {}
 
 func (x *ApprovePaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[39]
+	mi := &file_dental_v1_admin_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2657,7 +2801,7 @@ func (x *ApprovePaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovePaymentResponse.ProtoReflect.Descriptor instead.
 func (*ApprovePaymentResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{39}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ApprovePaymentResponse) GetPayment() *Payment {
@@ -2686,7 +2830,7 @@ type RejectPaymentRequest struct {
 
 func (x *RejectPaymentRequest) Reset() {
 	*x = RejectPaymentRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[40]
+	mi := &file_dental_v1_admin_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2698,7 +2842,7 @@ func (x *RejectPaymentRequest) String() string {
 func (*RejectPaymentRequest) ProtoMessage() {}
 
 func (x *RejectPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[40]
+	mi := &file_dental_v1_admin_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2711,7 +2855,7 @@ func (x *RejectPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectPaymentRequest.ProtoReflect.Descriptor instead.
 func (*RejectPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{40}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *RejectPaymentRequest) GetId() []byte {
@@ -2737,7 +2881,7 @@ type RejectPaymentResponse struct {
 
 func (x *RejectPaymentResponse) Reset() {
 	*x = RejectPaymentResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[41]
+	mi := &file_dental_v1_admin_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2749,7 +2893,7 @@ func (x *RejectPaymentResponse) String() string {
 func (*RejectPaymentResponse) ProtoMessage() {}
 
 func (x *RejectPaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[41]
+	mi := &file_dental_v1_admin_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2762,7 +2906,7 @@ func (x *RejectPaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectPaymentResponse.ProtoReflect.Descriptor instead.
 func (*RejectPaymentResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{41}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *RejectPaymentResponse) GetPayment() *Payment {
@@ -2780,7 +2924,7 @@ type ListPaymentAccountsRequest struct {
 
 func (x *ListPaymentAccountsRequest) Reset() {
 	*x = ListPaymentAccountsRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[42]
+	mi := &file_dental_v1_admin_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2792,7 +2936,7 @@ func (x *ListPaymentAccountsRequest) String() string {
 func (*ListPaymentAccountsRequest) ProtoMessage() {}
 
 func (x *ListPaymentAccountsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[42]
+	mi := &file_dental_v1_admin_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2805,7 +2949,7 @@ func (x *ListPaymentAccountsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPaymentAccountsRequest.ProtoReflect.Descriptor instead.
 func (*ListPaymentAccountsRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{42}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{43}
 }
 
 type ListPaymentAccountsResponse struct {
@@ -2817,7 +2961,7 @@ type ListPaymentAccountsResponse struct {
 
 func (x *ListPaymentAccountsResponse) Reset() {
 	*x = ListPaymentAccountsResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[43]
+	mi := &file_dental_v1_admin_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2829,7 +2973,7 @@ func (x *ListPaymentAccountsResponse) String() string {
 func (*ListPaymentAccountsResponse) ProtoMessage() {}
 
 func (x *ListPaymentAccountsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[43]
+	mi := &file_dental_v1_admin_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2842,7 +2986,7 @@ func (x *ListPaymentAccountsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPaymentAccountsResponse.ProtoReflect.Descriptor instead.
 func (*ListPaymentAccountsResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{43}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListPaymentAccountsResponse) GetAccounts() []*PaymentAccount {
@@ -2869,7 +3013,7 @@ type CreatePaymentAccountRequest struct {
 
 func (x *CreatePaymentAccountRequest) Reset() {
 	*x = CreatePaymentAccountRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[44]
+	mi := &file_dental_v1_admin_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2881,7 +3025,7 @@ func (x *CreatePaymentAccountRequest) String() string {
 func (*CreatePaymentAccountRequest) ProtoMessage() {}
 
 func (x *CreatePaymentAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[44]
+	mi := &file_dental_v1_admin_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2894,7 +3038,7 @@ func (x *CreatePaymentAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePaymentAccountRequest.ProtoReflect.Descriptor instead.
 func (*CreatePaymentAccountRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{44}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *CreatePaymentAccountRequest) GetBankName() string {
@@ -2941,7 +3085,7 @@ type CreatePaymentAccountResponse struct {
 
 func (x *CreatePaymentAccountResponse) Reset() {
 	*x = CreatePaymentAccountResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[45]
+	mi := &file_dental_v1_admin_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2953,7 +3097,7 @@ func (x *CreatePaymentAccountResponse) String() string {
 func (*CreatePaymentAccountResponse) ProtoMessage() {}
 
 func (x *CreatePaymentAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[45]
+	mi := &file_dental_v1_admin_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2966,7 +3110,7 @@ func (x *CreatePaymentAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePaymentAccountResponse.ProtoReflect.Descriptor instead.
 func (*CreatePaymentAccountResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{45}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *CreatePaymentAccountResponse) GetAccount() *PaymentAccount {
@@ -2993,7 +3137,7 @@ type UpdatePaymentAccountRequest struct {
 
 func (x *UpdatePaymentAccountRequest) Reset() {
 	*x = UpdatePaymentAccountRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[46]
+	mi := &file_dental_v1_admin_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3005,7 +3149,7 @@ func (x *UpdatePaymentAccountRequest) String() string {
 func (*UpdatePaymentAccountRequest) ProtoMessage() {}
 
 func (x *UpdatePaymentAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[46]
+	mi := &file_dental_v1_admin_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3018,7 +3162,7 @@ func (x *UpdatePaymentAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePaymentAccountRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePaymentAccountRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{46}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *UpdatePaymentAccountRequest) GetId() []byte {
@@ -3079,7 +3223,7 @@ type UpdatePaymentAccountResponse struct {
 
 func (x *UpdatePaymentAccountResponse) Reset() {
 	*x = UpdatePaymentAccountResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[47]
+	mi := &file_dental_v1_admin_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3091,7 +3235,7 @@ func (x *UpdatePaymentAccountResponse) String() string {
 func (*UpdatePaymentAccountResponse) ProtoMessage() {}
 
 func (x *UpdatePaymentAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[47]
+	mi := &file_dental_v1_admin_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3104,7 +3248,7 @@ func (x *UpdatePaymentAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePaymentAccountResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePaymentAccountResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{47}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdatePaymentAccountResponse) GetAccount() *PaymentAccount {
@@ -3129,7 +3273,7 @@ type ListPatientsRequest struct {
 
 func (x *ListPatientsRequest) Reset() {
 	*x = ListPatientsRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[48]
+	mi := &file_dental_v1_admin_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3141,7 +3285,7 @@ func (x *ListPatientsRequest) String() string {
 func (*ListPatientsRequest) ProtoMessage() {}
 
 func (x *ListPatientsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[48]
+	mi := &file_dental_v1_admin_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3154,7 +3298,7 @@ func (x *ListPatientsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPatientsRequest.ProtoReflect.Descriptor instead.
 func (*ListPatientsRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{48}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ListPatientsRequest) GetQuery() string {
@@ -3189,7 +3333,7 @@ type ListPatientsResponse struct {
 
 func (x *ListPatientsResponse) Reset() {
 	*x = ListPatientsResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[49]
+	mi := &file_dental_v1_admin_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3201,7 +3345,7 @@ func (x *ListPatientsResponse) String() string {
 func (*ListPatientsResponse) ProtoMessage() {}
 
 func (x *ListPatientsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[49]
+	mi := &file_dental_v1_admin_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3214,7 +3358,7 @@ func (x *ListPatientsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPatientsResponse.ProtoReflect.Descriptor instead.
 func (*ListPatientsResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{49}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ListPatientsResponse) GetPatients() []*PatientListItem {
@@ -3258,7 +3402,7 @@ type PatientListItem struct {
 
 func (x *PatientListItem) Reset() {
 	*x = PatientListItem{}
-	mi := &file_dental_v1_admin_proto_msgTypes[50]
+	mi := &file_dental_v1_admin_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3270,7 +3414,7 @@ func (x *PatientListItem) String() string {
 func (*PatientListItem) ProtoMessage() {}
 
 func (x *PatientListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[50]
+	mi := &file_dental_v1_admin_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3283,7 +3427,7 @@ func (x *PatientListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PatientListItem.ProtoReflect.Descriptor instead.
 func (*PatientListItem) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{50}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *PatientListItem) GetId() []byte {
@@ -3385,7 +3529,7 @@ type ListUsersRequest struct {
 
 func (x *ListUsersRequest) Reset() {
 	*x = ListUsersRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[51]
+	mi := &file_dental_v1_admin_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3397,7 +3541,7 @@ func (x *ListUsersRequest) String() string {
 func (*ListUsersRequest) ProtoMessage() {}
 
 func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[51]
+	mi := &file_dental_v1_admin_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3410,7 +3554,7 @@ func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListUsersRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{51}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ListUsersRequest) GetQuery() string {
@@ -3445,7 +3589,7 @@ type ListUsersResponse struct {
 
 func (x *ListUsersResponse) Reset() {
 	*x = ListUsersResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[52]
+	mi := &file_dental_v1_admin_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3457,7 +3601,7 @@ func (x *ListUsersResponse) String() string {
 func (*ListUsersResponse) ProtoMessage() {}
 
 func (x *ListUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[52]
+	mi := &file_dental_v1_admin_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3470,7 +3614,7 @@ func (x *ListUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersResponse.ProtoReflect.Descriptor instead.
 func (*ListUsersResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{52}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ListUsersResponse) GetUsers() []*UserListItem {
@@ -3518,7 +3662,7 @@ type UserListItem struct {
 
 func (x *UserListItem) Reset() {
 	*x = UserListItem{}
-	mi := &file_dental_v1_admin_proto_msgTypes[53]
+	mi := &file_dental_v1_admin_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3530,7 +3674,7 @@ func (x *UserListItem) String() string {
 func (*UserListItem) ProtoMessage() {}
 
 func (x *UserListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[53]
+	mi := &file_dental_v1_admin_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3543,7 +3687,7 @@ func (x *UserListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserListItem.ProtoReflect.Descriptor instead.
 func (*UserListItem) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{53}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UserListItem) GetUser() *User {
@@ -3647,7 +3791,7 @@ type DeleteUserRequest struct {
 
 func (x *DeleteUserRequest) Reset() {
 	*x = DeleteUserRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[54]
+	mi := &file_dental_v1_admin_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3659,7 +3803,7 @@ func (x *DeleteUserRequest) String() string {
 func (*DeleteUserRequest) ProtoMessage() {}
 
 func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[54]
+	mi := &file_dental_v1_admin_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3672,7 +3816,7 @@ func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{54}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *DeleteUserRequest) GetId() []byte {
@@ -3690,7 +3834,7 @@ type DeleteUserResponse struct {
 
 func (x *DeleteUserResponse) Reset() {
 	*x = DeleteUserResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[55]
+	mi := &file_dental_v1_admin_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3702,7 +3846,7 @@ func (x *DeleteUserResponse) String() string {
 func (*DeleteUserResponse) ProtoMessage() {}
 
 func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[55]
+	mi := &file_dental_v1_admin_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3715,7 +3859,7 @@ func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUserResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{55}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{56}
 }
 
 type ResetUserPasswordRequest struct {
@@ -3730,7 +3874,7 @@ type ResetUserPasswordRequest struct {
 
 func (x *ResetUserPasswordRequest) Reset() {
 	*x = ResetUserPasswordRequest{}
-	mi := &file_dental_v1_admin_proto_msgTypes[56]
+	mi := &file_dental_v1_admin_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3742,7 +3886,7 @@ func (x *ResetUserPasswordRequest) String() string {
 func (*ResetUserPasswordRequest) ProtoMessage() {}
 
 func (x *ResetUserPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[56]
+	mi := &file_dental_v1_admin_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3755,7 +3899,7 @@ func (x *ResetUserPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetUserPasswordRequest.ProtoReflect.Descriptor instead.
 func (*ResetUserPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{56}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ResetUserPasswordRequest) GetId() []byte {
@@ -3780,7 +3924,7 @@ type ResetUserPasswordResponse struct {
 
 func (x *ResetUserPasswordResponse) Reset() {
 	*x = ResetUserPasswordResponse{}
-	mi := &file_dental_v1_admin_proto_msgTypes[57]
+	mi := &file_dental_v1_admin_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3792,7 +3936,7 @@ func (x *ResetUserPasswordResponse) String() string {
 func (*ResetUserPasswordResponse) ProtoMessage() {}
 
 func (x *ResetUserPasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_admin_proto_msgTypes[57]
+	mi := &file_dental_v1_admin_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3805,7 +3949,7 @@ func (x *ResetUserPasswordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetUserPasswordResponse.ProtoReflect.Descriptor instead.
 func (*ResetUserPasswordResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_admin_proto_rawDescGZIP(), []int{57}
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{58}
 }
 
 var File_dental_v1_admin_proto protoreflect.FileDescriptor
@@ -3936,7 +4080,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x121\n" +
 	"\aclinics\x18\x03 \x03(\v2\x17.dental.v1.ClinicDetailR\aclinics\"+\n" +
 	"\x10GetClinicRequest\x12\x17\n" +
-	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"\xa7\x03\n" +
+	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"\xe0\x03\n" +
 	"\x11GetClinicResponse\x12/\n" +
 	"\x06clinic\x18\x01 \x01(\v2\x17.dental.v1.ClinicDetailR\x06clinic\x12%\n" +
 	"\x05owner\x18\x02 \x01(\v2\x0f.dental.v1.UserR\x05owner\x12@\n" +
@@ -3950,7 +4094,23 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"paid_until\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tpaidUntil\x12\x1f\n" +
 	"\vmax_clinics\x18\b \x01(\rR\n" +
 	"maxClinics\x123\n" +
-	"\x16max_devices_per_clinic\x18\t \x01(\rR\x13maxDevicesPerClinic\"\xbd\x04\n" +
+	"\x16max_devices_per_clinic\x18\t \x01(\rR\x13maxDevicesPerClinic\x127\n" +
+	"\amembers\x18\n" +
+	" \x03(\v2\x1d.dental.v1.ClinicMemberDetailR\amembers\"\xb6\x03\n" +
+	"\x12ClinicMemberDetail\x12#\n" +
+	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
+	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
+	"\x05phone\x18\x03 \x01(\tR\x05phone\x12\x14\n" +
+	"\x05email\x18\x04 \x01(\tR\x05email\x12\x1d\n" +
+	"\n" +
+	"birth_date\x18\x05 \x01(\tR\tbirthDate\x12\x19\n" +
+	"\bis_owner\x18\x06 \x01(\bR\aisOwner\x12\x19\n" +
+	"\bis_admin\x18\a \x01(\bR\aisAdmin\x12\x1a\n" +
+	"\bdisabled\x18\b \x01(\bR\bdisabled\x120\n" +
+	"\x14must_change_password\x18\t \x01(\bR\x12mustChangePassword\x125\n" +
+	"\badded_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\x12>\n" +
+	"\rlast_login_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\"\xbd\x04\n" +
 	"\fClinicDetail\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
@@ -4161,7 +4321,7 @@ func file_dental_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_dental_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_dental_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_dental_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
 var file_dental_v1_admin_proto_goTypes = []any{
 	(SubscriptionStatus)(0),                    // 0: dental.v1.SubscriptionStatus
 	(*Admin)(nil),                              // 1: dental.v1.Admin
@@ -4197,163 +4357,169 @@ var file_dental_v1_admin_proto_goTypes = []any{
 	(*GetSubscriptionResponse)(nil),            // 31: dental.v1.GetSubscriptionResponse
 	(*GetClinicRequest)(nil),                   // 32: dental.v1.GetClinicRequest
 	(*GetClinicResponse)(nil),                  // 33: dental.v1.GetClinicResponse
-	(*ClinicDetail)(nil),                       // 34: dental.v1.ClinicDetail
-	(*InstallationDetail)(nil),                 // 35: dental.v1.InstallationDetail
-	(*ListPaymentsRequest)(nil),                // 36: dental.v1.ListPaymentsRequest
-	(*ListPaymentsResponse)(nil),               // 37: dental.v1.ListPaymentsResponse
-	(*PaymentReview)(nil),                      // 38: dental.v1.PaymentReview
-	(*ApprovePaymentRequest)(nil),              // 39: dental.v1.ApprovePaymentRequest
-	(*ApprovePaymentResponse)(nil),             // 40: dental.v1.ApprovePaymentResponse
-	(*RejectPaymentRequest)(nil),               // 41: dental.v1.RejectPaymentRequest
-	(*RejectPaymentResponse)(nil),              // 42: dental.v1.RejectPaymentResponse
-	(*ListPaymentAccountsRequest)(nil),         // 43: dental.v1.ListPaymentAccountsRequest
-	(*ListPaymentAccountsResponse)(nil),        // 44: dental.v1.ListPaymentAccountsResponse
-	(*CreatePaymentAccountRequest)(nil),        // 45: dental.v1.CreatePaymentAccountRequest
-	(*CreatePaymentAccountResponse)(nil),       // 46: dental.v1.CreatePaymentAccountResponse
-	(*UpdatePaymentAccountRequest)(nil),        // 47: dental.v1.UpdatePaymentAccountRequest
-	(*UpdatePaymentAccountResponse)(nil),       // 48: dental.v1.UpdatePaymentAccountResponse
-	(*ListPatientsRequest)(nil),                // 49: dental.v1.ListPatientsRequest
-	(*ListPatientsResponse)(nil),               // 50: dental.v1.ListPatientsResponse
-	(*PatientListItem)(nil),                    // 51: dental.v1.PatientListItem
-	(*ListUsersRequest)(nil),                   // 52: dental.v1.ListUsersRequest
-	(*ListUsersResponse)(nil),                  // 53: dental.v1.ListUsersResponse
-	(*UserListItem)(nil),                       // 54: dental.v1.UserListItem
-	(*DeleteUserRequest)(nil),                  // 55: dental.v1.DeleteUserRequest
-	(*DeleteUserResponse)(nil),                 // 56: dental.v1.DeleteUserResponse
-	(*ResetUserPasswordRequest)(nil),           // 57: dental.v1.ResetUserPasswordRequest
-	(*ResetUserPasswordResponse)(nil),          // 58: dental.v1.ResetUserPasswordResponse
-	(*timestamppb.Timestamp)(nil),              // 59: google.protobuf.Timestamp
-	(*Plan)(nil),                               // 60: dental.v1.Plan
-	(*PersonIdentity)(nil),                     // 61: dental.v1.PersonIdentity
-	(*User)(nil),                               // 62: dental.v1.User
-	(*Subscription)(nil),                       // 63: dental.v1.Subscription
-	(*Payment)(nil),                            // 64: dental.v1.Payment
-	(*GeoLocation)(nil),                        // 65: dental.v1.GeoLocation
-	(*durationpb.Duration)(nil),                // 66: google.protobuf.Duration
-	(PaymentStatus)(0),                         // 67: dental.v1.PaymentStatus
-	(*PaymentAccount)(nil),                     // 68: dental.v1.PaymentAccount
-	(Gender)(0),                                // 69: dental.v1.Gender
+	(*ClinicMemberDetail)(nil),                 // 34: dental.v1.ClinicMemberDetail
+	(*ClinicDetail)(nil),                       // 35: dental.v1.ClinicDetail
+	(*InstallationDetail)(nil),                 // 36: dental.v1.InstallationDetail
+	(*ListPaymentsRequest)(nil),                // 37: dental.v1.ListPaymentsRequest
+	(*ListPaymentsResponse)(nil),               // 38: dental.v1.ListPaymentsResponse
+	(*PaymentReview)(nil),                      // 39: dental.v1.PaymentReview
+	(*ApprovePaymentRequest)(nil),              // 40: dental.v1.ApprovePaymentRequest
+	(*ApprovePaymentResponse)(nil),             // 41: dental.v1.ApprovePaymentResponse
+	(*RejectPaymentRequest)(nil),               // 42: dental.v1.RejectPaymentRequest
+	(*RejectPaymentResponse)(nil),              // 43: dental.v1.RejectPaymentResponse
+	(*ListPaymentAccountsRequest)(nil),         // 44: dental.v1.ListPaymentAccountsRequest
+	(*ListPaymentAccountsResponse)(nil),        // 45: dental.v1.ListPaymentAccountsResponse
+	(*CreatePaymentAccountRequest)(nil),        // 46: dental.v1.CreatePaymentAccountRequest
+	(*CreatePaymentAccountResponse)(nil),       // 47: dental.v1.CreatePaymentAccountResponse
+	(*UpdatePaymentAccountRequest)(nil),        // 48: dental.v1.UpdatePaymentAccountRequest
+	(*UpdatePaymentAccountResponse)(nil),       // 49: dental.v1.UpdatePaymentAccountResponse
+	(*ListPatientsRequest)(nil),                // 50: dental.v1.ListPatientsRequest
+	(*ListPatientsResponse)(nil),               // 51: dental.v1.ListPatientsResponse
+	(*PatientListItem)(nil),                    // 52: dental.v1.PatientListItem
+	(*ListUsersRequest)(nil),                   // 53: dental.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),                  // 54: dental.v1.ListUsersResponse
+	(*UserListItem)(nil),                       // 55: dental.v1.UserListItem
+	(*DeleteUserRequest)(nil),                  // 56: dental.v1.DeleteUserRequest
+	(*DeleteUserResponse)(nil),                 // 57: dental.v1.DeleteUserResponse
+	(*ResetUserPasswordRequest)(nil),           // 58: dental.v1.ResetUserPasswordRequest
+	(*ResetUserPasswordResponse)(nil),          // 59: dental.v1.ResetUserPasswordResponse
+	(*timestamppb.Timestamp)(nil),              // 60: google.protobuf.Timestamp
+	(*Plan)(nil),                               // 61: dental.v1.Plan
+	(*PersonIdentity)(nil),                     // 62: dental.v1.PersonIdentity
+	(*User)(nil),                               // 63: dental.v1.User
+	(*Subscription)(nil),                       // 64: dental.v1.Subscription
+	(*Payment)(nil),                            // 65: dental.v1.Payment
+	(*GeoLocation)(nil),                        // 66: dental.v1.GeoLocation
+	(*durationpb.Duration)(nil),                // 67: google.protobuf.Duration
+	(PaymentStatus)(0),                         // 68: dental.v1.PaymentStatus
+	(*PaymentAccount)(nil),                     // 69: dental.v1.PaymentAccount
+	(Gender)(0),                                // 70: dental.v1.Gender
 }
 var file_dental_v1_admin_proto_depIdxs = []int32{
-	59, // 0: dental.v1.ClinicSummary.created_at:type_name -> google.protobuf.Timestamp
-	59, // 1: dental.v1.AdminServiceLoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
+	60, // 0: dental.v1.ClinicSummary.created_at:type_name -> google.protobuf.Timestamp
+	60, // 1: dental.v1.AdminServiceLoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
 	1,  // 2: dental.v1.AdminServiceLoginResponse.admin:type_name -> dental.v1.Admin
 	1,  // 3: dental.v1.AdminServiceUpdateProfileResponse.admin:type_name -> dental.v1.Admin
 	1,  // 4: dental.v1.CreateAdminResponse.admin:type_name -> dental.v1.Admin
-	60, // 5: dental.v1.ListPlansResponse.plans:type_name -> dental.v1.Plan
-	60, // 6: dental.v1.CreatePlanResponse.plan:type_name -> dental.v1.Plan
-	60, // 7: dental.v1.UpdatePlanResponse.plan:type_name -> dental.v1.Plan
-	61, // 8: dental.v1.GetUserRequest.identity:type_name -> dental.v1.PersonIdentity
-	62, // 9: dental.v1.GetUserResponse.user:type_name -> dental.v1.User
-	61, // 10: dental.v1.GetUserResponse.identity:type_name -> dental.v1.PersonIdentity
-	59, // 11: dental.v1.GetUserResponse.created_at:type_name -> google.protobuf.Timestamp
+	61, // 5: dental.v1.ListPlansResponse.plans:type_name -> dental.v1.Plan
+	61, // 6: dental.v1.CreatePlanResponse.plan:type_name -> dental.v1.Plan
+	61, // 7: dental.v1.UpdatePlanResponse.plan:type_name -> dental.v1.Plan
+	62, // 8: dental.v1.GetUserRequest.identity:type_name -> dental.v1.PersonIdentity
+	63, // 9: dental.v1.GetUserResponse.user:type_name -> dental.v1.User
+	62, // 10: dental.v1.GetUserResponse.identity:type_name -> dental.v1.PersonIdentity
+	60, // 11: dental.v1.GetUserResponse.created_at:type_name -> google.protobuf.Timestamp
 	2,  // 12: dental.v1.GetUserResponse.owned_clinics:type_name -> dental.v1.ClinicSummary
-	63, // 13: dental.v1.GetUserResponse.subscriptions:type_name -> dental.v1.Subscription
-	64, // 14: dental.v1.GetUserResponse.payments:type_name -> dental.v1.Payment
-	63, // 15: dental.v1.SellSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
-	63, // 16: dental.v1.CancelSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
+	64, // 13: dental.v1.GetUserResponse.subscriptions:type_name -> dental.v1.Subscription
+	65, // 14: dental.v1.GetUserResponse.payments:type_name -> dental.v1.Payment
+	64, // 15: dental.v1.SellSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
+	64, // 16: dental.v1.CancelSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
 	0,  // 17: dental.v1.ListSubscriptionsRequest.status:type_name -> dental.v1.SubscriptionStatus
 	29, // 18: dental.v1.ListSubscriptionsResponse.items:type_name -> dental.v1.SubscriptionListItem
-	63, // 19: dental.v1.SubscriptionListItem.subscription:type_name -> dental.v1.Subscription
+	64, // 19: dental.v1.SubscriptionListItem.subscription:type_name -> dental.v1.Subscription
 	0,  // 20: dental.v1.SubscriptionListItem.status:type_name -> dental.v1.SubscriptionStatus
-	62, // 21: dental.v1.SubscriptionListItem.user:type_name -> dental.v1.User
-	61, // 22: dental.v1.SubscriptionListItem.identity:type_name -> dental.v1.PersonIdentity
-	64, // 23: dental.v1.SubscriptionListItem.purchase:type_name -> dental.v1.Payment
+	63, // 21: dental.v1.SubscriptionListItem.user:type_name -> dental.v1.User
+	62, // 22: dental.v1.SubscriptionListItem.identity:type_name -> dental.v1.PersonIdentity
+	65, // 23: dental.v1.SubscriptionListItem.purchase:type_name -> dental.v1.Payment
 	2,  // 24: dental.v1.SubscriptionListItem.owned_clinics:type_name -> dental.v1.ClinicSummary
 	29, // 25: dental.v1.GetSubscriptionResponse.item:type_name -> dental.v1.SubscriptionListItem
-	34, // 26: dental.v1.GetSubscriptionResponse.clinics:type_name -> dental.v1.ClinicDetail
-	34, // 27: dental.v1.GetClinicResponse.clinic:type_name -> dental.v1.ClinicDetail
-	62, // 28: dental.v1.GetClinicResponse.owner:type_name -> dental.v1.User
-	61, // 29: dental.v1.GetClinicResponse.owner_identity:type_name -> dental.v1.PersonIdentity
-	59, // 30: dental.v1.GetClinicResponse.paid_until:type_name -> google.protobuf.Timestamp
-	65, // 31: dental.v1.ClinicDetail.location:type_name -> dental.v1.GeoLocation
-	59, // 32: dental.v1.ClinicDetail.created_at:type_name -> google.protobuf.Timestamp
-	59, // 33: dental.v1.ClinicDetail.updated_at:type_name -> google.protobuf.Timestamp
-	35, // 34: dental.v1.ClinicDetail.installations:type_name -> dental.v1.InstallationDetail
-	66, // 35: dental.v1.InstallationDetail.offline_access:type_name -> google.protobuf.Duration
-	59, // 36: dental.v1.InstallationDetail.created_at:type_name -> google.protobuf.Timestamp
-	59, // 37: dental.v1.InstallationDetail.last_seen_at:type_name -> google.protobuf.Timestamp
-	59, // 38: dental.v1.InstallationDetail.revoked_at:type_name -> google.protobuf.Timestamp
-	59, // 39: dental.v1.InstallationDetail.last_login_at:type_name -> google.protobuf.Timestamp
-	62, // 40: dental.v1.InstallationDetail.last_login_user:type_name -> dental.v1.User
-	67, // 41: dental.v1.ListPaymentsRequest.status:type_name -> dental.v1.PaymentStatus
-	38, // 42: dental.v1.ListPaymentsResponse.payments:type_name -> dental.v1.PaymentReview
-	64, // 43: dental.v1.PaymentReview.payment:type_name -> dental.v1.Payment
-	62, // 44: dental.v1.PaymentReview.user:type_name -> dental.v1.User
-	61, // 45: dental.v1.PaymentReview.identity:type_name -> dental.v1.PersonIdentity
-	68, // 46: dental.v1.PaymentReview.account:type_name -> dental.v1.PaymentAccount
-	64, // 47: dental.v1.ApprovePaymentResponse.payment:type_name -> dental.v1.Payment
-	63, // 48: dental.v1.ApprovePaymentResponse.subscription:type_name -> dental.v1.Subscription
-	64, // 49: dental.v1.RejectPaymentResponse.payment:type_name -> dental.v1.Payment
-	68, // 50: dental.v1.ListPaymentAccountsResponse.accounts:type_name -> dental.v1.PaymentAccount
-	68, // 51: dental.v1.CreatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
-	68, // 52: dental.v1.UpdatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
-	51, // 53: dental.v1.ListPatientsResponse.patients:type_name -> dental.v1.PatientListItem
-	61, // 54: dental.v1.PatientListItem.identity:type_name -> dental.v1.PersonIdentity
-	69, // 55: dental.v1.PatientListItem.gender:type_name -> dental.v1.Gender
-	59, // 56: dental.v1.PatientListItem.created_at:type_name -> google.protobuf.Timestamp
-	59, // 57: dental.v1.PatientListItem.updated_at:type_name -> google.protobuf.Timestamp
-	54, // 58: dental.v1.ListUsersResponse.users:type_name -> dental.v1.UserListItem
-	62, // 59: dental.v1.UserListItem.user:type_name -> dental.v1.User
-	61, // 60: dental.v1.UserListItem.identity:type_name -> dental.v1.PersonIdentity
-	59, // 61: dental.v1.UserListItem.created_at:type_name -> google.protobuf.Timestamp
-	59, // 62: dental.v1.UserListItem.paid_until:type_name -> google.protobuf.Timestamp
-	59, // 63: dental.v1.UserListItem.last_login_at:type_name -> google.protobuf.Timestamp
-	3,  // 64: dental.v1.AdminService.Login:input_type -> dental.v1.AdminServiceLoginRequest
-	5,  // 65: dental.v1.AdminService.Logout:input_type -> dental.v1.AdminServiceLogoutRequest
-	7,  // 66: dental.v1.AdminService.UpdateProfile:input_type -> dental.v1.AdminServiceUpdateProfileRequest
-	9,  // 67: dental.v1.AdminService.ChangePassword:input_type -> dental.v1.AdminServiceChangePasswordRequest
-	11, // 68: dental.v1.AdminService.CreateAdmin:input_type -> dental.v1.CreateAdminRequest
-	13, // 69: dental.v1.AdminService.ListPlans:input_type -> dental.v1.ListPlansRequest
-	15, // 70: dental.v1.AdminService.CreatePlan:input_type -> dental.v1.CreatePlanRequest
-	17, // 71: dental.v1.AdminService.UpdatePlan:input_type -> dental.v1.UpdatePlanRequest
-	19, // 72: dental.v1.AdminService.GetUser:input_type -> dental.v1.GetUserRequest
-	21, // 73: dental.v1.AdminService.SellSubscription:input_type -> dental.v1.SellSubscriptionRequest
-	23, // 74: dental.v1.AdminService.CancelSubscription:input_type -> dental.v1.CancelSubscriptionRequest
-	25, // 75: dental.v1.AdminService.DeleteSubscription:input_type -> dental.v1.DeleteSubscriptionRequest
-	27, // 76: dental.v1.AdminService.ListSubscriptions:input_type -> dental.v1.ListSubscriptionsRequest
-	30, // 77: dental.v1.AdminService.GetSubscription:input_type -> dental.v1.GetSubscriptionRequest
-	32, // 78: dental.v1.AdminService.GetClinic:input_type -> dental.v1.GetClinicRequest
-	36, // 79: dental.v1.AdminService.ListPayments:input_type -> dental.v1.ListPaymentsRequest
-	39, // 80: dental.v1.AdminService.ApprovePayment:input_type -> dental.v1.ApprovePaymentRequest
-	41, // 81: dental.v1.AdminService.RejectPayment:input_type -> dental.v1.RejectPaymentRequest
-	43, // 82: dental.v1.AdminService.ListPaymentAccounts:input_type -> dental.v1.ListPaymentAccountsRequest
-	45, // 83: dental.v1.AdminService.CreatePaymentAccount:input_type -> dental.v1.CreatePaymentAccountRequest
-	47, // 84: dental.v1.AdminService.UpdatePaymentAccount:input_type -> dental.v1.UpdatePaymentAccountRequest
-	49, // 85: dental.v1.AdminService.ListPatients:input_type -> dental.v1.ListPatientsRequest
-	52, // 86: dental.v1.AdminService.ListUsers:input_type -> dental.v1.ListUsersRequest
-	57, // 87: dental.v1.AdminService.ResetUserPassword:input_type -> dental.v1.ResetUserPasswordRequest
-	55, // 88: dental.v1.AdminService.DeleteUser:input_type -> dental.v1.DeleteUserRequest
-	4,  // 89: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
-	6,  // 90: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
-	8,  // 91: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
-	10, // 92: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
-	12, // 93: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
-	14, // 94: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
-	16, // 95: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
-	18, // 96: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
-	20, // 97: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
-	22, // 98: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
-	24, // 99: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
-	26, // 100: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
-	28, // 101: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
-	31, // 102: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
-	33, // 103: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
-	37, // 104: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
-	40, // 105: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
-	42, // 106: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
-	44, // 107: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
-	46, // 108: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
-	48, // 109: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
-	50, // 110: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
-	53, // 111: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
-	58, // 112: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
-	56, // 113: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
-	89, // [89:114] is the sub-list for method output_type
-	64, // [64:89] is the sub-list for method input_type
-	64, // [64:64] is the sub-list for extension type_name
-	64, // [64:64] is the sub-list for extension extendee
-	0,  // [0:64] is the sub-list for field type_name
+	35, // 26: dental.v1.GetSubscriptionResponse.clinics:type_name -> dental.v1.ClinicDetail
+	35, // 27: dental.v1.GetClinicResponse.clinic:type_name -> dental.v1.ClinicDetail
+	63, // 28: dental.v1.GetClinicResponse.owner:type_name -> dental.v1.User
+	62, // 29: dental.v1.GetClinicResponse.owner_identity:type_name -> dental.v1.PersonIdentity
+	60, // 30: dental.v1.GetClinicResponse.paid_until:type_name -> google.protobuf.Timestamp
+	34, // 31: dental.v1.GetClinicResponse.members:type_name -> dental.v1.ClinicMemberDetail
+	63, // 32: dental.v1.ClinicMemberDetail.user:type_name -> dental.v1.User
+	62, // 33: dental.v1.ClinicMemberDetail.identity:type_name -> dental.v1.PersonIdentity
+	60, // 34: dental.v1.ClinicMemberDetail.added_at:type_name -> google.protobuf.Timestamp
+	60, // 35: dental.v1.ClinicMemberDetail.last_login_at:type_name -> google.protobuf.Timestamp
+	66, // 36: dental.v1.ClinicDetail.location:type_name -> dental.v1.GeoLocation
+	60, // 37: dental.v1.ClinicDetail.created_at:type_name -> google.protobuf.Timestamp
+	60, // 38: dental.v1.ClinicDetail.updated_at:type_name -> google.protobuf.Timestamp
+	36, // 39: dental.v1.ClinicDetail.installations:type_name -> dental.v1.InstallationDetail
+	67, // 40: dental.v1.InstallationDetail.offline_access:type_name -> google.protobuf.Duration
+	60, // 41: dental.v1.InstallationDetail.created_at:type_name -> google.protobuf.Timestamp
+	60, // 42: dental.v1.InstallationDetail.last_seen_at:type_name -> google.protobuf.Timestamp
+	60, // 43: dental.v1.InstallationDetail.revoked_at:type_name -> google.protobuf.Timestamp
+	60, // 44: dental.v1.InstallationDetail.last_login_at:type_name -> google.protobuf.Timestamp
+	63, // 45: dental.v1.InstallationDetail.last_login_user:type_name -> dental.v1.User
+	68, // 46: dental.v1.ListPaymentsRequest.status:type_name -> dental.v1.PaymentStatus
+	39, // 47: dental.v1.ListPaymentsResponse.payments:type_name -> dental.v1.PaymentReview
+	65, // 48: dental.v1.PaymentReview.payment:type_name -> dental.v1.Payment
+	63, // 49: dental.v1.PaymentReview.user:type_name -> dental.v1.User
+	62, // 50: dental.v1.PaymentReview.identity:type_name -> dental.v1.PersonIdentity
+	69, // 51: dental.v1.PaymentReview.account:type_name -> dental.v1.PaymentAccount
+	65, // 52: dental.v1.ApprovePaymentResponse.payment:type_name -> dental.v1.Payment
+	64, // 53: dental.v1.ApprovePaymentResponse.subscription:type_name -> dental.v1.Subscription
+	65, // 54: dental.v1.RejectPaymentResponse.payment:type_name -> dental.v1.Payment
+	69, // 55: dental.v1.ListPaymentAccountsResponse.accounts:type_name -> dental.v1.PaymentAccount
+	69, // 56: dental.v1.CreatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
+	69, // 57: dental.v1.UpdatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
+	52, // 58: dental.v1.ListPatientsResponse.patients:type_name -> dental.v1.PatientListItem
+	62, // 59: dental.v1.PatientListItem.identity:type_name -> dental.v1.PersonIdentity
+	70, // 60: dental.v1.PatientListItem.gender:type_name -> dental.v1.Gender
+	60, // 61: dental.v1.PatientListItem.created_at:type_name -> google.protobuf.Timestamp
+	60, // 62: dental.v1.PatientListItem.updated_at:type_name -> google.protobuf.Timestamp
+	55, // 63: dental.v1.ListUsersResponse.users:type_name -> dental.v1.UserListItem
+	63, // 64: dental.v1.UserListItem.user:type_name -> dental.v1.User
+	62, // 65: dental.v1.UserListItem.identity:type_name -> dental.v1.PersonIdentity
+	60, // 66: dental.v1.UserListItem.created_at:type_name -> google.protobuf.Timestamp
+	60, // 67: dental.v1.UserListItem.paid_until:type_name -> google.protobuf.Timestamp
+	60, // 68: dental.v1.UserListItem.last_login_at:type_name -> google.protobuf.Timestamp
+	3,  // 69: dental.v1.AdminService.Login:input_type -> dental.v1.AdminServiceLoginRequest
+	5,  // 70: dental.v1.AdminService.Logout:input_type -> dental.v1.AdminServiceLogoutRequest
+	7,  // 71: dental.v1.AdminService.UpdateProfile:input_type -> dental.v1.AdminServiceUpdateProfileRequest
+	9,  // 72: dental.v1.AdminService.ChangePassword:input_type -> dental.v1.AdminServiceChangePasswordRequest
+	11, // 73: dental.v1.AdminService.CreateAdmin:input_type -> dental.v1.CreateAdminRequest
+	13, // 74: dental.v1.AdminService.ListPlans:input_type -> dental.v1.ListPlansRequest
+	15, // 75: dental.v1.AdminService.CreatePlan:input_type -> dental.v1.CreatePlanRequest
+	17, // 76: dental.v1.AdminService.UpdatePlan:input_type -> dental.v1.UpdatePlanRequest
+	19, // 77: dental.v1.AdminService.GetUser:input_type -> dental.v1.GetUserRequest
+	21, // 78: dental.v1.AdminService.SellSubscription:input_type -> dental.v1.SellSubscriptionRequest
+	23, // 79: dental.v1.AdminService.CancelSubscription:input_type -> dental.v1.CancelSubscriptionRequest
+	25, // 80: dental.v1.AdminService.DeleteSubscription:input_type -> dental.v1.DeleteSubscriptionRequest
+	27, // 81: dental.v1.AdminService.ListSubscriptions:input_type -> dental.v1.ListSubscriptionsRequest
+	30, // 82: dental.v1.AdminService.GetSubscription:input_type -> dental.v1.GetSubscriptionRequest
+	32, // 83: dental.v1.AdminService.GetClinic:input_type -> dental.v1.GetClinicRequest
+	37, // 84: dental.v1.AdminService.ListPayments:input_type -> dental.v1.ListPaymentsRequest
+	40, // 85: dental.v1.AdminService.ApprovePayment:input_type -> dental.v1.ApprovePaymentRequest
+	42, // 86: dental.v1.AdminService.RejectPayment:input_type -> dental.v1.RejectPaymentRequest
+	44, // 87: dental.v1.AdminService.ListPaymentAccounts:input_type -> dental.v1.ListPaymentAccountsRequest
+	46, // 88: dental.v1.AdminService.CreatePaymentAccount:input_type -> dental.v1.CreatePaymentAccountRequest
+	48, // 89: dental.v1.AdminService.UpdatePaymentAccount:input_type -> dental.v1.UpdatePaymentAccountRequest
+	50, // 90: dental.v1.AdminService.ListPatients:input_type -> dental.v1.ListPatientsRequest
+	53, // 91: dental.v1.AdminService.ListUsers:input_type -> dental.v1.ListUsersRequest
+	58, // 92: dental.v1.AdminService.ResetUserPassword:input_type -> dental.v1.ResetUserPasswordRequest
+	56, // 93: dental.v1.AdminService.DeleteUser:input_type -> dental.v1.DeleteUserRequest
+	4,  // 94: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
+	6,  // 95: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
+	8,  // 96: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
+	10, // 97: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
+	12, // 98: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
+	14, // 99: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
+	16, // 100: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
+	18, // 101: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
+	20, // 102: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
+	22, // 103: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
+	24, // 104: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
+	26, // 105: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
+	28, // 106: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
+	31, // 107: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
+	33, // 108: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
+	38, // 109: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
+	41, // 110: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
+	43, // 111: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
+	45, // 112: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
+	47, // 113: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
+	49, // 114: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
+	51, // 115: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
+	54, // 116: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
+	59, // 117: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
+	57, // 118: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
+	94, // [94:119] is the sub-list for method output_type
+	69, // [69:94] is the sub-list for method input_type
+	69, // [69:69] is the sub-list for extension type_name
+	69, // [69:69] is the sub-list for extension extendee
+	0,  // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_admin_proto_init() }
@@ -4372,7 +4538,7 @@ func file_dental_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_admin_proto_rawDesc), len(file_dental_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   58,
+			NumMessages:   59,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

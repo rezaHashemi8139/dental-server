@@ -92,8 +92,9 @@ service AdminService {
   // clinics with all their installations. Fails with NOT_FOUND "subscription_not_found".
   rpc GetSubscription(GetSubscriptionRequest) returns (GetSubscriptionResponse) {}
 
-  // One clinic in full, with all its installations and its owner. Its limits are the
-  // ones of the owner's subscription in force now. Fails with NOT_FOUND "clinic_not_found".
+  // One clinic in full, with all its installations, its owner and its staff (every
+  // member account). Its limits are the ones of the owner's subscription in force now.
+  // Fails with NOT_FOUND "clinic_not_found".
   rpc GetClinic(GetClinicRequest) returns (GetClinicResponse) {}
 
   // Payments reported by clinic owners (BillingService.CreatePayment), with who paid,
@@ -456,6 +457,33 @@ message GetClinicResponse {
   // What the subscription in force allows; 0 when none is in force.
   uint32 max_clinics = 8;
   uint32 max_devices_per_clinic = 9;
+  // The clinic's staff: every member account, the owner first, then the others in
+  // the order they were added.
+  repeated ClinicMemberDetail members = 10;
+}
+
+// A member of a clinic, as the admin panel shows it under GetClinic.
+message ClinicMemberDetail {
+  User user = 1;
+  // Identification code, for GetUser; empty if none is on file.
+  PersonIdentity identity = 2;
+  string phone = 3;
+  // Empty when none was given.
+  string email = 4;
+  // Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
+  string birth_date = 5;
+  // Whether the member owns the clinic.
+  bool is_owner = 6;
+  // Whether the member may manage the clinic's members. The owner always may.
+  bool is_admin = 7;
+  // The account is disabled: it cannot log in anywhere.
+  bool disabled = 8;
+  // The account still has the temporary password it was created with
+  // (MemberService.CreateUser): no login until it is changed.
+  bool must_change_password = 9;
+  google.protobuf.Timestamp added_at = 10;
+  // The last login on one of this clinic's installations; unset if none.
+  google.protobuf.Timestamp last_login_at = 11;
 }
 
 // A clinic in full, as the admin panel shows it under a subscription.

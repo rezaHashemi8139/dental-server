@@ -149,8 +149,9 @@ type AdminServiceClient interface {
 	// One subscription in full: its owner, the payment that bought it, and the owner's
 	// clinics with all their installations. Fails with NOT_FOUND "subscription_not_found".
 	GetSubscription(context.Context, *v1.GetSubscriptionRequest) (*v1.GetSubscriptionResponse, error)
-	// One clinic in full, with all its installations and its owner. Its limits are the
-	// ones of the owner's subscription in force now. Fails with NOT_FOUND "clinic_not_found".
+	// One clinic in full, with all its installations, its owner and its staff (every
+	// member account). Its limits are the ones of the owner's subscription in force now.
+	// Fails with NOT_FOUND "clinic_not_found".
 	GetClinic(context.Context, *v1.GetClinicRequest) (*v1.GetClinicResponse, error)
 	// Payments reported by clinic owners (BillingService.CreatePayment), with who paid,
 	// a page at a time. Asking for pending ones lists them oldest first (the queue to
@@ -672,8 +673,9 @@ type AdminServiceHandler interface {
 	// One subscription in full: its owner, the payment that bought it, and the owner's
 	// clinics with all their installations. Fails with NOT_FOUND "subscription_not_found".
 	GetSubscription(context.Context, *v1.GetSubscriptionRequest) (*v1.GetSubscriptionResponse, error)
-	// One clinic in full, with all its installations and its owner. Its limits are the
-	// ones of the owner's subscription in force now. Fails with NOT_FOUND "clinic_not_found".
+	// One clinic in full, with all its installations, its owner and its staff (every
+	// member account). Its limits are the ones of the owner's subscription in force now.
+	// Fails with NOT_FOUND "clinic_not_found".
 	GetClinic(context.Context, *v1.GetClinicRequest) (*v1.GetClinicResponse, error)
 	// Payments reported by clinic owners (BillingService.CreatePayment), with who paid,
 	// a page at a time. Asking for pending ones lists them oldest first (the queue to

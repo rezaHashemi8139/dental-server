@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 45,
+    "version": 46,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -102,6 +102,7 @@
       "deviceLimitExceeded": "This clinic has more computers than its subscription allows. Upgrade the subscription or block another computer.",
       "passwordUnchanged": "The new password must be different from the current one.",
       "passwordNoLongerValid": "Your password is no longer valid on the server. Log in again.",
+      "sessionRejected": "Your session was ended on the server (for example, the password was changed or the session expired). Log in again.",
       "locked": "The app is locked. Unlock it with your password first."
     }
   },

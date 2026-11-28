@@ -110,7 +110,52 @@ func (s *AdminService) GetClinic(ctx context.Context, req *dentalv1.GetClinicReq
 		return nil, fail(connect.CodeNotFound, reasonClinicNotFound)
 	}
 	res.Clinic = clinics[0]
+	if res.Members, err = clinicMemberDetails(ctx, s.d.DB, id); err != nil {
+		return nil, err
+	}
 	return res, nil
+}
+
+// clinicMemberDetails returns every member of a clinic: the owner first, then the
+// others in the order they were added. The last login counts only sessions on the
+// clinic's installations.
+func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) ([]*dentalv1.ClinicMemberDetail, error) {
+	rows, err := q.Query(ctx, `
+		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
+		       c.owner_id = u.id, m.is_admin, u.disabled_at IS NOT NULL, u.must_change_password, m.created_at,
+		       (SELECT max(se.created_at) FROM sessions se JOIN installations i ON i.id = se.installation_id
+		        WHERE se.user_id = u.id AND i.clinic_id = m.clinic_id)
+		FROM clinic_members m
+		JOIN users u ON u.id = m.user_id
+		JOIN clinics c ON c.id = m.clinic_id
+		WHERE m.clinic_id = $1
+		ORDER BY c.owner_id = u.id DESC, m.created_at, u.id`, clinicID)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer rows.Close()
+
+	var members []*dentalv1.ClinicMemberDetail
+	for rows.Next() {
+		var id pgtype.UUID
+		var addedAt time.Time
+		var lastLogin pgtype.Timestamptz
+		m := &dentalv1.ClinicMemberDetail{User: &dentalv1.User{}, Identity: &dentalv1.PersonIdentity{}}
+		if err := rows.Scan(&id, &m.User.Username, &m.User.FullName, &m.Identity.Number, &m.Phone, &m.Email,
+			&m.BirthDate, &m.IsOwner, &m.IsAdmin, &m.Disabled, &m.MustChangePassword, &addedAt, &lastLogin); err != nil {
+			return nil, internal(err)
+		}
+		m.User.Id = uuidBytes(id)
+		m.AddedAt = timestamppb.New(addedAt)
+		if lastLogin.Valid {
+			m.LastLoginAt = timestamppb.New(lastLogin.Time)
+		}
+		members = append(members, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, internal(err)
+	}
+	return members, nil
 }
 
 // clinicDetails returns the clinics that filter (an SQL condition on the clinic c, with

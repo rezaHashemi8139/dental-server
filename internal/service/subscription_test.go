@@ -506,6 +506,31 @@ func TestAdminGetsSubscription(t *testing.T) {
 		gotB.GetMaxClinics() != 1 || gotB.GetMaxDevicesPerClinic() != 1 {
 		t.Errorf("clinic B alone = %v", gotB)
 	}
+	// Clinic A's staff: the owner first, then a member added by them who never logged in.
+	nurse := e.signUp("nurse")
+	if _, err := e.members(login.res.GetSessionToken()).AddMember(ctx, &dentalv1.AddMemberRequest{UserId: nurse.GetId()}); err != nil {
+		t.Fatal(err)
+	}
+	staff := getClinic(a1.GetClinicId()).GetMembers()
+	if len(staff) != 2 {
+		t.Fatalf("members of A = %v", staff)
+	}
+	if owner := staff[0]; owner.GetUser().GetUsername() != "doctor" || !owner.GetIsOwner() || !owner.GetIsAdmin() ||
+		owner.GetIdentity().GetNumber() != personCode(1) || owner.GetEmail() != "doctor@clinic.example" ||
+		owner.GetPhone() == "" || owner.GetDisabled() || owner.GetMustChangePassword() ||
+		owner.GetAddedAt() == nil || owner.GetLastLoginAt() == nil {
+		t.Errorf("owner of A = %v", owner)
+	}
+	if m := staff[1]; !bytes.Equal(m.GetUser().GetId(), nurse.GetId()) || m.GetUser().GetFullName() != "Dr. nurse" ||
+		m.GetIsOwner() || m.GetIsAdmin() || m.GetIdentity().GetNumber() == "" || m.GetAddedAt() == nil ||
+		m.GetLastLoginAt() != nil {
+		t.Errorf("nurse of A = %v", m)
+	}
+	// The doctor's login was on clinic A: clinic B shows the same owner without one.
+	if got := getClinic(b.GetClinicId()).GetMembers(); len(got) != 1 || got[0].GetLastLoginAt() != nil {
+		t.Errorf("members of B = %v", got)
+	}
+
 	gotA := getClinic(a1.GetClinicId()).GetClinic()
 	if gotA.GetOverClinicLimit() || gotA.GetPatientCount() != 1 || len(gotA.GetInstallations()) != 3 ||
 		!gotA.GetInstallations()[0].GetOverDeviceLimit() || gotA.GetInstallations()[1].GetOverDeviceLimit() ||
