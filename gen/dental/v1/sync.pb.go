@@ -24,10 +24,13 @@ const (
 
 type PushRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Patients come first: a treatment may refer to a patient in the same request.
-	// At most 500 records in all.
-	Patients      []*Patient   `protobuf:"bytes,1,rep,name=patients,proto3" json:"patients,omitempty"`
-	Treatments    []*Treatment `protobuf:"bytes,2,rep,name=treatments,proto3" json:"treatments,omitempty"`
+	// Patients come first: a treatment or a medical alert may refer to a patient in
+	// the same request. At most 500 records in all.
+	Patients   []*Patient   `protobuf:"bytes,1,rep,name=patients,proto3" json:"patients,omitempty"`
+	Treatments []*Treatment `protobuf:"bytes,2,rep,name=treatments,proto3" json:"treatments,omitempty"`
+	// New versions of medical alerts. A version the server already has is accepted
+	// and left as it is: versions never change.
+	MedicalAlerts []*MedicalAlert `protobuf:"bytes,3,rep,name=medical_alerts,json=medicalAlerts,proto3" json:"medical_alerts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -76,17 +79,26 @@ func (x *PushRequest) GetTreatments() []*Treatment {
 	return nil
 }
 
+func (x *PushRequest) GetMedicalAlerts() []*MedicalAlert {
+	if x != nil {
+		return x.MedicalAlerts
+	}
+	return nil
+}
+
 // A record the server did not store and never will as it is: the client should
 // stop sending it until it is changed.
 type RejectedRecord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Patient.id or Treatment.id.
+	// Patient.id, Treatment.id or MedicalAlert.id.
 	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Why, as a stable code:
 	// - "invalid_patient_id": Patient.id does not match its identity;
-	// - "unknown_patient": the treatment's patient is not on the server;
+	// - "unknown_patient": the treatment's or medical alert's patient is not on the server;
 	// - "unknown_user": Treatment.performed_by is not an account;
-	// - "other_clinic": the treatment id belongs to another clinic's treatment.
+	// - "other_clinic": the treatment id belongs to another clinic's treatment;
+	// - "entry_mismatch": MedicalAlert.entry_id is an alert of another patient, or
+	//   MedicalAlert.id is already a version of another alert.
 	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -241,7 +253,14 @@ type PullResponse struct {
 	// Pass as since_revision next time.
 	Revision int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
 	// More changes are waiting: pull again right away.
-	HasMore       bool `protobuf:"varint,4,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	HasMore bool `protobuf:"varint,4,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// The current version (see MedicalAlert) of each alert of the clinic's patients
+	// that changed, one per entry_id: it replaces what the installation had for that
+	// entry_id. When it has removed = true the alert no longer applies: drop it. A
+	// clinic that just got a patient receives the current version of each of the
+	// patient's alerts. Older versions, who recorded them and where are never sent
+	// (recorded_by is empty): only the admin panel shows those.
+	MedicalAlerts []*MedicalAlert `protobuf:"bytes,5,rep,name=medical_alerts,json=medicalAlerts,proto3" json:"medical_alerts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -304,17 +323,25 @@ func (x *PullResponse) GetHasMore() bool {
 	return false
 }
 
+func (x *PullResponse) GetMedicalAlerts() []*MedicalAlert {
+	if x != nil {
+		return x.MedicalAlerts
+	}
+	return nil
+}
+
 var File_dental_v1_sync_proto protoreflect.FileDescriptor
 
 const file_dental_v1_sync_proto_rawDesc = "" +
 	"\n" +
-	"\x14dental/v1/sync.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17dental/v1/patient.proto\"\xf0\x01\n" +
+	"\x14dental/v1/sync.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17dental/v1/patient.proto\"\xd8\x02\n" +
 	"\vPushRequest\x129\n" +
 	"\bpatients\x18\x01 \x03(\v2\x12.dental.v1.PatientB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\bpatients\x12?\n" +
 	"\n" +
 	"treatments\x18\x02 \x03(\v2\x14.dental.v1.TreatmentB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\n" +
-	"treatments:e\xbaHb\x1a`\n" +
-	"\tpush_size\x12\x1fat most 500 records per request\x1a2size(this.patients) + size(this.treatments) <= 500\"8\n" +
+	"treatments\x12I\n" +
+	"\x0emedical_alerts\x18\x03 \x03(\v2\x17.dental.v1.MedicalAlertB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\rmedicalAlerts:\x81\x01\xbaH~\x1a|\n" +
+	"\tpush_size\x12\x1fat most 500 records per request\x1aNsize(this.patients) + size(this.treatments) + size(this.medical_alerts) <= 500\"8\n" +
 	"\x0eRejectedRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"a\n" +
@@ -322,14 +349,15 @@ const file_dental_v1_sync_proto_rawDesc = "" +
 	"\baccepted\x18\x01 \x01(\rR\baccepted\x125\n" +
 	"\brejected\x18\x02 \x03(\v2\x19.dental.v1.RejectedRecordR\brejected\"=\n" +
 	"\vPullRequest\x12.\n" +
-	"\x0esince_revision\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\rsinceRevision\"\xab\x01\n" +
+	"\x0esince_revision\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\rsinceRevision\"\xeb\x01\n" +
 	"\fPullResponse\x12.\n" +
 	"\bpatients\x18\x01 \x03(\v2\x12.dental.v1.PatientR\bpatients\x124\n" +
 	"\n" +
 	"treatments\x18\x02 \x03(\v2\x14.dental.v1.TreatmentR\n" +
 	"treatments\x12\x1a\n" +
 	"\brevision\x18\x03 \x01(\x03R\brevision\x12\x19\n" +
-	"\bhas_more\x18\x04 \x01(\bR\ahasMore2\x83\x01\n" +
+	"\bhas_more\x18\x04 \x01(\bR\ahasMore\x12>\n" +
+	"\x0emedical_alerts\x18\x05 \x03(\v2\x17.dental.v1.MedicalAlertR\rmedicalAlerts2\x83\x01\n" +
 	"\vSyncService\x129\n" +
 	"\x04Push\x12\x16.dental.v1.PushRequest\x1a\x17.dental.v1.PushResponse\"\x00\x129\n" +
 	"\x04Pull\x12\x16.dental.v1.PullRequest\x1a\x17.dental.v1.PullResponse\"\x00B\x85\x01\n" +
@@ -357,22 +385,25 @@ var file_dental_v1_sync_proto_goTypes = []any{
 	(*PullResponse)(nil),   // 4: dental.v1.PullResponse
 	(*Patient)(nil),        // 5: dental.v1.Patient
 	(*Treatment)(nil),      // 6: dental.v1.Treatment
+	(*MedicalAlert)(nil),   // 7: dental.v1.MedicalAlert
 }
 var file_dental_v1_sync_proto_depIdxs = []int32{
 	5, // 0: dental.v1.PushRequest.patients:type_name -> dental.v1.Patient
 	6, // 1: dental.v1.PushRequest.treatments:type_name -> dental.v1.Treatment
-	1, // 2: dental.v1.PushResponse.rejected:type_name -> dental.v1.RejectedRecord
-	5, // 3: dental.v1.PullResponse.patients:type_name -> dental.v1.Patient
-	6, // 4: dental.v1.PullResponse.treatments:type_name -> dental.v1.Treatment
-	0, // 5: dental.v1.SyncService.Push:input_type -> dental.v1.PushRequest
-	3, // 6: dental.v1.SyncService.Pull:input_type -> dental.v1.PullRequest
-	2, // 7: dental.v1.SyncService.Push:output_type -> dental.v1.PushResponse
-	4, // 8: dental.v1.SyncService.Pull:output_type -> dental.v1.PullResponse
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	7, // 2: dental.v1.PushRequest.medical_alerts:type_name -> dental.v1.MedicalAlert
+	1, // 3: dental.v1.PushResponse.rejected:type_name -> dental.v1.RejectedRecord
+	5, // 4: dental.v1.PullResponse.patients:type_name -> dental.v1.Patient
+	6, // 5: dental.v1.PullResponse.treatments:type_name -> dental.v1.Treatment
+	7, // 6: dental.v1.PullResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
+	0, // 7: dental.v1.SyncService.Push:input_type -> dental.v1.PushRequest
+	3, // 8: dental.v1.SyncService.Pull:input_type -> dental.v1.PullRequest
+	2, // 9: dental.v1.SyncService.Push:output_type -> dental.v1.PushResponse
+	4, // 10: dental.v1.SyncService.Pull:output_type -> dental.v1.PullResponse
+	9, // [9:11] is the sub-list for method output_type
+	7, // [7:9] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_sync_proto_init() }

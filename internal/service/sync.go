@@ -124,6 +124,17 @@ func (s *SyncService) Push(ctx context.Context, req *dentalv1.PushRequest) (*den
 			res.Accepted++
 		}
 	}
+	for _, a := range req.GetMedicalAlerts() {
+		reason, err := pushMedicalAlert(ctx, tx, session, a, now)
+		switch {
+		case err != nil:
+			return nil, internal(err)
+		case reason != "":
+			reject(a.GetId(), reason)
+		default:
+			res.Accepted++
+		}
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, internal(err)
@@ -252,13 +263,39 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
+	// Clinics get only the current version of each alert (entry). Like patients, an
+	// entry is new to the clinic when one of its versions was received or when its
+	// patient was just linked to the clinic; its revision is the latest of those.
+	// All entries of a patient linked at once share that link's revision, so a page
+	// never ends inside such a group: it takes every entry up to the last revision
+	// of the first pullPageSize entries.
+	alerts, alertRevisions, err := queryMedicalAlerts(ctx, s.d.DB, `
+		WITH changes AS (
+			SELECT a.entry_id, GREATEST(max(a.revision), max(cp.revision)) AS changed
+			FROM clinic_patients cp JOIN medical_alerts a ON a.patient_id = cp.patient_id
+			WHERE cp.clinic_id = $1
+			  AND (cp.revision > $2 OR a.entry_id IN (SELECT entry_id FROM medical_alerts WHERE revision > $2))
+			GROUP BY a.entry_id),
+		page AS (
+			SELECT * FROM changes
+			WHERE changed <= (SELECT max(changed) FROM (SELECT changed FROM changes ORDER BY changed LIMIT $3) first))
+		SELECT `+medicalAlertColumns+`, a.changed
+		FROM (SELECT DISTINCT ON (a.entry_id) a.*, page.changed
+		      FROM page JOIN medical_alerts a ON a.entry_id = page.entry_id
+		      WHERE `+isCurrentAlertVersion+`
+		      ORDER BY `+currentAlertOrder+`) a
+		ORDER BY a.changed, a.entry_id`,
+		session.ClinicID, since, pullPageSize)
+	if err != nil {
+		return nil, internal(err)
+	}
 
 	// A full page may have more after it. Only what is below the end of every full
 	// page is complete, so the response stops there and the client asks again.
 	res := &dentalv1.PullResponse{Revision: since}
 	upTo := int64(math.MaxInt64)
-	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions} {
-		if len(revisions) == pullPageSize {
+	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions} {
+		if len(revisions) >= pullPageSize {
 			upTo = min(upTo, revisions[len(revisions)-1])
 			res.HasMore = true
 		}
@@ -273,6 +310,12 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 		if treatmentRevisions[i] <= upTo {
 			res.Treatments = append(res.Treatments, t)
 			res.Revision = max(res.Revision, treatmentRevisions[i])
+		}
+	}
+	for i, a := range alerts {
+		if alertRevisions[i] <= upTo {
+			res.MedicalAlerts = append(res.MedicalAlerts, a)
+			res.Revision = max(res.Revision, alertRevisions[i])
 		}
 	}
 	return res, nil

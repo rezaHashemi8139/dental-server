@@ -12,7 +12,7 @@ for message formats and the crypto scheme.
 
 | Where | What |
 |---|---|
-| Server (PostgreSQL) | users (+ identity: one unique identification code, e.g. a national ID; no nationality), clinics (+ unique license number, owner), installations (+ machine info, clinic), clinic membership + admin flag, subscriptions of clinic owners, database keys (encrypted with `KEY_ENCRYPTION_KEY`), sessions; administrators and their sessions, kept apart from users; patients and their treatments (never financial data), and the log of who viewed a patient's history |
+| Server (PostgreSQL) | users (+ identity: one unique identification code, e.g. a national ID; no nationality), clinics (+ unique license number, owner), installations (+ machine info, clinic), clinic membership + admin flag, subscriptions of clinic owners, database keys (encrypted with `KEY_ENCRYPTION_KEY`), sessions; administrators and their sessions, kept apart from users; patients, their treatments and the versions of their medical alerts (never financial data), and the logs of who viewed a patient's history or, in the admin panel, their medical alerts |
 | Desktop app (Rust) | installation id + secret (DPAPI), per-user offline vault, roles and permissions (inside the encrypted local DB) |
 | Both | server Ed25519 public key built into the app, to verify offline grants |
 
@@ -190,6 +190,17 @@ and their treatments are also synced with this server (`SyncService`,
   later changes to their details.
 - Treatments belong to the clinic that recorded them: only its installations receive
   or change them. Deletions are kept as tombstones, so they sync too.
+- Medical alerts (allergies, important medications, conditions, notes; `MedicalAlert`)
+  go with their patient: every clinic linked to the patient receives the current version
+  of each alert (in Pull and in the patient's history), without who recorded it or where;
+  only the admin panel sees older versions and who recorded each one, where and when.
+  Versions are never changed or deleted (`medical_alerts`): an edit or a removal is a
+  new version, so the full history stays. Each version keeps who recorded it (sent by
+  the client, since changes made offline may be pushed in another user's session),
+  and, set by the server from the session, the clinic, the installation, the user
+  who pushed it and when it arrived. Names are copied at that moment and none of
+  these columns has a foreign key, so the history survives deleted accounts, clinics
+  and installations.
 - The latest change wins, record by record (`updated_at`, the client's clock, capped at
   the server's time so a clock running ahead cannot win forever).
 - Pull returns changes after a revision (`sync_revision_seq`). Every synced write takes
@@ -200,8 +211,11 @@ and their treatments are also synced with this server (`SyncService`,
   `patient_history_views` (who, which clinic and installation, when), in the same
   transaction as the read. Patient consent (an SMS code) is planned before this opens up.
 - Administrators can list and search patients in the admin panel (`AdminService.ListPatients`):
-  identification code, name, birth date, gender, phone, email, and how many clinics and treatments
-  each has. Addresses, medical notes and treatments are never sent to the panel.
+  identification code, name, birth date, gender, phone, email, and how many clinics, treatments
+  and current medical alerts each has. `AdminService.GetPatient` shows one patient's medical
+  alerts with every version; each such view is logged in `admin_patient_views` (which
+  administrator, when) in the same transaction. Addresses, medical notes and treatments are
+  never sent to the panel.
 
 ## Forced updates
 

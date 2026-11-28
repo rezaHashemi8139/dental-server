@@ -18,7 +18,7 @@ import "google/protobuf/timestamp.proto";
 // Records are written by SyncService. PatientService lets any clinic see a
 // patient's history across clinics; every such view is logged.
 service PatientService {
-  // A patient's record and their treatments in every clinic, newest first.
+  // A patient's record, their medical alerts and their treatments in every clinic, newest first.
   // Logs the view (who, from which clinic and installation, when).
   //
   // Fails with NOT_FOUND "patient_not_found".
@@ -56,7 +56,9 @@ message Patient {
   string phone = 7 [(buf.validate.field).string.pattern = "^(\\+?[0-9]{7,15})?$"];
   // At most 500 characters.
   string address = 8 [(buf.validate.field).string.max_len = 500];
-  // Medical history, allergies, medications... At most 5000 characters.
+  // Medical history, allergies, medications... At most 5000 characters. Free text
+  // that keeps no history: what a doctor must know before treating is better
+  // recorded as medical alerts (MedicalAlert), which keep every version.
   string medical_notes = 9 [(buf.validate.field).string.max_len = 5000];
   // When these details were last changed, on the client's clock. The latest change
   // wins; times in the future are taken as the server's current time.
@@ -103,6 +105,118 @@ message Treatment {
   google.protobuf.Timestamp deleted_at = 9;
 }
 
+enum MedicalAlertCategory {
+  MEDICAL_ALERT_CATEGORY_UNSPECIFIED = 0;
+  // Allergy to a drug or material, e.g. penicillin, latex, local anaesthetics.
+  MEDICAL_ALERT_CATEGORY_ALLERGY = 1;
+  // An important medication the patient takes, e.g. anticoagulants, bisphosphonates.
+  MEDICAL_ALERT_CATEGORY_MEDICATION = 2;
+  // A disease or state, e.g. diabetes, heart disease, pregnancy.
+  MEDICAL_ALERT_CATEGORY_CONDITION = 3;
+  // Anything else a doctor must know before treating.
+  MEDICAL_ALERT_CATEGORY_NOTE = 4;
+}
+
+enum MedicalAlertSeverity {
+  MEDICAL_ALERT_SEVERITY_UNSPECIFIED = 0;
+  MEDICAL_ALERT_SEVERITY_INFO = 1;
+  MEDICAL_ALERT_SEVERITY_WARNING = 2;
+  MEDICAL_ALERT_SEVERITY_CRITICAL = 3;
+}
+
+// One version of a medical alert: what a doctor must know about a patient before
+// treating them (allergies, medications, conditions, important notes). Shared by
+// every clinic that treats the patient, like Patient.
+//
+// Versions are never changed or deleted. Editing an alert records a new version
+// with the same entry_id; removing it records a version with removed = true. The
+// current state of an alert is its version that no other version replaces (see
+// replaces_id); when there are several (edited at the same time on different
+// installations), the one with the latest recorded_at (ties: the larger id). A
+// replaced version is never current, whatever its recorded_at: times on a clock
+// running ahead are all taken as the server's time, so they cannot order a chain
+// of edits. The alert no longer applies when its current version is removed. Clinics
+// only receive current versions (SyncService.Pull, PatientService); every version
+// is shown in the admin panel (AdminService.GetPatient).
+//
+// Who recorded it is set by the client (recorded_by); the clinic, the installation
+// and the time the server received it are set by the server (MedicalAlertRecord).
+// Who recorded a version and where are shown only in the admin panel: clinics
+// receive alerts without recorded_by and without a MedicalAlertRecord.
+// Text is sent trimmed; lengths count characters, not bytes.
+message MedicalAlert {
+  // 16 random bytes for this version, chosen by the installation that recorded it.
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  // The alert this is a version of: the id of its first version.
+  bytes entry_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The version this one edits (the current one the installation had), or empty
+  // for the first version. Two versions replacing the same one were made at the
+  // same time on different installations.
+  bytes replaces_id = 3 [(buf.validate.field).cel = {
+    id: "replaces_id_length"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  // The patient (Patient.id).
+  bytes patient_id = 4 [(buf.validate.field).bytes.len = 16];
+  MedicalAlertCategory category = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  MedicalAlertSeverity severity = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // e.g. "Penicillin". 1–200 characters on one line, without leading or trailing spaces.
+  string title = 7 [(buf.validate.field).string = {
+    max_len: 200
+    pattern: "^\\S(.*\\S)?$"
+  }];
+  // At most 2000 characters.
+  string details = 8 [(buf.validate.field).string.max_len = 2000];
+  // This version removes the alert: it no longer applies. Kept in the history.
+  bool removed = 9;
+  // When it was recorded, on the client's clock (never later than the server's).
+  google.protobuf.Timestamp recorded_at = 10 [(buf.validate.field).required = true];
+  // The account logged in on the installation when it was recorded (16 bytes),
+  // offline too: it may differ from the session that pushes it. Always empty in
+  // what clinics receive (SyncService.Pull, PatientService).
+  bytes recorded_by = 11 [(buf.validate.field).bytes.len = 16];
+
+  option (buf.validate.message).cel = {
+    id: "first_version"
+    message: "the first version (entry_id = id) replaces none; every later one replaces one"
+    expression: "(this.entry_id == this.id) == (size(this.replaces_id) == 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "replaces_itself"
+    message: "a version cannot replace itself"
+    expression: "this.replaces_id != this.id"
+  };
+}
+
+// A medical alert version as the server stores it, with what only the server
+// sets: who recorded it and where. Only the admin panel receives it
+// (AdminService.GetPatient). Names are the ones at the time the server received
+// it, so they stay even if the account, clinic or installation is renamed or
+// deleted later.
+message MedicalAlertRecord {
+  MedicalAlert alert = 1;
+  // Full name of MedicalAlert.recorded_by; empty if that account was unknown.
+  string recorded_by_name = 2;
+  // The clinic and installation (computer) that sent it.
+  bytes clinic_id = 3;
+  string clinic_name = 4;
+  bytes installation_id = 5;
+  // The installation's computer name.
+  string installation_name = 6;
+  // When the server received it, on the server's clock.
+  google.protobuf.Timestamp received_at = 7;
+  // Username of MedicalAlert.recorded_by (full names can repeat); empty if that
+  // account was unknown.
+  string recorded_by_username = 8;
+}
+
 message GetPatientHistoryRequest {
   PersonIdentity identity = 1 [(buf.validate.field).required = true];
 }
@@ -121,4 +235,9 @@ message GetPatientHistoryResponse {
   Patient patient = 1;
   // Not deleted ones only, newest first.
   repeated TreatmentHistoryEntry treatments = 2;
+  // The current version of each medical alert of the patient that still applies
+  // (removed ones left out; see MedicalAlert), from every clinic, the latest
+  // recorded first. Without who recorded them or where (recorded_by is empty):
+  // that and older versions are only shown in the admin panel.
+  repeated MedicalAlert medical_alerts = 3;
 }

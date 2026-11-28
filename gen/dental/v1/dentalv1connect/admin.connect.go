@@ -92,6 +92,8 @@ const (
 	// AdminServiceListPatientsProcedure is the fully-qualified name of the AdminService's ListPatients
 	// RPC.
 	AdminServiceListPatientsProcedure = "/dental.v1.AdminService/ListPatients"
+	// AdminServiceGetPatientProcedure is the fully-qualified name of the AdminService's GetPatient RPC.
+	AdminServiceGetPatientProcedure = "/dental.v1.AdminService/GetPatient"
 	// AdminServiceListUsersProcedure is the fully-qualified name of the AdminService's ListUsers RPC.
 	AdminServiceListUsersProcedure = "/dental.v1.AdminService/ListUsers"
 	// AdminServiceResetUserPasswordProcedure is the fully-qualified name of the AdminService's
@@ -180,9 +182,14 @@ type AdminServiceClient interface {
 	// Fails with NOT_FOUND "payment_account_not_found".
 	UpdatePaymentAccount(context.Context, *v1.UpdatePaymentAccountRequest) (*v1.UpdatePaymentAccountResponse, error)
 	// Patients synced from every clinic, a page at a time: newest first (created_at,
-	// then id, both descending). Only who they are and how to reach them: never their
-	// address, medical notes or treatments.
+	// then id, both descending). Only who they are and how to reach them, and how
+	// many medical alerts they have: never their address, medical notes or treatments.
 	ListPatients(context.Context, *v1.ListPatientsRequest) (*v1.ListPatientsResponse, error)
+	// One patient with every version of their medical alerts, from every clinic:
+	// who recorded each version, from which clinic and installation, and when.
+	// Logs the view (which administrator, when). Never their address, medical notes
+	// or treatments. Fails with NOT_FOUND "patient_not_found".
+	GetPatient(context.Context, *v1.GetPatientRequest) (*v1.GetPatientResponse, error)
 	// The accounts of the desktop app (clinic owners and staff; not administrators),
 	// a page at a time: newest first (created_at, then id, both descending). GetUser
 	// gives one account in full.
@@ -353,6 +360,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ListPatients")),
 			connect.WithClientOptions(opts...),
 		),
+		getPatient: connect.NewClient[v1.GetPatientRequest, v1.GetPatientResponse](
+			httpClient,
+			baseURL+AdminServiceGetPatientProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetPatient")),
+			connect.WithClientOptions(opts...),
+		),
 		listUsers: connect.NewClient[v1.ListUsersRequest, v1.ListUsersResponse](
 			httpClient,
 			baseURL+AdminServiceListUsersProcedure,
@@ -398,6 +411,7 @@ type adminServiceClient struct {
 	createPaymentAccount *connect.Client[v1.CreatePaymentAccountRequest, v1.CreatePaymentAccountResponse]
 	updatePaymentAccount *connect.Client[v1.UpdatePaymentAccountRequest, v1.UpdatePaymentAccountResponse]
 	listPatients         *connect.Client[v1.ListPatientsRequest, v1.ListPatientsResponse]
+	getPatient           *connect.Client[v1.GetPatientRequest, v1.GetPatientResponse]
 	listUsers            *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
 	resetUserPassword    *connect.Client[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse]
 	deleteUser           *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
@@ -601,6 +615,15 @@ func (c *adminServiceClient) ListPatients(ctx context.Context, req *v1.ListPatie
 	return nil, err
 }
 
+// GetPatient calls dental.v1.AdminService.GetPatient.
+func (c *adminServiceClient) GetPatient(ctx context.Context, req *v1.GetPatientRequest) (*v1.GetPatientResponse, error) {
+	response, err := c.getPatient.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // ListUsers calls dental.v1.AdminService.ListUsers.
 func (c *adminServiceClient) ListUsers(ctx context.Context, req *v1.ListUsersRequest) (*v1.ListUsersResponse, error) {
 	response, err := c.listUsers.CallUnary(ctx, connect.NewRequest(req))
@@ -707,9 +730,14 @@ type AdminServiceHandler interface {
 	// Fails with NOT_FOUND "payment_account_not_found".
 	UpdatePaymentAccount(context.Context, *v1.UpdatePaymentAccountRequest) (*v1.UpdatePaymentAccountResponse, error)
 	// Patients synced from every clinic, a page at a time: newest first (created_at,
-	// then id, both descending). Only who they are and how to reach them: never their
-	// address, medical notes or treatments.
+	// then id, both descending). Only who they are and how to reach them, and how
+	// many medical alerts they have: never their address, medical notes or treatments.
 	ListPatients(context.Context, *v1.ListPatientsRequest) (*v1.ListPatientsResponse, error)
+	// One patient with every version of their medical alerts, from every clinic:
+	// who recorded each version, from which clinic and installation, and when.
+	// Logs the view (which administrator, when). Never their address, medical notes
+	// or treatments. Fails with NOT_FOUND "patient_not_found".
+	GetPatient(context.Context, *v1.GetPatientRequest) (*v1.GetPatientResponse, error)
 	// The accounts of the desktop app (clinic owners and staff; not administrators),
 	// a page at a time: newest first (created_at, then id, both descending). GetUser
 	// gives one account in full.
@@ -876,6 +904,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ListPatients")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGetPatientHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetPatientProcedure,
+		svc.GetPatient,
+		connect.WithSchema(adminServiceMethods.ByName("GetPatient")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceListUsersHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceListUsersProcedure,
 		svc.ListUsers,
@@ -940,6 +974,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceUpdatePaymentAccountHandler.ServeHTTP(w, r)
 		case AdminServiceListPatientsProcedure:
 			adminServiceListPatientsHandler.ServeHTTP(w, r)
+		case AdminServiceGetPatientProcedure:
+			adminServiceGetPatientHandler.ServeHTTP(w, r)
 		case AdminServiceListUsersProcedure:
 			adminServiceListUsersHandler.ServeHTTP(w, r)
 		case AdminServiceResetUserPasswordProcedure:
@@ -1041,6 +1077,10 @@ func (UnimplementedAdminServiceHandler) UpdatePaymentAccount(context.Context, *v
 
 func (UnimplementedAdminServiceHandler) ListPatients(context.Context, *v1.ListPatientsRequest) (*v1.ListPatientsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListPatients is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetPatient(context.Context, *v1.GetPatientRequest) (*v1.GetPatientResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetPatient is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error) {

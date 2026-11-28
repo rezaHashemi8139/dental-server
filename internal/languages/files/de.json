@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 50,
+    "version": 55,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -444,6 +444,48 @@
       "loading": "Verlauf wird geladen...",
       "empty": "Für diesen Patienten sind keine Behandlungen erfasst.",
       "clinic": "{{name}}, {{city}}"
+    },
+    "alerts": {
+      "title": "Medizinische Warnhinweise",
+      "description": "Was jeder Arzt vor der Behandlung dieses Patienten wissen muss. Wird mit allen Praxen geteilt, die ihn behandeln; jede Änderung wird mit Urheber, Ort und Zeitpunkt aufbewahrt.",
+      "add": "Neuer Warnhinweis",
+      "edit": "Bearbeiten",
+      "remove": "Entfernen",
+      "empty": "Keine medizinischen Warnhinweise erfasst.",
+      "recordedOn": "Erfasst am {{date}}",
+      "dialog": {
+        "addTitle": "Neuer medizinischer Warnhinweis",
+        "editTitle": "Medizinischen Warnhinweis bearbeiten"
+      },
+      "removeDialog": {
+        "title": "Medizinischen Warnhinweis entfernen",
+        "description": "„{{title}}“ wird für diesen Patienten nicht mehr angezeigt. Frühere Versionen bleiben auf dem Server gespeichert.",
+        "confirm": "Entfernen",
+        "working": "Wird entfernt..."
+      },
+      "fields": {
+        "category": "Art",
+        "severity": "Wichtigkeit",
+        "title": "Titel",
+        "details": "Details"
+      },
+      "categories": {
+        "allergy": "Allergie",
+        "medication": "Medikament",
+        "condition": "Erkrankung oder Zustand",
+        "note": "Wichtiger Hinweis"
+      },
+      "severities": {
+        "info": "Information",
+        "warning": "Warnung",
+        "critical": "Kritisch"
+      },
+      "errors": {
+        "titleRequired": "Geben Sie einen Titel für den Warnhinweis ein.",
+        "unknownPatient": "Dieser Patient ist noch nicht auf dem Server. Synchronisieren Sie zuerst den Patienten.",
+        "entryMismatch": "Dieser Warnhinweis gehört nicht zu diesem Patienten. Erfassen Sie ihn erneut.",
+        "notFound": "Dieser Warnhinweis wurde nicht gefunden."
+      }
     },
     "errors": {
       "nameRequired": "Geben Sie Vor- und Nachnamen des Patienten ein.",

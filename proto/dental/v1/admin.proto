@@ -130,9 +130,15 @@ service AdminService {
   rpc UpdatePaymentAccount(UpdatePaymentAccountRequest) returns (UpdatePaymentAccountResponse) {}
 
   // Patients synced from every clinic, a page at a time: newest first (created_at,
-  // then id, both descending). Only who they are and how to reach them: never their
-  // address, medical notes or treatments.
+  // then id, both descending). Only who they are and how to reach them, and how
+  // many medical alerts they have: never their address, medical notes or treatments.
   rpc ListPatients(ListPatientsRequest) returns (ListPatientsResponse) {}
+
+  // One patient with every version of their medical alerts, from every clinic:
+  // who recorded each version, from which clinic and installation, and when.
+  // Logs the view (which administrator, when). Never their address, medical notes
+  // or treatments. Fails with NOT_FOUND "patient_not_found".
+  rpc GetPatient(GetPatientRequest) returns (GetPatientResponse) {}
 
   // The accounts of the desktop app (clinic owners and staff; not administrators),
   // a page at a time: newest first (created_at, then id, both descending). GetUser
@@ -709,6 +715,23 @@ message PatientListItem {
   google.protobuf.Timestamp updated_at = 11;
   // Empty when none was given.
   string email = 12;
+  // Medical alerts that apply now: removed ones left out (see MedicalAlert).
+  uint32 medical_alert_count = 13;
+  // When the latest medical alert version was recorded (MedicalAlert.recorded_at),
+  // removals included; unset if the patient has none.
+  google.protobuf.Timestamp medical_alerts_updated_at = 14;
+}
+
+message GetPatientRequest {
+  // 16 bytes (PatientListItem.id).
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetPatientResponse {
+  PatientListItem patient = 1;
+  // Every version of every medical alert of the patient, removed ones included, the
+  // latest recorded first (as GetPatientHistoryResponse.medical_alerts).
+  repeated MedicalAlertRecord medical_alerts = 2;
 }
 
 message ListUsersRequest {

@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 50,
+    "version": 55,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -444,6 +444,48 @@
       "loading": "Loading history...",
       "empty": "No treatments recorded for this patient.",
       "clinic": "{{name}}, {{city}}"
+    },
+    "alerts": {
+      "title": "Medical alerts",
+      "description": "What every doctor must know before treating this patient. Shared with every clinic that treats them; every change is kept with who made it, where and when.",
+      "add": "New alert",
+      "edit": "Edit",
+      "remove": "Remove",
+      "empty": "No medical alerts recorded.",
+      "recordedOn": "Recorded on {{date}}",
+      "dialog": {
+        "addTitle": "New medical alert",
+        "editTitle": "Edit medical alert"
+      },
+      "removeDialog": {
+        "title": "Remove medical alert",
+        "description": "“{{title}}” will no longer be shown for this patient. Its earlier versions are kept on the server.",
+        "confirm": "Remove",
+        "working": "Removing..."
+      },
+      "fields": {
+        "category": "Type",
+        "severity": "Importance",
+        "title": "Title",
+        "details": "Details"
+      },
+      "categories": {
+        "allergy": "Allergy",
+        "medication": "Medication",
+        "condition": "Condition",
+        "note": "Important note"
+      },
+      "severities": {
+        "info": "Information",
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "errors": {
+        "titleRequired": "Enter a title for the alert.",
+        "unknownPatient": "This patient is not on the server yet. Sync the patient first.",
+        "entryMismatch": "This alert does not belong to this patient. Record it again.",
+        "notFound": "This alert was not found."
+      }
     },
     "errors": {
       "nameRequired": "Enter the patient's first and last name.",

@@ -14,6 +14,10 @@ import "dental/v1/patient.proto";
 //   the patients it has sent itself, or that have one of its treatments.
 // - Treatments belong to the clinic that recorded them; only that clinic's
 //   installations receive or change them.
+// - Medical alerts (MedicalAlert) go with their patient: every clinic that gets
+//   the patient gets the current version of each of the patient's alerts. The
+//   server keeps every version (the admin panel shows them); clinics only get the
+//   latest. Versions never change.
 // - The latest change wins (by `updated_at`), record by record.
 // - Financial data is never synced: these messages have no field for it.
 //
@@ -28,28 +32,33 @@ service SyncService {
 }
 
 message PushRequest {
-  // Patients come first: a treatment may refer to a patient in the same request.
-  // At most 500 records in all.
+  // Patients come first: a treatment or a medical alert may refer to a patient in
+  // the same request. At most 500 records in all.
   repeated Patient patients = 1 [(buf.validate.field).repeated.max_items = 500];
   repeated Treatment treatments = 2 [(buf.validate.field).repeated.max_items = 500];
+  // New versions of medical alerts. A version the server already has is accepted
+  // and left as it is: versions never change.
+  repeated MedicalAlert medical_alerts = 3 [(buf.validate.field).repeated.max_items = 500];
 
   option (buf.validate.message).cel = {
     id: "push_size"
     message: "at most 500 records per request"
-    expression: "size(this.patients) + size(this.treatments) <= 500"
+    expression: "size(this.patients) + size(this.treatments) + size(this.medical_alerts) <= 500"
   };
 }
 
 // A record the server did not store and never will as it is: the client should
 // stop sending it until it is changed.
 message RejectedRecord {
-  // Patient.id or Treatment.id.
+  // Patient.id, Treatment.id or MedicalAlert.id.
   bytes id = 1;
   // Why, as a stable code:
   // - "invalid_patient_id": Patient.id does not match its identity;
-  // - "unknown_patient": the treatment's patient is not on the server;
+  // - "unknown_patient": the treatment's or medical alert's patient is not on the server;
   // - "unknown_user": Treatment.performed_by is not an account;
-  // - "other_clinic": the treatment id belongs to another clinic's treatment.
+  // - "other_clinic": the treatment id belongs to another clinic's treatment;
+  // - "entry_mismatch": MedicalAlert.entry_id is an alert of another patient, or
+  //   MedicalAlert.id is already a version of another alert.
   string reason = 2;
 }
 
@@ -71,4 +80,11 @@ message PullResponse {
   int64 revision = 3;
   // More changes are waiting: pull again right away.
   bool has_more = 4;
+  // The current version (see MedicalAlert) of each alert of the clinic's patients
+  // that changed, one per entry_id: it replaces what the installation had for that
+  // entry_id. When it has removed = true the alert no longer applies: drop it. A
+  // clinic that just got a patient receives the current version of each of the
+  // patient's alerts. Older versions, who recorded them and where are never sent
+  // (recorded_by is empty): only the admin panel shows those.
+  repeated MedicalAlert medical_alerts = 5;
 }

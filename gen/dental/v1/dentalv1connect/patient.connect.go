@@ -40,7 +40,7 @@ const (
 
 // PatientServiceClient is a client for the dental.v1.PatientService service.
 type PatientServiceClient interface {
-	// A patient's record and their treatments in every clinic, newest first.
+	// A patient's record, their medical alerts and their treatments in every clinic, newest first.
 	// Logs the view (who, from which clinic and installation, when).
 	//
 	// Fails with NOT_FOUND "patient_not_found".
@@ -83,7 +83,7 @@ func (c *patientServiceClient) GetPatientHistory(ctx context.Context, req *v1.Ge
 
 // PatientServiceHandler is an implementation of the dental.v1.PatientService service.
 type PatientServiceHandler interface {
-	// A patient's record and their treatments in every clinic, newest first.
+	// A patient's record, their medical alerts and their treatments in every clinic, newest first.
 	// Logs the view (who, from which clinic and installation, when).
 	//
 	// Fails with NOT_FOUND "patient_not_found".

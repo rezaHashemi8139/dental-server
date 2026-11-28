@@ -74,6 +74,10 @@ func (s *PatientService) GetPatientHistory(ctx context.Context, req *dentalv1.Ge
 		return nil, internal(err)
 	}
 
+	if res.MedicalAlerts, err = currentMedicalAlerts(ctx, tx, patientID); err != nil {
+		return nil, internal(err)
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return nil, internal(err)
 	}

@@ -72,6 +72,117 @@ func (Gender) EnumDescriptor() ([]byte, []int) {
 	return file_dental_v1_patient_proto_rawDescGZIP(), []int{0}
 }
 
+type MedicalAlertCategory int32
+
+const (
+	MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_UNSPECIFIED MedicalAlertCategory = 0
+	// Allergy to a drug or material, e.g. penicillin, latex, local anaesthetics.
+	MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_ALLERGY MedicalAlertCategory = 1
+	// An important medication the patient takes, e.g. anticoagulants, bisphosphonates.
+	MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_MEDICATION MedicalAlertCategory = 2
+	// A disease or state, e.g. diabetes, heart disease, pregnancy.
+	MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_CONDITION MedicalAlertCategory = 3
+	// Anything else a doctor must know before treating.
+	MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_NOTE MedicalAlertCategory = 4
+)
+
+// Enum value maps for MedicalAlertCategory.
+var (
+	MedicalAlertCategory_name = map[int32]string{
+		0: "MEDICAL_ALERT_CATEGORY_UNSPECIFIED",
+		1: "MEDICAL_ALERT_CATEGORY_ALLERGY",
+		2: "MEDICAL_ALERT_CATEGORY_MEDICATION",
+		3: "MEDICAL_ALERT_CATEGORY_CONDITION",
+		4: "MEDICAL_ALERT_CATEGORY_NOTE",
+	}
+	MedicalAlertCategory_value = map[string]int32{
+		"MEDICAL_ALERT_CATEGORY_UNSPECIFIED": 0,
+		"MEDICAL_ALERT_CATEGORY_ALLERGY":     1,
+		"MEDICAL_ALERT_CATEGORY_MEDICATION":  2,
+		"MEDICAL_ALERT_CATEGORY_CONDITION":   3,
+		"MEDICAL_ALERT_CATEGORY_NOTE":        4,
+	}
+)
+
+func (x MedicalAlertCategory) Enum() *MedicalAlertCategory {
+	p := new(MedicalAlertCategory)
+	*p = x
+	return p
+}
+
+func (x MedicalAlertCategory) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MedicalAlertCategory) Descriptor() protoreflect.EnumDescriptor {
+	return file_dental_v1_patient_proto_enumTypes[1].Descriptor()
+}
+
+func (MedicalAlertCategory) Type() protoreflect.EnumType {
+	return &file_dental_v1_patient_proto_enumTypes[1]
+}
+
+func (x MedicalAlertCategory) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MedicalAlertCategory.Descriptor instead.
+func (MedicalAlertCategory) EnumDescriptor() ([]byte, []int) {
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{1}
+}
+
+type MedicalAlertSeverity int32
+
+const (
+	MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_UNSPECIFIED MedicalAlertSeverity = 0
+	MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_INFO        MedicalAlertSeverity = 1
+	MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_WARNING     MedicalAlertSeverity = 2
+	MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_CRITICAL    MedicalAlertSeverity = 3
+)
+
+// Enum value maps for MedicalAlertSeverity.
+var (
+	MedicalAlertSeverity_name = map[int32]string{
+		0: "MEDICAL_ALERT_SEVERITY_UNSPECIFIED",
+		1: "MEDICAL_ALERT_SEVERITY_INFO",
+		2: "MEDICAL_ALERT_SEVERITY_WARNING",
+		3: "MEDICAL_ALERT_SEVERITY_CRITICAL",
+	}
+	MedicalAlertSeverity_value = map[string]int32{
+		"MEDICAL_ALERT_SEVERITY_UNSPECIFIED": 0,
+		"MEDICAL_ALERT_SEVERITY_INFO":        1,
+		"MEDICAL_ALERT_SEVERITY_WARNING":     2,
+		"MEDICAL_ALERT_SEVERITY_CRITICAL":    3,
+	}
+)
+
+func (x MedicalAlertSeverity) Enum() *MedicalAlertSeverity {
+	p := new(MedicalAlertSeverity)
+	*p = x
+	return p
+}
+
+func (x MedicalAlertSeverity) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MedicalAlertSeverity) Descriptor() protoreflect.EnumDescriptor {
+	return file_dental_v1_patient_proto_enumTypes[2].Descriptor()
+}
+
+func (MedicalAlertSeverity) Type() protoreflect.EnumType {
+	return &file_dental_v1_patient_proto_enumTypes[2]
+}
+
+func (x MedicalAlertSeverity) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MedicalAlertSeverity.Descriptor instead.
+func (MedicalAlertSeverity) EnumDescriptor() ([]byte, []int) {
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{2}
+}
+
 // A patient's own details, shared by every clinic that treats them. Text is sent trimmed.
 type Patient struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -92,7 +203,9 @@ type Patient struct {
 	Phone string `protobuf:"bytes,7,opt,name=phone,proto3" json:"phone,omitempty"`
 	// At most 500 characters.
 	Address string `protobuf:"bytes,8,opt,name=address,proto3" json:"address,omitempty"`
-	// Medical history, allergies, medications... At most 5000 characters.
+	// Medical history, allergies, medications... At most 5000 characters. Free text
+	// that keeps no history: what a doctor must know before treating is better
+	// recorded as medical alerts (MedicalAlert), which keep every version.
 	MedicalNotes string `protobuf:"bytes,9,opt,name=medical_notes,json=medicalNotes,proto3" json:"medical_notes,omitempty"`
 	// When these details were last changed, on the client's clock. The latest change
 	// wins; times in the future are taken as the server's current time.
@@ -331,6 +444,274 @@ func (x *Treatment) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// One version of a medical alert: what a doctor must know about a patient before
+// treating them (allergies, medications, conditions, important notes). Shared by
+// every clinic that treats the patient, like Patient.
+//
+// Versions are never changed or deleted. Editing an alert records a new version
+// with the same entry_id; removing it records a version with removed = true. The
+// current state of an alert is its version that no other version replaces (see
+// replaces_id); when there are several (edited at the same time on different
+// installations), the one with the latest recorded_at (ties: the larger id). A
+// replaced version is never current, whatever its recorded_at: times on a clock
+// running ahead are all taken as the server's time, so they cannot order a chain
+// of edits. The alert no longer applies when its current version is removed. Clinics
+// only receive current versions (SyncService.Pull, PatientService); every version
+// is shown in the admin panel (AdminService.GetPatient).
+//
+// Who recorded it is set by the client (recorded_by); the clinic, the installation
+// and the time the server received it are set by the server (MedicalAlertRecord).
+// Who recorded a version and where are shown only in the admin panel: clinics
+// receive alerts without recorded_by and without a MedicalAlertRecord.
+// Text is sent trimmed; lengths count characters, not bytes.
+type MedicalAlert struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 random bytes for this version, chosen by the installation that recorded it.
+	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The alert this is a version of: the id of its first version.
+	EntryId []byte `protobuf:"bytes,2,opt,name=entry_id,json=entryId,proto3" json:"entry_id,omitempty"`
+	// The version this one edits (the current one the installation had), or empty
+	// for the first version. Two versions replacing the same one were made at the
+	// same time on different installations.
+	ReplacesId []byte `protobuf:"bytes,3,opt,name=replaces_id,json=replacesId,proto3" json:"replaces_id,omitempty"`
+	// The patient (Patient.id).
+	PatientId []byte               `protobuf:"bytes,4,opt,name=patient_id,json=patientId,proto3" json:"patient_id,omitempty"`
+	Category  MedicalAlertCategory `protobuf:"varint,5,opt,name=category,proto3,enum=dental.v1.MedicalAlertCategory" json:"category,omitempty"`
+	Severity  MedicalAlertSeverity `protobuf:"varint,6,opt,name=severity,proto3,enum=dental.v1.MedicalAlertSeverity" json:"severity,omitempty"`
+	// e.g. "Penicillin". 1–200 characters on one line, without leading or trailing spaces.
+	Title string `protobuf:"bytes,7,opt,name=title,proto3" json:"title,omitempty"`
+	// At most 2000 characters.
+	Details string `protobuf:"bytes,8,opt,name=details,proto3" json:"details,omitempty"`
+	// This version removes the alert: it no longer applies. Kept in the history.
+	Removed bool `protobuf:"varint,9,opt,name=removed,proto3" json:"removed,omitempty"`
+	// When it was recorded, on the client's clock (never later than the server's).
+	RecordedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=recorded_at,json=recordedAt,proto3" json:"recorded_at,omitempty"`
+	// The account logged in on the installation when it was recorded (16 bytes),
+	// offline too: it may differ from the session that pushes it. Always empty in
+	// what clinics receive (SyncService.Pull, PatientService).
+	RecordedBy    []byte `protobuf:"bytes,11,opt,name=recorded_by,json=recordedBy,proto3" json:"recorded_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MedicalAlert) Reset() {
+	*x = MedicalAlert{}
+	mi := &file_dental_v1_patient_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MedicalAlert) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MedicalAlert) ProtoMessage() {}
+
+func (x *MedicalAlert) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_patient_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MedicalAlert.ProtoReflect.Descriptor instead.
+func (*MedicalAlert) Descriptor() ([]byte, []int) {
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *MedicalAlert) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *MedicalAlert) GetEntryId() []byte {
+	if x != nil {
+		return x.EntryId
+	}
+	return nil
+}
+
+func (x *MedicalAlert) GetReplacesId() []byte {
+	if x != nil {
+		return x.ReplacesId
+	}
+	return nil
+}
+
+func (x *MedicalAlert) GetPatientId() []byte {
+	if x != nil {
+		return x.PatientId
+	}
+	return nil
+}
+
+func (x *MedicalAlert) GetCategory() MedicalAlertCategory {
+	if x != nil {
+		return x.Category
+	}
+	return MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_UNSPECIFIED
+}
+
+func (x *MedicalAlert) GetSeverity() MedicalAlertSeverity {
+	if x != nil {
+		return x.Severity
+	}
+	return MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_UNSPECIFIED
+}
+
+func (x *MedicalAlert) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *MedicalAlert) GetDetails() string {
+	if x != nil {
+		return x.Details
+	}
+	return ""
+}
+
+func (x *MedicalAlert) GetRemoved() bool {
+	if x != nil {
+		return x.Removed
+	}
+	return false
+}
+
+func (x *MedicalAlert) GetRecordedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RecordedAt
+	}
+	return nil
+}
+
+func (x *MedicalAlert) GetRecordedBy() []byte {
+	if x != nil {
+		return x.RecordedBy
+	}
+	return nil
+}
+
+// A medical alert version as the server stores it, with what only the server
+// sets: who recorded it and where. Only the admin panel receives it
+// (AdminService.GetPatient). Names are the ones at the time the server received
+// it, so they stay even if the account, clinic or installation is renamed or
+// deleted later.
+type MedicalAlertRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Alert *MedicalAlert          `protobuf:"bytes,1,opt,name=alert,proto3" json:"alert,omitempty"`
+	// Full name of MedicalAlert.recorded_by; empty if that account was unknown.
+	RecordedByName string `protobuf:"bytes,2,opt,name=recorded_by_name,json=recordedByName,proto3" json:"recorded_by_name,omitempty"`
+	// The clinic and installation (computer) that sent it.
+	ClinicId       []byte `protobuf:"bytes,3,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	ClinicName     string `protobuf:"bytes,4,opt,name=clinic_name,json=clinicName,proto3" json:"clinic_name,omitempty"`
+	InstallationId []byte `protobuf:"bytes,5,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	// The installation's computer name.
+	InstallationName string `protobuf:"bytes,6,opt,name=installation_name,json=installationName,proto3" json:"installation_name,omitempty"`
+	// When the server received it, on the server's clock.
+	ReceivedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=received_at,json=receivedAt,proto3" json:"received_at,omitempty"`
+	// Username of MedicalAlert.recorded_by (full names can repeat); empty if that
+	// account was unknown.
+	RecordedByUsername string `protobuf:"bytes,8,opt,name=recorded_by_username,json=recordedByUsername,proto3" json:"recorded_by_username,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *MedicalAlertRecord) Reset() {
+	*x = MedicalAlertRecord{}
+	mi := &file_dental_v1_patient_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MedicalAlertRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MedicalAlertRecord) ProtoMessage() {}
+
+func (x *MedicalAlertRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_patient_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MedicalAlertRecord.ProtoReflect.Descriptor instead.
+func (*MedicalAlertRecord) Descriptor() ([]byte, []int) {
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *MedicalAlertRecord) GetAlert() *MedicalAlert {
+	if x != nil {
+		return x.Alert
+	}
+	return nil
+}
+
+func (x *MedicalAlertRecord) GetRecordedByName() string {
+	if x != nil {
+		return x.RecordedByName
+	}
+	return ""
+}
+
+func (x *MedicalAlertRecord) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *MedicalAlertRecord) GetClinicName() string {
+	if x != nil {
+		return x.ClinicName
+	}
+	return ""
+}
+
+func (x *MedicalAlertRecord) GetInstallationId() []byte {
+	if x != nil {
+		return x.InstallationId
+	}
+	return nil
+}
+
+func (x *MedicalAlertRecord) GetInstallationName() string {
+	if x != nil {
+		return x.InstallationName
+	}
+	return ""
+}
+
+func (x *MedicalAlertRecord) GetReceivedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReceivedAt
+	}
+	return nil
+}
+
+func (x *MedicalAlertRecord) GetRecordedByUsername() string {
+	if x != nil {
+		return x.RecordedByUsername
+	}
+	return ""
+}
+
 type GetPatientHistoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Identity      *PersonIdentity        `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
@@ -340,7 +721,7 @@ type GetPatientHistoryRequest struct {
 
 func (x *GetPatientHistoryRequest) Reset() {
 	*x = GetPatientHistoryRequest{}
-	mi := &file_dental_v1_patient_proto_msgTypes[2]
+	mi := &file_dental_v1_patient_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -352,7 +733,7 @@ func (x *GetPatientHistoryRequest) String() string {
 func (*GetPatientHistoryRequest) ProtoMessage() {}
 
 func (x *GetPatientHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_patient_proto_msgTypes[2]
+	mi := &file_dental_v1_patient_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -365,7 +746,7 @@ func (x *GetPatientHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPatientHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetPatientHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{2}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetPatientHistoryRequest) GetIdentity() *PersonIdentity {
@@ -390,7 +771,7 @@ type TreatmentHistoryEntry struct {
 
 func (x *TreatmentHistoryEntry) Reset() {
 	*x = TreatmentHistoryEntry{}
-	mi := &file_dental_v1_patient_proto_msgTypes[3]
+	mi := &file_dental_v1_patient_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -402,7 +783,7 @@ func (x *TreatmentHistoryEntry) String() string {
 func (*TreatmentHistoryEntry) ProtoMessage() {}
 
 func (x *TreatmentHistoryEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_patient_proto_msgTypes[3]
+	mi := &file_dental_v1_patient_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -415,7 +796,7 @@ func (x *TreatmentHistoryEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreatmentHistoryEntry.ProtoReflect.Descriptor instead.
 func (*TreatmentHistoryEntry) Descriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{3}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *TreatmentHistoryEntry) GetTreatment() *Treatment {
@@ -450,14 +831,19 @@ type GetPatientHistoryResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Patient *Patient               `protobuf:"bytes,1,opt,name=patient,proto3" json:"patient,omitempty"`
 	// Not deleted ones only, newest first.
-	Treatments    []*TreatmentHistoryEntry `protobuf:"bytes,2,rep,name=treatments,proto3" json:"treatments,omitempty"`
+	Treatments []*TreatmentHistoryEntry `protobuf:"bytes,2,rep,name=treatments,proto3" json:"treatments,omitempty"`
+	// The current version of each medical alert of the patient that still applies
+	// (removed ones left out; see MedicalAlert), from every clinic, the latest
+	// recorded first. Without who recorded them or where (recorded_by is empty):
+	// that and older versions are only shown in the admin panel.
+	MedicalAlerts []*MedicalAlert `protobuf:"bytes,3,rep,name=medical_alerts,json=medicalAlerts,proto3" json:"medical_alerts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetPatientHistoryResponse) Reset() {
 	*x = GetPatientHistoryResponse{}
-	mi := &file_dental_v1_patient_proto_msgTypes[4]
+	mi := &file_dental_v1_patient_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -469,7 +855,7 @@ func (x *GetPatientHistoryResponse) String() string {
 func (*GetPatientHistoryResponse) ProtoMessage() {}
 
 func (x *GetPatientHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_patient_proto_msgTypes[4]
+	mi := &file_dental_v1_patient_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -482,7 +868,7 @@ func (x *GetPatientHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPatientHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetPatientHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{4}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetPatientHistoryResponse) GetPatient() *Patient {
@@ -495,6 +881,13 @@ func (x *GetPatientHistoryResponse) GetPatient() *Patient {
 func (x *GetPatientHistoryResponse) GetTreatments() []*TreatmentHistoryEntry {
 	if x != nil {
 		return x.Treatments
+	}
+	return nil
+}
+
+func (x *GetPatientHistoryResponse) GetMedicalAlerts() []*MedicalAlert {
+	if x != nil {
+		return x.MedicalAlerts
 	}
 	return nil
 }
@@ -535,7 +928,40 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\tupdatedAt\x129\n" +
 	"\n" +
-	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\"Y\n" +
+	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\"\xd2\x06\n" +
+	"\fMedicalAlert\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12\"\n" +
+	"\bentry_id\x18\x02 \x01(\fB\a\xbaH\x04z\x02h\x10R\aentryId\x12{\n" +
+	"\vreplaces_id\x18\x03 \x01(\fBZ\xbaHW\xba\x01T\n" +
+	"\x12replaces_id_length\x12\x19must be empty or 16 bytes\x1a#size(this) == 0 || size(this) == 16R\n" +
+	"replacesId\x12&\n" +
+	"\n" +
+	"patient_id\x18\x04 \x01(\fB\a\xbaH\x04z\x02h\x10R\tpatientId\x12G\n" +
+	"\bcategory\x18\x05 \x01(\x0e2\x1f.dental.v1.MedicalAlertCategoryB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\bcategory\x12G\n" +
+	"\bseverity\x18\x06 \x01(\x0e2\x1f.dental.v1.MedicalAlertSeverityB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\bseverity\x12+\n" +
+	"\x05title\x18\a \x01(\tB\x15\xbaH\x12r\x10\x18\xc8\x012\v^\\S(.*\\S)?$R\x05title\x12\"\n" +
+	"\adetails\x18\b \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fR\adetails\x12\x18\n" +
+	"\aremoved\x18\t \x01(\bR\aremoved\x12C\n" +
+	"\vrecorded_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"recordedAt\x12(\n" +
+	"\vrecorded_by\x18\v \x01(\fB\a\xbaH\x04z\x02h\x10R\n" +
+	"recordedBy:\xf3\x01\xbaH\xef\x01\x1a\x9b\x01\n" +
+	"\rfirst_version\x12Mthe first version (entry_id = id) replaces none; every later one replaces one\x1a;(this.entry_id == this.id) == (size(this.replaces_id) == 0)\x1aO\n" +
+	"\x0freplaces_itself\x12\x1fa version cannot replace itself\x1a\x1bthis.replaces_id != this.id\"\xf0\x02\n" +
+	"\x12MedicalAlertRecord\x12-\n" +
+	"\x05alert\x18\x01 \x01(\v2\x17.dental.v1.MedicalAlertR\x05alert\x12(\n" +
+	"\x10recorded_by_name\x18\x02 \x01(\tR\x0erecordedByName\x12\x1b\n" +
+	"\tclinic_id\x18\x03 \x01(\fR\bclinicId\x12\x1f\n" +
+	"\vclinic_name\x18\x04 \x01(\tR\n" +
+	"clinicName\x12'\n" +
+	"\x0finstallation_id\x18\x05 \x01(\fR\x0einstallationId\x12+\n" +
+	"\x11installation_name\x18\x06 \x01(\tR\x10installationName\x12;\n" +
+	"\vreceived_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"receivedAt\x120\n" +
+	"\x14recorded_by_username\x18\b \x01(\tR\x12recordedByUsername\"Y\n" +
 	"\x18GetPatientHistoryRequest\x12=\n" +
 	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\xb9\x01\n" +
 	"\x15TreatmentHistoryEntry\x122\n" +
@@ -544,16 +970,28 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"clinicName\x12\x1f\n" +
 	"\vclinic_city\x18\x03 \x01(\tR\n" +
 	"clinicCity\x12*\n" +
-	"\x11performed_by_name\x18\x04 \x01(\tR\x0fperformedByName\"\x8b\x01\n" +
+	"\x11performed_by_name\x18\x04 \x01(\tR\x0fperformedByName\"\xcb\x01\n" +
 	"\x19GetPatientHistoryResponse\x12,\n" +
 	"\apatient\x18\x01 \x01(\v2\x12.dental.v1.PatientR\apatient\x12@\n" +
 	"\n" +
 	"treatments\x18\x02 \x03(\v2 .dental.v1.TreatmentHistoryEntryR\n" +
-	"treatments*D\n" +
+	"treatments\x12>\n" +
+	"\x0emedical_alerts\x18\x03 \x03(\v2\x17.dental.v1.MedicalAlertR\rmedicalAlerts*D\n" +
 	"\x06Gender\x12\x16\n" +
 	"\x12GENDER_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vGENDER_MALE\x10\x01\x12\x11\n" +
-	"\rGENDER_FEMALE\x10\x022r\n" +
+	"\rGENDER_FEMALE\x10\x02*\xd0\x01\n" +
+	"\x14MedicalAlertCategory\x12&\n" +
+	"\"MEDICAL_ALERT_CATEGORY_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eMEDICAL_ALERT_CATEGORY_ALLERGY\x10\x01\x12%\n" +
+	"!MEDICAL_ALERT_CATEGORY_MEDICATION\x10\x02\x12$\n" +
+	" MEDICAL_ALERT_CATEGORY_CONDITION\x10\x03\x12\x1f\n" +
+	"\x1bMEDICAL_ALERT_CATEGORY_NOTE\x10\x04*\xa8\x01\n" +
+	"\x14MedicalAlertSeverity\x12&\n" +
+	"\"MEDICAL_ALERT_SEVERITY_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bMEDICAL_ALERT_SEVERITY_INFO\x10\x01\x12\"\n" +
+	"\x1eMEDICAL_ALERT_SEVERITY_WARNING\x10\x02\x12#\n" +
+	"\x1fMEDICAL_ALERT_SEVERITY_CRITICAL\x10\x032r\n" +
 	"\x0ePatientService\x12`\n" +
 	"\x11GetPatientHistory\x12#.dental.v1.GetPatientHistoryRequest\x1a$.dental.v1.GetPatientHistoryResponse\"\x00B\x88\x01\n" +
 	"\rcom.dental.v1B\fPatientProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
@@ -571,36 +1009,46 @@ func file_dental_v1_patient_proto_rawDescGZIP() []byte {
 	return file_dental_v1_patient_proto_rawDescData
 }
 
-var file_dental_v1_patient_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_dental_v1_patient_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_dental_v1_patient_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_dental_v1_patient_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_dental_v1_patient_proto_goTypes = []any{
 	(Gender)(0),                       // 0: dental.v1.Gender
-	(*Patient)(nil),                   // 1: dental.v1.Patient
-	(*Treatment)(nil),                 // 2: dental.v1.Treatment
-	(*GetPatientHistoryRequest)(nil),  // 3: dental.v1.GetPatientHistoryRequest
-	(*TreatmentHistoryEntry)(nil),     // 4: dental.v1.TreatmentHistoryEntry
-	(*GetPatientHistoryResponse)(nil), // 5: dental.v1.GetPatientHistoryResponse
-	(*PersonIdentity)(nil),            // 6: dental.v1.PersonIdentity
-	(*timestamppb.Timestamp)(nil),     // 7: google.protobuf.Timestamp
+	(MedicalAlertCategory)(0),         // 1: dental.v1.MedicalAlertCategory
+	(MedicalAlertSeverity)(0),         // 2: dental.v1.MedicalAlertSeverity
+	(*Patient)(nil),                   // 3: dental.v1.Patient
+	(*Treatment)(nil),                 // 4: dental.v1.Treatment
+	(*MedicalAlert)(nil),              // 5: dental.v1.MedicalAlert
+	(*MedicalAlertRecord)(nil),        // 6: dental.v1.MedicalAlertRecord
+	(*GetPatientHistoryRequest)(nil),  // 7: dental.v1.GetPatientHistoryRequest
+	(*TreatmentHistoryEntry)(nil),     // 8: dental.v1.TreatmentHistoryEntry
+	(*GetPatientHistoryResponse)(nil), // 9: dental.v1.GetPatientHistoryResponse
+	(*PersonIdentity)(nil),            // 10: dental.v1.PersonIdentity
+	(*timestamppb.Timestamp)(nil),     // 11: google.protobuf.Timestamp
 }
 var file_dental_v1_patient_proto_depIdxs = []int32{
-	6,  // 0: dental.v1.Patient.identity:type_name -> dental.v1.PersonIdentity
+	10, // 0: dental.v1.Patient.identity:type_name -> dental.v1.PersonIdentity
 	0,  // 1: dental.v1.Patient.gender:type_name -> dental.v1.Gender
-	7,  // 2: dental.v1.Patient.updated_at:type_name -> google.protobuf.Timestamp
-	7,  // 3: dental.v1.Treatment.performed_at:type_name -> google.protobuf.Timestamp
-	7,  // 4: dental.v1.Treatment.updated_at:type_name -> google.protobuf.Timestamp
-	7,  // 5: dental.v1.Treatment.deleted_at:type_name -> google.protobuf.Timestamp
-	6,  // 6: dental.v1.GetPatientHistoryRequest.identity:type_name -> dental.v1.PersonIdentity
-	2,  // 7: dental.v1.TreatmentHistoryEntry.treatment:type_name -> dental.v1.Treatment
-	1,  // 8: dental.v1.GetPatientHistoryResponse.patient:type_name -> dental.v1.Patient
-	4,  // 9: dental.v1.GetPatientHistoryResponse.treatments:type_name -> dental.v1.TreatmentHistoryEntry
-	3,  // 10: dental.v1.PatientService.GetPatientHistory:input_type -> dental.v1.GetPatientHistoryRequest
-	5,  // 11: dental.v1.PatientService.GetPatientHistory:output_type -> dental.v1.GetPatientHistoryResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	11, // 2: dental.v1.Patient.updated_at:type_name -> google.protobuf.Timestamp
+	11, // 3: dental.v1.Treatment.performed_at:type_name -> google.protobuf.Timestamp
+	11, // 4: dental.v1.Treatment.updated_at:type_name -> google.protobuf.Timestamp
+	11, // 5: dental.v1.Treatment.deleted_at:type_name -> google.protobuf.Timestamp
+	1,  // 6: dental.v1.MedicalAlert.category:type_name -> dental.v1.MedicalAlertCategory
+	2,  // 7: dental.v1.MedicalAlert.severity:type_name -> dental.v1.MedicalAlertSeverity
+	11, // 8: dental.v1.MedicalAlert.recorded_at:type_name -> google.protobuf.Timestamp
+	5,  // 9: dental.v1.MedicalAlertRecord.alert:type_name -> dental.v1.MedicalAlert
+	11, // 10: dental.v1.MedicalAlertRecord.received_at:type_name -> google.protobuf.Timestamp
+	10, // 11: dental.v1.GetPatientHistoryRequest.identity:type_name -> dental.v1.PersonIdentity
+	4,  // 12: dental.v1.TreatmentHistoryEntry.treatment:type_name -> dental.v1.Treatment
+	3,  // 13: dental.v1.GetPatientHistoryResponse.patient:type_name -> dental.v1.Patient
+	8,  // 14: dental.v1.GetPatientHistoryResponse.treatments:type_name -> dental.v1.TreatmentHistoryEntry
+	5,  // 15: dental.v1.GetPatientHistoryResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
+	7,  // 16: dental.v1.PatientService.GetPatientHistory:input_type -> dental.v1.GetPatientHistoryRequest
+	9,  // 17: dental.v1.PatientService.GetPatientHistory:output_type -> dental.v1.GetPatientHistoryResponse
+	17, // [17:18] is the sub-list for method output_type
+	16, // [16:17] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_patient_proto_init() }
@@ -614,8 +1062,8 @@ func file_dental_v1_patient_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_patient_proto_rawDesc), len(file_dental_v1_patient_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   5,
+			NumEnums:      3,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
