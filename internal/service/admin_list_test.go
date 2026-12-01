@@ -72,8 +72,8 @@ func TestAdminListsPages(t *testing.T) {
 			VALUES ('Old Clinic', 'LIC-OLD', '02112345678', 'Tehran', '1 Test Street', $1, now() - interval '2 days'),
 			       ('New Clinic', 'LIC-NEW', '02112345678', 'Tehran', '2 Test Street', $1, now() - interval '1 day')
 			RETURNING id, name)
-		INSERT INTO installations (secret_hash, machine_id_hash, clinic_id, revoked_at)
-		SELECT sha256(gen_random_uuid()::text::bytea), sha256(gen_random_uuid()::text::bytea), c.id, v.revoked_at
+		INSERT INTO installations (secret_hash, machine_id_hash, clinic_id, revoked_at, access_expires_at)
+		SELECT sha256(gen_random_uuid()::text::bytea), sha256(gen_random_uuid()::text::bytea), c.id, v.revoked_at, now() + interval '7 days'
 		FROM c, (VALUES (NULL::timestamptz), (now())) v (revoked_at)
 		WHERE c.name = 'Old Clinic'`, alice.GetId()); err != nil {
 		t.Fatal(err)
@@ -329,8 +329,8 @@ func TestAdminListsUsers(t *testing.T) {
 	}
 	// A revoked installation in alice's clinic does not count.
 	if _, err := e.deps.DB.Exec(ctx, `
-		INSERT INTO installations (secret_hash, machine_id_hash, clinic_id, revoked_at)
-		SELECT sha256('revoked'::bytea), sha256('revoked-machine'::bytea), c.id, now()
+		INSERT INTO installations (secret_hash, machine_id_hash, clinic_id, revoked_at, access_expires_at)
+		SELECT sha256('revoked'::bytea), sha256('revoked-machine'::bytea), c.id, now(), now() + interval '7 days'
 		FROM clinics c JOIN users u ON u.id = c.owner_id WHERE u.username = 'alice'`); err != nil {
 		t.Fatal(err)
 	}

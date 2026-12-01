@@ -96,7 +96,7 @@ message ClinicUsage {
   string name = 2;
   string license_number = 3;
   string city = 4;
-  // Installations that are not revoked.
+  // Active installations: the ones holding a device slot (see InstallationService).
   uint32 installation_count = 5;
   // Within the subscription's clinic limit (the oldest clinics are covered first).
   bool covered = 6;

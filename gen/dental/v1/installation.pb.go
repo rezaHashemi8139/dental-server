@@ -23,6 +23,78 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type DeactivateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeactivateRequest) Reset() {
+	*x = DeactivateRequest{}
+	mi := &file_dental_v1_installation_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeactivateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeactivateRequest) ProtoMessage() {}
+
+func (x *DeactivateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_installation_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeactivateRequest.ProtoReflect.Descriptor instead.
+func (*DeactivateRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{0}
+}
+
+type DeactivateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeactivateResponse) Reset() {
+	*x = DeactivateResponse{}
+	mi := &file_dental_v1_installation_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeactivateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeactivateResponse) ProtoMessage() {}
+
+func (x *DeactivateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_installation_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeactivateResponse.ProtoReflect.Descriptor instead.
+func (*DeactivateResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{1}
+}
+
 // Describes the computer, so the server knows where an installation runs.
 type MachineInfo struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -50,7 +122,7 @@ type MachineInfo struct {
 
 func (x *MachineInfo) Reset() {
 	*x = MachineInfo{}
-	mi := &file_dental_v1_installation_proto_msgTypes[0]
+	mi := &file_dental_v1_installation_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -62,7 +134,7 @@ func (x *MachineInfo) String() string {
 func (*MachineInfo) ProtoMessage() {}
 
 func (x *MachineInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[0]
+	mi := &file_dental_v1_installation_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -75,7 +147,7 @@ func (x *MachineInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineInfo.ProtoReflect.Descriptor instead.
 func (*MachineInfo) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{0}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *MachineInfo) GetMachineIdHash() []byte {
@@ -165,7 +237,7 @@ type ClinicInfo struct {
 
 func (x *ClinicInfo) Reset() {
 	*x = ClinicInfo{}
-	mi := &file_dental_v1_installation_proto_msgTypes[1]
+	mi := &file_dental_v1_installation_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -177,7 +249,7 @@ func (x *ClinicInfo) String() string {
 func (*ClinicInfo) ProtoMessage() {}
 
 func (x *ClinicInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[1]
+	mi := &file_dental_v1_installation_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -190,7 +262,7 @@ func (x *ClinicInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClinicInfo.ProtoReflect.Descriptor instead.
 func (*ClinicInfo) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{1}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ClinicInfo) GetName() string {
@@ -255,7 +327,7 @@ type GeoLocation struct {
 
 func (x *GeoLocation) Reset() {
 	*x = GeoLocation{}
-	mi := &file_dental_v1_installation_proto_msgTypes[2]
+	mi := &file_dental_v1_installation_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -267,7 +339,7 @@ func (x *GeoLocation) String() string {
 func (*GeoLocation) ProtoMessage() {}
 
 func (x *GeoLocation) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[2]
+	mi := &file_dental_v1_installation_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -280,7 +352,7 @@ func (x *GeoLocation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeoLocation.ProtoReflect.Descriptor instead.
 func (*GeoLocation) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{2}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GeoLocation) GetLatitude() float64 {
@@ -318,7 +390,7 @@ type NewOwner struct {
 
 func (x *NewOwner) Reset() {
 	*x = NewOwner{}
-	mi := &file_dental_v1_installation_proto_msgTypes[3]
+	mi := &file_dental_v1_installation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -330,7 +402,7 @@ func (x *NewOwner) String() string {
 func (*NewOwner) ProtoMessage() {}
 
 func (x *NewOwner) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[3]
+	mi := &file_dental_v1_installation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -343,7 +415,7 @@ func (x *NewOwner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewOwner.ProtoReflect.Descriptor instead.
 func (*NewOwner) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{3}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *NewOwner) GetUsername() string {
@@ -404,7 +476,7 @@ type ExistingOwner struct {
 
 func (x *ExistingOwner) Reset() {
 	*x = ExistingOwner{}
-	mi := &file_dental_v1_installation_proto_msgTypes[4]
+	mi := &file_dental_v1_installation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -416,7 +488,7 @@ func (x *ExistingOwner) String() string {
 func (*ExistingOwner) ProtoMessage() {}
 
 func (x *ExistingOwner) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[4]
+	mi := &file_dental_v1_installation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -429,7 +501,7 @@ func (x *ExistingOwner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExistingOwner.ProtoReflect.Descriptor instead.
 func (*ExistingOwner) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{4}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ExistingOwner) GetUsername() string {
@@ -464,7 +536,7 @@ type ExistingClinic struct {
 
 func (x *ExistingClinic) Reset() {
 	*x = ExistingClinic{}
-	mi := &file_dental_v1_installation_proto_msgTypes[5]
+	mi := &file_dental_v1_installation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -476,7 +548,7 @@ func (x *ExistingClinic) String() string {
 func (*ExistingClinic) ProtoMessage() {}
 
 func (x *ExistingClinic) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[5]
+	mi := &file_dental_v1_installation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -489,7 +561,7 @@ func (x *ExistingClinic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExistingClinic.ProtoReflect.Descriptor instead.
 func (*ExistingClinic) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{5}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ExistingClinic) GetLicenseNumber() string {
@@ -518,7 +590,7 @@ type RegisterRequest struct {
 
 func (x *RegisterRequest) Reset() {
 	*x = RegisterRequest{}
-	mi := &file_dental_v1_installation_proto_msgTypes[6]
+	mi := &file_dental_v1_installation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +602,7 @@ func (x *RegisterRequest) String() string {
 func (*RegisterRequest) ProtoMessage() {}
 
 func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[6]
+	mi := &file_dental_v1_installation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +615,7 @@ func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
 func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{6}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RegisterRequest) GetMachine() *MachineInfo {
@@ -661,7 +733,7 @@ type RegisterResponse struct {
 
 func (x *RegisterResponse) Reset() {
 	*x = RegisterResponse{}
-	mi := &file_dental_v1_installation_proto_msgTypes[7]
+	mi := &file_dental_v1_installation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +745,7 @@ func (x *RegisterResponse) String() string {
 func (*RegisterResponse) ProtoMessage() {}
 
 func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[7]
+	mi := &file_dental_v1_installation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +758,7 @@ func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterResponse.ProtoReflect.Descriptor instead.
 func (*RegisterResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{7}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RegisterResponse) GetInstallationId() []byte {
@@ -749,7 +821,7 @@ type ListMyClinicsRequest struct {
 
 func (x *ListMyClinicsRequest) Reset() {
 	*x = ListMyClinicsRequest{}
-	mi := &file_dental_v1_installation_proto_msgTypes[8]
+	mi := &file_dental_v1_installation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -761,7 +833,7 @@ func (x *ListMyClinicsRequest) String() string {
 func (*ListMyClinicsRequest) ProtoMessage() {}
 
 func (x *ListMyClinicsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[8]
+	mi := &file_dental_v1_installation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -774,7 +846,7 @@ func (x *ListMyClinicsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyClinicsRequest.ProtoReflect.Descriptor instead.
 func (*ListMyClinicsRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{8}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListMyClinicsRequest) GetUsername() string {
@@ -814,7 +886,7 @@ type ListMyClinicsResponse struct {
 
 func (x *ListMyClinicsResponse) Reset() {
 	*x = ListMyClinicsResponse{}
-	mi := &file_dental_v1_installation_proto_msgTypes[9]
+	mi := &file_dental_v1_installation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -826,7 +898,7 @@ func (x *ListMyClinicsResponse) String() string {
 func (*ListMyClinicsResponse) ProtoMessage() {}
 
 func (x *ListMyClinicsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[9]
+	mi := &file_dental_v1_installation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -839,7 +911,7 @@ func (x *ListMyClinicsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyClinicsResponse.ProtoReflect.Descriptor instead.
 func (*ListMyClinicsResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{9}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListMyClinicsResponse) GetUser() *User {
@@ -900,7 +972,7 @@ type MyClinic struct {
 	// Whether the account owns the clinic. Otherwise it is one of its admins.
 	IsOwner       bool   `protobuf:"varint,6,opt,name=is_owner,json=isOwner,proto3" json:"is_owner,omitempty"`
 	OwnerFullName string `protobuf:"bytes,7,opt,name=owner_full_name,json=ownerFullName,proto3" json:"owner_full_name,omitempty"`
-	// Installations that are not revoked.
+	// Active installations: the ones holding a device slot (see InstallationService).
 	InstallationCount uint32 `protobuf:"varint,8,opt,name=installation_count,json=installationCount,proto3" json:"installation_count,omitempty"`
 	// How many installations the owner's subscription in force allows (0 if none).
 	MaxInstallations uint32 `protobuf:"varint,9,opt,name=max_installations,json=maxInstallations,proto3" json:"max_installations,omitempty"`
@@ -912,7 +984,7 @@ type MyClinic struct {
 	// - "not_clinic_owner": only the owner can add a computer;
 	// - "subscription_inactive": the owner has no subscription in force;
 	// - "clinic_limit_exceeded": the clinic is beyond the owner's clinic limit;
-	// - "device_limit_exceeded": the clinic already has max_installations.
+	// - "device_limit_exceeded": the clinic already has max_installations active ones.
 	CannotAddReason string `protobuf:"bytes,11,opt,name=cannot_add_reason,json=cannotAddReason,proto3" json:"cannot_add_reason,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -920,7 +992,7 @@ type MyClinic struct {
 
 func (x *MyClinic) Reset() {
 	*x = MyClinic{}
-	mi := &file_dental_v1_installation_proto_msgTypes[10]
+	mi := &file_dental_v1_installation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -932,7 +1004,7 @@ func (x *MyClinic) String() string {
 func (*MyClinic) ProtoMessage() {}
 
 func (x *MyClinic) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[10]
+	mi := &file_dental_v1_installation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -945,7 +1017,7 @@ func (x *MyClinic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyClinic.ProtoReflect.Descriptor instead.
 func (*MyClinic) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{10}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MyClinic) GetId() []byte {
@@ -1040,7 +1112,7 @@ type ListCitiesRequest struct {
 
 func (x *ListCitiesRequest) Reset() {
 	*x = ListCitiesRequest{}
-	mi := &file_dental_v1_installation_proto_msgTypes[11]
+	mi := &file_dental_v1_installation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1052,7 +1124,7 @@ func (x *ListCitiesRequest) String() string {
 func (*ListCitiesRequest) ProtoMessage() {}
 
 func (x *ListCitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[11]
+	mi := &file_dental_v1_installation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1065,7 +1137,7 @@ func (x *ListCitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCitiesRequest.ProtoReflect.Descriptor instead.
 func (*ListCitiesRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{11}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{13}
 }
 
 type ListCitiesResponse struct {
@@ -1078,7 +1150,7 @@ type ListCitiesResponse struct {
 
 func (x *ListCitiesResponse) Reset() {
 	*x = ListCitiesResponse{}
-	mi := &file_dental_v1_installation_proto_msgTypes[12]
+	mi := &file_dental_v1_installation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +1162,7 @@ func (x *ListCitiesResponse) String() string {
 func (*ListCitiesResponse) ProtoMessage() {}
 
 func (x *ListCitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[12]
+	mi := &file_dental_v1_installation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +1175,7 @@ func (x *ListCitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCitiesResponse.ProtoReflect.Descriptor instead.
 func (*ListCitiesResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{12}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListCitiesResponse) GetProvinces() []*Province {
@@ -1126,7 +1198,7 @@ type Province struct {
 
 func (x *Province) Reset() {
 	*x = Province{}
-	mi := &file_dental_v1_installation_proto_msgTypes[13]
+	mi := &file_dental_v1_installation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1138,7 +1210,7 @@ func (x *Province) String() string {
 func (*Province) ProtoMessage() {}
 
 func (x *Province) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[13]
+	mi := &file_dental_v1_installation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,7 +1223,7 @@ func (x *Province) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Province.ProtoReflect.Descriptor instead.
 func (*Province) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{13}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Province) GetId() uint32 {
@@ -1186,7 +1258,7 @@ type City struct {
 
 func (x *City) Reset() {
 	*x = City{}
-	mi := &file_dental_v1_installation_proto_msgTypes[14]
+	mi := &file_dental_v1_installation_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1270,7 @@ func (x *City) String() string {
 func (*City) ProtoMessage() {}
 
 func (x *City) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_installation_proto_msgTypes[14]
+	mi := &file_dental_v1_installation_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1283,7 @@ func (x *City) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use City.ProtoReflect.Descriptor instead.
 func (*City) Descriptor() ([]byte, []int) {
-	return file_dental_v1_installation_proto_rawDescGZIP(), []int{14}
+	return file_dental_v1_installation_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *City) GetId() uint32 {
@@ -1232,7 +1304,9 @@ var File_dental_v1_installation_proto protoreflect.FileDescriptor
 
 const file_dental_v1_installation_proto_rawDesc = "" +
 	"\n" +
-	"\x1cdental/v1/installation.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14dental/v1/auth.proto\x1a\x16dental/v1/person.proto\x1a\x1cdental/v1/subscription.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x02\n" +
+	"\x1cdental/v1/installation.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14dental/v1/auth.proto\x1a\x16dental/v1/person.proto\x1a\x1cdental/v1/subscription.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x13\n" +
+	"\x11DeactivateRequest\"\x14\n" +
+	"\x12DeactivateResponse\"\xf4\x02\n" +
 	"\vMachineInfo\x12/\n" +
 	"\x0fmachine_id_hash\x18\x01 \x01(\fB\a\xbaH\x04z\x02h R\rmachineIdHash\x12$\n" +
 	"\bhostname\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01R\bhostname\x12 \n" +
@@ -1327,12 +1401,14 @@ const file_dental_v1_installation_proto_rawDesc = "" +
 	"\x06cities\x18\x03 \x03(\v2\x0f.dental.v1.CityR\x06cities\"*\n" +
 	"\x04City\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name2\xff\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name2\xcc\x02\n" +
 	"\x13InstallationService\x12E\n" +
 	"\bRegister\x12\x1a.dental.v1.RegisterRequest\x1a\x1b.dental.v1.RegisterResponse\"\x00\x12T\n" +
 	"\rListMyClinics\x12\x1f.dental.v1.ListMyClinicsRequest\x1a .dental.v1.ListMyClinicsResponse\"\x00\x12K\n" +
 	"\n" +
-	"ListCities\x12\x1c.dental.v1.ListCitiesRequest\x1a\x1d.dental.v1.ListCitiesResponse\"\x00B\x8d\x01\n" +
+	"ListCities\x12\x1c.dental.v1.ListCitiesRequest\x1a\x1d.dental.v1.ListCitiesResponse\"\x00\x12K\n" +
+	"\n" +
+	"Deactivate\x12\x1c.dental.v1.DeactivateRequest\x1a\x1d.dental.v1.DeactivateResponse\"\x00B\x8d\x01\n" +
 	"\rcom.dental.v1B\x11InstallationProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
 	"Dental::V1b\x06proto3"
 
@@ -1348,54 +1424,58 @@ func file_dental_v1_installation_proto_rawDescGZIP() []byte {
 	return file_dental_v1_installation_proto_rawDescData
 }
 
-var file_dental_v1_installation_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_dental_v1_installation_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_dental_v1_installation_proto_goTypes = []any{
-	(*MachineInfo)(nil),           // 0: dental.v1.MachineInfo
-	(*ClinicInfo)(nil),            // 1: dental.v1.ClinicInfo
-	(*GeoLocation)(nil),           // 2: dental.v1.GeoLocation
-	(*NewOwner)(nil),              // 3: dental.v1.NewOwner
-	(*ExistingOwner)(nil),         // 4: dental.v1.ExistingOwner
-	(*ExistingClinic)(nil),        // 5: dental.v1.ExistingClinic
-	(*RegisterRequest)(nil),       // 6: dental.v1.RegisterRequest
-	(*RegisterResponse)(nil),      // 7: dental.v1.RegisterResponse
-	(*ListMyClinicsRequest)(nil),  // 8: dental.v1.ListMyClinicsRequest
-	(*ListMyClinicsResponse)(nil), // 9: dental.v1.ListMyClinicsResponse
-	(*MyClinic)(nil),              // 10: dental.v1.MyClinic
-	(*ListCitiesRequest)(nil),     // 11: dental.v1.ListCitiesRequest
-	(*ListCitiesResponse)(nil),    // 12: dental.v1.ListCitiesResponse
-	(*Province)(nil),              // 13: dental.v1.Province
-	(*City)(nil),                  // 14: dental.v1.City
-	(*PersonIdentity)(nil),        // 15: dental.v1.PersonIdentity
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
-	(*User)(nil),                  // 17: dental.v1.User
-	(*Subscription)(nil),          // 18: dental.v1.Subscription
+	(*DeactivateRequest)(nil),     // 0: dental.v1.DeactivateRequest
+	(*DeactivateResponse)(nil),    // 1: dental.v1.DeactivateResponse
+	(*MachineInfo)(nil),           // 2: dental.v1.MachineInfo
+	(*ClinicInfo)(nil),            // 3: dental.v1.ClinicInfo
+	(*GeoLocation)(nil),           // 4: dental.v1.GeoLocation
+	(*NewOwner)(nil),              // 5: dental.v1.NewOwner
+	(*ExistingOwner)(nil),         // 6: dental.v1.ExistingOwner
+	(*ExistingClinic)(nil),        // 7: dental.v1.ExistingClinic
+	(*RegisterRequest)(nil),       // 8: dental.v1.RegisterRequest
+	(*RegisterResponse)(nil),      // 9: dental.v1.RegisterResponse
+	(*ListMyClinicsRequest)(nil),  // 10: dental.v1.ListMyClinicsRequest
+	(*ListMyClinicsResponse)(nil), // 11: dental.v1.ListMyClinicsResponse
+	(*MyClinic)(nil),              // 12: dental.v1.MyClinic
+	(*ListCitiesRequest)(nil),     // 13: dental.v1.ListCitiesRequest
+	(*ListCitiesResponse)(nil),    // 14: dental.v1.ListCitiesResponse
+	(*Province)(nil),              // 15: dental.v1.Province
+	(*City)(nil),                  // 16: dental.v1.City
+	(*PersonIdentity)(nil),        // 17: dental.v1.PersonIdentity
+	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
+	(*User)(nil),                  // 19: dental.v1.User
+	(*Subscription)(nil),          // 20: dental.v1.Subscription
 }
 var file_dental_v1_installation_proto_depIdxs = []int32{
-	2,  // 0: dental.v1.ClinicInfo.location:type_name -> dental.v1.GeoLocation
-	15, // 1: dental.v1.NewOwner.identity:type_name -> dental.v1.PersonIdentity
-	15, // 2: dental.v1.ExistingOwner.identity:type_name -> dental.v1.PersonIdentity
-	0,  // 3: dental.v1.RegisterRequest.machine:type_name -> dental.v1.MachineInfo
-	1,  // 4: dental.v1.RegisterRequest.clinic:type_name -> dental.v1.ClinicInfo
-	5,  // 5: dental.v1.RegisterRequest.existing_clinic:type_name -> dental.v1.ExistingClinic
-	3,  // 6: dental.v1.RegisterRequest.new_owner:type_name -> dental.v1.NewOwner
-	4,  // 7: dental.v1.RegisterRequest.existing_owner:type_name -> dental.v1.ExistingOwner
-	16, // 8: dental.v1.RegisterResponse.server_time:type_name -> google.protobuf.Timestamp
-	17, // 9: dental.v1.RegisterResponse.owner:type_name -> dental.v1.User
-	18, // 10: dental.v1.RegisterResponse.free_subscription:type_name -> dental.v1.Subscription
-	17, // 11: dental.v1.ListMyClinicsResponse.user:type_name -> dental.v1.User
-	10, // 12: dental.v1.ListMyClinicsResponse.clinics:type_name -> dental.v1.MyClinic
-	16, // 13: dental.v1.ListMyClinicsResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
-	16, // 14: dental.v1.MyClinic.subscription_ends_at:type_name -> google.protobuf.Timestamp
-	13, // 15: dental.v1.ListCitiesResponse.provinces:type_name -> dental.v1.Province
-	14, // 16: dental.v1.Province.cities:type_name -> dental.v1.City
-	6,  // 17: dental.v1.InstallationService.Register:input_type -> dental.v1.RegisterRequest
-	8,  // 18: dental.v1.InstallationService.ListMyClinics:input_type -> dental.v1.ListMyClinicsRequest
-	11, // 19: dental.v1.InstallationService.ListCities:input_type -> dental.v1.ListCitiesRequest
-	7,  // 20: dental.v1.InstallationService.Register:output_type -> dental.v1.RegisterResponse
-	9,  // 21: dental.v1.InstallationService.ListMyClinics:output_type -> dental.v1.ListMyClinicsResponse
-	12, // 22: dental.v1.InstallationService.ListCities:output_type -> dental.v1.ListCitiesResponse
-	20, // [20:23] is the sub-list for method output_type
-	17, // [17:20] is the sub-list for method input_type
+	4,  // 0: dental.v1.ClinicInfo.location:type_name -> dental.v1.GeoLocation
+	17, // 1: dental.v1.NewOwner.identity:type_name -> dental.v1.PersonIdentity
+	17, // 2: dental.v1.ExistingOwner.identity:type_name -> dental.v1.PersonIdentity
+	2,  // 3: dental.v1.RegisterRequest.machine:type_name -> dental.v1.MachineInfo
+	3,  // 4: dental.v1.RegisterRequest.clinic:type_name -> dental.v1.ClinicInfo
+	7,  // 5: dental.v1.RegisterRequest.existing_clinic:type_name -> dental.v1.ExistingClinic
+	5,  // 6: dental.v1.RegisterRequest.new_owner:type_name -> dental.v1.NewOwner
+	6,  // 7: dental.v1.RegisterRequest.existing_owner:type_name -> dental.v1.ExistingOwner
+	18, // 8: dental.v1.RegisterResponse.server_time:type_name -> google.protobuf.Timestamp
+	19, // 9: dental.v1.RegisterResponse.owner:type_name -> dental.v1.User
+	20, // 10: dental.v1.RegisterResponse.free_subscription:type_name -> dental.v1.Subscription
+	19, // 11: dental.v1.ListMyClinicsResponse.user:type_name -> dental.v1.User
+	12, // 12: dental.v1.ListMyClinicsResponse.clinics:type_name -> dental.v1.MyClinic
+	18, // 13: dental.v1.ListMyClinicsResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
+	18, // 14: dental.v1.MyClinic.subscription_ends_at:type_name -> google.protobuf.Timestamp
+	15, // 15: dental.v1.ListCitiesResponse.provinces:type_name -> dental.v1.Province
+	16, // 16: dental.v1.Province.cities:type_name -> dental.v1.City
+	8,  // 17: dental.v1.InstallationService.Register:input_type -> dental.v1.RegisterRequest
+	10, // 18: dental.v1.InstallationService.ListMyClinics:input_type -> dental.v1.ListMyClinicsRequest
+	13, // 19: dental.v1.InstallationService.ListCities:input_type -> dental.v1.ListCitiesRequest
+	0,  // 20: dental.v1.InstallationService.Deactivate:input_type -> dental.v1.DeactivateRequest
+	9,  // 21: dental.v1.InstallationService.Register:output_type -> dental.v1.RegisterResponse
+	11, // 22: dental.v1.InstallationService.ListMyClinics:output_type -> dental.v1.ListMyClinicsResponse
+	14, // 23: dental.v1.InstallationService.ListCities:output_type -> dental.v1.ListCitiesResponse
+	1,  // 24: dental.v1.InstallationService.Deactivate:output_type -> dental.v1.DeactivateResponse
+	21, // [21:25] is the sub-list for method output_type
+	17, // [17:21] is the sub-list for method input_type
 	17, // [17:17] is the sub-list for extension type_name
 	17, // [17:17] is the sub-list for extension extendee
 	0,  // [0:17] is the sub-list for field type_name
@@ -1409,7 +1489,7 @@ func file_dental_v1_installation_proto_init() {
 	file_dental_v1_auth_proto_init()
 	file_dental_v1_person_proto_init()
 	file_dental_v1_subscription_proto_init()
-	file_dental_v1_installation_proto_msgTypes[6].OneofWrappers = []any{
+	file_dental_v1_installation_proto_msgTypes[8].OneofWrappers = []any{
 		(*RegisterRequest_Clinic)(nil),
 		(*RegisterRequest_ExistingClinic)(nil),
 		(*RegisterRequest_NewOwner)(nil),
@@ -1421,7 +1501,7 @@ func file_dental_v1_installation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_installation_proto_rawDesc), len(file_dental_v1_installation_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -65,7 +65,12 @@ func (s *InstallationService) Register(ctx context.Context, req *dentalv1.Regist
 	if err != nil {
 		return nil, err
 	}
+	now := s.d.Now()
+	if err := checkFreeSlot(ctx, tx, ownerID, clinicID, now); err != nil {
+		return nil, err
+	}
 
+	// Access lasts offline_access from now at first, like the offline grant of a login.
 	secret := secure.RandomBytes(32)
 	var id pgtype.UUID
 	var known bool
@@ -73,15 +78,19 @@ func (s *InstallationService) Register(ctx context.Context, req *dentalv1.Regist
 		WITH previous AS (SELECT 1 FROM installations WHERE machine_id_hash = $1 LIMIT 1)
 		INSERT INTO installations (secret_hash, machine_id_hash, hostname, os_name, os_version,
 		                           cpu_model, cpu_cores, memory_bytes, mac_addresses, app_version,
-		                           clinic_id)
-		VALUES ($2, $1, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		                           clinic_id, access_expires_at)
+		VALUES ($2, $1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, EXISTS (SELECT 1 FROM previous)`,
 		m.GetMachineIdHash(), secure.HashSecret(secret),
 		limit(m.GetHostname(), 255), limit(m.GetOsName(), 255), limit(m.GetOsVersion(), 64),
 		limit(m.GetCpuModel(), 255), int32(min(m.GetCpuCores(), 1<<16)), int64(min(m.GetMemoryBytes(), 1<<62)),
-		m.GetMacAddresses(), limit(m.GetAppVersion(), 64), clinicID,
+		m.GetMacAddresses(), limit(m.GetAppVersion(), 64), clinicID, now,
 	).Scan(&id, &known)
 	if err != nil {
+		return nil, internal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE installations SET access_expires_at = $2::timestamptz + offline_access WHERE id = $1`,
+		id, now); err != nil {
 		return nil, internal(err)
 	}
 
@@ -93,7 +102,7 @@ func (s *InstallationService) Register(ctx context.Context, req *dentalv1.Regist
 		InstallationId:     uuidBytes(id),
 		InstallationSecret: secret,
 		KnownMachine:       known,
-		ServerTime:         timestamppb.New(s.d.Now()),
+		ServerTime:         timestamppb.New(now),
 		Owner:              owner,
 		ClinicId:           uuidBytes(clinicID),
 		FreeSubscription:   freeSubscription,
@@ -110,8 +119,8 @@ func (s *InstallationService) ListMyClinics(ctx context.Context, req *dentalv1.L
 	now := s.d.Now()
 	res := &dentalv1.ListMyClinicsResponse{User: a.User, IdentityOnFile: a.Identity.Valid}
 
-	// Each clinic with its owner, its installations that are not revoked, and its
-	// position among the owner's clinics, oldest first (see checkClinicAccess).
+	// Each clinic with its owner, its active installations, and its position among
+	// the owner's clinics, oldest first (see checkClinicAccess).
 	type listed struct {
 		clinic  *dentalv1.MyClinic
 		ownerID pgtype.UUID
@@ -120,14 +129,14 @@ func (s *InstallationService) ListMyClinics(ctx context.Context, req *dentalv1.L
 	var clinics []listed
 	rows, err := s.d.DB.Query(ctx, `
 		SELECT c.id, c.name, c.license_number, c.city, coalesce(c.city_id, 0), c.address, c.owner_id, o.full_name,
-		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND i.revoked_at IS NULL),
+		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND `+activeInstallation("$2")+`),
 		       (SELECT count(*) FROM clinics c2
 		        WHERE c2.owner_id = c.owner_id AND (c2.created_at, c2.id) <= (c.created_at, c.id))
 		FROM clinic_members m
 		JOIN clinics c ON c.id = m.clinic_id
 		JOIN users o ON o.id = c.owner_id
 		WHERE m.user_id = $1 AND m.is_admin
-		ORDER BY c.owner_id = $1 DESC, c.created_at, c.id`, a.ID)
+		ORDER BY c.owner_id = $1 DESC, c.created_at, c.id`, a.ID, now)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -204,6 +213,35 @@ func (s *InstallationService) ListMyClinics(ctx context.Context, req *dentalv1.L
 	}
 	res.OwnedClinicCount = uint32(owned)
 	return res, nil
+}
+
+// Deactivate frees the device slot of the session's own installation. Its sessions
+// end in the same transaction, so no call from it gets through afterwards.
+func (s *InstallationService) Deactivate(ctx context.Context, _ *dentalv1.DeactivateRequest) (*dentalv1.DeactivateResponse, error) {
+	session := sessionFrom(ctx)
+	if !session.IsOwner {
+		return nil, fail(connect.CodePermissionDenied, reasonNotClinicOwner)
+	}
+	now := s.d.Now()
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `
+		UPDATE installations SET deactivated_at = $2 WHERE id = $1 AND deactivated_at IS NULL`,
+		session.InstallationID, now); err != nil {
+		return nil, internal(err)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE sessions SET revoked_at = $2 WHERE installation_id = $1 AND revoked_at IS NULL`,
+		session.InstallationID, now); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.DeactivateResponse{}, nil
 }
 
 // ListCities returns every province with its cities, ordered by ID.

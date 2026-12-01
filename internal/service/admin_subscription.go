@@ -63,7 +63,7 @@ func (s *AdminService) GetSubscription(ctx context.Context, req *dentalv1.GetSub
 		return nil, internal(err)
 	}
 	limits := &paidTime{MaxClinics: int32(sub.GetMaxClinics()), MaxDevicesPerClinic: int32(sub.GetMaxDevicesPerClinic())}
-	if res.Clinics, err = clinicDetails(ctx, s.d.DB, `c.owner_id = $1`, ownerID, limits); err != nil {
+	if res.Clinics, err = clinicDetails(ctx, s.d.DB, `c.owner_id = $1`, ownerID, limits, s.d.Now()); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -102,7 +102,7 @@ func (s *AdminService) GetClinic(ctx context.Context, req *dentalv1.GetClinicReq
 		res.MaxClinics, res.MaxDevicesPerClinic = uint32(paid.MaxClinics), uint32(paid.MaxDevicesPerClinic)
 	}
 
-	clinics, err := clinicDetails(ctx, s.d.DB, `c.id = $1`, id, limits)
+	clinics, err := clinicDetails(ctx, s.d.DB, `c.id = $1`, id, limits, s.d.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +161,7 @@ func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) (
 // clinicDetails returns the clinics that filter (an SQL condition on the clinic c, with
 // arg as $1) selects, oldest first, with all their installations, and which of them are
 // beyond limits (as checkClinicAccess counts them); with nil limits, none are.
-func clinicDetails(ctx context.Context, q querier, filter string, arg any, limits *paidTime) ([]*dentalv1.ClinicDetail, error) {
+func clinicDetails(ctx context.Context, q querier, filter string, arg any, limits *paidTime, now time.Time) ([]*dentalv1.ClinicDetail, error) {
 	// The rank is the clinic's position among its owner's clinics, oldest first.
 	rows, err := q.Query(ctx, `
 		SELECT c.id, c.name, c.license_number, c.phone, coalesce(pr.name, ''), c.city, c.address, c.postal_code,
@@ -209,8 +209,9 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 		return clinics, nil
 	}
 
-	// The rank counts the clinic's installations that are not revoked, oldest first, as
-	// checkClinicAccess does. The last login is the newest session on the installation.
+	// Whether each installation is active, its rank among the clinic's active ones, oldest
+	// first, and how many are active, as checkClinicAccess counts them. The last login is
+	// the newest session on the installation.
 	installations, err := q.Query(ctx, `
 		WITH last_login AS (
 			SELECT DISTINCT ON (se.installation_id) se.installation_id, se.created_at, u.id, u.username, u.full_name
@@ -221,14 +222,15 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 			ORDER BY se.installation_id, se.created_at DESC)
 		SELECT i.clinic_id, i.id, i.machine_id_hash, i.hostname, i.os_name, i.os_version, i.cpu_model, i.cpu_cores,
 		       i.memory_bytes, i.mac_addresses, i.app_version, extract(epoch FROM i.offline_access)::bigint,
-		       i.created_at, i.last_seen_at, i.revoked_at,
-		       CASE WHEN i.revoked_at IS NULL THEN
-		           row_number() OVER (PARTITION BY i.clinic_id, i.revoked_at IS NULL ORDER BY i.created_at, i.id) END,
+		       i.created_at, i.last_seen_at, i.revoked_at, i.deactivated_at, i.access_expires_at, a.active,
+		       CASE WHEN a.active THEN row_number() OVER (PARTITION BY i.clinic_id, a.active ORDER BY i.created_at, i.id) END,
+		       count(*) FILTER (WHERE a.active) OVER (PARTITION BY i.clinic_id),
 		       l.created_at, l.id, l.username, l.full_name
 		FROM installations i
+		CROSS JOIN LATERAL (SELECT `+activeInstallation("$2")+` AS active) a
 		LEFT JOIN last_login l ON l.installation_id = i.id
 		WHERE i.clinic_id = ANY($1)
-		ORDER BY i.revoked_at IS NOT NULL, i.created_at DESC, i.id DESC`, ids)
+		ORDER BY a.active DESC, i.created_at DESC, i.id DESC`, ids, now)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -238,13 +240,16 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 		var cpuCores int32
 		var memoryBytes, offlineSeconds int64
 		var createdAt, lastSeenAt time.Time
-		var revokedAt, loginAt pgtype.Timestamptz
+		var revokedAt, deactivatedAt, loginAt pgtype.Timestamptz
+		var accessExpiresAt time.Time
 		var rank pgtype.Int8
+		var activeCount int64
 		var loginUsername, loginFullName pgtype.Text
 		inst := &dentalv1.InstallationDetail{}
 		if err := installations.Scan(&clinicID, &id, &inst.MachineIdHash, &inst.Hostname, &inst.OsName, &inst.OsVersion,
 			&inst.CpuModel, &cpuCores, &memoryBytes, &inst.MacAddresses, &inst.AppVersion, &offlineSeconds,
-			&createdAt, &lastSeenAt, &revokedAt, &rank, &loginAt, &loginUserID, &loginUsername, &loginFullName); err != nil {
+			&createdAt, &lastSeenAt, &revokedAt, &deactivatedAt, &accessExpiresAt, &inst.Active, &rank, &activeCount,
+			&loginAt, &loginUserID, &loginUsername, &loginFullName); err != nil {
 			return nil, internal(err)
 		}
 		inst.Id = uuidBytes(id)
@@ -254,11 +259,19 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 		if revokedAt.Valid {
 			inst.RevokedAt = timestamppb.New(revokedAt.Time)
 		}
+		if deactivatedAt.Valid {
+			inst.DeactivatedAt = timestamppb.New(deactivatedAt.Time)
+		}
+		inst.AccessExpiresAt = timestamppb.New(accessExpiresAt)
 		if loginAt.Valid {
 			inst.LastLoginAt = timestamppb.New(loginAt.Time)
 			inst.LastLoginUser = &dentalv1.User{Id: uuidBytes(loginUserID), Username: loginUsername.String, FullName: loginFullName.String}
 		}
-		inst.OverDeviceLimit = limits != nil && rank.Valid && rank.Int64 > int64(limits.MaxDevicesPerClinic)
+		// No slot under the limits, by the rule of checkClinicAccess.
+		if limits != nil && !revokedAt.Valid && !deactivatedAt.Valid {
+			maxDevices := int64(limits.MaxDevicesPerClinic)
+			inst.OverDeviceLimit = (inst.Active && rank.Int64 > maxDevices) || (!inst.Active && activeCount >= maxDevices)
+		}
 		c := byClinic[clinicID]
 		c.Installations = append(c.Installations, inst)
 	}

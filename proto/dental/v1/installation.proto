@@ -12,6 +12,16 @@ import "google/protobuf/timestamp.proto";
 // local database. It belongs to one clinic; a clinic can have several, up to the
 // limit of its owner's subscription. A doctor working in three clinics has three
 // installations.
+//
+// Device slots: the limit (max_devices_per_clinic of the owner's subscription in
+// force) counts the clinic's ACTIVE installations: not revoked by an administrator,
+// not deactivated by the owner (Deactivate), and with access that has not expired.
+// An installation's access lasts until the latest offline grant it was given
+// (OfflineGrant.expires_at), and at first until offline_access after it
+// registered. So a computer that stays offline frees its slot only once it can no
+// longer open its local database: no computer keeps working on a slot given to
+// another. An installation whose access expired gets a slot back by logging in
+// while one is free (see AuthService.Login).
 service InstallationService {
   // Called once, the first time the app starts. No login needed.
   //
@@ -43,7 +53,11 @@ service InstallationService {
   //   and none was sent (ExistingOwner.identity);
   // - INVALID_ARGUMENT "invalid_argument": existing_clinic with a new_owner;
   // - NOT_FOUND "clinic_not_found": no clinic has existing_clinic.license_number;
-  // - PERMISSION_DENIED "not_clinic_owner": the clinic belongs to someone else.
+  // - PERMISSION_DENIED "not_clinic_owner": the clinic belongs to someone else;
+  // - PERMISSION_DENIED "device_limit_exceeded": the owner has a subscription in force
+  //   and the clinic's active installations already number its max_devices_per_clinic
+  //   (no free device slot; see above). Without a subscription in force, the count is
+  //   checked at login.
   rpc Register(RegisterRequest) returns (RegisterResponse) {}
 
   // The clinics an account owns or administers, for a first start where the person
@@ -60,7 +74,22 @@ service InstallationService {
   // Iran's provinces and their cities, for ClinicInfo.city_id. No login needed.
   // The list rarely changes; IDs are never reused for another place.
   rpc ListCities(ListCitiesRequest) returns (ListCitiesResponse) {}
+
+  // Deactivates the session's own installation, freeing its device slot: the owner
+  // moves the clinic to another computer, or retires this one. Needs a session of
+  // the clinic's owner. Every session of the installation ends at once, and from
+  // then on it is treated as revoked: calls fail with UNAUTHENTICATED
+  // "unauthenticated" and logins with PERMISSION_DENIED "installation_revoked".
+  // The computer can register again later as a new installation, if a slot is free.
+  // Push pending changes (SyncService.Push) before calling it.
+  //
+  // Fails with PERMISSION_DENIED "not_clinic_owner".
+  rpc Deactivate(DeactivateRequest) returns (DeactivateResponse) {}
 }
+
+message DeactivateRequest {}
+
+message DeactivateResponse {}
 
 // Describes the computer, so the server knows where an installation runs.
 message MachineInfo {
@@ -271,7 +300,7 @@ message MyClinic {
   // Whether the account owns the clinic. Otherwise it is one of its admins.
   bool is_owner = 6;
   string owner_full_name = 7;
-  // Installations that are not revoked.
+  // Active installations: the ones holding a device slot (see InstallationService).
   uint32 installation_count = 8;
   // How many installations the owner's subscription in force allows (0 if none).
   uint32 max_installations = 9;
@@ -283,7 +312,7 @@ message MyClinic {
   // - "not_clinic_owner": only the owner can add a computer;
   // - "subscription_inactive": the owner has no subscription in force;
   // - "clinic_limit_exceeded": the clinic is beyond the owner's clinic limit;
-  // - "device_limit_exceeded": the clinic already has max_installations.
+  // - "device_limit_exceeded": the clinic already has max_installations active ones.
   string cannot_add_reason = 11;
 }
 

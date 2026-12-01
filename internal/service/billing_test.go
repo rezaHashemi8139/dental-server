@@ -170,20 +170,15 @@ func TestBuySubscriptionInApp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A second computer is beyond the basic plan's device limit: billing-only again, to upgrade.
+	// A second computer is beyond the basic plan's device limit: it cannot register
+	// until the owner upgrades.
 	second := registerRequest(2, "unused")
 	second.Target = &dentalv1.RegisterRequest_ExistingClinic{ExistingClinic: &dentalv1.ExistingClinic{LicenseNumber: "LIC-1"}}
 	second.Owner = &dentalv1.RegisterRequest_ExistingOwner{ExistingOwner: &dentalv1.ExistingOwner{
 		Username: "doctor", Password: "Passw0rd-doctor",
 	}}
-	inst2, err := e.installation.Register(ctx, second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err = e.rawLogin(inst2, "doctor", "Passw0rd-doctor")
-	if err != nil || !res.GetBillingOnly() || res.GetBillingReason() != reasonDeviceLimitExceeded {
-		t.Fatalf("login beyond the device limit = %v, %v", res, err)
-	}
+	_, err = e.installation.Register(ctx, second)
+	wantCode(t, err, connect.CodePermissionDenied, reasonDeviceLimitExceeded)
 
 	// Upgrading now: the unused basic time is credited.
 	quote, err = owner.QuotePayment(ctx, &dentalv1.QuotePaymentRequest{PlanId: proID, Mode: dentalv1.PurchaseMode_PURCHASE_MODE_UPGRADE_NOW})
@@ -200,6 +195,10 @@ func TestBuySubscriptionInApp(t *testing.T) {
 	}
 	if sub := approve(upgrade); sub.GetPlanName() != "Pro" || time.Since(sub.GetStartsAt().AsTime()) > time.Minute {
 		t.Fatalf("upgrade = %v", sub)
+	}
+	inst2, err := e.installation.Register(ctx, second)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if _, err := e.login(inst2, "doctor", "Passw0rd-doctor"); err != nil {
 		t.Fatal(err)

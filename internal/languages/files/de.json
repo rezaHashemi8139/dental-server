@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 60,
+    "version": 62,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -877,6 +877,22 @@
       "working": "Wird gelöscht...",
       "loggedOut": "Die Praxisdaten auf diesem Computer wurden gelöscht und Sie wurden abgemeldet. Melden Sie sich erneut an, um fortzufahren."
     },
+    "deactivate": {
+      "title": "Diesen Computer deaktivieren",
+      "summary": "Die Praxisdaten auf diesem Computer löschen und seinen Platz im Abonnement freigeben.",
+      "description": "Noch nicht synchronisierte Änderungen werden zuerst an den Server gesendet. Danach erfährt der Server, dass dieser Computer deaktiviert ist, und sein Platz unter den im Abonnement erlaubten Computern wird freigegeben. Um ihn wieder zu nutzen, verbinden Sie ihn erneut mit der Praxis.",
+      "open": "Deaktivieren",
+      "warning": "Alle Praxisdaten auf diesem Computer, auch die lokale Datenbank und die nur hier gespeicherten Finanzdaten, werden endgültig gelöscht. Das lässt sich nicht rückgängig machen. Erstellen Sie vorher eine Sicherung.",
+      "backupFirst": "Sicherung erstellen",
+      "submit": "Diesen Computer deaktivieren",
+      "working": "Wird deaktiviert...",
+      "done": "Dieser Computer wurde deaktiviert und alle Praxisdaten darauf gelöscht. Um ihn wieder zu nutzen, verbinden Sie ihn erneut mit der Praxis.",
+      "errors": {
+        "notOwner": "Nur der Inhaber der Praxis kann diesen Computer deaktivieren.",
+        "needsServer": "Zum Deaktivieren wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
+        "unsynced": "Einige Änderungen wurden noch nicht an den Server gesendet. Warten Sie, bis die Synchronisierung abgeschlossen ist, und versuchen Sie es erneut."
+      }
+    },
     "validation": {
       "confirmationMismatch": "Das ist nicht Ihr Benutzername."
     },
@@ -965,6 +981,9 @@
     },
     "users": {
       "title": "Benutzer der Praxis"
+    },
+    "device": {
+      "title": "Dieser Computer"
     },
     "about": {
       "title": "Über",

@@ -303,7 +303,7 @@ type ClinicUsage struct {
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	LicenseNumber string `protobuf:"bytes,3,opt,name=license_number,json=licenseNumber,proto3" json:"license_number,omitempty"`
 	City          string `protobuf:"bytes,4,opt,name=city,proto3" json:"city,omitempty"`
-	// Installations that are not revoked.
+	// Active installations: the ones holding a device slot (see InstallationService).
 	InstallationCount uint32 `protobuf:"varint,5,opt,name=installation_count,json=installationCount,proto3" json:"installation_count,omitempty"`
 	// Within the subscription's clinic limit (the oldest clinics are covered first).
 	Covered       bool `protobuf:"varint,6,opt,name=covered,proto3" json:"covered,omitempty"`

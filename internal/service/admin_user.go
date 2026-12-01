@@ -136,7 +136,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 		       (SELECT count(*) FROM clinics c WHERE c.owner_id = u.id),
 		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id),
 		       (SELECT count(*) FROM installations i JOIN clinics c ON c.id = i.clinic_id
-		        WHERE c.owner_id = u.id AND i.revoked_at IS NULL),
+		        WHERE c.owner_id = u.id AND `+activeInstallation("$4")+`),
 		       (SELECT p.name FROM subscriptions s JOIN plans p ON p.id = s.plan_id
 		        WHERE s.user_id = u.id AND s.canceled_at IS NULL AND s.starts_at <= $4 AND $4 < s.ends_at
 		        ORDER BY s.starts_at DESC LIMIT 1),

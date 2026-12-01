@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -104,7 +105,7 @@ func (s *BillingService) GetBillingStatus(ctx context.Context, _ *dentalv1.GetBi
 		res.PaidUntil = timestamppb.New(paid.EndsAt)
 	}
 
-	if res.Clinics, err = clinicUsage(ctx, s.d.DB, ownerID, paid, ok); err != nil {
+	if res.Clinics, err = clinicUsage(ctx, s.d.DB, ownerID, paid, ok, now); err != nil {
 		return nil, err
 	}
 
@@ -137,11 +138,11 @@ func (s *BillingService) GetBillingStatus(ctx context.Context, _ *dentalv1.GetBi
 
 // clinicUsage lists the owner's clinics, oldest first, and whether the subscription
 // in force (paid; ok = false if none) covers each.
-func clinicUsage(ctx context.Context, q querier, ownerID pgtype.UUID, paid paidTime, ok bool) ([]*dentalv1.ClinicUsage, error) {
+func clinicUsage(ctx context.Context, q querier, ownerID pgtype.UUID, paid paidTime, ok bool, now time.Time) ([]*dentalv1.ClinicUsage, error) {
 	rows, err := q.Query(ctx, `
 		SELECT c.id, c.name, c.license_number, c.city,
-		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND i.revoked_at IS NULL)
-		FROM clinics c WHERE c.owner_id = $1 ORDER BY c.created_at, c.id`, ownerID)
+		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND `+activeInstallation("$2")+`)
+		FROM clinics c WHERE c.owner_id = $1 ORDER BY c.created_at, c.id`, ownerID, now)
 	if err != nil {
 		return nil, internal(err)
 	}

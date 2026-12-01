@@ -52,10 +52,52 @@ func paidTimeAt(ctx context.Context, q querier, ownerID pgtype.UUID, at time.Tim
 	return p, ok, rows.Err()
 }
 
+// activeInstallation is the SQL condition for an installation, under the alias i,
+// that holds one of its clinic's device slots at `now` (an SQL expression such as
+// "$2"): not revoked, not deactivated by the owner, and with access that has not
+// expired (see InstallationService in proto/dental/v1/installation.proto). Every
+// device limit and installation count uses it.
+func activeInstallation(now string) string {
+	return `(i.revoked_at IS NULL AND i.deactivated_at IS NULL AND i.access_expires_at > ` + now + `)`
+}
+
+// checkFreeSlot checks, for a new installation, that the clinic has a free device
+// slot under the owner's subscription in force: its active installations number
+// fewer than max_devices_per_clinic. Without a subscription in force there is no
+// limit to check yet: AuthService.Login checks it once there is one. Locks the
+// clinic like checkClinicAccess.
+func checkFreeSlot(ctx context.Context, q querier, ownerID, clinicID pgtype.UUID, now time.Time) error {
+	p, ok, err := paidTimeAt(ctx, q, ownerID, now)
+	if err != nil {
+		return internal(err)
+	}
+	if !ok {
+		return nil
+	}
+	if _, err := q.Exec(ctx, `SELECT 1 FROM clinics WHERE id = $1 FOR UPDATE`, clinicID); err != nil {
+		return internal(err)
+	}
+	var active int64
+	if err := q.QueryRow(ctx, `
+		SELECT count(*) FROM installations i WHERE i.clinic_id = $1 AND `+activeInstallation("$2"),
+		clinicID, now).Scan(&active); err != nil {
+		return internal(err)
+	}
+	if active >= int64(p.MaxDevicesPerClinic) {
+		return fail(connect.CodePermissionDenied, reasonDeviceLimitExceeded)
+	}
+	return nil
+}
+
 // checkClinicAccess checks that the owner's subscription in force covers the
 // clinic and the installation, and returns what it allows. When the owner has
-// more clinics than the subscription allows, the oldest ones are covered; the same
-// goes for the clinic's installations that are not revoked.
+// more clinics than the subscription allows, the oldest ones are covered. An
+// active installation (activeInstallation) is covered while it is among the
+// clinic's oldest active ones that fit; one whose access expired only while the
+// active ones leave a slot free, so it never pushes out an active one.
+//
+// Call it in the transaction that records the login: it locks the clinic, so two
+// installations cannot take the last free slot at once.
 func checkClinicAccess(ctx context.Context, q querier, ownerID, clinicID, installationID pgtype.UUID, now time.Time) (paidTime, error) {
 	p, ok, err := paidTimeAt(ctx, q, ownerID, now)
 	if err != nil {
@@ -64,26 +106,33 @@ func checkClinicAccess(ctx context.Context, q querier, ownerID, clinicID, instal
 	if !ok {
 		return p, fail(connect.CodePermissionDenied, reasonSubscriptionInactive)
 	}
+	if _, err := q.Exec(ctx, `SELECT 1 FROM clinics WHERE id = $1 FOR UPDATE`, clinicID); err != nil {
+		return p, internal(err)
+	}
 
-	// Position of the clinic among the owner's clinics, and of the installation
-	// among the clinic's installations, oldest first.
-	var clinicRank, installationRank int64
+	// Position of the clinic among the owner's clinics, oldest first; whether the
+	// installation is active, its position among the clinic's active installations,
+	// oldest first, and how many are active.
+	var clinicRank, activeRank, activeCount int64
+	var active bool
 	err = q.QueryRow(ctx, `
 		SELECT
 			(SELECT count(*) FROM clinics c
 			 WHERE c.owner_id = $1 AND (c.created_at, c.id) <= (SELECT created_at, id FROM clinics WHERE id = $2)),
+			(SELECT `+activeInstallation("$4")+` FROM installations i WHERE i.id = $3),
 			(SELECT count(*) FROM installations i
-			 WHERE i.clinic_id = $2 AND i.revoked_at IS NULL
-			   AND (i.created_at, i.id) <= (SELECT created_at, id FROM installations WHERE id = $3))`,
-		ownerID, clinicID, installationID,
-	).Scan(&clinicRank, &installationRank)
+			 WHERE i.clinic_id = $2 AND `+activeInstallation("$4")+`
+			   AND (i.created_at, i.id) <= (SELECT created_at, id FROM installations WHERE id = $3)),
+			(SELECT count(*) FROM installations i WHERE i.clinic_id = $2 AND `+activeInstallation("$4")+`)`,
+		ownerID, clinicID, installationID, now,
+	).Scan(&clinicRank, &active, &activeRank, &activeCount)
 	if err != nil {
 		return p, internal(err)
 	}
 	if clinicRank > int64(p.MaxClinics) {
 		return p, fail(connect.CodePermissionDenied, reasonClinicLimitExceeded)
 	}
-	if installationRank > int64(p.MaxDevicesPerClinic) {
+	if (active && activeRank > int64(p.MaxDevicesPerClinic)) || (!active && activeCount >= int64(p.MaxDevicesPerClinic)) {
 		return p, fail(connect.CodePermissionDenied, reasonDeviceLimitExceeded)
 	}
 	return p, nil

@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 60,
+    "version": 62,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -877,6 +877,22 @@
       "working": "Deleting...",
       "loggedOut": "The clinic data on this computer has been deleted and you have been logged out. Log in again to continue."
     },
+    "deactivate": {
+      "title": "Deactivate this computer",
+      "summary": "Delete the clinic data on this computer and free its place in the subscription.",
+      "description": "Changes not synced yet are sent to the server first. Then the server is told this computer is deactivated, and its place among the computers the subscription allows is freed. To use it again, connect it to the clinic again.",
+      "open": "Deactivate",
+      "warning": "All clinic data on this computer, including the local database and the financial data kept only here, is deleted for good. This cannot be undone. Make a backup before you continue.",
+      "backupFirst": "Make a backup",
+      "submit": "Deactivate this computer",
+      "working": "Deactivating...",
+      "done": "This computer has been deactivated and all clinic data on it deleted. To use it again, connect it to the clinic again.",
+      "errors": {
+        "notOwner": "Only the clinic owner can deactivate this computer.",
+        "needsServer": "Deactivating needs the server. Connect to the internet and try again.",
+        "unsynced": "Some changes have not been sent to the server yet. Wait for syncing to finish and try again."
+      }
+    },
     "validation": {
       "confirmationMismatch": "This is not your username."
     },
@@ -965,6 +981,9 @@
     },
     "users": {
       "title": "Clinic users"
+    },
+    "device": {
+      "title": "This computer"
     },
     "about": {
       "title": "About",

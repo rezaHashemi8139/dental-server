@@ -100,12 +100,13 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	var secretHash []byte
 	var clinicID, ownerID pgtype.UUID
 	var offlineSeconds int64
-	var revokedAt pgtype.Timestamptz
+	var revokedAt, deactivatedAt pgtype.Timestamptz
 	err = tx.QueryRow(ctx, `
-		SELECT i.secret_hash, i.clinic_id, c.owner_id, extract(epoch FROM i.offline_access)::bigint, i.revoked_at
+		SELECT i.secret_hash, i.clinic_id, c.owner_id, extract(epoch FROM i.offline_access)::bigint, i.revoked_at,
+		       i.deactivated_at
 		FROM installations i LEFT JOIN clinics c ON c.id = i.clinic_id
 		WHERE i.id = $1 FOR UPDATE OF i`, installationID,
-	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt)
+	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt, &deactivatedAt)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !secure.SecretMatches(req.GetInstallationSecret(), secretHash)) {
 		// Counted for the address only: the password was not checked.
 		s.d.Attempts.failed(ctx, "", now)
@@ -114,7 +115,8 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	if err != nil {
 		return nil, internal(err)
 	}
-	if revokedAt.Valid {
+	// Deactivated by the owner (InstallationService.Deactivate) fails like revoked.
+	if revokedAt.Valid || deactivatedAt.Valid {
 		return nil, fail(connect.CodePermissionDenied, reasonInstallationRevoked)
 	}
 	if !clinicID.Valid {
@@ -188,7 +190,11 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		VALUES ($1, $2, $3, $4, $5)`, tokenHash, userID, installationID, now, sessionExpires); err != nil {
 		return nil, internal(err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE installations SET last_seen_at = $2 WHERE id = $1`, installationID, now); err != nil {
+	// The installation holds its device slot until its newest grant ends, so it is
+	// never given away while this computer can still open its database offline.
+	if _, err := tx.Exec(ctx, `
+		UPDATE installations SET last_seen_at = $2, access_expires_at = GREATEST(access_expires_at, $3)
+		WHERE id = $1`, installationID, now, grantExpires); err != nil {
 		return nil, internal(err)
 	}
 

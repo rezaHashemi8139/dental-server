@@ -45,8 +45,18 @@ on sale and its purchase limit allows; they can upgrade later.
 - Membership is per clinic: a member may log in on every installation of the clinic. Roles
   (doctor, secretary...) stay in the local database.
 - Only the clinic owner buys a subscription: in the app (`BillingService`) or from the admin
-  panel. It limits how many clinics the owner may have and how many installations (not revoked)
-  each clinic may have; when there are more, the oldest ones are covered.
+  panel. It limits how many clinics the owner may have and how many active installations each
+  clinic may have; when there are more, the oldest ones are covered.
+- Device slots: an installation is active (holds a slot) while it is not revoked, not
+  deactivated by the owner, and its access has not expired (`activeInstallation` in
+  `internal/service/subscription.go`). Its access lasts until its latest offline grant ends
+  (`installations.access_expires_at`, raised on every login), so a computer that stops
+  connecting frees its slot only once it can no longer open its database offline: a slot is
+  never given to another computer while this one still works. A computer whose access expired
+  gets back in only while a slot is free; it never pushes out an active one. Registering a
+  computer fails when no slot is free. The owner frees a computer's slot from that computer
+  (`InstallationService.Deactivate`, `installations.deactivated_at`): it then fails like a
+  revoked one, and the app wipes its local data.
 - In the app, the owner transfers the quoted amount to an account listed in the admin panel and
   reports it; an administrator checks the bank statement and approves the payment, which adds
   the subscription, or rejects it. The price and limits are fixed when the payment is reported.

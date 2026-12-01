@@ -42,6 +42,9 @@ const (
 	// InstallationServiceListCitiesProcedure is the fully-qualified name of the InstallationService's
 	// ListCities RPC.
 	InstallationServiceListCitiesProcedure = "/dental.v1.InstallationService/ListCities"
+	// InstallationServiceDeactivateProcedure is the fully-qualified name of the InstallationService's
+	// Deactivate RPC.
+	InstallationServiceDeactivateProcedure = "/dental.v1.InstallationService/Deactivate"
 )
 
 // InstallationServiceClient is a client for the dental.v1.InstallationService service.
@@ -76,7 +79,11 @@ type InstallationServiceClient interface {
 	//   and none was sent (ExistingOwner.identity);
 	// - INVALID_ARGUMENT "invalid_argument": existing_clinic with a new_owner;
 	// - NOT_FOUND "clinic_not_found": no clinic has existing_clinic.license_number;
-	// - PERMISSION_DENIED "not_clinic_owner": the clinic belongs to someone else.
+	// - PERMISSION_DENIED "not_clinic_owner": the clinic belongs to someone else;
+	// - PERMISSION_DENIED "device_limit_exceeded": the owner has a subscription in force
+	//   and the clinic's active installations already number its max_devices_per_clinic
+	//   (no free device slot; see above). Without a subscription in force, the count is
+	//   checked at login.
 	Register(context.Context, *v1.RegisterRequest) (*v1.RegisterResponse, error)
 	// The clinics an account owns or administers, for a first start where the person
 	// logs in before this computer is registered: with none, the app offers to add a
@@ -91,6 +98,16 @@ type InstallationServiceClient interface {
 	// Iran's provinces and their cities, for ClinicInfo.city_id. No login needed.
 	// The list rarely changes; IDs are never reused for another place.
 	ListCities(context.Context, *v1.ListCitiesRequest) (*v1.ListCitiesResponse, error)
+	// Deactivates the session's own installation, freeing its device slot: the owner
+	// moves the clinic to another computer, or retires this one. Needs a session of
+	// the clinic's owner. Every session of the installation ends at once, and from
+	// then on it is treated as revoked: calls fail with UNAUTHENTICATED
+	// "unauthenticated" and logins with PERMISSION_DENIED "installation_revoked".
+	// The computer can register again later as a new installation, if a slot is free.
+	// Push pending changes (SyncService.Push) before calling it.
+	//
+	// Fails with PERMISSION_DENIED "not_clinic_owner".
+	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
 }
 
 // NewInstallationServiceClient constructs a client for the dental.v1.InstallationService service.
@@ -122,6 +139,12 @@ func NewInstallationServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(installationServiceMethods.ByName("ListCities")),
 			connect.WithClientOptions(opts...),
 		),
+		deactivate: connect.NewClient[v1.DeactivateRequest, v1.DeactivateResponse](
+			httpClient,
+			baseURL+InstallationServiceDeactivateProcedure,
+			connect.WithSchema(installationServiceMethods.ByName("Deactivate")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -130,6 +153,7 @@ type installationServiceClient struct {
 	register      *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
 	listMyClinics *connect.Client[v1.ListMyClinicsRequest, v1.ListMyClinicsResponse]
 	listCities    *connect.Client[v1.ListCitiesRequest, v1.ListCitiesResponse]
+	deactivate    *connect.Client[v1.DeactivateRequest, v1.DeactivateResponse]
 }
 
 // Register calls dental.v1.InstallationService.Register.
@@ -153,6 +177,15 @@ func (c *installationServiceClient) ListMyClinics(ctx context.Context, req *v1.L
 // ListCities calls dental.v1.InstallationService.ListCities.
 func (c *installationServiceClient) ListCities(ctx context.Context, req *v1.ListCitiesRequest) (*v1.ListCitiesResponse, error) {
 	response, err := c.listCities.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// Deactivate calls dental.v1.InstallationService.Deactivate.
+func (c *installationServiceClient) Deactivate(ctx context.Context, req *v1.DeactivateRequest) (*v1.DeactivateResponse, error) {
+	response, err := c.deactivate.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -191,7 +224,11 @@ type InstallationServiceHandler interface {
 	//   and none was sent (ExistingOwner.identity);
 	// - INVALID_ARGUMENT "invalid_argument": existing_clinic with a new_owner;
 	// - NOT_FOUND "clinic_not_found": no clinic has existing_clinic.license_number;
-	// - PERMISSION_DENIED "not_clinic_owner": the clinic belongs to someone else.
+	// - PERMISSION_DENIED "not_clinic_owner": the clinic belongs to someone else;
+	// - PERMISSION_DENIED "device_limit_exceeded": the owner has a subscription in force
+	//   and the clinic's active installations already number its max_devices_per_clinic
+	//   (no free device slot; see above). Without a subscription in force, the count is
+	//   checked at login.
 	Register(context.Context, *v1.RegisterRequest) (*v1.RegisterResponse, error)
 	// The clinics an account owns or administers, for a first start where the person
 	// logs in before this computer is registered: with none, the app offers to add a
@@ -206,6 +243,16 @@ type InstallationServiceHandler interface {
 	// Iran's provinces and their cities, for ClinicInfo.city_id. No login needed.
 	// The list rarely changes; IDs are never reused for another place.
 	ListCities(context.Context, *v1.ListCitiesRequest) (*v1.ListCitiesResponse, error)
+	// Deactivates the session's own installation, freeing its device slot: the owner
+	// moves the clinic to another computer, or retires this one. Needs a session of
+	// the clinic's owner. Every session of the installation ends at once, and from
+	// then on it is treated as revoked: calls fail with UNAUTHENTICATED
+	// "unauthenticated" and logins with PERMISSION_DENIED "installation_revoked".
+	// The computer can register again later as a new installation, if a slot is free.
+	// Push pending changes (SyncService.Push) before calling it.
+	//
+	// Fails with PERMISSION_DENIED "not_clinic_owner".
+	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
 }
 
 // NewInstallationServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -233,6 +280,12 @@ func NewInstallationServiceHandler(svc InstallationServiceHandler, opts ...conne
 		connect.WithSchema(installationServiceMethods.ByName("ListCities")),
 		connect.WithHandlerOptions(opts...),
 	)
+	installationServiceDeactivateHandler := connect.NewUnaryHandlerSimple(
+		InstallationServiceDeactivateProcedure,
+		svc.Deactivate,
+		connect.WithSchema(installationServiceMethods.ByName("Deactivate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.InstallationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InstallationServiceRegisterProcedure:
@@ -241,6 +294,8 @@ func NewInstallationServiceHandler(svc InstallationServiceHandler, opts ...conne
 			installationServiceListMyClinicsHandler.ServeHTTP(w, r)
 		case InstallationServiceListCitiesProcedure:
 			installationServiceListCitiesHandler.ServeHTTP(w, r)
+		case InstallationServiceDeactivateProcedure:
+			installationServiceDeactivateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -260,4 +315,8 @@ func (UnimplementedInstallationServiceHandler) ListMyClinics(context.Context, *v
 
 func (UnimplementedInstallationServiceHandler) ListCities(context.Context, *v1.ListCitiesRequest) (*v1.ListCitiesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.ListCities is not implemented"))
+}
+
+func (UnimplementedInstallationServiceHandler) Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.Deactivate is not implemented"))
 }

@@ -183,7 +183,7 @@ message ClinicSummary {
   string name = 2;
   string license_number = 3;
   string city = 4;
-  // Installations that are not revoked.
+  // Active installations: the ones holding a device slot (see InstallationService).
   uint32 installation_count = 5;
   google.protobuf.Timestamp created_at = 6;
 }
@@ -423,8 +423,8 @@ message SubscriptionListItem {
   // The approved payment that bought it (Payment.subscription_id); unset when it was
   // sold in the admin panel (SellSubscription).
   Payment purchase = 7;
-  // Clinics the owner owns now, oldest first, with their installations that are not
-  // revoked (as GetUser.owned_clinics). Rows of the same owner repeat them.
+  // Clinics the owner owns now, oldest first, with their active installations
+  // (as GetUser.owned_clinics). Rows of the same owner repeat them.
   repeated ClinicSummary owned_clinics = 8;
 }
 
@@ -520,7 +520,8 @@ message ClinicDetail {
   // and GetClinicResponse), counting the owner's clinics oldest first as AuthService.Login
   // does: while that subscription is in force, logins there fail with "clinic_limit_exceeded".
   bool over_clinic_limit = 14;
-  // All installations, revoked ones included: not revoked first, then newest first.
+  // All installations, revoked and deactivated ones included: active first, then
+  // newest first.
   repeated InstallationDetail installations = 15;
 }
 
@@ -550,11 +551,23 @@ message InstallationDetail {
   google.protobuf.Timestamp last_login_at = 15;
   // Who made the last login; unset with last_login_at.
   User last_login_user = 16;
-  // Not revoked, but beyond max_devices_per_clinic of the subscription its clinic is shown
-  // with, counting the clinic's installations that are not revoked oldest first as
-  // AuthService.Login does: while that subscription is in force, logins there fail with
-  // "device_limit_exceeded".
+  // Not revoked or deactivated, but without a device slot under the subscription its
+  // clinic is shown with, by the rule of AuthService.Login: an active installation
+  // beyond max_devices_per_clinic among the clinic's active ones, oldest first, or
+  // one whose access expired while the active ones fill every slot. While that
+  // subscription is in force, logins there fail with "device_limit_exceeded".
   bool over_device_limit = 17;
+  // When the clinic's owner deactivated it (InstallationService.Deactivate), freeing
+  // its device slot; unset if never. Separate from revoked_at, which an
+  // administrator sets.
+  google.protobuf.Timestamp deactivated_at = 18;
+  // Until when its access lasts: the end of the latest offline grant it was given,
+  // and at first offline_access after it registered. Once past, it holds no device
+  // slot until it logs in again.
+  google.protobuf.Timestamp access_expires_at = 19;
+  // Whether it holds a device slot now: not revoked, not deactivated, and
+  // access_expires_at not passed (see InstallationService).
+  bool active = 20;
 }
 
 message ListPaymentsRequest {
@@ -772,7 +785,8 @@ message UserListItem {
   google.protobuf.Timestamp paid_until = 10;
   // The last login on any installation; unset if the account never logged in.
   google.protobuf.Timestamp last_login_at = 11;
-  // Installations that are not revoked, across the clinics the account owns.
+  // Active installations (holding a device slot; see InstallationService), across
+  // the clinics the account owns.
   uint32 installation_count = 12;
   // Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
   string birth_date = 13;

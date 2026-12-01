@@ -302,12 +302,12 @@ func scanSubscription(row pgx.Row, extra ...any) (*dentalv1.Subscription, error)
 }
 
 // ownedClinicsOf returns the clinics each of the owners owns, oldest first, with their
-// installations that are not revoked; owners without clinics are not in the map.
-func ownedClinicsOf(ctx context.Context, q querier, ownerIDs []pgtype.UUID) (map[pgtype.UUID][]*dentalv1.ClinicSummary, error) {
+// active installations (activeInstallation at now); owners without clinics are not in the map.
+func ownedClinicsOf(ctx context.Context, q querier, ownerIDs []pgtype.UUID, now time.Time) (map[pgtype.UUID][]*dentalv1.ClinicSummary, error) {
 	rows, err := q.Query(ctx, `
 		SELECT c.owner_id, c.id, c.name, c.license_number, c.city, c.created_at,
-		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND i.revoked_at IS NULL)
-		FROM clinics c WHERE c.owner_id = ANY($1) ORDER BY c.created_at, c.id`, ownerIDs)
+		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND `+activeInstallation("$2")+`)
+		FROM clinics c WHERE c.owner_id = ANY($1) ORDER BY c.created_at, c.id`, ownerIDs, now)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -351,7 +351,7 @@ func (s *AdminService) GetUser(ctx context.Context, req *dentalv1.GetUserRequest
 	res.Disabled = disabledAt.Valid
 	res.CreatedAt = timestamppb.New(createdAt)
 
-	clinics, err := ownedClinicsOf(ctx, s.d.DB, []pgtype.UUID{id})
+	clinics, err := ownedClinicsOf(ctx, s.d.DB, []pgtype.UUID{id}, s.d.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -576,7 +576,7 @@ func (s *AdminService) subscriptionItems(ctx context.Context, rest string, args 
 	}
 
 	// The owners' clinics, in one query for all of them.
-	clinics, err := ownedClinicsOf(ctx, s.d.DB, ownerIDs)
+	clinics, err := ownedClinicsOf(ctx, s.d.DB, ownerIDs, s.d.Now())
 	if err != nil {
 		return nil, err
 	}
