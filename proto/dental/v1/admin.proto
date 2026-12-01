@@ -720,6 +720,8 @@ message PatientListItem {
   // When the latest medical alert version was recorded (MedicalAlert.recorded_at),
   // removals included; unset if the patient has none.
   google.protobuf.Timestamp medical_alerts_updated_at = 14;
+  // UNSPECIFIED if unknown.
+  BloodType blood_type = 15;
 }
 
 message GetPatientRequest {

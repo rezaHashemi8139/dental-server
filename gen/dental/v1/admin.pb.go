@@ -3401,8 +3401,10 @@ type PatientListItem struct {
 	// When the latest medical alert version was recorded (MedicalAlert.recorded_at),
 	// removals included; unset if the patient has none.
 	MedicalAlertsUpdatedAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=medical_alerts_updated_at,json=medicalAlertsUpdatedAt,proto3" json:"medical_alerts_updated_at,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// UNSPECIFIED if unknown.
+	BloodType     BloodType `protobuf:"varint,15,opt,name=blood_type,json=bloodType,proto3,enum=dental.v1.BloodType" json:"blood_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PatientListItem) Reset() {
@@ -3531,6 +3533,13 @@ func (x *PatientListItem) GetMedicalAlertsUpdatedAt() *timestamppb.Timestamp {
 		return x.MedicalAlertsUpdatedAt
 	}
 	return nil
+}
+
+func (x *PatientListItem) GetBloodType() BloodType {
+	if x != nil {
+		return x.BloodType
+	}
+	return BloodType_BLOOD_TYPE_UNSPECIFIED
 }
 
 type GetPatientRequest struct {
@@ -4334,7 +4343,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x14ListPatientsResponse\x126\n" +
 	"\bpatients\x18\x01 \x03(\v2\x1a.dental.v1.PatientListItemR\bpatients\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\rR\n" +
-	"totalCount\"\xd3\x04\n" +
+	"totalCount\"\x88\x05\n" +
 	"\x0fPatientListItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x1d\n" +
@@ -4354,7 +4363,9 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x14\n" +
 	"\x05email\x18\f \x01(\tR\x05email\x12.\n" +
 	"\x13medical_alert_count\x18\r \x01(\rR\x11medicalAlertCount\x12U\n" +
-	"\x19medical_alerts_updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x16medicalAlertsUpdatedAt\",\n" +
+	"\x19medical_alerts_updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x16medicalAlertsUpdatedAt\x123\n" +
+	"\n" +
+	"blood_type\x18\x0f \x01(\x0e2\x14.dental.v1.BloodTypeR\tbloodType\",\n" +
 	"\x11GetPatientRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"\x90\x01\n" +
 	"\x12GetPatientResponse\x124\n" +
@@ -4523,7 +4534,8 @@ var file_dental_v1_admin_proto_goTypes = []any{
 	(PaymentStatus)(0),                         // 70: dental.v1.PaymentStatus
 	(*PaymentAccount)(nil),                     // 71: dental.v1.PaymentAccount
 	(Gender)(0),                                // 72: dental.v1.Gender
-	(*MedicalAlertRecord)(nil),                 // 73: dental.v1.MedicalAlertRecord
+	(BloodType)(0),                             // 73: dental.v1.BloodType
+	(*MedicalAlertRecord)(nil),                 // 74: dental.v1.MedicalAlertRecord
 }
 var file_dental_v1_admin_proto_depIdxs = []int32{
 	62, // 0: dental.v1.ClinicSummary.created_at:type_name -> google.protobuf.Timestamp
@@ -4590,71 +4602,72 @@ var file_dental_v1_admin_proto_depIdxs = []int32{
 	62, // 61: dental.v1.PatientListItem.created_at:type_name -> google.protobuf.Timestamp
 	62, // 62: dental.v1.PatientListItem.updated_at:type_name -> google.protobuf.Timestamp
 	62, // 63: dental.v1.PatientListItem.medical_alerts_updated_at:type_name -> google.protobuf.Timestamp
-	52, // 64: dental.v1.GetPatientResponse.patient:type_name -> dental.v1.PatientListItem
-	73, // 65: dental.v1.GetPatientResponse.medical_alerts:type_name -> dental.v1.MedicalAlertRecord
-	57, // 66: dental.v1.ListUsersResponse.users:type_name -> dental.v1.UserListItem
-	65, // 67: dental.v1.UserListItem.user:type_name -> dental.v1.User
-	64, // 68: dental.v1.UserListItem.identity:type_name -> dental.v1.PersonIdentity
-	62, // 69: dental.v1.UserListItem.created_at:type_name -> google.protobuf.Timestamp
-	62, // 70: dental.v1.UserListItem.paid_until:type_name -> google.protobuf.Timestamp
-	62, // 71: dental.v1.UserListItem.last_login_at:type_name -> google.protobuf.Timestamp
-	3,  // 72: dental.v1.AdminService.Login:input_type -> dental.v1.AdminServiceLoginRequest
-	5,  // 73: dental.v1.AdminService.Logout:input_type -> dental.v1.AdminServiceLogoutRequest
-	7,  // 74: dental.v1.AdminService.UpdateProfile:input_type -> dental.v1.AdminServiceUpdateProfileRequest
-	9,  // 75: dental.v1.AdminService.ChangePassword:input_type -> dental.v1.AdminServiceChangePasswordRequest
-	11, // 76: dental.v1.AdminService.CreateAdmin:input_type -> dental.v1.CreateAdminRequest
-	13, // 77: dental.v1.AdminService.ListPlans:input_type -> dental.v1.ListPlansRequest
-	15, // 78: dental.v1.AdminService.CreatePlan:input_type -> dental.v1.CreatePlanRequest
-	17, // 79: dental.v1.AdminService.UpdatePlan:input_type -> dental.v1.UpdatePlanRequest
-	19, // 80: dental.v1.AdminService.GetUser:input_type -> dental.v1.GetUserRequest
-	21, // 81: dental.v1.AdminService.SellSubscription:input_type -> dental.v1.SellSubscriptionRequest
-	23, // 82: dental.v1.AdminService.CancelSubscription:input_type -> dental.v1.CancelSubscriptionRequest
-	25, // 83: dental.v1.AdminService.DeleteSubscription:input_type -> dental.v1.DeleteSubscriptionRequest
-	27, // 84: dental.v1.AdminService.ListSubscriptions:input_type -> dental.v1.ListSubscriptionsRequest
-	30, // 85: dental.v1.AdminService.GetSubscription:input_type -> dental.v1.GetSubscriptionRequest
-	32, // 86: dental.v1.AdminService.GetClinic:input_type -> dental.v1.GetClinicRequest
-	37, // 87: dental.v1.AdminService.ListPayments:input_type -> dental.v1.ListPaymentsRequest
-	40, // 88: dental.v1.AdminService.ApprovePayment:input_type -> dental.v1.ApprovePaymentRequest
-	42, // 89: dental.v1.AdminService.RejectPayment:input_type -> dental.v1.RejectPaymentRequest
-	44, // 90: dental.v1.AdminService.ListPaymentAccounts:input_type -> dental.v1.ListPaymentAccountsRequest
-	46, // 91: dental.v1.AdminService.CreatePaymentAccount:input_type -> dental.v1.CreatePaymentAccountRequest
-	48, // 92: dental.v1.AdminService.UpdatePaymentAccount:input_type -> dental.v1.UpdatePaymentAccountRequest
-	50, // 93: dental.v1.AdminService.ListPatients:input_type -> dental.v1.ListPatientsRequest
-	53, // 94: dental.v1.AdminService.GetPatient:input_type -> dental.v1.GetPatientRequest
-	55, // 95: dental.v1.AdminService.ListUsers:input_type -> dental.v1.ListUsersRequest
-	60, // 96: dental.v1.AdminService.ResetUserPassword:input_type -> dental.v1.ResetUserPasswordRequest
-	58, // 97: dental.v1.AdminService.DeleteUser:input_type -> dental.v1.DeleteUserRequest
-	4,  // 98: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
-	6,  // 99: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
-	8,  // 100: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
-	10, // 101: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
-	12, // 102: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
-	14, // 103: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
-	16, // 104: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
-	18, // 105: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
-	20, // 106: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
-	22, // 107: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
-	24, // 108: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
-	26, // 109: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
-	28, // 110: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
-	31, // 111: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
-	33, // 112: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
-	38, // 113: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
-	41, // 114: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
-	43, // 115: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
-	45, // 116: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
-	47, // 117: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
-	49, // 118: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
-	51, // 119: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
-	54, // 120: dental.v1.AdminService.GetPatient:output_type -> dental.v1.GetPatientResponse
-	56, // 121: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
-	61, // 122: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
-	59, // 123: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
-	98, // [98:124] is the sub-list for method output_type
-	72, // [72:98] is the sub-list for method input_type
-	72, // [72:72] is the sub-list for extension type_name
-	72, // [72:72] is the sub-list for extension extendee
-	0,  // [0:72] is the sub-list for field type_name
+	73, // 64: dental.v1.PatientListItem.blood_type:type_name -> dental.v1.BloodType
+	52, // 65: dental.v1.GetPatientResponse.patient:type_name -> dental.v1.PatientListItem
+	74, // 66: dental.v1.GetPatientResponse.medical_alerts:type_name -> dental.v1.MedicalAlertRecord
+	57, // 67: dental.v1.ListUsersResponse.users:type_name -> dental.v1.UserListItem
+	65, // 68: dental.v1.UserListItem.user:type_name -> dental.v1.User
+	64, // 69: dental.v1.UserListItem.identity:type_name -> dental.v1.PersonIdentity
+	62, // 70: dental.v1.UserListItem.created_at:type_name -> google.protobuf.Timestamp
+	62, // 71: dental.v1.UserListItem.paid_until:type_name -> google.protobuf.Timestamp
+	62, // 72: dental.v1.UserListItem.last_login_at:type_name -> google.protobuf.Timestamp
+	3,  // 73: dental.v1.AdminService.Login:input_type -> dental.v1.AdminServiceLoginRequest
+	5,  // 74: dental.v1.AdminService.Logout:input_type -> dental.v1.AdminServiceLogoutRequest
+	7,  // 75: dental.v1.AdminService.UpdateProfile:input_type -> dental.v1.AdminServiceUpdateProfileRequest
+	9,  // 76: dental.v1.AdminService.ChangePassword:input_type -> dental.v1.AdminServiceChangePasswordRequest
+	11, // 77: dental.v1.AdminService.CreateAdmin:input_type -> dental.v1.CreateAdminRequest
+	13, // 78: dental.v1.AdminService.ListPlans:input_type -> dental.v1.ListPlansRequest
+	15, // 79: dental.v1.AdminService.CreatePlan:input_type -> dental.v1.CreatePlanRequest
+	17, // 80: dental.v1.AdminService.UpdatePlan:input_type -> dental.v1.UpdatePlanRequest
+	19, // 81: dental.v1.AdminService.GetUser:input_type -> dental.v1.GetUserRequest
+	21, // 82: dental.v1.AdminService.SellSubscription:input_type -> dental.v1.SellSubscriptionRequest
+	23, // 83: dental.v1.AdminService.CancelSubscription:input_type -> dental.v1.CancelSubscriptionRequest
+	25, // 84: dental.v1.AdminService.DeleteSubscription:input_type -> dental.v1.DeleteSubscriptionRequest
+	27, // 85: dental.v1.AdminService.ListSubscriptions:input_type -> dental.v1.ListSubscriptionsRequest
+	30, // 86: dental.v1.AdminService.GetSubscription:input_type -> dental.v1.GetSubscriptionRequest
+	32, // 87: dental.v1.AdminService.GetClinic:input_type -> dental.v1.GetClinicRequest
+	37, // 88: dental.v1.AdminService.ListPayments:input_type -> dental.v1.ListPaymentsRequest
+	40, // 89: dental.v1.AdminService.ApprovePayment:input_type -> dental.v1.ApprovePaymentRequest
+	42, // 90: dental.v1.AdminService.RejectPayment:input_type -> dental.v1.RejectPaymentRequest
+	44, // 91: dental.v1.AdminService.ListPaymentAccounts:input_type -> dental.v1.ListPaymentAccountsRequest
+	46, // 92: dental.v1.AdminService.CreatePaymentAccount:input_type -> dental.v1.CreatePaymentAccountRequest
+	48, // 93: dental.v1.AdminService.UpdatePaymentAccount:input_type -> dental.v1.UpdatePaymentAccountRequest
+	50, // 94: dental.v1.AdminService.ListPatients:input_type -> dental.v1.ListPatientsRequest
+	53, // 95: dental.v1.AdminService.GetPatient:input_type -> dental.v1.GetPatientRequest
+	55, // 96: dental.v1.AdminService.ListUsers:input_type -> dental.v1.ListUsersRequest
+	60, // 97: dental.v1.AdminService.ResetUserPassword:input_type -> dental.v1.ResetUserPasswordRequest
+	58, // 98: dental.v1.AdminService.DeleteUser:input_type -> dental.v1.DeleteUserRequest
+	4,  // 99: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
+	6,  // 100: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
+	8,  // 101: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
+	10, // 102: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
+	12, // 103: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
+	14, // 104: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
+	16, // 105: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
+	18, // 106: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
+	20, // 107: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
+	22, // 108: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
+	24, // 109: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
+	26, // 110: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
+	28, // 111: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
+	31, // 112: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
+	33, // 113: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
+	38, // 114: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
+	41, // 115: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
+	43, // 116: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
+	45, // 117: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
+	47, // 118: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
+	49, // 119: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
+	51, // 120: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
+	54, // 121: dental.v1.AdminService.GetPatient:output_type -> dental.v1.GetPatientResponse
+	56, // 122: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
+	61, // 123: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
+	59, // 124: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
+	99, // [99:125] is the sub-list for method output_type
+	73, // [73:99] is the sub-list for method input_type
+	73, // [73:73] is the sub-list for extension type_name
+	73, // [73:73] is the sub-list for extension extendee
+	0,  // [0:73] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_admin_proto_init() }

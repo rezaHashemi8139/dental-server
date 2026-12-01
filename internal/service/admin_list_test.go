@@ -213,6 +213,7 @@ func TestAdminListsPatients(t *testing.T) {
 	now := time.Now()
 	sara := testPatient(personCode(7001), "Sara", now)
 	sara.Phone, sara.Email = "09121112233", "Sara.Ahmadi@example.com"
+	sara.BloodType = dentalv1.BloodType_BLOOD_TYPE_O_POSITIVE
 	reza := testPatient(personCode(7002), "Reza", now)
 	reza.LastName, reza.Phone = "Karimi", "09354445566"
 	mina := testPatient(personCode(7003), "Mina", now)
@@ -269,6 +270,7 @@ func TestAdminListsPatients(t *testing.T) {
 	}
 	if got := res.GetPatients()[0]; got.GetClinicCount() != 2 || got.GetTreatmentCount() != 2 ||
 		got.GetPhone() != "09121112233" || got.GetEmail() != "Sara.Ahmadi@example.com" || got.GetGender() != dentalv1.Gender_GENDER_FEMALE ||
+		got.GetBloodType() != dentalv1.BloodType_BLOOD_TYPE_O_POSITIVE ||
 		[16]byte(got.GetId()) != [16]byte(sara.GetId()) || got.GetCreatedAt() == nil || got.GetUpdatedAt() == nil {
 		t.Errorf("sara = %v", got)
 	}

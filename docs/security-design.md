@@ -211,7 +211,7 @@ and their treatments are also synced with this server (`SyncService`,
   `patient_history_views` (who, which clinic and installation, when), in the same
   transaction as the read. Patient consent (an SMS code) is planned before this opens up.
 - Administrators can list and search patients in the admin panel (`AdminService.ListPatients`):
-  identification code, name, birth date, gender, phone, email, and how many clinics, treatments
+  identification code, name, birth date, gender, blood type, phone, email, and how many clinics, treatments
   and current medical alerts each has. `AdminService.GetPatient` shows one patient's medical
   alerts with every version; each such view is logged in `admin_patient_views` (which
   administrator, when) in the same transaction. Addresses, medical notes and treatments are

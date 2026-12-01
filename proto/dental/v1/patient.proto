@@ -31,6 +31,19 @@ enum Gender {
   GENDER_FEMALE = 2;
 }
 
+// ABO blood group and Rh factor.
+enum BloodType {
+  BLOOD_TYPE_UNSPECIFIED = 0;
+  BLOOD_TYPE_A_POSITIVE = 1;
+  BLOOD_TYPE_A_NEGATIVE = 2;
+  BLOOD_TYPE_B_POSITIVE = 3;
+  BLOOD_TYPE_B_NEGATIVE = 4;
+  BLOOD_TYPE_AB_POSITIVE = 5;
+  BLOOD_TYPE_AB_NEGATIVE = 6;
+  BLOOD_TYPE_O_POSITIVE = 7;
+  BLOOD_TYPE_O_NEGATIVE = 8;
+}
+
 // A patient's own details, shared by every clinic that treats them. Text is sent trimmed.
 message Patient {
   // 16 bytes: the first 16 bytes of
@@ -73,6 +86,9 @@ message Patient {
       max_len: 254
     }
   ];
+  // Optional: UNSPECIFIED if unknown. Changed together with the other details: the
+  // latest change wins, so a client must send the blood type it has, not an empty one.
+  BloodType blood_type = 12 [(buf.validate.field).enum.defined_only = true];
 }
 
 // One treatment, recorded by a clinic. Text is sent trimmed.

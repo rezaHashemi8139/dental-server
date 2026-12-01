@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 55,
+    "version": 60,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -84,7 +84,7 @@
       "installationRevoked": "This computer has been blocked. Contact support.",
       "invalidCredentials": "Wrong username or password.",
       "userDisabled": "This account has been disabled.",
-      "notAMember": "This account has no access to this clinic. Ask the clinic's administrator to add you.",
+      "notAMember": "This account has no access to this clinic. Ask the clinic owner to add you.",
       "usernameTaken": "This username is already taken.",
       "weakPassword": "The password must be at least 8 characters, with a digit, a lowercase and an uppercase letter.",
       "server": "The server returned an error. ({{details}})",
@@ -403,6 +403,7 @@
       "lastName": "Last name",
       "birthDate": "Date of birth",
       "gender": "Gender",
+      "bloodType": "Blood type",
       "phone": "Phone",
       "email": "Email",
       "address": "Address",
@@ -490,6 +491,7 @@
     "errors": {
       "nameRequired": "Enter the patient's first and last name.",
       "invalidGender": "This gender is not valid.",
+      "invalidBloodType": "This blood type is not valid.",
       "invalidBirthDate": "This date of birth is not valid.",
       "invalidPhone": "The phone number must have 7 to 15 digits (optionally starting with +).",
       "invalidEmail": "The email address is not valid. Enter it like name@example.com, in at most 254 characters.",
@@ -609,7 +611,7 @@
       "invalidTime": "The time is not valid.",
       "invalidReference": "The tracking code may only contain English letters, digits, dashes, / and dots, up to 64 characters.",
       "notFound": "This entry was not found.",
-      "notAllowed": "Only whoever recorded this entry, or the clinic manager, can change or delete it."
+      "notAllowed": "Only whoever recorded this entry, or the clinic owner, can change or delete it."
     }
   },
   "workHours": {
@@ -629,7 +631,7 @@
     "addToDay": "Entries and exits of this day",
     "addShort": "Add",
     "typeExit": "Enter exit",
-    "viewOnly": "View only: only the clinic manager can change other people's working hours.",
+    "viewOnly": "View only: only the clinic owner can change other people's working hours.",
     "loading": "Loading...",
     "empty": "No working hours recorded this month.",
     "recent": {
@@ -698,7 +700,7 @@
       "overlap": "This row overlaps another one."
     },
     "errors": {
-      "notAllowed": "Only the clinic manager can record, edit or delete other people's working hours.",
+      "notAllowed": "Only the clinic owner can record, edit or delete other people's working hours.",
       "unknownUser": "This user is not on this computer.",
       "notFound": "This entry was not found.",
       "invalidStart": "The time in is not valid.",
@@ -711,7 +713,7 @@
       "notesTooLong": "Notes can be at most {{max}} characters.",
       "outsideDay": "Entries and exits must be on the chosen day.",
       "notAtWork": "There is no open entry to record an exit for.",
-      "disabled": "Staff working hours are turned off. The clinic manager can turn them on in Settings."
+      "disabled": "Staff working hours are turned off. The clinic owner can turn them on in Settings."
     }
   },
   "members": {
@@ -737,7 +739,7 @@
       "close": "Close"
     },
     "errors": {
-      "notAdmin": "Only a clinic administrator can add new users.",
+      "notAdmin": "Only the clinic owner can add new users.",
       "needsServer": "Adding a user needs the server. Connect to the internet and try again.",
       "userNotFound": "This user was not found on the server.",
       "alreadyMember": "This user already has access to this clinic."
@@ -747,7 +749,7 @@
       "title": "Staff birth date",
       "description": "{{name}}'s birth date is saved on their account, and their birthday shows on the home page calendar.",
       "errors": {
-        "notAdmin": "Only a clinic admin can record staff birth dates.",
+        "notAdmin": "Only the clinic owner can record staff birth dates.",
         "needsServer": "Recording a birth date needs a connection to the server. Connect to the internet and try again."
       }
     }
@@ -868,7 +870,7 @@
     "clear": {
       "title": "Clear data",
       "summary": "Permanently delete all clinic data on this computer.",
-      "description": "All clinic data on this computer is deleted, and then you are logged out. When you log in again, you are still the manager. Patient records saved on the server are downloaded again at the next sync, but financial data exists only on this computer and is deleted for good.",
+      "description": "All clinic data on this computer is deleted, and then you are logged out. When you log in again, you are still the owner. Patient records saved on the server are downloaded again at the next sync, but financial data exists only on this computer and is deleted for good.",
       "warning": "This cannot be undone. Without a backup, the deleted data is gone for good. If needed, make a backup first.",
       "confirmLabel": "To confirm, type your username: {{username}}",
       "submit": "Delete all data",
@@ -879,7 +881,7 @@
       "confirmationMismatch": "This is not your username."
     },
     "errors": {
-      "notAllowed": "Only the clinic's manager can back up, restore or clear the clinic data."
+      "notAllowed": "Only the clinic owner can back up, restore or clear the clinic data."
     }
   },
   "backup": {
@@ -942,7 +944,7 @@
     }
   },
   "roles": {
-    "manager": "Manager",
+    "manager": "Owner",
     "staff": "Staff"
   },
   "language": {
@@ -958,7 +960,7 @@
       "workHours": "Staff working hours",
       "workHoursHint": "Record staff check-ins and check-outs, with a monthly report",
       "errors": {
-        "notAllowed": "Only the clinic manager can turn clinic sections on or off."
+        "notAllowed": "Only the clinic owner can turn clinic sections on or off."
       }
     },
     "users": {

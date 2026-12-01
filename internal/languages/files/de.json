@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 55,
+    "version": 60,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -84,7 +84,7 @@
       "installationRevoked": "Dieser Computer wurde gesperrt. Wenden Sie sich an den Support.",
       "invalidCredentials": "Falscher Benutzername oder falsches Passwort.",
       "userDisabled": "Dieses Konto wurde deaktiviert.",
-      "notAMember": "Dieses Konto hat keinen Zugriff auf diese Praxis. Bitten Sie die Administration der Praxis, Sie hinzuzufügen.",
+      "notAMember": "Dieses Konto hat keinen Zugriff auf diese Praxis. Bitten Sie die Inhaberin oder den Inhaber der Praxis, Sie hinzuzufügen.",
       "usernameTaken": "Dieser Benutzername ist bereits vergeben.",
       "weakPassword": "Das Passwort muss mindestens 8 Zeichen lang sein und eine Ziffer, einen Klein- und einen Großbuchstaben enthalten.",
       "server": "Der Server hat einen Fehler gemeldet. ({{details}})",
@@ -403,6 +403,7 @@
       "lastName": "Nachname",
       "birthDate": "Geburtsdatum",
       "gender": "Geschlecht",
+      "bloodType": "Blutgruppe",
       "phone": "Telefon",
       "email": "E-Mail",
       "address": "Adresse",
@@ -490,6 +491,7 @@
     "errors": {
       "nameRequired": "Geben Sie Vor- und Nachnamen des Patienten ein.",
       "invalidGender": "Dieses Geschlecht ist ungültig.",
+      "invalidBloodType": "Diese Blutgruppe ist ungültig.",
       "invalidBirthDate": "Dieses Geburtsdatum ist ungültig.",
       "invalidPhone": "Die Telefonnummer muss 7 bis 15 Ziffern haben (optional mit + am Anfang).",
       "invalidEmail": "Die E-Mail-Adresse ist ungültig. Geben Sie sie wie name@example.com ein, mit höchstens 254 Zeichen.",
@@ -609,7 +611,7 @@
       "invalidTime": "Die Uhrzeit ist ungültig.",
       "invalidReference": "Die Referenznummer darf nur lateinische Buchstaben, Ziffern, Bindestriche, / und Punkte enthalten, höchstens 64 Zeichen.",
       "notFound": "Dieser Eintrag wurde nicht gefunden.",
-      "notAllowed": "Nur wer diesen Eintrag erfasst hat oder die Praxisleitung kann ihn ändern oder löschen."
+      "notAllowed": "Nur wer diesen Eintrag erfasst hat oder Praxisinhaber können ihn ändern oder löschen."
     }
   },
   "workHours": {
@@ -629,7 +631,7 @@
     "addToDay": "Kommen und Gehen dieses Tages",
     "addShort": "Hinzufügen",
     "typeExit": "Gehen eintragen",
-    "viewOnly": "Nur Ansicht: Nur die Praxisleitung kann die Arbeitszeiten anderer ändern.",
+    "viewOnly": "Nur Ansicht: Nur Praxisinhaber können die Arbeitszeiten anderer ändern.",
     "loading": "Wird geladen...",
     "empty": "In diesem Monat wurden keine Arbeitszeiten erfasst.",
     "recent": {
@@ -698,7 +700,7 @@
       "overlap": "Diese Zeile überschneidet sich mit einer anderen."
     },
     "errors": {
-      "notAllowed": "Nur die Praxisleitung kann die Arbeitszeiten anderer erfassen, bearbeiten oder löschen.",
+      "notAllowed": "Nur Praxisinhaber können die Arbeitszeiten anderer erfassen, bearbeiten oder löschen.",
       "unknownUser": "Dieser Benutzer ist nicht auf diesem Computer.",
       "notFound": "Dieser Eintrag wurde nicht gefunden.",
       "invalidStart": "Die Zeit für das Kommen ist ungültig.",
@@ -711,7 +713,7 @@
       "notesTooLong": "Notizen dürfen höchstens {{max}} Zeichen lang sein.",
       "outsideDay": "Kommen und Gehen müssen am gewählten Tag liegen.",
       "notAtWork": "Es gibt kein offenes Kommen, zu dem ein Gehen erfasst werden könnte.",
-      "disabled": "Die Arbeitszeiterfassung ist ausgeschaltet. Die Praxisleitung kann sie in den Einstellungen einschalten."
+      "disabled": "Die Arbeitszeiterfassung ist ausgeschaltet. Praxisinhaber können sie in den Einstellungen einschalten."
     }
   },
   "members": {
@@ -737,7 +739,7 @@
       "close": "Schließen"
     },
     "errors": {
-      "notAdmin": "Nur Administratoren der Praxis können neue Benutzer hinzufügen.",
+      "notAdmin": "Nur Praxisinhaber können neue Benutzer hinzufügen.",
       "needsServer": "Zum Hinzufügen eines Benutzers wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
       "userNotFound": "Dieser Benutzer wurde auf dem Server nicht gefunden.",
       "alreadyMember": "Dieser Benutzer hat bereits Zugriff auf diese Praxis."
@@ -747,7 +749,7 @@
       "title": "Geburtsdatum der Mitarbeiterin / des Mitarbeiters",
       "description": "Das Geburtsdatum von {{name}} wird im Benutzerkonto gespeichert, und der Geburtstag erscheint im Kalender der Startseite.",
       "errors": {
-        "notAdmin": "Nur Praxisadministratoren können Geburtsdaten von Mitarbeitenden erfassen.",
+        "notAdmin": "Nur Praxisinhaber können Geburtsdaten von Mitarbeitenden erfassen.",
         "needsServer": "Zum Erfassen eines Geburtsdatums ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
       }
     }
@@ -868,7 +870,7 @@
     "clear": {
       "title": "Daten löschen",
       "summary": "Alle Praxisdaten auf diesem Computer endgültig löschen.",
-      "description": "Alle Praxisdaten auf diesem Computer werden gelöscht, danach werden Sie abgemeldet. Nach der erneuten Anmeldung haben Sie weiterhin die Rolle Leitung. Auf dem Server gespeicherte Patientendaten werden bei der nächsten Synchronisierung erneut geladen, Finanzdaten gibt es aber nur auf diesem Computer und sie werden endgültig gelöscht.",
+      "description": "Alle Praxisdaten auf diesem Computer werden gelöscht, danach werden Sie abgemeldet. Nach der erneuten Anmeldung haben Sie weiterhin die Rolle Inhaber. Auf dem Server gespeicherte Patientendaten werden bei der nächsten Synchronisierung erneut geladen, Finanzdaten gibt es aber nur auf diesem Computer und sie werden endgültig gelöscht.",
       "warning": "Das lässt sich nicht rückgängig machen. Ohne Sicherung sind die gelöschten Daten endgültig verloren. Erstellen Sie bei Bedarf zuerst eine Sicherung.",
       "confirmLabel": "Geben Sie zur Bestätigung Ihren Benutzernamen ein: {{username}}",
       "submit": "Alle Daten löschen",
@@ -879,7 +881,7 @@
       "confirmationMismatch": "Das ist nicht Ihr Benutzername."
     },
     "errors": {
-      "notAllowed": "Nur die Praxisleitung kann die Praxisdaten sichern, wiederherstellen oder löschen."
+      "notAllowed": "Nur Praxisinhaber können die Praxisdaten sichern, wiederherstellen oder löschen."
     }
   },
   "backup": {
@@ -942,7 +944,7 @@
     }
   },
   "roles": {
-    "manager": "Leitung",
+    "manager": "Inhaber",
     "staff": "Mitarbeiter"
   },
   "language": {
@@ -958,7 +960,7 @@
       "workHours": "Arbeitszeiten der Mitarbeitenden",
       "workHoursHint": "Kommen und Gehen der Mitarbeitenden erfassen, mit Monatsbericht",
       "errors": {
-        "notAllowed": "Nur die Praxisleitung kann Praxisbereiche ein- oder ausschalten."
+        "notAllowed": "Nur Praxisinhaber können Praxisbereiche ein- oder ausschalten."
       }
     },
     "users": {

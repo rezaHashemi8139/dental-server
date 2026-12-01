@@ -72,6 +72,74 @@ func (Gender) EnumDescriptor() ([]byte, []int) {
 	return file_dental_v1_patient_proto_rawDescGZIP(), []int{0}
 }
 
+// ABO blood group and Rh factor.
+type BloodType int32
+
+const (
+	BloodType_BLOOD_TYPE_UNSPECIFIED BloodType = 0
+	BloodType_BLOOD_TYPE_A_POSITIVE  BloodType = 1
+	BloodType_BLOOD_TYPE_A_NEGATIVE  BloodType = 2
+	BloodType_BLOOD_TYPE_B_POSITIVE  BloodType = 3
+	BloodType_BLOOD_TYPE_B_NEGATIVE  BloodType = 4
+	BloodType_BLOOD_TYPE_AB_POSITIVE BloodType = 5
+	BloodType_BLOOD_TYPE_AB_NEGATIVE BloodType = 6
+	BloodType_BLOOD_TYPE_O_POSITIVE  BloodType = 7
+	BloodType_BLOOD_TYPE_O_NEGATIVE  BloodType = 8
+)
+
+// Enum value maps for BloodType.
+var (
+	BloodType_name = map[int32]string{
+		0: "BLOOD_TYPE_UNSPECIFIED",
+		1: "BLOOD_TYPE_A_POSITIVE",
+		2: "BLOOD_TYPE_A_NEGATIVE",
+		3: "BLOOD_TYPE_B_POSITIVE",
+		4: "BLOOD_TYPE_B_NEGATIVE",
+		5: "BLOOD_TYPE_AB_POSITIVE",
+		6: "BLOOD_TYPE_AB_NEGATIVE",
+		7: "BLOOD_TYPE_O_POSITIVE",
+		8: "BLOOD_TYPE_O_NEGATIVE",
+	}
+	BloodType_value = map[string]int32{
+		"BLOOD_TYPE_UNSPECIFIED": 0,
+		"BLOOD_TYPE_A_POSITIVE":  1,
+		"BLOOD_TYPE_A_NEGATIVE":  2,
+		"BLOOD_TYPE_B_POSITIVE":  3,
+		"BLOOD_TYPE_B_NEGATIVE":  4,
+		"BLOOD_TYPE_AB_POSITIVE": 5,
+		"BLOOD_TYPE_AB_NEGATIVE": 6,
+		"BLOOD_TYPE_O_POSITIVE":  7,
+		"BLOOD_TYPE_O_NEGATIVE":  8,
+	}
+)
+
+func (x BloodType) Enum() *BloodType {
+	p := new(BloodType)
+	*p = x
+	return p
+}
+
+func (x BloodType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BloodType) Descriptor() protoreflect.EnumDescriptor {
+	return file_dental_v1_patient_proto_enumTypes[1].Descriptor()
+}
+
+func (BloodType) Type() protoreflect.EnumType {
+	return &file_dental_v1_patient_proto_enumTypes[1]
+}
+
+func (x BloodType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BloodType.Descriptor instead.
+func (BloodType) EnumDescriptor() ([]byte, []int) {
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{1}
+}
+
 type MedicalAlertCategory int32
 
 const (
@@ -115,11 +183,11 @@ func (x MedicalAlertCategory) String() string {
 }
 
 func (MedicalAlertCategory) Descriptor() protoreflect.EnumDescriptor {
-	return file_dental_v1_patient_proto_enumTypes[1].Descriptor()
+	return file_dental_v1_patient_proto_enumTypes[2].Descriptor()
 }
 
 func (MedicalAlertCategory) Type() protoreflect.EnumType {
-	return &file_dental_v1_patient_proto_enumTypes[1]
+	return &file_dental_v1_patient_proto_enumTypes[2]
 }
 
 func (x MedicalAlertCategory) Number() protoreflect.EnumNumber {
@@ -128,7 +196,7 @@ func (x MedicalAlertCategory) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MedicalAlertCategory.Descriptor instead.
 func (MedicalAlertCategory) EnumDescriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{1}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{2}
 }
 
 type MedicalAlertSeverity int32
@@ -167,11 +235,11 @@ func (x MedicalAlertSeverity) String() string {
 }
 
 func (MedicalAlertSeverity) Descriptor() protoreflect.EnumDescriptor {
-	return file_dental_v1_patient_proto_enumTypes[2].Descriptor()
+	return file_dental_v1_patient_proto_enumTypes[3].Descriptor()
 }
 
 func (MedicalAlertSeverity) Type() protoreflect.EnumType {
-	return &file_dental_v1_patient_proto_enumTypes[2]
+	return &file_dental_v1_patient_proto_enumTypes[3]
 }
 
 func (x MedicalAlertSeverity) Number() protoreflect.EnumNumber {
@@ -180,7 +248,7 @@ func (x MedicalAlertSeverity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MedicalAlertSeverity.Descriptor instead.
 func (MedicalAlertSeverity) EnumDescriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{2}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{3}
 }
 
 // A patient's own details, shared by every clinic that treats them. Text is sent trimmed.
@@ -213,7 +281,10 @@ type Patient struct {
 	// Empty, or an email address of at most 254 characters (the rule of
 	// SignUpRequest.email). Changed together with the other details: the latest
 	// change wins, so a client must send the email it has, not an empty one.
-	Email         string `protobuf:"bytes,11,opt,name=email,proto3" json:"email,omitempty"`
+	Email string `protobuf:"bytes,11,opt,name=email,proto3" json:"email,omitempty"`
+	// Optional: UNSPECIFIED if unknown. Changed together with the other details: the
+	// latest change wins, so a client must send the blood type it has, not an empty one.
+	BloodType     BloodType `protobuf:"varint,12,opt,name=blood_type,json=bloodType,proto3,enum=dental.v1.BloodType" json:"blood_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -323,6 +394,13 @@ func (x *Patient) GetEmail() string {
 		return x.Email
 	}
 	return ""
+}
+
+func (x *Patient) GetBloodType() BloodType {
+	if x != nil {
+		return x.BloodType
+	}
+	return BloodType_BLOOD_TYPE_UNSPECIFIED
 }
 
 // One treatment, recorded by a clinic. Text is sent trimmed.
@@ -896,7 +974,7 @@ var File_dental_v1_patient_proto protoreflect.FileDescriptor
 
 const file_dental_v1_patient_proto_rawDesc = "" +
 	"\n" +
-	"\x17dental/v1/patient.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9c\x04\n" +
+	"\x17dental/v1/patient.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdb\x04\n" +
 	"\aPatient\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12=\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\x12(\n" +
@@ -913,7 +991,9 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\tupdatedAt\x12#\n" +
 	"\x05email\x18\v \x01(\tB\r\xbaH\n" +
-	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\"\xfa\x03\n" +
+	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\x12=\n" +
+	"\n" +
+	"blood_type\x18\f \x01(\x0e2\x14.dental.v1.BloodTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\tbloodType\"\xfa\x03\n" +
 	"\tTreatment\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12&\n" +
 	"\n" +
@@ -980,7 +1060,17 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"\x06Gender\x12\x16\n" +
 	"\x12GENDER_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vGENDER_MALE\x10\x01\x12\x11\n" +
-	"\rGENDER_FEMALE\x10\x02*\xd0\x01\n" +
+	"\rGENDER_FEMALE\x10\x02*\x81\x02\n" +
+	"\tBloodType\x12\x1a\n" +
+	"\x16BLOOD_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15BLOOD_TYPE_A_POSITIVE\x10\x01\x12\x19\n" +
+	"\x15BLOOD_TYPE_A_NEGATIVE\x10\x02\x12\x19\n" +
+	"\x15BLOOD_TYPE_B_POSITIVE\x10\x03\x12\x19\n" +
+	"\x15BLOOD_TYPE_B_NEGATIVE\x10\x04\x12\x1a\n" +
+	"\x16BLOOD_TYPE_AB_POSITIVE\x10\x05\x12\x1a\n" +
+	"\x16BLOOD_TYPE_AB_NEGATIVE\x10\x06\x12\x19\n" +
+	"\x15BLOOD_TYPE_O_POSITIVE\x10\a\x12\x19\n" +
+	"\x15BLOOD_TYPE_O_NEGATIVE\x10\b*\xd0\x01\n" +
 	"\x14MedicalAlertCategory\x12&\n" +
 	"\"MEDICAL_ALERT_CATEGORY_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eMEDICAL_ALERT_CATEGORY_ALLERGY\x10\x01\x12%\n" +
@@ -1009,46 +1099,48 @@ func file_dental_v1_patient_proto_rawDescGZIP() []byte {
 	return file_dental_v1_patient_proto_rawDescData
 }
 
-var file_dental_v1_patient_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_dental_v1_patient_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_dental_v1_patient_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_dental_v1_patient_proto_goTypes = []any{
 	(Gender)(0),                       // 0: dental.v1.Gender
-	(MedicalAlertCategory)(0),         // 1: dental.v1.MedicalAlertCategory
-	(MedicalAlertSeverity)(0),         // 2: dental.v1.MedicalAlertSeverity
-	(*Patient)(nil),                   // 3: dental.v1.Patient
-	(*Treatment)(nil),                 // 4: dental.v1.Treatment
-	(*MedicalAlert)(nil),              // 5: dental.v1.MedicalAlert
-	(*MedicalAlertRecord)(nil),        // 6: dental.v1.MedicalAlertRecord
-	(*GetPatientHistoryRequest)(nil),  // 7: dental.v1.GetPatientHistoryRequest
-	(*TreatmentHistoryEntry)(nil),     // 8: dental.v1.TreatmentHistoryEntry
-	(*GetPatientHistoryResponse)(nil), // 9: dental.v1.GetPatientHistoryResponse
-	(*PersonIdentity)(nil),            // 10: dental.v1.PersonIdentity
-	(*timestamppb.Timestamp)(nil),     // 11: google.protobuf.Timestamp
+	(BloodType)(0),                    // 1: dental.v1.BloodType
+	(MedicalAlertCategory)(0),         // 2: dental.v1.MedicalAlertCategory
+	(MedicalAlertSeverity)(0),         // 3: dental.v1.MedicalAlertSeverity
+	(*Patient)(nil),                   // 4: dental.v1.Patient
+	(*Treatment)(nil),                 // 5: dental.v1.Treatment
+	(*MedicalAlert)(nil),              // 6: dental.v1.MedicalAlert
+	(*MedicalAlertRecord)(nil),        // 7: dental.v1.MedicalAlertRecord
+	(*GetPatientHistoryRequest)(nil),  // 8: dental.v1.GetPatientHistoryRequest
+	(*TreatmentHistoryEntry)(nil),     // 9: dental.v1.TreatmentHistoryEntry
+	(*GetPatientHistoryResponse)(nil), // 10: dental.v1.GetPatientHistoryResponse
+	(*PersonIdentity)(nil),            // 11: dental.v1.PersonIdentity
+	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
 }
 var file_dental_v1_patient_proto_depIdxs = []int32{
-	10, // 0: dental.v1.Patient.identity:type_name -> dental.v1.PersonIdentity
+	11, // 0: dental.v1.Patient.identity:type_name -> dental.v1.PersonIdentity
 	0,  // 1: dental.v1.Patient.gender:type_name -> dental.v1.Gender
-	11, // 2: dental.v1.Patient.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 3: dental.v1.Treatment.performed_at:type_name -> google.protobuf.Timestamp
-	11, // 4: dental.v1.Treatment.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 5: dental.v1.Treatment.deleted_at:type_name -> google.protobuf.Timestamp
-	1,  // 6: dental.v1.MedicalAlert.category:type_name -> dental.v1.MedicalAlertCategory
-	2,  // 7: dental.v1.MedicalAlert.severity:type_name -> dental.v1.MedicalAlertSeverity
-	11, // 8: dental.v1.MedicalAlert.recorded_at:type_name -> google.protobuf.Timestamp
-	5,  // 9: dental.v1.MedicalAlertRecord.alert:type_name -> dental.v1.MedicalAlert
-	11, // 10: dental.v1.MedicalAlertRecord.received_at:type_name -> google.protobuf.Timestamp
-	10, // 11: dental.v1.GetPatientHistoryRequest.identity:type_name -> dental.v1.PersonIdentity
-	4,  // 12: dental.v1.TreatmentHistoryEntry.treatment:type_name -> dental.v1.Treatment
-	3,  // 13: dental.v1.GetPatientHistoryResponse.patient:type_name -> dental.v1.Patient
-	8,  // 14: dental.v1.GetPatientHistoryResponse.treatments:type_name -> dental.v1.TreatmentHistoryEntry
-	5,  // 15: dental.v1.GetPatientHistoryResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
-	7,  // 16: dental.v1.PatientService.GetPatientHistory:input_type -> dental.v1.GetPatientHistoryRequest
-	9,  // 17: dental.v1.PatientService.GetPatientHistory:output_type -> dental.v1.GetPatientHistoryResponse
-	17, // [17:18] is the sub-list for method output_type
-	16, // [16:17] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	12, // 2: dental.v1.Patient.updated_at:type_name -> google.protobuf.Timestamp
+	1,  // 3: dental.v1.Patient.blood_type:type_name -> dental.v1.BloodType
+	12, // 4: dental.v1.Treatment.performed_at:type_name -> google.protobuf.Timestamp
+	12, // 5: dental.v1.Treatment.updated_at:type_name -> google.protobuf.Timestamp
+	12, // 6: dental.v1.Treatment.deleted_at:type_name -> google.protobuf.Timestamp
+	2,  // 7: dental.v1.MedicalAlert.category:type_name -> dental.v1.MedicalAlertCategory
+	3,  // 8: dental.v1.MedicalAlert.severity:type_name -> dental.v1.MedicalAlertSeverity
+	12, // 9: dental.v1.MedicalAlert.recorded_at:type_name -> google.protobuf.Timestamp
+	6,  // 10: dental.v1.MedicalAlertRecord.alert:type_name -> dental.v1.MedicalAlert
+	12, // 11: dental.v1.MedicalAlertRecord.received_at:type_name -> google.protobuf.Timestamp
+	11, // 12: dental.v1.GetPatientHistoryRequest.identity:type_name -> dental.v1.PersonIdentity
+	5,  // 13: dental.v1.TreatmentHistoryEntry.treatment:type_name -> dental.v1.Treatment
+	4,  // 14: dental.v1.GetPatientHistoryResponse.patient:type_name -> dental.v1.Patient
+	9,  // 15: dental.v1.GetPatientHistoryResponse.treatments:type_name -> dental.v1.TreatmentHistoryEntry
+	6,  // 16: dental.v1.GetPatientHistoryResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
+	8,  // 17: dental.v1.PatientService.GetPatientHistory:input_type -> dental.v1.GetPatientHistoryRequest
+	10, // 18: dental.v1.PatientService.GetPatientHistory:output_type -> dental.v1.GetPatientHistoryResponse
+	18, // [18:19] is the sub-list for method output_type
+	17, // [17:18] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_patient_proto_init() }
@@ -1062,7 +1154,7 @@ func file_dental_v1_patient_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_patient_proto_rawDesc), len(file_dental_v1_patient_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      4,
 			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,

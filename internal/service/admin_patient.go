@@ -17,7 +17,7 @@ import (
 // their medical alerts. Addresses, medical notes and treatments are never shown here.
 
 // patientListColumns are the columns of a PatientListItem, read by scanPatientListItem.
-const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date, p.gender, p.phone, p.email,
+const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date, p.gender, p.blood_type, p.phone, p.email,
 	(SELECT count(*) FROM clinic_patients cp WHERE cp.patient_id = p.id),
 	(SELECT count(*) FROM treatments t WHERE t.patient_id = p.id AND t.deleted_at IS NULL),
 	(SELECT count(*) FROM (
@@ -29,18 +29,19 @@ const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth
 
 func scanPatientListItem(row pgx.Row) (*dentalv1.PatientListItem, error) {
 	var id pgtype.UUID
-	var gender string
+	var gender, bloodType string
 	var clinics, treatments, alerts int64
 	var alertsUpdatedAt pgtype.Timestamptz
 	var createdAt, updatedAt time.Time
 	item := &dentalv1.PatientListItem{Identity: &dentalv1.PersonIdentity{}}
 	if err := row.Scan(&id, &item.Identity.Number, &item.FirstName, &item.LastName, &item.BirthDate,
-		&gender, &item.Phone, &item.Email, &clinics, &treatments, &alerts, &alertsUpdatedAt,
+		&gender, &bloodType, &item.Phone, &item.Email, &clinics, &treatments, &alerts, &alertsUpdatedAt,
 		&createdAt, &updatedAt); err != nil {
 		return nil, err
 	}
 	item.Id = uuidBytes(id)
 	item.Gender = genderFromName(gender)
+	item.BloodType = bloodTypeFromName(bloodType)
 	item.ClinicCount, item.TreatmentCount = uint32(clinics), uint32(treatments)
 	item.MedicalAlertCount = uint32(alerts)
 	if alertsUpdatedAt.Valid {

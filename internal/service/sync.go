@@ -71,6 +71,27 @@ func genderFromName(name string) dentalv1.Gender {
 	return dentalv1.Gender_GENDER_UNSPECIFIED
 }
 
+var bloodTypeNames = map[dentalv1.BloodType]string{
+	dentalv1.BloodType_BLOOD_TYPE_UNSPECIFIED: "",
+	dentalv1.BloodType_BLOOD_TYPE_A_POSITIVE:  "A+",
+	dentalv1.BloodType_BLOOD_TYPE_A_NEGATIVE:  "A-",
+	dentalv1.BloodType_BLOOD_TYPE_B_POSITIVE:  "B+",
+	dentalv1.BloodType_BLOOD_TYPE_B_NEGATIVE:  "B-",
+	dentalv1.BloodType_BLOOD_TYPE_AB_POSITIVE: "AB+",
+	dentalv1.BloodType_BLOOD_TYPE_AB_NEGATIVE: "AB-",
+	dentalv1.BloodType_BLOOD_TYPE_O_POSITIVE:  "O+",
+	dentalv1.BloodType_BLOOD_TYPE_O_NEGATIVE:  "O-",
+}
+
+func bloodTypeFromName(name string) dentalv1.BloodType {
+	for b, n := range bloodTypeNames {
+		if n == name {
+			return b
+		}
+	}
+	return dentalv1.BloodType_BLOOD_TYPE_UNSPECIFIED
+}
+
 // clientTime is a time set on a client's clock, never later than the server's:
 // a clock running ahead must not let its changes win forever.
 func clientTime(t *timestamppb.Timestamp, now time.Time) time.Time {
@@ -154,17 +175,18 @@ func pushPatient(ctx context.Context, tx pgx.Tx, session Session, p *dentalv1.Pa
 	// The identification code never changes: it is what the id is made from.
 	_, err := tx.Exec(ctx, `
 		INSERT INTO patients (id, identity, first_name, last_name, birth_date,
-		                      gender, phone, email, address, medical_notes, updated_at, updated_by, updated_in)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		                      gender, phone, email, address, medical_notes, blood_type, updated_at, updated_by, updated_in)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		ON CONFLICT (id) DO UPDATE SET
 			first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
 			birth_date = EXCLUDED.birth_date, gender = EXCLUDED.gender, phone = EXCLUDED.phone, email = EXCLUDED.email,
-			address = EXCLUDED.address, medical_notes = EXCLUDED.medical_notes,
+			address = EXCLUDED.address, medical_notes = EXCLUDED.medical_notes, blood_type = EXCLUDED.blood_type,
 			updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by, updated_in = EXCLUDED.updated_in,
 			revision = nextval('sync_revision_seq')
 		WHERE patients.updated_at < EXCLUDED.updated_at`,
 		id, number, p.GetFirstName(), p.GetLastName(),
 		p.GetBirthDate(), genderNames[p.GetGender()], p.GetPhone(), p.GetEmail(), p.GetAddress(), p.GetMedicalNotes(),
+		bloodTypeNames[p.GetBloodType()],
 		clientTime(p.GetUpdatedAt(), now), session.UserID, session.ClinicID,
 	)
 	if err != nil {
@@ -322,7 +344,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 }
 
 const patientColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date,
-	p.gender, p.phone, p.email, p.address, p.medical_notes, p.updated_at`
+	p.gender, p.phone, p.email, p.address, p.medical_notes, p.blood_type, p.updated_at`
 
 // queryPatients runs a query selecting patientColumns plus one bigint (a revision).
 func queryPatients(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Patient, []int64, error) {
@@ -348,16 +370,17 @@ func queryPatients(ctx context.Context, q querier, sql string, args ...any) ([]*
 // scanPatient reads patientColumns, then `extra`.
 func scanPatient(row pgx.Row, extra ...any) (*dentalv1.Patient, error) {
 	var id pgtype.UUID
-	var gender string
+	var gender, bloodType string
 	var updatedAt time.Time
 	p := &dentalv1.Patient{Identity: &dentalv1.PersonIdentity{}}
 	dest := append([]any{&id, &p.Identity.Number, &p.FirstName, &p.LastName, &p.BirthDate,
-		&gender, &p.Phone, &p.Email, &p.Address, &p.MedicalNotes, &updatedAt}, extra...)
+		&gender, &p.Phone, &p.Email, &p.Address, &p.MedicalNotes, &bloodType, &updatedAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
 	p.Id = uuidBytes(id)
 	p.Gender = genderFromName(gender)
+	p.BloodType = bloodTypeFromName(bloodType)
 	p.UpdatedAt = timestamppb.New(updatedAt)
 	return p, nil
 }
