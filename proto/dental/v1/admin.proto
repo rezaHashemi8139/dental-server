@@ -131,14 +131,21 @@ service AdminService {
 
   // Patients synced from every clinic, a page at a time: newest first (created_at,
   // then id, both descending). Only who they are and how to reach them, and how
-  // many medical alerts they have: never their address, medical notes or treatments.
+  // many medical alerts they have: never their address or medical notes.
   rpc ListPatients(ListPatientsRequest) returns (ListPatientsResponse) {}
 
   // One patient with every version of their medical alerts, from every clinic:
   // who recorded each version, from which clinic and installation, and when.
-  // Logs the view (which administrator, when). Never their address, medical notes
-  // or treatments. Fails with NOT_FOUND "patient_not_found".
+  // Logs the view (which administrator, when). Never their address or medical notes;
+  // treatments are in ListPatientTreatments. Fails with NOT_FOUND "patient_not_found".
   rpc GetPatient(GetPatientRequest) returns (GetPatientResponse) {}
+
+  // Every treatment of a patient, from every clinic, deleted ones included (deleted_at
+  // set), the latest performed first: who performed and recorded each one, in which
+  // clinic and on which installation. Never their notes (Treatment.notes is always
+  // empty). Logs the view (which administrator, when). Fails with NOT_FOUND
+  // "patient_not_found".
+  rpc ListPatientTreatments(ListPatientTreatmentsRequest) returns (ListPatientTreatmentsResponse) {}
 
   // The accounts of the desktop app (clinic owners and staff; not administrators),
   // a page at a time: newest first (created_at, then id, both descending). GetUser
@@ -845,6 +852,19 @@ message GetPatientResponse {
   // Every version of every medical alert of the patient, removed ones included, the
   // latest recorded first (as GetPatientHistoryResponse.medical_alerts).
   repeated MedicalAlertRecord medical_alerts = 2;
+}
+
+message ListPatientTreatmentsRequest {
+  // 16 bytes (PatientListItem.id).
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListPatientTreatmentsResponse {
+  // Deleted ones included; the latest performed_at first (ties: by id).
+  repeated TreatmentRecord treatments = 1;
+  // The patient, as in GetPatientResponse (for the page header); reading it here
+  // does not log a medical-alert view.
+  PatientListItem patient = 2;
 }
 
 message ListUsersRequest {

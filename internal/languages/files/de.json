@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 66,
+    "version": 69,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -519,7 +519,7 @@
     "edit": "Behandlung bearbeiten",
     "delete": "Behandlung löschen",
     "toothLabel": "Zahn {{tooth}}",
-    "performedBy": "Von {{name}}",
+    "performedBy": "Behandler/in: {{name}}",
     "performedByNone": "Nicht angegeben",
     "performedByUnknown": "Ein Benutzer, der sich hier nicht angemeldet hat",
     "recordedBy": "Erfasst von: {{name}}",
@@ -529,14 +529,14 @@
       "performedOn": "Datum",
       "procedure": "Behandlung",
       "tooth": "Zahn",
-      "performedBy": "Durchgeführt von",
+      "performedBy": "Behandler/in",
       "notes": "Notizen",
       "fee": "Kosten"
     },
     "hints": {
       "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft.",
       "fee": "Optional. Wird den Schulden des Patienten hinzugefügt und nur auf diesem Computer gespeichert.",
-      "noDoctors": "Noch ist kein Benutzer als Arzt oder Ärztin markiert. Praxisinhaber können das in den Einstellungen unter „Benutzer der Praxis“ festlegen."
+      "noDoctors": "Noch ist kein Benutzer als Behandler/in markiert. Praxisinhaber können das in den Einstellungen unter „Benutzer der Praxis“ festlegen."
     },
     "dialog": {
       "addTitle": "Neue Behandlung",
@@ -550,7 +550,8 @@
     },
     "errors": {
       "procedureRequired": "Beschreiben Sie die Behandlung.",
-      "invalidPerformer": "Die Angabe, wer die Behandlung durchgeführt hat, ist ungültig.",
+      "performerRequired": "Wählen Sie den/die Behandler/in aus.",
+      "invalidPerformer": "Der/die angegebene Behandler/in ist ungültig.",
       "invalidDate": "Das Behandlungsdatum ist ungültig.",
       "notFound": "Diese Behandlung wurde nicht gefunden.",
       "invalidFee": "Die Kosten müssen größer als null sein; leer lassen, wenn keine anfallen."
@@ -742,13 +743,21 @@
       "temporaryPassword": "Vorläufiges Passwort"
     },
     "hints": {
-      "temporaryPassword": "Geben Sie dieses Passwort an den Benutzer weiter; er muss es bei der ersten Anmeldung ändern. Mindestens 8 Zeichen, mit einer Ziffer, einem Klein- und einem Großbuchstaben."
+      "temporaryPassword": "Geben Sie dieses Passwort an den Benutzer weiter; er muss es bei der ersten Anmeldung ändern. Mindestens 8 Zeichen, mit einer Ziffer, einem Klein- und einem Großbuchstaben.",
+      "identityCode": "Personalausweisnummer oder ein anderer amtlicher Code. Hat diese Person bereits ein Konto, wird es online auf dem Server gefunden."
     },
     "dialog": {
       "title": "Neuen Benutzer hinzufügen",
       "description": "Legen Sie ein Konto für eine neue Kollegin oder einen neuen Kollegen an, damit sie sich in der App dieser Praxis anmelden können. Nur die Angaben dieses Benutzers werden an den Server gesendet.",
       "submit": "Benutzer hinzufügen",
-      "working": "Wird hinzugefügt..."
+      "working": "Wird hinzugefügt...",
+      "addFound": "Zur Praxis hinzufügen",
+      "offlineHint": "Sie sind nicht mit dem Server verbunden: Dieser Benutzer wird auf diesem Computer gespeichert und nach dem Verbinden an den Server gesendet."
+    },
+    "lookup": {
+      "working": "Suche auf dem Server...",
+      "found": "Diese Person hat bereits ein Konto",
+      "foundHint": "{{name}} meldet sich mit dem eigenen Konto (Benutzername {{username}}) und dem eigenen Passwort in dieser Praxis an; weitere Angaben sind nicht nötig."
     },
     "created": {
       "title": "Benutzer hinzugefügt",
@@ -756,13 +765,27 @@
       "newAccountHint": "Geben Sie dem Benutzer den Benutzernamen und das vorläufige Passwort unten. Er muss das Passwort bei der ersten Anmeldung ändern.",
       "existingAccount": "Diese Person hatte bereits ein Konto",
       "existingAccountHint": "Sie kann sich mit ihrem bestehenden Konto (Benutzername {{username}}) und ihrem eigenen Passwort in dieser Praxis anmelden. Das eingegebene vorläufige Passwort wurde nicht verwendet.",
+      "foundAccountHint": "Sie kann sich mit ihrem bestehenden Konto (Benutzername {{username}}) und ihrem eigenen Passwort in dieser Praxis anmelden.",
       "close": "Schließen"
+    },
+    "queued": {
+      "title": "Benutzer gespeichert",
+      "heading": "Wartet auf den Server",
+      "hint": "Dieser Benutzer ist auf diesem Computer gespeichert und wird an den Server gesendet, sobald der Praxisinhaber online ist. Hat diese Person bereits ein Konto, meldet sie sich damit und mit dem eigenen Passwort an; sonst mit dem Benutzernamen und dem vorläufigen Passwort unten. Bis dahin ist keine Anmeldung möglich."
     },
     "errors": {
       "notAdmin": "Nur Praxisinhaber können neue Benutzer hinzufügen.",
       "needsServer": "Zum Hinzufügen eines Benutzers wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
       "userNotFound": "Dieser Benutzer wurde auf dem Server nicht gefunden.",
       "alreadyMember": "Dieser Benutzer hat bereits Zugriff auf diese Praxis."
+    },
+    "pending": {
+      "waiting": "Wartet auf Übertragung an den Server",
+      "delete": "Wartenden Benutzer löschen",
+      "errors": {
+        "alreadyPending": "Diese Person wartet bereits auf die Übertragung an den Server.",
+        "notFound": "Dieser Benutzer wartet nicht mehr auf die Übertragung an den Server."
+      }
     },
     "birthDate": {
       "open": "Geburtsdatum",
@@ -774,11 +797,11 @@
       }
     },
     "doctor": {
-      "label": "Arzt/Ärztin",
-      "hint": "Nur Ärztinnen und Ärzte können als Durchführende einer Behandlung gewählt werden.",
+      "label": "Behandler/in",
+      "hint": "Nur Behandler/innen können bei einer Behandlung als Behandler/in gewählt werden.",
       "errors": {
-        "notAdmin": "Nur Praxisinhaber können festlegen, welche Mitarbeitenden Ärztinnen oder Ärzte sind.",
-        "needsServer": "Zum Festlegen, wer Arzt oder Ärztin ist, ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
+        "notAdmin": "Nur Praxisinhaber können festlegen, welche Mitarbeitenden Behandler/innen sind.",
+        "needsServer": "Zum Festlegen, wer Behandler/in ist, ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
       }
     }
   },
@@ -824,6 +847,8 @@
       "new": "Neue Erinnerung",
       "add": "Hinzufügen",
       "delete": "Erinnerung löschen",
+      "private": "Privat",
+      "privateHint": "Nur Sie sehen diese Erinnerung; sonst sieht sie jeder, der sich an diesem Computer anmeldet.",
       "close": "Schließen"
     },
     "errors": {

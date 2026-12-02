@@ -263,8 +263,11 @@ and their treatments are also synced with this server (`SyncService`,
   identification code, name, birth date, gender, blood type, phone, email, and how many clinics, treatments
   and current medical alerts each has. `AdminService.GetPatient` shows one patient's medical
   alerts with every version; each such view is logged in `admin_patient_views` (which
-  administrator, when) in the same transaction. Addresses, medical notes and treatments are
-  never sent to the panel.
+  administrator, when) in the same transaction. `AdminService.ListPatientTreatments` shows a
+  patient's treatments from every clinic, deleted ones included, with who performed and
+  recorded each one, in which clinic and on which installation, but never their notes; each
+  such view is logged in `admin_treatment_views` the same way. Addresses and medical notes
+  are never sent to the panel.
 
 ## Forced updates
 

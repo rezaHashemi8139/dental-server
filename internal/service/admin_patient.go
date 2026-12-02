@@ -14,7 +14,8 @@ import (
 )
 
 // Looking up patients synced from the clinics: who they are, how to reach them and
-// their medical alerts. Addresses, medical notes and treatments are never shown here.
+// their medical alerts and treatments. Addresses and medical notes are never shown here,
+// nor the notes of treatments.
 
 // patientListColumns are the columns of a PatientListItem, read by scanPatientListItem.
 const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date, p.gender, p.blood_type, p.phone, p.email,
@@ -116,6 +117,68 @@ func (s *AdminService) GetPatient(ctx context.Context, req *dentalv1.GetPatientR
 	}
 	res := &dentalv1.GetPatientResponse{Patient: patient}
 	if res.MedicalAlerts, err = patientMedicalAlerts(ctx, tx, id); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
+}
+
+// ListPatientTreatments logs the view in the same transaction, so no treatments are
+// shown without its log entry.
+func (s *AdminService) ListPatientTreatments(ctx context.Context, req *dentalv1.ListPatientTreatmentsRequest) (*dentalv1.ListPatientTreatmentsResponse, error) {
+	id, ok := toUUID(req.GetId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
+	patient, err := scanPatientListItem(tx.QueryRow(ctx,
+		`SELECT `+patientListColumns+` FROM patients p WHERE p.id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fail(connect.CodeNotFound, reasonPatientNotFound)
+	}
+	if err != nil {
+		return nil, internal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO admin_treatment_views (patient_id, admin_id) VALUES ($1, $2)`,
+		id, adminSessionFrom(ctx).AdminID); err != nil {
+		return nil, internal(err)
+	}
+
+	rows, err := tx.Query(ctx, `
+		SELECT `+treatmentColumns+`, c.id, c.name, c.city,
+		       coalesce(p.full_name, ''), coalesce(p.username, ''), coalesce(r.full_name, ''), coalesce(r.username, '')
+		FROM treatments t
+		JOIN clinics c ON c.id = t.clinic_id
+		LEFT JOIN users p ON p.id = t.performed_by
+		LEFT JOIN users r ON r.id = t.recorded_by
+		WHERE t.patient_id = $1
+		ORDER BY t.performed_at DESC, t.id`, id)
+	if err != nil {
+		return nil, internal(err)
+	}
+	res := &dentalv1.ListPatientTreatmentsResponse{Patient: patient}
+	for rows.Next() {
+		var clinic pgtype.UUID
+		r := &dentalv1.TreatmentRecord{}
+		r.Treatment, err = scanTreatment(rows, &clinic, &r.ClinicName, &r.ClinicCity,
+			&r.PerformedByName, &r.PerformedByUsername, &r.RecordedByName, &r.RecordedByUsername)
+		if err != nil {
+			rows.Close()
+			return nil, internal(err)
+		}
+		// Notes stay within the clinic.
+		r.Treatment.Notes = ""
+		r.ClinicId = uuidBytes(clinic)
+		res.Treatments = append(res.Treatments, r)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, internal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {

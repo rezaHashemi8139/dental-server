@@ -874,6 +874,114 @@ func (x *GetPatientHistoryRequest) GetIdentity() *PersonIdentity {
 	return nil
 }
 
+// A treatment as the admin panel sees it (AdminService.ListPatientTreatments): who
+// performed and recorded it, in which clinic and on which installation. Names of
+// accounts and of the clinic are the current ones; the installation's is the one it
+// had when the treatment was recorded (Treatment.recorded_installation_name).
+type TreatmentRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Treatment.notes is always empty here.
+	Treatment *Treatment `protobuf:"bytes,1,opt,name=treatment,proto3" json:"treatment,omitempty"`
+	// The clinic that recorded it.
+	ClinicId   []byte `protobuf:"bytes,2,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	ClinicName string `protobuf:"bytes,3,opt,name=clinic_name,json=clinicName,proto3" json:"clinic_name,omitempty"`
+	ClinicCity string `protobuf:"bytes,4,opt,name=clinic_city,json=clinicCity,proto3" json:"clinic_city,omitempty"`
+	// Full name and username of Treatment.performed_by; empty if not given or unknown.
+	PerformedByName     string `protobuf:"bytes,5,opt,name=performed_by_name,json=performedByName,proto3" json:"performed_by_name,omitempty"`
+	PerformedByUsername string `protobuf:"bytes,6,opt,name=performed_by_username,json=performedByUsername,proto3" json:"performed_by_username,omitempty"`
+	// Full name and username of Treatment.recorded_by; empty if unknown.
+	RecordedByName     string `protobuf:"bytes,7,opt,name=recorded_by_name,json=recordedByName,proto3" json:"recorded_by_name,omitempty"`
+	RecordedByUsername string `protobuf:"bytes,8,opt,name=recorded_by_username,json=recordedByUsername,proto3" json:"recorded_by_username,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *TreatmentRecord) Reset() {
+	*x = TreatmentRecord{}
+	mi := &file_dental_v1_patient_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TreatmentRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TreatmentRecord) ProtoMessage() {}
+
+func (x *TreatmentRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_patient_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TreatmentRecord.ProtoReflect.Descriptor instead.
+func (*TreatmentRecord) Descriptor() ([]byte, []int) {
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *TreatmentRecord) GetTreatment() *Treatment {
+	if x != nil {
+		return x.Treatment
+	}
+	return nil
+}
+
+func (x *TreatmentRecord) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *TreatmentRecord) GetClinicName() string {
+	if x != nil {
+		return x.ClinicName
+	}
+	return ""
+}
+
+func (x *TreatmentRecord) GetClinicCity() string {
+	if x != nil {
+		return x.ClinicCity
+	}
+	return ""
+}
+
+func (x *TreatmentRecord) GetPerformedByName() string {
+	if x != nil {
+		return x.PerformedByName
+	}
+	return ""
+}
+
+func (x *TreatmentRecord) GetPerformedByUsername() string {
+	if x != nil {
+		return x.PerformedByUsername
+	}
+	return ""
+}
+
+func (x *TreatmentRecord) GetRecordedByName() string {
+	if x != nil {
+		return x.RecordedByName
+	}
+	return ""
+}
+
+func (x *TreatmentRecord) GetRecordedByUsername() string {
+	if x != nil {
+		return x.RecordedByUsername
+	}
+	return ""
+}
+
 // A treatment as another clinic sees it: who performed it, but not who recorded it
 // or on which installation (Treatment.recorded_by and recorded_installation_* are empty).
 type TreatmentHistoryEntry struct {
@@ -890,7 +998,7 @@ type TreatmentHistoryEntry struct {
 
 func (x *TreatmentHistoryEntry) Reset() {
 	*x = TreatmentHistoryEntry{}
-	mi := &file_dental_v1_patient_proto_msgTypes[5]
+	mi := &file_dental_v1_patient_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -902,7 +1010,7 @@ func (x *TreatmentHistoryEntry) String() string {
 func (*TreatmentHistoryEntry) ProtoMessage() {}
 
 func (x *TreatmentHistoryEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_patient_proto_msgTypes[5]
+	mi := &file_dental_v1_patient_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -915,7 +1023,7 @@ func (x *TreatmentHistoryEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreatmentHistoryEntry.ProtoReflect.Descriptor instead.
 func (*TreatmentHistoryEntry) Descriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{5}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TreatmentHistoryEntry) GetTreatment() *Treatment {
@@ -962,7 +1070,7 @@ type GetPatientHistoryResponse struct {
 
 func (x *GetPatientHistoryResponse) Reset() {
 	*x = GetPatientHistoryResponse{}
-	mi := &file_dental_v1_patient_proto_msgTypes[6]
+	mi := &file_dental_v1_patient_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -974,7 +1082,7 @@ func (x *GetPatientHistoryResponse) String() string {
 func (*GetPatientHistoryResponse) ProtoMessage() {}
 
 func (x *GetPatientHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_patient_proto_msgTypes[6]
+	mi := &file_dental_v1_patient_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -987,7 +1095,7 @@ func (x *GetPatientHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPatientHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetPatientHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_patient_proto_rawDescGZIP(), []int{6}
+	return file_dental_v1_patient_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetPatientHistoryResponse) GetPatient() *Patient {
@@ -1090,7 +1198,18 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"receivedAt\x120\n" +
 	"\x14recorded_by_username\x18\b \x01(\tR\x12recordedByUsername\"Y\n" +
 	"\x18GetPatientHistoryRequest\x12=\n" +
-	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\xb9\x01\n" +
+	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\xe0\x02\n" +
+	"\x0fTreatmentRecord\x122\n" +
+	"\ttreatment\x18\x01 \x01(\v2\x14.dental.v1.TreatmentR\ttreatment\x12\x1b\n" +
+	"\tclinic_id\x18\x02 \x01(\fR\bclinicId\x12\x1f\n" +
+	"\vclinic_name\x18\x03 \x01(\tR\n" +
+	"clinicName\x12\x1f\n" +
+	"\vclinic_city\x18\x04 \x01(\tR\n" +
+	"clinicCity\x12*\n" +
+	"\x11performed_by_name\x18\x05 \x01(\tR\x0fperformedByName\x122\n" +
+	"\x15performed_by_username\x18\x06 \x01(\tR\x13performedByUsername\x12(\n" +
+	"\x10recorded_by_name\x18\a \x01(\tR\x0erecordedByName\x120\n" +
+	"\x14recorded_by_username\x18\b \x01(\tR\x12recordedByUsername\"\xb9\x01\n" +
 	"\x15TreatmentHistoryEntry\x122\n" +
 	"\ttreatment\x18\x01 \x01(\v2\x14.dental.v1.TreatmentR\ttreatment\x12\x1f\n" +
 	"\vclinic_name\x18\x02 \x01(\tR\n" +
@@ -1147,7 +1266,7 @@ func file_dental_v1_patient_proto_rawDescGZIP() []byte {
 }
 
 var file_dental_v1_patient_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_dental_v1_patient_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_dental_v1_patient_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_dental_v1_patient_proto_goTypes = []any{
 	(Gender)(0),                       // 0: dental.v1.Gender
 	(BloodType)(0),                    // 1: dental.v1.BloodType
@@ -1158,36 +1277,38 @@ var file_dental_v1_patient_proto_goTypes = []any{
 	(*MedicalAlert)(nil),              // 6: dental.v1.MedicalAlert
 	(*MedicalAlertRecord)(nil),        // 7: dental.v1.MedicalAlertRecord
 	(*GetPatientHistoryRequest)(nil),  // 8: dental.v1.GetPatientHistoryRequest
-	(*TreatmentHistoryEntry)(nil),     // 9: dental.v1.TreatmentHistoryEntry
-	(*GetPatientHistoryResponse)(nil), // 10: dental.v1.GetPatientHistoryResponse
-	(*PersonIdentity)(nil),            // 11: dental.v1.PersonIdentity
-	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
+	(*TreatmentRecord)(nil),           // 9: dental.v1.TreatmentRecord
+	(*TreatmentHistoryEntry)(nil),     // 10: dental.v1.TreatmentHistoryEntry
+	(*GetPatientHistoryResponse)(nil), // 11: dental.v1.GetPatientHistoryResponse
+	(*PersonIdentity)(nil),            // 12: dental.v1.PersonIdentity
+	(*timestamppb.Timestamp)(nil),     // 13: google.protobuf.Timestamp
 }
 var file_dental_v1_patient_proto_depIdxs = []int32{
-	11, // 0: dental.v1.Patient.identity:type_name -> dental.v1.PersonIdentity
+	12, // 0: dental.v1.Patient.identity:type_name -> dental.v1.PersonIdentity
 	0,  // 1: dental.v1.Patient.gender:type_name -> dental.v1.Gender
-	12, // 2: dental.v1.Patient.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 2: dental.v1.Patient.updated_at:type_name -> google.protobuf.Timestamp
 	1,  // 3: dental.v1.Patient.blood_type:type_name -> dental.v1.BloodType
-	12, // 4: dental.v1.Treatment.performed_at:type_name -> google.protobuf.Timestamp
-	12, // 5: dental.v1.Treatment.updated_at:type_name -> google.protobuf.Timestamp
-	12, // 6: dental.v1.Treatment.deleted_at:type_name -> google.protobuf.Timestamp
+	13, // 4: dental.v1.Treatment.performed_at:type_name -> google.protobuf.Timestamp
+	13, // 5: dental.v1.Treatment.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 6: dental.v1.Treatment.deleted_at:type_name -> google.protobuf.Timestamp
 	2,  // 7: dental.v1.MedicalAlert.category:type_name -> dental.v1.MedicalAlertCategory
 	3,  // 8: dental.v1.MedicalAlert.severity:type_name -> dental.v1.MedicalAlertSeverity
-	12, // 9: dental.v1.MedicalAlert.recorded_at:type_name -> google.protobuf.Timestamp
+	13, // 9: dental.v1.MedicalAlert.recorded_at:type_name -> google.protobuf.Timestamp
 	6,  // 10: dental.v1.MedicalAlertRecord.alert:type_name -> dental.v1.MedicalAlert
-	12, // 11: dental.v1.MedicalAlertRecord.received_at:type_name -> google.protobuf.Timestamp
-	11, // 12: dental.v1.GetPatientHistoryRequest.identity:type_name -> dental.v1.PersonIdentity
-	5,  // 13: dental.v1.TreatmentHistoryEntry.treatment:type_name -> dental.v1.Treatment
-	4,  // 14: dental.v1.GetPatientHistoryResponse.patient:type_name -> dental.v1.Patient
-	9,  // 15: dental.v1.GetPatientHistoryResponse.treatments:type_name -> dental.v1.TreatmentHistoryEntry
-	6,  // 16: dental.v1.GetPatientHistoryResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
-	8,  // 17: dental.v1.PatientService.GetPatientHistory:input_type -> dental.v1.GetPatientHistoryRequest
-	10, // 18: dental.v1.PatientService.GetPatientHistory:output_type -> dental.v1.GetPatientHistoryResponse
-	18, // [18:19] is the sub-list for method output_type
-	17, // [17:18] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	13, // 11: dental.v1.MedicalAlertRecord.received_at:type_name -> google.protobuf.Timestamp
+	12, // 12: dental.v1.GetPatientHistoryRequest.identity:type_name -> dental.v1.PersonIdentity
+	5,  // 13: dental.v1.TreatmentRecord.treatment:type_name -> dental.v1.Treatment
+	5,  // 14: dental.v1.TreatmentHistoryEntry.treatment:type_name -> dental.v1.Treatment
+	4,  // 15: dental.v1.GetPatientHistoryResponse.patient:type_name -> dental.v1.Patient
+	10, // 16: dental.v1.GetPatientHistoryResponse.treatments:type_name -> dental.v1.TreatmentHistoryEntry
+	6,  // 17: dental.v1.GetPatientHistoryResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
+	8,  // 18: dental.v1.PatientService.GetPatientHistory:input_type -> dental.v1.GetPatientHistoryRequest
+	11, // 19: dental.v1.PatientService.GetPatientHistory:output_type -> dental.v1.GetPatientHistoryResponse
+	19, // [19:20] is the sub-list for method output_type
+	18, // [18:19] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_patient_proto_init() }
@@ -1202,7 +1323,7 @@ func file_dental_v1_patient_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_patient_proto_rawDesc), len(file_dental_v1_patient_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

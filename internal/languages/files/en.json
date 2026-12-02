@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 66,
+    "version": 69,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -519,7 +519,7 @@
     "edit": "Edit treatment",
     "delete": "Delete treatment",
     "toothLabel": "Tooth {{tooth}}",
-    "performedBy": "By {{name}}",
+    "performedBy": "Treating doctor: {{name}}",
     "performedByNone": "Not specified",
     "performedByUnknown": "A user who has not logged in here",
     "recordedBy": "Recorded by: {{name}}",
@@ -529,14 +529,14 @@
       "performedOn": "Date",
       "procedure": "Procedure",
       "tooth": "Tooth",
-      "performedBy": "Performed by",
+      "performedBy": "Treating doctor",
       "notes": "Notes",
       "fee": "Fee"
     },
     "hints": {
       "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth.",
       "fee": "Optional. Added to the patient's debts and stored on this computer only.",
-      "noDoctors": "No user is marked as a doctor yet. The clinic owner can mark doctors in Settings, under Clinic users."
+      "noDoctors": "No user is marked as a treating doctor yet. The clinic owner can mark treating doctors in Settings, under Clinic users."
     },
     "dialog": {
       "addTitle": "New treatment",
@@ -550,7 +550,8 @@
     },
     "errors": {
       "procedureRequired": "Describe the treatment.",
-      "invalidPerformer": "Who performed the treatment is not valid.",
+      "performerRequired": "Choose the treating doctor.",
+      "invalidPerformer": "The treating doctor is not valid.",
       "invalidDate": "The treatment date is not valid.",
       "notFound": "This treatment was not found.",
       "invalidFee": "The fee must be greater than zero; leave it empty if there is none."
@@ -742,13 +743,21 @@
       "temporaryPassword": "Temporary password"
     },
     "hints": {
-      "temporaryPassword": "Give this password to the user; they must change it at their first login. At least 8 characters, with a digit, a lowercase and an uppercase letter."
+      "temporaryPassword": "Give this password to the user; they must change it at their first login. At least 8 characters, with a digit, a lowercase and an uppercase letter.",
+      "identityCode": "National ID or any other official code. If this person already has an account, it is found on the server while you are online."
     },
     "dialog": {
       "title": "Add a new user",
       "description": "Create an account for a new colleague so they can log in to this clinic's app. Only this user's details are sent to the server.",
       "submit": "Add user",
-      "working": "Adding..."
+      "working": "Adding...",
+      "addFound": "Add to clinic",
+      "offlineHint": "You are not connected to the server: this user is saved on this computer and sent to the server once connected."
+    },
+    "lookup": {
+      "working": "Searching the server...",
+      "found": "This person already has an account",
+      "foundHint": "{{name}} will log in to this clinic with their own account (username {{username}}) and password; no other details are needed."
     },
     "created": {
       "title": "User added",
@@ -756,13 +765,27 @@
       "newAccountHint": "Give the user the username and temporary password below. They must change the password at their first login.",
       "existingAccount": "This person already had an account",
       "existingAccountHint": "They can log in to this clinic with their existing account (username {{username}}) and their own password. The temporary password you typed was not used.",
+      "foundAccountHint": "They can log in to this clinic with their existing account (username {{username}}) and their own password.",
       "close": "Close"
+    },
+    "queued": {
+      "title": "User saved",
+      "heading": "Waiting for the server",
+      "hint": "This user is saved on this computer and is sent to the server when the clinic owner is online. If this person already has an account, they log in with it and their own password; otherwise with the username and temporary password below. They cannot log in until then."
     },
     "errors": {
       "notAdmin": "Only the clinic owner can add new users.",
       "needsServer": "Adding a user needs the server. Connect to the internet and try again.",
       "userNotFound": "This user was not found on the server.",
       "alreadyMember": "This user already has access to this clinic."
+    },
+    "pending": {
+      "waiting": "Waiting to be sent to the server",
+      "delete": "Delete waiting user",
+      "errors": {
+        "alreadyPending": "This person is already waiting to be sent to the server.",
+        "notFound": "This user is no longer waiting to be sent to the server."
+      }
     },
     "birthDate": {
       "open": "Birth date",
@@ -774,11 +797,11 @@
       }
     },
     "doctor": {
-      "label": "Doctor",
-      "hint": "Only doctors can be chosen as who performed a treatment.",
+      "label": "Treating doctor",
+      "hint": "Only treating doctors can be chosen as the treating doctor of a treatment.",
       "errors": {
-        "notAdmin": "Only the clinic owner can set which staff members are doctors.",
-        "needsServer": "Setting who is a doctor needs a connection to the server. Connect to the internet and try again."
+        "notAdmin": "Only the clinic owner can set which staff members are treating doctors.",
+        "needsServer": "Setting who is a treating doctor needs a connection to the server. Connect to the internet and try again."
       }
     }
   },
@@ -824,6 +847,8 @@
       "new": "New reminder",
       "add": "Add",
       "delete": "Delete reminder",
+      "private": "Private",
+      "privateHint": "Only you see this reminder; otherwise everyone who logs in on this computer sees it.",
       "close": "Close"
     },
     "errors": {

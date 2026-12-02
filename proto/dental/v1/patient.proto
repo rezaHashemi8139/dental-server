@@ -260,6 +260,25 @@ message GetPatientHistoryRequest {
   PersonIdentity identity = 1 [(buf.validate.field).required = true];
 }
 
+// A treatment as the admin panel sees it (AdminService.ListPatientTreatments): who
+// performed and recorded it, in which clinic and on which installation. Names of
+// accounts and of the clinic are the current ones; the installation's is the one it
+// had when the treatment was recorded (Treatment.recorded_installation_name).
+message TreatmentRecord {
+  // Treatment.notes is always empty here.
+  Treatment treatment = 1;
+  // The clinic that recorded it.
+  bytes clinic_id = 2;
+  string clinic_name = 3;
+  string clinic_city = 4;
+  // Full name and username of Treatment.performed_by; empty if not given or unknown.
+  string performed_by_name = 5;
+  string performed_by_username = 6;
+  // Full name and username of Treatment.recorded_by; empty if unknown.
+  string recorded_by_name = 7;
+  string recorded_by_username = 8;
+}
+
 // A treatment as another clinic sees it: who performed it, but not who recorded it
 // or on which installation (Treatment.recorded_by and recorded_installation_* are empty).
 message TreatmentHistoryEntry {

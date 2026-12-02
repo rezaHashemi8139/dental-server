@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
 )
@@ -145,4 +146,57 @@ func TestTreatmentRecorder(t *testing.T) {
 			t.Errorf("performed_by_name = %q", entry.GetPerformedByName())
 		}
 	}
+}
+
+func TestAdminListPatientTreatments(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	admin := e.admin(e.newAdmin("root"))
+	alice := e.sync(e.clinicToken(1, "alice"))
+	aliceID := e.userID("alice")
+	e.signUp("drreza")
+	reza := e.userID("drreza")
+	now := time.Now()
+
+	sara := testPatient(personCode(5000), "Sara", now)
+	filling := testTreatment(1, sara, "Filling", now.Add(-time.Hour))
+	filling.PerformedBy, filling.RecordedBy, filling.Notes = reza, aliceID, "Private note"
+	removed := testTreatment(2, sara, "Scaling", now.Add(-2*time.Hour))
+	removed.DeletedAt = timestamppb.New(now.Add(-2 * time.Hour))
+	if _, err := alice.Push(ctx, &dentalv1.PushRequest{
+		Patients: []*dentalv1.Patient{sara}, Treatments: []*dentalv1.Treatment{filling, removed},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := admin.ListPatientTreatments(ctx, &dentalv1.ListPatientTreatmentsRequest{Id: sara.GetId()})
+	if err != nil || len(res.GetTreatments()) != 2 || res.GetPatient().GetFirstName() != "Sara" ||
+		res.GetPatient().GetTreatmentCount() != 1 {
+		t.Fatalf("list: %v %v", res, err)
+	}
+	if views := e.count(`admin_patient_views`); views != 0 {
+		t.Errorf("%d medical-alert views logged", views)
+	}
+	first, second := res.GetTreatments()[0], res.GetTreatments()[1]
+	if first.GetTreatment().GetProcedure() != "Filling" || second.GetTreatment().GetDeletedAt() == nil {
+		t.Fatalf("order or deleted: %v", res.GetTreatments())
+	}
+	if first.GetTreatment().GetNotes() != "" {
+		t.Error("notes sent to the panel")
+	}
+	if first.GetPerformedByName() != "Dr. drreza" || first.GetPerformedByUsername() != "drreza" ||
+		first.GetRecordedByName() != "Dr. alice" || first.GetRecordedByUsername() != "alice" ||
+		first.GetClinicName() != "Clinic alice" || len(first.GetClinicId()) != 16 ||
+		first.GetTreatment().GetRecordedInstallationName() != "clinic-pc" {
+		t.Errorf("record: %v", first)
+	}
+	if second.GetPerformedByName() != "" || second.GetRecordedByUsername() != "alice" {
+		t.Errorf("deleted record: %v", second)
+	}
+	if views := e.count(`admin_treatment_views v JOIN admins a ON a.id = v.admin_id WHERE a.username = 'root'`); views != 1 {
+		t.Errorf("%d views logged", views)
+	}
+
+	_, err = admin.ListPatientTreatments(ctx, &dentalv1.ListPatientTreatmentsRequest{Id: make([]byte, 16)})
+	wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
 }
