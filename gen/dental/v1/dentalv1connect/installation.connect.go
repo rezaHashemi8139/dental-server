@@ -45,6 +45,9 @@ const (
 	// InstallationServiceDeactivateProcedure is the fully-qualified name of the InstallationService's
 	// Deactivate RPC.
 	InstallationServiceDeactivateProcedure = "/dental.v1.InstallationService/Deactivate"
+	// InstallationServiceGetLoginLockoutProcedure is the fully-qualified name of the
+	// InstallationService's GetLoginLockout RPC.
+	InstallationServiceGetLoginLockoutProcedure = "/dental.v1.InstallationService/GetLoginLockout"
 )
 
 // InstallationServiceClient is a client for the dental.v1.InstallationService service.
@@ -108,6 +111,14 @@ type InstallationServiceClient interface {
 	//
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
+	// When AuthService.Login works again on this installation after too many wrong
+	// passwords in a row (it fails with RESOURCE_EXHAUSTED "installation_locked" until
+	// then). No session: proven with the installation secret, like Login.
+	//
+	// Fails like Login for a wrong secret: UNAUTHENTICATED "invalid_installation",
+	// counted per address, and RESOURCE_EXHAUSTED "too_many_attempts" once the address
+	// has too many (see AuthService).
+	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
 }
 
 // NewInstallationServiceClient constructs a client for the dental.v1.InstallationService service.
@@ -145,15 +156,22 @@ func NewInstallationServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(installationServiceMethods.ByName("Deactivate")),
 			connect.WithClientOptions(opts...),
 		),
+		getLoginLockout: connect.NewClient[v1.GetLoginLockoutRequest, v1.GetLoginLockoutResponse](
+			httpClient,
+			baseURL+InstallationServiceGetLoginLockoutProcedure,
+			connect.WithSchema(installationServiceMethods.ByName("GetLoginLockout")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // installationServiceClient implements InstallationServiceClient.
 type installationServiceClient struct {
-	register      *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
-	listMyClinics *connect.Client[v1.ListMyClinicsRequest, v1.ListMyClinicsResponse]
-	listCities    *connect.Client[v1.ListCitiesRequest, v1.ListCitiesResponse]
-	deactivate    *connect.Client[v1.DeactivateRequest, v1.DeactivateResponse]
+	register        *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
+	listMyClinics   *connect.Client[v1.ListMyClinicsRequest, v1.ListMyClinicsResponse]
+	listCities      *connect.Client[v1.ListCitiesRequest, v1.ListCitiesResponse]
+	deactivate      *connect.Client[v1.DeactivateRequest, v1.DeactivateResponse]
+	getLoginLockout *connect.Client[v1.GetLoginLockoutRequest, v1.GetLoginLockoutResponse]
 }
 
 // Register calls dental.v1.InstallationService.Register.
@@ -186,6 +204,15 @@ func (c *installationServiceClient) ListCities(ctx context.Context, req *v1.List
 // Deactivate calls dental.v1.InstallationService.Deactivate.
 func (c *installationServiceClient) Deactivate(ctx context.Context, req *v1.DeactivateRequest) (*v1.DeactivateResponse, error) {
 	response, err := c.deactivate.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetLoginLockout calls dental.v1.InstallationService.GetLoginLockout.
+func (c *installationServiceClient) GetLoginLockout(ctx context.Context, req *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error) {
+	response, err := c.getLoginLockout.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -253,6 +280,14 @@ type InstallationServiceHandler interface {
 	//
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
+	// When AuthService.Login works again on this installation after too many wrong
+	// passwords in a row (it fails with RESOURCE_EXHAUSTED "installation_locked" until
+	// then). No session: proven with the installation secret, like Login.
+	//
+	// Fails like Login for a wrong secret: UNAUTHENTICATED "invalid_installation",
+	// counted per address, and RESOURCE_EXHAUSTED "too_many_attempts" once the address
+	// has too many (see AuthService).
+	GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error)
 }
 
 // NewInstallationServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -286,6 +321,12 @@ func NewInstallationServiceHandler(svc InstallationServiceHandler, opts ...conne
 		connect.WithSchema(installationServiceMethods.ByName("Deactivate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	installationServiceGetLoginLockoutHandler := connect.NewUnaryHandlerSimple(
+		InstallationServiceGetLoginLockoutProcedure,
+		svc.GetLoginLockout,
+		connect.WithSchema(installationServiceMethods.ByName("GetLoginLockout")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.InstallationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InstallationServiceRegisterProcedure:
@@ -296,6 +337,8 @@ func NewInstallationServiceHandler(svc InstallationServiceHandler, opts ...conne
 			installationServiceListCitiesHandler.ServeHTTP(w, r)
 		case InstallationServiceDeactivateProcedure:
 			installationServiceDeactivateHandler.ServeHTTP(w, r)
+		case InstallationServiceGetLoginLockoutProcedure:
+			installationServiceGetLoginLockoutHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -319,4 +362,8 @@ func (UnimplementedInstallationServiceHandler) ListCities(context.Context, *v1.L
 
 func (UnimplementedInstallationServiceHandler) Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.Deactivate is not implemented"))
+}
+
+func (UnimplementedInstallationServiceHandler) GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.GetLoginLockout is not implemented"))
 }

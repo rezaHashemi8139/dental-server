@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 62,
+    "version": 63,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -847,7 +847,8 @@
       "description": "Geben Sie Ihr Passwort ein, um fortzufahren.",
       "unlock": "Entsperren",
       "unlocking": "Wird geprüft...",
-      "switchUser": "Als anderer Benutzer anmelden"
+      "switchUser": "Als anderer Benutzer anmelden",
+      "wrongPassword": "Falsches Passwort. Verbleibende Versuche, bevor die App gesperrt wird: {{left}}"
     },
     "errors": {
       "needsServer": "Zum Bearbeiten des Profils wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."

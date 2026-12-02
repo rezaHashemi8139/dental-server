@@ -30,10 +30,15 @@ func TestPasswordAttemptsLimited(t *testing.T) {
 	}
 
 	// After `limit` wrong passwords, even the right one is refused, by every call that
-	// checks it, and the username's case does not help.
-	for range limit {
+	// checks it, and the username's case does not help. (On one installation the
+	// `limit`-th also locks Login there; the account's limit is checked first.)
+	for i := range limit {
 		_, err := e.rawLogin(inst, "doctor", "Wrong-passw0rd")
-		wantCode(t, err, connect.CodeUnauthenticated, reasonInvalidCredentials)
+		if i == loginLockAfter-1 {
+			wantCode(t, err, connect.CodeResourceExhausted, reasonInstallationLocked)
+		} else {
+			wantCode(t, err, connect.CodeUnauthenticated, reasonInvalidCredentials)
+		}
 	}
 	_, err := e.rawLogin(inst, "DOCTOR", "Passw0rd-doctor")
 	wantCode(t, err, connect.CodeResourceExhausted, reasonTooManyAttempts)

@@ -98,6 +98,14 @@ secrets from one address, within 15 minutes, every call that checks a password f
 `too_many_attempts` until those 15 minutes have passed. A correct password clears the account's
 count. Behind a reverse proxy, `CLIENT_IP_HEADER` names the header with the client's address.
 
+Login is also locked per installation, in the database (a restart does not clear it) and
+in server time: on the 10th wrong password in a row there, for any accounts, Login on that
+installation fails with `installation_locked` for 5 minutes, without checking or counting
+attempts; each further lock lasts twice the one before, up to 24 hours. A successful
+Login there clears it all. `InstallationService.GetLoginLockout` (proven with the
+installation secret) says until when it is locked. The desktop app applies the same rule
+locally, for offline logins.
+
 ## Online login
 
 1. App makes a one-time X25519 key pair and calls `AuthService.Login` with

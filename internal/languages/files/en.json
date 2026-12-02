@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 62,
+    "version": 63,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -847,7 +847,8 @@
       "description": "Enter your password to continue.",
       "unlock": "Unlock",
       "unlocking": "Checking...",
-      "switchUser": "Log in as another user"
+      "switchUser": "Log in as another user",
+      "wrongPassword": "Wrong password. Attempts left before the app locks: {{left}}"
     },
     "errors": {
       "needsServer": "Editing your profile needs the server. Connect to the internet and try again."

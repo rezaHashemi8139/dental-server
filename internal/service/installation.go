@@ -244,6 +244,34 @@ func (s *InstallationService) Deactivate(ctx context.Context, _ *dentalv1.Deacti
 	return &dentalv1.DeactivateResponse{}, nil
 }
 
+// GetLoginLockout says until when Login is locked on the installation (see wrongLoginPassword).
+func (s *InstallationService) GetLoginLockout(ctx context.Context, req *dentalv1.GetLoginLockoutRequest) (*dentalv1.GetLoginLockoutResponse, error) {
+	id, ok := toUUID(req.GetInstallationId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	now := s.d.Now()
+	if err := s.d.Attempts.check(ctx, "", now); err != nil {
+		return nil, err
+	}
+	var secretHash []byte
+	var lockedUntil pgtype.Timestamptz
+	err := s.d.DB.QueryRow(ctx, `SELECT secret_hash, login_locked_until FROM installations WHERE id = $1`, id).
+		Scan(&secretHash, &lockedUntil)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !secure.SecretMatches(req.GetInstallationSecret(), secretHash)) {
+		s.d.Attempts.failed(ctx, "", now)
+		return nil, fail(connect.CodeUnauthenticated, reasonInvalidInstallation)
+	}
+	if err != nil {
+		return nil, internal(err)
+	}
+	res := &dentalv1.GetLoginLockoutResponse{ServerTime: timestamppb.New(now)}
+	if lockedUntil.Valid && now.Before(lockedUntil.Time) {
+		res.LockedUntil = timestamppb.New(lockedUntil.Time)
+	}
+	return res, nil
+}
+
 // ListCities returns every province with its cities, ordered by ID.
 func (s *InstallationService) ListCities(ctx context.Context, _ *dentalv1.ListCitiesRequest) (*dentalv1.ListCitiesResponse, error) {
 	rows, err := s.d.DB.Query(ctx, `

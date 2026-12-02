@@ -70,7 +70,7 @@ type AuthServiceClient interface {
 	// force that covers this clinic and this installation.
 	//
 	// Fails with:
-	// - RESOURCE_EXHAUSTED "too_many_attempts" (see above);
+	// - RESOURCE_EXHAUSTED "too_many_attempts" / "installation_locked" (see above);
 	// - UNAUTHENTICATED "invalid_installation" / "invalid_credentials";
 	// - PERMISSION_DENIED "installation_revoked" / "user_disabled" / "not_a_member";
 	// - FAILED_PRECONDITION "no_clinic": the installation was registered before clinics
@@ -292,7 +292,7 @@ type AuthServiceHandler interface {
 	// force that covers this clinic and this installation.
 	//
 	// Fails with:
-	// - RESOURCE_EXHAUSTED "too_many_attempts" (see above);
+	// - RESOURCE_EXHAUSTED "too_many_attempts" / "installation_locked" (see above);
 	// - UNAUTHENTICATED "invalid_installation" / "invalid_credentials";
 	// - PERMISSION_DENIED "installation_revoked" / "user_disabled" / "not_a_member";
 	// - FAILED_PRECONDITION "no_clinic": the installation was registered before clinics

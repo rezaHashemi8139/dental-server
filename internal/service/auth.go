@@ -100,13 +100,16 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	var secretHash []byte
 	var clinicID, ownerID pgtype.UUID
 	var offlineSeconds, sessionSeconds int64
-	var revokedAt, deactivatedAt pgtype.Timestamptz
+	var revokedAt, deactivatedAt, lockedUntil pgtype.Timestamptz
+	var failedLogins, loginLocks int32
 	err = tx.QueryRow(ctx, `
 		SELECT i.secret_hash, i.clinic_id, c.owner_id, extract(epoch FROM `+offlineAccess+`)::bigint, i.revoked_at,
-		       i.deactivated_at, extract(epoch FROM `+sessionTTL+`)::bigint
+		       i.deactivated_at, extract(epoch FROM `+sessionTTL+`)::bigint,
+		       i.failed_logins, i.login_locks, i.login_locked_until
 		FROM installations i LEFT JOIN clinics c ON c.id = i.clinic_id
 		WHERE i.id = $1 FOR UPDATE OF i`, installationID,
-	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt, &deactivatedAt, &sessionSeconds)
+	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt, &deactivatedAt, &sessionSeconds,
+		&failedLogins, &loginLocks, &lockedUntil)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !secure.SecretMatches(req.GetInstallationSecret(), secretHash)) {
 		// Counted for the address only: the password was not checked.
 		s.d.Attempts.failed(ctx, "", now)
@@ -121,6 +124,10 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	}
 	if !clinicID.Valid {
 		return nil, fail(connect.CodeFailedPrecondition, reasonNoClinic)
+	}
+	// Locked after too many wrong passwords here: not checked, not counted.
+	if lockedUntil.Valid && now.Before(lockedUntil.Time) {
+		return nil, fail(connect.CodeResourceExhausted, reasonInstallationLocked)
 	}
 
 	// The user. Unknown users are checked against a dummy hash so timing does not reveal them.
@@ -138,7 +145,7 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	}
 	if !secure.VerifyPassword(req.GetPassword(), passwordHash) {
 		s.d.Attempts.failed(ctx, account, now)
-		return nil, fail(connect.CodeUnauthenticated, reasonInvalidCredentials)
+		return nil, wrongLoginPassword(ctx, tx, installationID, failedLogins, loginLocks, now)
 	}
 	s.d.Attempts.succeeded(account)
 	if disabledAt.Valid {
@@ -195,8 +202,9 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	}
 	// The installation holds its device slot until its newest grant ends, so it is
 	// never given away while this computer can still open its database offline.
+	// A successful login clears the login lockout.
 	if _, err := tx.Exec(ctx, `
-		UPDATE installations SET last_seen_at = $2, access_expires_at = GREATEST(access_expires_at, $3)
+		UPDATE installations SET last_seen_at = $2, access_expires_at = GREATEST(access_expires_at, $3), `+clearLoginLockout+`
 		WHERE id = $1`, installationID, now, grantExpires); err != nil {
 		return nil, internal(err)
 	}
@@ -221,6 +229,55 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		ServerTime:         timestamppb.New(now),
 		SubscriptionEndsAt: timestamppb.New(paid.EndsAt),
 	}, nil
+}
+
+// The login lockout of an installation (see AuthService in proto/dental/v1/auth.proto):
+// on the loginLockAfter-th wrong password in a row, Login is locked for
+// firstLoginLock, doubled for each earlier lock since the last successful login, up
+// to maxLoginLock.
+const (
+	loginLockAfter = 10
+	firstLoginLock = 5 * time.Minute
+	maxLoginLock   = 24 * time.Hour
+)
+
+// clearLoginLockout is the SET clause that clears an installation's lockout, after a
+// successful login.
+const clearLoginLockout = `failed_logins = 0, login_locks = 0, login_locked_until = NULL`
+
+// loginLockLength is how long a lock lasts after `earlier` locks since the last successful login.
+func loginLockLength(earlier int32) time.Duration {
+	length := firstLoginLock
+	for i := int32(0); i < earlier && length < maxLoginLock; i++ {
+		length *= 2
+	}
+	return min(length, maxLoginLock)
+}
+
+// wrongLoginPassword counts a wrong password on the installation (failedLogins and
+// loginLocks as read, locked, in tx) and locks Login there on the loginLockAfter-th.
+// It commits tx, so the count stays although the login fails, and returns the error
+// for the caller: "installation_locked" if this one started a lock, otherwise
+// "invalid_credentials".
+func wrongLoginPassword(ctx context.Context, tx pgx.Tx, installationID pgtype.UUID, failedLogins, loginLocks int32,
+	now time.Time) error {
+	reason, code := reasonInvalidCredentials, connect.CodeUnauthenticated
+	var err error
+	if failedLogins+1 >= loginLockAfter {
+		_, err = tx.Exec(ctx, `
+			UPDATE installations SET failed_logins = 0, login_locks = login_locks + 1, login_locked_until = $2
+			WHERE id = $1`, installationID, now.Add(loginLockLength(loginLocks)))
+		reason, code = reasonInstallationLocked, connect.CodeResourceExhausted
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE installations SET failed_logins = failed_logins + 1 WHERE id = $1`, installationID)
+	}
+	if err != nil {
+		return internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return internal(err)
+	}
+	return fail(code, reason)
 }
 
 // subscriptionProblem reports whether err is a checkClinicAccess failure that a
@@ -250,7 +307,8 @@ func (s *AuthService) billingOnlyLogin(ctx context.Context, tx pgx.Tx, user *den
 		VALUES ($1, $2, $3, $4, $5, true)`, tokenHash, userID, installationID, now, sessionExpires); err != nil {
 		return nil, internal(err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE installations SET last_seen_at = $2 WHERE id = $1`, installationID, now); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE installations SET last_seen_at = $2, `+clearLoginLockout+` WHERE id = $1`,
+		installationID, now); err != nil {
 		return nil, internal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {

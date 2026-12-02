@@ -85,11 +85,33 @@ service InstallationService {
   //
   // Fails with PERMISSION_DENIED "not_clinic_owner".
   rpc Deactivate(DeactivateRequest) returns (DeactivateResponse) {}
+
+  // When AuthService.Login works again on this installation after too many wrong
+  // passwords in a row (it fails with RESOURCE_EXHAUSTED "installation_locked" until
+  // then). No session: proven with the installation secret, like Login.
+  //
+  // Fails like Login for a wrong secret: UNAUTHENTICATED "invalid_installation",
+  // counted per address, and RESOURCE_EXHAUSTED "too_many_attempts" once the address
+  // has too many (see AuthService).
+  rpc GetLoginLockout(GetLoginLockoutRequest) returns (GetLoginLockoutResponse) {}
 }
 
 message DeactivateRequest {}
 
 message DeactivateResponse {}
+
+message GetLoginLockoutRequest {
+  // 16 raw UUID bytes, from Register.
+  bytes installation_id = 1 [(buf.validate.field).bytes.len = 16];
+  // 32 bytes, from Register.
+  bytes installation_secret = 2 [(buf.validate.field).bytes.len = 32];
+}
+
+message GetLoginLockoutResponse {
+  // Unset when Login is not locked.
+  google.protobuf.Timestamp locked_until = 1;
+  google.protobuf.Timestamp server_time = 2;
+}
 
 // Describes the computer, so the server knows where an installation runs.
 message MachineInfo {

@@ -78,6 +78,7 @@ const (
 	reasonPaymentNotPending      = "payment_not_pending"
 	reasonPaymentAccountNotFound = "payment_account_not_found"
 	reasonInstallationNotFound   = "installation_not_found"
+	reasonInstallationLocked     = "installation_locked"
 	reasonRenewalQueued          = "renewal_queued"
 	reasonPaymentRequired        = "payment_required"
 	reasonPaymentNotRequired     = "payment_not_required"
