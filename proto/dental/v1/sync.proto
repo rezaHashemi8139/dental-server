@@ -55,7 +55,8 @@ message RejectedRecord {
   // Why, as a stable code:
   // - "invalid_patient_id": Patient.id does not match its identity;
   // - "unknown_patient": the treatment's or medical alert's patient is not on the server;
-  // - "unknown_user": Treatment.performed_by is not an account;
+  // - "unknown_user": Treatment.performed_by is not an account (an unknown
+  //   Treatment.recorded_by is not rejected: the treatment is stored without it);
   // - "other_clinic": the treatment id belongs to another clinic's treatment;
   // - "entry_mismatch": MedicalAlert.entry_id is an alert of another patient, or
   //   MedicalAlert.id is already a version of another alert.

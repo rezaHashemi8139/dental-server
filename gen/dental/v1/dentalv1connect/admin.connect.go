@@ -101,6 +101,9 @@ const (
 	AdminServiceResetUserPasswordProcedure = "/dental.v1.AdminService/ResetUserPassword"
 	// AdminServiceDeleteUserProcedure is the fully-qualified name of the AdminService's DeleteUser RPC.
 	AdminServiceDeleteUserProcedure = "/dental.v1.AdminService/DeleteUser"
+	// AdminServiceSetUserDoctorProcedure is the fully-qualified name of the AdminService's
+	// SetUserDoctor RPC.
+	AdminServiceSetUserDoctorProcedure = "/dental.v1.AdminService/SetUserDoctor"
 	// AdminServiceGetServerSettingsProcedure is the fully-qualified name of the AdminService's
 	// GetServerSettings RPC.
 	AdminServiceGetServerSettingsProcedure = "/dental.v1.AdminService/GetServerSettings"
@@ -224,6 +227,11 @@ type AdminServiceClient interface {
 	// stay. Members of its clinics keep their accounts, without those clinics. It
 	// cannot be undone. Fails with NOT_FOUND "user_not_found".
 	DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error)
+	// Marks an account as a doctor or not: only doctors are offered as who performed
+	// a treatment (Treatment.performed_by). Clinic admins can change it for their
+	// members too (MemberService.SetMemberDoctor). Treatments already recorded keep
+	// who performed them. Fails with NOT_FOUND "user_not_found".
+	SetUserDoctor(context.Context, *v1.SetUserDoctorRequest) (*v1.SetUserDoctorResponse, error)
 	// The server-wide settings.
 	GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error)
 	// Changes the server-wide settings. A new offline_access applies from the next login
@@ -405,6 +413,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("DeleteUser")),
 			connect.WithClientOptions(opts...),
 		),
+		setUserDoctor: connect.NewClient[v1.SetUserDoctorRequest, v1.SetUserDoctorResponse](
+			httpClient,
+			baseURL+AdminServiceSetUserDoctorProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SetUserDoctor")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerSettings: connect.NewClient[v1.GetServerSettingsRequest, v1.GetServerSettingsResponse](
 			httpClient,
 			baseURL+AdminServiceGetServerSettingsProcedure,
@@ -454,6 +468,7 @@ type adminServiceClient struct {
 	listUsers                    *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
 	resetUserPassword            *connect.Client[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse]
 	deleteUser                   *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
+	setUserDoctor                *connect.Client[v1.SetUserDoctorRequest, v1.SetUserDoctorResponse]
 	getServerSettings            *connect.Client[v1.GetServerSettingsRequest, v1.GetServerSettingsResponse]
 	updateServerSettings         *connect.Client[v1.UpdateServerSettingsRequest, v1.UpdateServerSettingsResponse]
 	setInstallationOfflineAccess *connect.Client[v1.SetInstallationOfflineAccessRequest, v1.SetInstallationOfflineAccessResponse]
@@ -693,6 +708,15 @@ func (c *adminServiceClient) DeleteUser(ctx context.Context, req *v1.DeleteUserR
 	return nil, err
 }
 
+// SetUserDoctor calls dental.v1.AdminService.SetUserDoctor.
+func (c *adminServiceClient) SetUserDoctor(ctx context.Context, req *v1.SetUserDoctorRequest) (*v1.SetUserDoctorResponse, error) {
+	response, err := c.setUserDoctor.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GetServerSettings calls dental.v1.AdminService.GetServerSettings.
 func (c *adminServiceClient) GetServerSettings(ctx context.Context, req *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error) {
 	response, err := c.getServerSettings.CallUnary(ctx, connect.NewRequest(req))
@@ -832,6 +856,11 @@ type AdminServiceHandler interface {
 	// stay. Members of its clinics keep their accounts, without those clinics. It
 	// cannot be undone. Fails with NOT_FOUND "user_not_found".
 	DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error)
+	// Marks an account as a doctor or not: only doctors are offered as who performed
+	// a treatment (Treatment.performed_by). Clinic admins can change it for their
+	// members too (MemberService.SetMemberDoctor). Treatments already recorded keep
+	// who performed them. Fails with NOT_FOUND "user_not_found".
+	SetUserDoctor(context.Context, *v1.SetUserDoctorRequest) (*v1.SetUserDoctorResponse, error)
 	// The server-wide settings.
 	GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error)
 	// Changes the server-wide settings. A new offline_access applies from the next login
@@ -1009,6 +1038,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("DeleteUser")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceSetUserDoctorHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceSetUserDoctorProcedure,
+		svc.SetUserDoctor,
+		connect.WithSchema(adminServiceMethods.ByName("SetUserDoctor")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceGetServerSettingsHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceGetServerSettingsProcedure,
 		svc.GetServerSettings,
@@ -1081,6 +1116,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceResetUserPasswordHandler.ServeHTTP(w, r)
 		case AdminServiceDeleteUserProcedure:
 			adminServiceDeleteUserHandler.ServeHTTP(w, r)
+		case AdminServiceSetUserDoctorProcedure:
+			adminServiceSetUserDoctorHandler.ServeHTTP(w, r)
 		case AdminServiceGetServerSettingsProcedure:
 			adminServiceGetServerSettingsHandler.ServeHTTP(w, r)
 		case AdminServiceUpdateServerSettingsProcedure:
@@ -1198,6 +1235,10 @@ func (UnimplementedAdminServiceHandler) ResetUserPassword(context.Context, *v1.R
 
 func (UnimplementedAdminServiceHandler) DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.DeleteUser is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SetUserDoctor(context.Context, *v1.SetUserDoctorRequest) (*v1.SetUserDoctorResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetUserDoctor is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error) {

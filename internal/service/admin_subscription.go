@@ -123,7 +123,8 @@ func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) (
 		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
 		       c.owner_id = u.id, m.is_admin, u.disabled_at IS NOT NULL, u.must_change_password, m.created_at,
 		       (SELECT max(se.created_at) FROM sessions se JOIN installations i ON i.id = se.installation_id
-		        WHERE se.user_id = u.id AND i.clinic_id = m.clinic_id)
+		        WHERE se.user_id = u.id AND i.clinic_id = m.clinic_id),
+		       u.is_doctor
 		FROM clinic_members m
 		JOIN users u ON u.id = m.user_id
 		JOIN clinics c ON c.id = m.clinic_id
@@ -141,7 +142,8 @@ func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) (
 		var lastLogin pgtype.Timestamptz
 		m := &dentalv1.ClinicMemberDetail{User: &dentalv1.User{}, Identity: &dentalv1.PersonIdentity{}}
 		if err := rows.Scan(&id, &m.User.Username, &m.User.FullName, &m.Identity.Number, &m.Phone, &m.Email,
-			&m.BirthDate, &m.IsOwner, &m.IsAdmin, &m.Disabled, &m.MustChangePassword, &addedAt, &lastLogin); err != nil {
+			&m.BirthDate, &m.IsOwner, &m.IsAdmin, &m.Disabled, &m.MustChangePassword, &addedAt, &lastLogin,
+			&m.IsDoctor); err != nil {
 			return nil, internal(err)
 		}
 		m.User.Id = uuidBytes(id)

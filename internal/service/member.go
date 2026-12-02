@@ -24,7 +24,7 @@ func NewMemberService(d *Deps) *MemberService {
 }
 
 const memberColumns = `
-	u.id, u.username, u.full_name, c.owner_id = u.id, m.is_admin, m.created_at, u.birth_date
+	u.id, u.username, u.full_name, c.owner_id = u.id, m.is_admin, m.created_at, u.birth_date, u.is_doctor
 	FROM clinic_members m
 	JOIN users u ON u.id = m.user_id
 	JOIN clinics c ON c.id = m.clinic_id`
@@ -33,7 +33,7 @@ func scanMember(row pgx.Row) (*dentalv1.Member, error) {
 	var id pgtype.UUID
 	var addedAt pgtype.Timestamptz
 	m := &dentalv1.Member{User: &dentalv1.User{}}
-	if err := row.Scan(&id, &m.User.Username, &m.User.FullName, &m.IsOwner, &m.IsAdmin, &addedAt, &m.BirthDate); err != nil {
+	if err := row.Scan(&id, &m.User.Username, &m.User.FullName, &m.IsOwner, &m.IsAdmin, &addedAt, &m.BirthDate, &m.IsDoctor); err != nil {
 		return nil, err
 	}
 	m.User.Id = uuidBytes(id)
@@ -54,18 +54,20 @@ func requireAdmin(ctx context.Context) (Session, error) {
 	return session, nil
 }
 
-// findUserByIdentity returns the account with an identification code, or pgx.ErrNoRows.
-func findUserByIdentity(ctx context.Context, q querier, identity *dentalv1.PersonIdentity) (*dentalv1.User, error) {
+// findUserByIdentity returns the account with an identification code and whether
+// it is a doctor, or pgx.ErrNoRows.
+func findUserByIdentity(ctx context.Context, q querier, identity *dentalv1.PersonIdentity) (*dentalv1.User, bool, error) {
 	var id pgtype.UUID
+	var isDoctor bool
 	user := &dentalv1.User{}
 	err := q.QueryRow(ctx, `
-		SELECT id, username, full_name FROM users WHERE identity = $1`, identity.GetNumber(),
-	).Scan(&id, &user.Username, &user.FullName)
+		SELECT id, username, full_name, is_doctor FROM users WHERE identity = $1`, identity.GetNumber(),
+	).Scan(&id, &user.Username, &user.FullName, &isDoctor)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	user.Id = uuidBytes(id)
-	return user, nil
+	return user, isDoctor, nil
 }
 
 func (s *MemberService) ListMembers(ctx context.Context, _ *dentalv1.ListMembersRequest) (*dentalv1.ListMembersResponse, error) {
@@ -95,14 +97,14 @@ func (s *MemberService) FindUser(ctx context.Context, req *dentalv1.FindUserRequ
 	if _, err := requireAdmin(ctx); err != nil {
 		return nil, err
 	}
-	user, err := findUserByIdentity(ctx, s.d.DB, req.GetIdentity())
+	user, isDoctor, err := findUserByIdentity(ctx, s.d.DB, req.GetIdentity())
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
 	}
 	if err != nil {
 		return nil, internal(err)
 	}
-	return &dentalv1.FindUserResponse{User: user}, nil
+	return &dentalv1.FindUserResponse{User: user, IsDoctor: isDoctor}, nil
 }
 
 func (s *MemberService) CreateUser(ctx context.Context, req *dentalv1.CreateUserRequest) (*dentalv1.CreateUserResponse, error) {
@@ -111,9 +113,9 @@ func (s *MemberService) CreateUser(ctx context.Context, req *dentalv1.CreateUser
 		return nil, err
 	}
 	// One account per person: if another clinic already created it, that one is returned.
-	existing, err := findUserByIdentity(ctx, s.d.DB, req.GetIdentity())
+	existing, isDoctor, err := findUserByIdentity(ctx, s.d.DB, req.GetIdentity())
 	if err == nil {
-		return &dentalv1.CreateUserResponse{User: existing, Created: false}, nil
+		return &dentalv1.CreateUserResponse{User: existing, Created: false, IsDoctor: isDoctor}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, internal(err)
@@ -127,11 +129,12 @@ func (s *MemberService) CreateUser(ctx context.Context, req *dentalv1.CreateUser
 		Phone:     req.GetPhone(),
 		Email:     req.GetEmail(),
 		CreatedBy: session.UserID,
+		IsDoctor:  req.GetIsDoctor(),
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &dentalv1.CreateUserResponse{User: user, Created: true}, nil
+	return &dentalv1.CreateUserResponse{User: user, Created: true, IsDoctor: req.GetIsDoctor()}, nil
 }
 
 func (s *MemberService) AddMember(ctx context.Context, req *dentalv1.AddMemberRequest) (*dentalv1.AddMemberResponse, error) {
@@ -252,4 +255,32 @@ func (s *MemberService) SetMemberBirthDate(ctx context.Context, req *dentalv1.Se
 		return nil, internal(err)
 	}
 	return &dentalv1.SetMemberBirthDateResponse{Member: member}, nil
+}
+
+func (s *MemberService) SetMemberDoctor(ctx context.Context, req *dentalv1.SetMemberDoctorRequest) (*dentalv1.SetMemberDoctorResponse, error) {
+	session, err := requireAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	userID, ok := toUUID(req.GetUserId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+
+	// Only members of the admin's own clinic.
+	tag, err := s.d.DB.Exec(ctx, `
+		UPDATE users SET is_doctor = $3, updated_at = now()
+		WHERE id = $2 AND EXISTS (SELECT 1 FROM clinic_members WHERE clinic_id = $1 AND user_id = $2)`,
+		session.ClinicID, userID, req.GetIsDoctor())
+	if err != nil {
+		return nil, internal(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	}
+	member, err := s.getMember(ctx, session.ClinicID, userID)
+	if err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.SetMemberDoctorResponse{Member: member}, nil
 }

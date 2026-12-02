@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 64,
+    "version": 66,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -522,15 +522,21 @@
     "performedBy": "By {{name}}",
     "performedByNone": "Not specified",
     "performedByUnknown": "A user who has not logged in here",
+    "recordedBy": "Recorded by: {{name}}",
+    "computer": "Computer: {{name}}",
+    "unknown": "Unknown",
     "fields": {
       "performedOn": "Date",
       "procedure": "Procedure",
       "tooth": "Tooth",
       "performedBy": "Performed by",
-      "notes": "Notes"
+      "notes": "Notes",
+      "fee": "Fee"
     },
     "hints": {
-      "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth."
+      "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth.",
+      "fee": "Optional. Added to the patient's debts and stored on this computer only.",
+      "noDoctors": "No user is marked as a doctor yet. The clinic owner can mark doctors in Settings, under Clinic users."
     },
     "dialog": {
       "addTitle": "New treatment",
@@ -546,7 +552,8 @@
       "procedureRequired": "Describe the treatment.",
       "invalidPerformer": "Who performed the treatment is not valid.",
       "invalidDate": "The treatment date is not valid.",
-      "notFound": "This treatment was not found."
+      "notFound": "This treatment was not found.",
+      "invalidFee": "The fee must be greater than zero; leave it empty if there is none."
     }
   },
   "payments": {
@@ -614,6 +621,17 @@
       "invalidReference": "The tracking code may only contain English letters, digits, dashes, / and dots, up to 64 characters.",
       "notFound": "This entry was not found.",
       "notAllowed": "Only whoever recorded this entry, or the clinic owner, can change or delete it."
+    }
+  },
+  "debts": {
+    "title": "Debts",
+    "description": "The patient's treatment fees. Enter a fee when adding or editing a treatment; it is stored on this computer only.",
+    "empty": "No fees have been recorded for this patient's treatments yet.",
+    "edit": "Edit fee",
+    "totals": {
+      "fees": "Total fees",
+      "remaining": "Remaining debt",
+      "credit": "Patient credit"
     }
   },
   "workHours": {
@@ -753,6 +771,14 @@
       "errors": {
         "notAdmin": "Only the clinic owner can record staff birth dates.",
         "needsServer": "Recording a birth date needs a connection to the server. Connect to the internet and try again."
+      }
+    },
+    "doctor": {
+      "label": "Doctor",
+      "hint": "Only doctors can be chosen as who performed a treatment.",
+      "errors": {
+        "notAdmin": "Only the clinic owner can set which staff members are doctors.",
+        "needsServer": "Setting who is a doctor needs a connection to the server. Connect to the internet and try again."
       }
     }
   },

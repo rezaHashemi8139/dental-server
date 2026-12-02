@@ -98,7 +98,10 @@ message Treatment {
   // The patient (Patient.id).
   bytes patient_id = 2 [(buf.validate.field).bytes.len = 16];
   // The account of who performed it (16 bytes), or empty if not given. It need not
-  // be a member of the clinic (see MemberService.FindUser).
+  // be a member of the clinic (see MemberService.FindUser). Clients offer only
+  // doctors (Member.is_doctor, FindUserResponse.is_doctor) when recording; the
+  // server does not check it, so treatments recorded offline, or before an account
+  // stopped being a doctor, still sync.
   bytes performed_by = 3 [(buf.validate.field).cel = {
     id: "performed_by_length"
     message: "must be empty or 16 bytes"
@@ -119,6 +122,26 @@ message Treatment {
   // Set when the treatment was deleted. Deleted treatments stay as tombstones so
   // every installation of the clinic learns about the deletion.
   google.protobuf.Timestamp deleted_at = 9;
+  // The account logged in on the installation when the treatment was first
+  // recorded (16 bytes), offline too: it may differ from the session that pushes it,
+  // and from performed_by. Set it when recording and keep it on every later change:
+  // the server keeps the value it first received and ignores later ones. Empty from
+  // clients older than this field: the server then takes the pushing session's
+  // account. An id that is no account (e.g. deleted since) is stored as empty
+  // rather than rejected. Empty in what other clinics receive (PatientService),
+  // and on treatments stored before it was kept.
+  bytes recorded_by = 10 [(buf.validate.field).cel = {
+    id: "recorded_by_length"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  // Set by the server and ignored in Push: the installation (computer) the
+  // treatment was recorded on, i.e. the one that first sent it (16 bytes), and its
+  // computer name at that time. Empty in what other clinics receive
+  // (PatientService), on treatments stored before it was kept, and once the
+  // installation is deleted (the name stays).
+  bytes recorded_installation_id = 11;
+  string recorded_installation_name = 12;
 }
 
 enum MedicalAlertCategory {
@@ -237,7 +260,8 @@ message GetPatientHistoryRequest {
   PersonIdentity identity = 1 [(buf.validate.field).required = true];
 }
 
-// A treatment as another clinic sees it.
+// A treatment as another clinic sees it: who performed it, but not who recorded it
+// or on which installation (Treatment.recorded_by and recorded_installation_* are empty).
 message TreatmentHistoryEntry {
   Treatment treatment = 1;
   // The clinic that recorded it.

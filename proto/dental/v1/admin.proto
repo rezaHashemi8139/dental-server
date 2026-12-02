@@ -168,6 +168,12 @@ service AdminService {
   // cannot be undone. Fails with NOT_FOUND "user_not_found".
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse) {}
 
+  // Marks an account as a doctor or not: only doctors are offered as who performed
+  // a treatment (Treatment.performed_by). Clinic admins can change it for their
+  // members too (MemberService.SetMemberDoctor). Treatments already recorded keep
+  // who performed them. Fails with NOT_FOUND "user_not_found".
+  rpc SetUserDoctor(SetUserDoctorRequest) returns (SetUserDoctorResponse) {}
+
   // The server-wide settings.
   rpc GetServerSettings(GetServerSettingsRequest) returns (GetServerSettingsResponse) {}
 
@@ -431,6 +437,8 @@ message GetUserResponse {
   repeated Payment payments = 8;
   // Empty when none was given.
   string email = 9;
+  // The account is a doctor (see SetUserDoctor).
+  bool is_doctor = 10;
 }
 
 message SellSubscriptionRequest {
@@ -576,6 +584,8 @@ message ClinicMemberDetail {
   google.protobuf.Timestamp added_at = 10;
   // The last login on one of this clinic's installations; unset if none.
   google.protobuf.Timestamp last_login_at = 11;
+  // The account is a doctor (see AdminService.SetUserDoctor).
+  bool is_doctor = 12;
 }
 
 // A clinic in full, as the admin panel shows it under a subscription.
@@ -878,6 +888,8 @@ message UserListItem {
   uint32 installation_count = 12;
   // Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
   string birth_date = 13;
+  // The account is a doctor (see AdminService.SetUserDoctor).
+  bool is_doctor = 14;
 }
 
 message DeleteUserRequest {
@@ -902,3 +914,11 @@ message ResetUserPasswordRequest {
 }
 
 message ResetUserPasswordResponse {}
+
+message SetUserDoctorRequest {
+  // 16 raw UUID bytes (UserListItem.user or GetUserResponse.user).
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  bool is_doctor = 2;
+}
+
+message SetUserDoctorResponse {}

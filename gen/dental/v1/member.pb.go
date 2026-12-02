@@ -32,7 +32,9 @@ type Member struct {
 	IsAdmin bool                   `protobuf:"varint,3,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
 	AddedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
 	// The account's birth date (Profile.birth_date): Gregorian "YYYY-MM-DD", or empty.
-	BirthDate     string `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	BirthDate string `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	// The account is a doctor: it may be chosen as Treatment.performed_by.
+	IsDoctor      bool `protobuf:"varint,6,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -100,6 +102,13 @@ func (x *Member) GetBirthDate() string {
 		return x.BirthDate
 	}
 	return ""
+}
+
+func (x *Member) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
 }
 
 type ListMembersRequest struct {
@@ -227,8 +236,10 @@ func (x *FindUserRequest) GetIdentity() *PersonIdentity {
 }
 
 type FindUserResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	User  *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	// The account is a doctor: it may be chosen as Treatment.performed_by.
+	IsDoctor      bool `protobuf:"varint,2,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -270,6 +281,13 @@ func (x *FindUserResponse) GetUser() *User {
 	return nil
 }
 
+func (x *FindUserResponse) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
+}
+
 type CreateUserRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Identity *PersonIdentity        `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
@@ -283,7 +301,9 @@ type CreateUserRequest struct {
 	// Mobile number: 7–15 digits, optionally starting with '+'.
 	Phone string `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty"`
 	// Same rules as SignUpRequest.email.
-	Email         string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
+	Email string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
+	// The person is a doctor (see Member.is_doctor).
+	IsDoctor      bool `protobuf:"varint,7,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -360,11 +380,21 @@ func (x *CreateUserRequest) GetEmail() string {
 	return ""
 }
 
+func (x *CreateUserRequest) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
+}
+
 type CreateUserResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	User  *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
 	// False when the account already existed.
-	Created       bool `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"`
+	Created bool `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"`
+	// The account is a doctor: as asked for a new account; for an existing one, as
+	// it already was (CreateUser changes nothing; see SetMemberDoctor).
+	IsDoctor      bool `protobuf:"varint,3,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -409,6 +439,13 @@ func (x *CreateUserResponse) GetUser() *User {
 func (x *CreateUserResponse) GetCreated() bool {
 	if x != nil {
 		return x.Created
+	}
+	return false
+}
+
+func (x *CreateUserResponse) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
 	}
 	return false
 }
@@ -786,25 +823,124 @@ func (x *SetMemberBirthDateResponse) GetMember() *Member {
 	return nil
 }
 
+type SetMemberDoctorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	UserId        []byte `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	IsDoctor      bool   `protobuf:"varint,2,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMemberDoctorRequest) Reset() {
+	*x = SetMemberDoctorRequest{}
+	mi := &file_dental_v1_member_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMemberDoctorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMemberDoctorRequest) ProtoMessage() {}
+
+func (x *SetMemberDoctorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMemberDoctorRequest.ProtoReflect.Descriptor instead.
+func (*SetMemberDoctorRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SetMemberDoctorRequest) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+func (x *SetMemberDoctorRequest) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
+}
+
+type SetMemberDoctorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Member        *Member                `protobuf:"bytes,1,opt,name=member,proto3" json:"member,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMemberDoctorResponse) Reset() {
+	*x = SetMemberDoctorResponse{}
+	mi := &file_dental_v1_member_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMemberDoctorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMemberDoctorResponse) ProtoMessage() {}
+
+func (x *SetMemberDoctorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMemberDoctorResponse.ProtoReflect.Descriptor instead.
+func (*SetMemberDoctorResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SetMemberDoctorResponse) GetMember() *Member {
+	if x != nil {
+		return x.Member
+	}
+	return nil
+}
+
 var File_dental_v1_member_proto protoreflect.FileDescriptor
 
 const file_dental_v1_member_proto_rawDesc = "" +
 	"\n" +
-	"\x16dental/v1/member.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14dental/v1/auth.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb9\x01\n" +
+	"\x16dental/v1/member.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14dental/v1/auth.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd6\x01\n" +
 	"\x06Member\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x12\x19\n" +
 	"\bis_owner\x18\x02 \x01(\bR\aisOwner\x12\x19\n" +
 	"\bis_admin\x18\x03 \x01(\bR\aisAdmin\x125\n" +
 	"\badded_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\x12\x1d\n" +
 	"\n" +
-	"birth_date\x18\x05 \x01(\tR\tbirthDate\"\x14\n" +
+	"birth_date\x18\x05 \x01(\tR\tbirthDate\x12\x1b\n" +
+	"\tis_doctor\x18\x06 \x01(\bR\bisDoctor\"\x14\n" +
 	"\x12ListMembersRequest\"B\n" +
 	"\x13ListMembersResponse\x12+\n" +
 	"\amembers\x18\x01 \x03(\v2\x11.dental.v1.MemberR\amembers\"P\n" +
 	"\x0fFindUserRequest\x12=\n" +
-	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"7\n" +
+	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"T\n" +
 	"\x10FindUserResponse\x12#\n" +
-	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\"\x8a\x04\n" +
+	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x12\x1b\n" +
+	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"\xa7\x04\n" +
 	"\x11CreateUserRequest\x12=\n" +
 	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\x129\n" +
 	"\busername\x18\x02 \x01(\tB\x1d\xbaH\x1ar\x182\x16^[A-Za-z0-9._-]{3,32}$R\busername\x12\xfe\x01\n" +
@@ -813,10 +949,12 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\tfull_name\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18dR\bfullName\x12-\n" +
 	"\x05phone\x18\x05 \x01(\tB\x17\xbaH\x14r\x122\x10^\\+?[0-9]{7,15}$R\x05phone\x12#\n" +
 	"\x05email\x18\x06 \x01(\tB\r\xbaH\n" +
-	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\"S\n" +
+	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\x12\x1b\n" +
+	"\tis_doctor\x18\a \x01(\bR\bisDoctor\"p\n" +
 	"\x12CreateUserResponse\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x12\x18\n" +
-	"\acreated\x18\x02 \x01(\bR\acreated\"_\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated\x12\x1b\n" +
+	"\tis_doctor\x18\x03 \x01(\bR\bisDoctor\"_\n" +
 	"\x10AddMemberRequest\x12\x19\n" +
 	"\bis_admin\x18\x02 \x01(\bR\aisAdmin\x12 \n" +
 	"\auser_id\x18\x03 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userIdJ\x04\b\x01\x10\x02R\busername\">\n" +
@@ -835,7 +973,12 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\n" +
 	"birth_date\x18\x02 \x01(\tB&\xbaH#r!2\x1f^([0-9]{4}-[0-9]{2}-[0-9]{2})?$R\tbirthDate\"G\n" +
 	"\x1aSetMemberBirthDateResponse\x12)\n" +
-	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member2\xce\x04\n" +
+	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member\"W\n" +
+	"\x16SetMemberDoctorRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12\x1b\n" +
+	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"D\n" +
+	"\x17SetMemberDoctorResponse\x12)\n" +
+	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member2\xaa\x05\n" +
 	"\rMemberService\x12N\n" +
 	"\vListMembers\x12\x1d.dental.v1.ListMembersRequest\x1a\x1e.dental.v1.ListMembersResponse\"\x00\x12E\n" +
 	"\bFindUser\x12\x1a.dental.v1.FindUserRequest\x1a\x1b.dental.v1.FindUserResponse\"\x00\x12K\n" +
@@ -844,7 +987,8 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\tAddMember\x12\x1b.dental.v1.AddMemberRequest\x1a\x1c.dental.v1.AddMemberResponse\"\x00\x12Q\n" +
 	"\fRemoveMember\x12\x1e.dental.v1.RemoveMemberRequest\x1a\x1f.dental.v1.RemoveMemberResponse\"\x00\x12W\n" +
 	"\x0eSetMemberAdmin\x12 .dental.v1.SetMemberAdminRequest\x1a!.dental.v1.SetMemberAdminResponse\"\x00\x12c\n" +
-	"\x12SetMemberBirthDate\x12$.dental.v1.SetMemberBirthDateRequest\x1a%.dental.v1.SetMemberBirthDateResponse\"\x00B\x87\x01\n" +
+	"\x12SetMemberBirthDate\x12$.dental.v1.SetMemberBirthDateRequest\x1a%.dental.v1.SetMemberBirthDateResponse\"\x00\x12Z\n" +
+	"\x0fSetMemberDoctor\x12!.dental.v1.SetMemberDoctorRequest\x1a\".dental.v1.SetMemberDoctorResponse\"\x00B\x87\x01\n" +
 	"\rcom.dental.v1B\vMemberProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
 	"Dental::V1b\x06proto3"
 
@@ -860,7 +1004,7 @@ func file_dental_v1_member_proto_rawDescGZIP() []byte {
 	return file_dental_v1_member_proto_rawDescData
 }
 
-var file_dental_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_dental_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_dental_v1_member_proto_goTypes = []any{
 	(*Member)(nil),                     // 0: dental.v1.Member
 	(*ListMembersRequest)(nil),         // 1: dental.v1.ListMembersRequest
@@ -877,40 +1021,45 @@ var file_dental_v1_member_proto_goTypes = []any{
 	(*SetMemberAdminResponse)(nil),     // 12: dental.v1.SetMemberAdminResponse
 	(*SetMemberBirthDateRequest)(nil),  // 13: dental.v1.SetMemberBirthDateRequest
 	(*SetMemberBirthDateResponse)(nil), // 14: dental.v1.SetMemberBirthDateResponse
-	(*User)(nil),                       // 15: dental.v1.User
-	(*timestamppb.Timestamp)(nil),      // 16: google.protobuf.Timestamp
-	(*PersonIdentity)(nil),             // 17: dental.v1.PersonIdentity
+	(*SetMemberDoctorRequest)(nil),     // 15: dental.v1.SetMemberDoctorRequest
+	(*SetMemberDoctorResponse)(nil),    // 16: dental.v1.SetMemberDoctorResponse
+	(*User)(nil),                       // 17: dental.v1.User
+	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
+	(*PersonIdentity)(nil),             // 19: dental.v1.PersonIdentity
 }
 var file_dental_v1_member_proto_depIdxs = []int32{
-	15, // 0: dental.v1.Member.user:type_name -> dental.v1.User
-	16, // 1: dental.v1.Member.added_at:type_name -> google.protobuf.Timestamp
+	17, // 0: dental.v1.Member.user:type_name -> dental.v1.User
+	18, // 1: dental.v1.Member.added_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: dental.v1.ListMembersResponse.members:type_name -> dental.v1.Member
-	17, // 3: dental.v1.FindUserRequest.identity:type_name -> dental.v1.PersonIdentity
-	15, // 4: dental.v1.FindUserResponse.user:type_name -> dental.v1.User
-	17, // 5: dental.v1.CreateUserRequest.identity:type_name -> dental.v1.PersonIdentity
-	15, // 6: dental.v1.CreateUserResponse.user:type_name -> dental.v1.User
+	19, // 3: dental.v1.FindUserRequest.identity:type_name -> dental.v1.PersonIdentity
+	17, // 4: dental.v1.FindUserResponse.user:type_name -> dental.v1.User
+	19, // 5: dental.v1.CreateUserRequest.identity:type_name -> dental.v1.PersonIdentity
+	17, // 6: dental.v1.CreateUserResponse.user:type_name -> dental.v1.User
 	0,  // 7: dental.v1.AddMemberResponse.member:type_name -> dental.v1.Member
 	0,  // 8: dental.v1.SetMemberAdminResponse.member:type_name -> dental.v1.Member
 	0,  // 9: dental.v1.SetMemberBirthDateResponse.member:type_name -> dental.v1.Member
-	1,  // 10: dental.v1.MemberService.ListMembers:input_type -> dental.v1.ListMembersRequest
-	3,  // 11: dental.v1.MemberService.FindUser:input_type -> dental.v1.FindUserRequest
-	5,  // 12: dental.v1.MemberService.CreateUser:input_type -> dental.v1.CreateUserRequest
-	7,  // 13: dental.v1.MemberService.AddMember:input_type -> dental.v1.AddMemberRequest
-	9,  // 14: dental.v1.MemberService.RemoveMember:input_type -> dental.v1.RemoveMemberRequest
-	11, // 15: dental.v1.MemberService.SetMemberAdmin:input_type -> dental.v1.SetMemberAdminRequest
-	13, // 16: dental.v1.MemberService.SetMemberBirthDate:input_type -> dental.v1.SetMemberBirthDateRequest
-	2,  // 17: dental.v1.MemberService.ListMembers:output_type -> dental.v1.ListMembersResponse
-	4,  // 18: dental.v1.MemberService.FindUser:output_type -> dental.v1.FindUserResponse
-	6,  // 19: dental.v1.MemberService.CreateUser:output_type -> dental.v1.CreateUserResponse
-	8,  // 20: dental.v1.MemberService.AddMember:output_type -> dental.v1.AddMemberResponse
-	10, // 21: dental.v1.MemberService.RemoveMember:output_type -> dental.v1.RemoveMemberResponse
-	12, // 22: dental.v1.MemberService.SetMemberAdmin:output_type -> dental.v1.SetMemberAdminResponse
-	14, // 23: dental.v1.MemberService.SetMemberBirthDate:output_type -> dental.v1.SetMemberBirthDateResponse
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	0,  // 10: dental.v1.SetMemberDoctorResponse.member:type_name -> dental.v1.Member
+	1,  // 11: dental.v1.MemberService.ListMembers:input_type -> dental.v1.ListMembersRequest
+	3,  // 12: dental.v1.MemberService.FindUser:input_type -> dental.v1.FindUserRequest
+	5,  // 13: dental.v1.MemberService.CreateUser:input_type -> dental.v1.CreateUserRequest
+	7,  // 14: dental.v1.MemberService.AddMember:input_type -> dental.v1.AddMemberRequest
+	9,  // 15: dental.v1.MemberService.RemoveMember:input_type -> dental.v1.RemoveMemberRequest
+	11, // 16: dental.v1.MemberService.SetMemberAdmin:input_type -> dental.v1.SetMemberAdminRequest
+	13, // 17: dental.v1.MemberService.SetMemberBirthDate:input_type -> dental.v1.SetMemberBirthDateRequest
+	15, // 18: dental.v1.MemberService.SetMemberDoctor:input_type -> dental.v1.SetMemberDoctorRequest
+	2,  // 19: dental.v1.MemberService.ListMembers:output_type -> dental.v1.ListMembersResponse
+	4,  // 20: dental.v1.MemberService.FindUser:output_type -> dental.v1.FindUserResponse
+	6,  // 21: dental.v1.MemberService.CreateUser:output_type -> dental.v1.CreateUserResponse
+	8,  // 22: dental.v1.MemberService.AddMember:output_type -> dental.v1.AddMemberResponse
+	10, // 23: dental.v1.MemberService.RemoveMember:output_type -> dental.v1.RemoveMemberResponse
+	12, // 24: dental.v1.MemberService.SetMemberAdmin:output_type -> dental.v1.SetMemberAdminResponse
+	14, // 25: dental.v1.MemberService.SetMemberBirthDate:output_type -> dental.v1.SetMemberBirthDateResponse
+	16, // 26: dental.v1.MemberService.SetMemberDoctor:output_type -> dental.v1.SetMemberDoctorResponse
+	19, // [19:27] is the sub-list for method output_type
+	11, // [11:19] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_member_proto_init() }
@@ -926,7 +1075,7 @@ func file_dental_v1_member_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_member_proto_rawDesc), len(file_dental_v1_member_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

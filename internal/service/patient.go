@@ -68,6 +68,10 @@ func (s *PatientService) GetPatientHistory(ctx context.Context, req *dentalv1.Ge
 			rows.Close()
 			return nil, internal(err)
 		}
+		// Who recorded it and where stay within the clinic that recorded it.
+		entry.Treatment.RecordedBy = nil
+		entry.Treatment.RecordedInstallationId = nil
+		entry.Treatment.RecordedInstallationName = ""
 		res.Treatments = append(res.Treatments, entry)
 	}
 	if err := rows.Err(); err != nil {

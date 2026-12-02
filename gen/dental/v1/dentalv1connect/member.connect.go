@@ -52,6 +52,9 @@ const (
 	// MemberServiceSetMemberBirthDateProcedure is the fully-qualified name of the MemberService's
 	// SetMemberBirthDate RPC.
 	MemberServiceSetMemberBirthDateProcedure = "/dental.v1.MemberService/SetMemberBirthDate"
+	// MemberServiceSetMemberDoctorProcedure is the fully-qualified name of the MemberService's
+	// SetMemberDoctor RPC.
+	MemberServiceSetMemberDoctorProcedure = "/dental.v1.MemberService/SetMemberDoctor"
 )
 
 // MemberServiceClient is a client for the dental.v1.MemberService service.
@@ -76,6 +79,11 @@ type MemberServiceClient interface {
 	// for birthdays on the clinic app's calendar. It belongs to the account, so the
 	// member's other clinics see it too. Fails with NOT_FOUND "user_not_found".
 	SetMemberBirthDate(context.Context, *v1.SetMemberBirthDateRequest) (*v1.SetMemberBirthDateResponse, error)
+	// Marks a member as a doctor or not (also themself). It belongs to the account,
+	// like the birth date, so the member's other clinics see it too; system
+	// administrators can also change it (AdminService.SetUserDoctor). Treatments
+	// already recorded keep who performed them. Fails with NOT_FOUND "user_not_found".
+	SetMemberDoctor(context.Context, *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error)
 }
 
 // NewMemberServiceClient constructs a client for the dental.v1.MemberService service. By default,
@@ -131,6 +139,12 @@ func NewMemberServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(memberServiceMethods.ByName("SetMemberBirthDate")),
 			connect.WithClientOptions(opts...),
 		),
+		setMemberDoctor: connect.NewClient[v1.SetMemberDoctorRequest, v1.SetMemberDoctorResponse](
+			httpClient,
+			baseURL+MemberServiceSetMemberDoctorProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("SetMemberDoctor")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +157,7 @@ type memberServiceClient struct {
 	removeMember       *connect.Client[v1.RemoveMemberRequest, v1.RemoveMemberResponse]
 	setMemberAdmin     *connect.Client[v1.SetMemberAdminRequest, v1.SetMemberAdminResponse]
 	setMemberBirthDate *connect.Client[v1.SetMemberBirthDateRequest, v1.SetMemberBirthDateResponse]
+	setMemberDoctor    *connect.Client[v1.SetMemberDoctorRequest, v1.SetMemberDoctorResponse]
 }
 
 // ListMembers calls dental.v1.MemberService.ListMembers.
@@ -208,6 +223,15 @@ func (c *memberServiceClient) SetMemberBirthDate(ctx context.Context, req *v1.Se
 	return nil, err
 }
 
+// SetMemberDoctor calls dental.v1.MemberService.SetMemberDoctor.
+func (c *memberServiceClient) SetMemberDoctor(ctx context.Context, req *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error) {
+	response, err := c.setMemberDoctor.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // MemberServiceHandler is an implementation of the dental.v1.MemberService service.
 type MemberServiceHandler interface {
 	ListMembers(context.Context, *v1.ListMembersRequest) (*v1.ListMembersResponse, error)
@@ -230,6 +254,11 @@ type MemberServiceHandler interface {
 	// for birthdays on the clinic app's calendar. It belongs to the account, so the
 	// member's other clinics see it too. Fails with NOT_FOUND "user_not_found".
 	SetMemberBirthDate(context.Context, *v1.SetMemberBirthDateRequest) (*v1.SetMemberBirthDateResponse, error)
+	// Marks a member as a doctor or not (also themself). It belongs to the account,
+	// like the birth date, so the member's other clinics see it too; system
+	// administrators can also change it (AdminService.SetUserDoctor). Treatments
+	// already recorded keep who performed them. Fails with NOT_FOUND "user_not_found".
+	SetMemberDoctor(context.Context, *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error)
 }
 
 // NewMemberServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -281,6 +310,12 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(memberServiceMethods.ByName("SetMemberBirthDate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memberServiceSetMemberDoctorHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceSetMemberDoctorProcedure,
+		svc.SetMemberDoctor,
+		connect.WithSchema(memberServiceMethods.ByName("SetMemberDoctor")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.MemberService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MemberServiceListMembersProcedure:
@@ -297,6 +332,8 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 			memberServiceSetMemberAdminHandler.ServeHTTP(w, r)
 		case MemberServiceSetMemberBirthDateProcedure:
 			memberServiceSetMemberBirthDateHandler.ServeHTTP(w, r)
+		case MemberServiceSetMemberDoctorProcedure:
+			memberServiceSetMemberDoctorHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -332,4 +369,8 @@ func (UnimplementedMemberServiceHandler) SetMemberAdmin(context.Context, *v1.Set
 
 func (UnimplementedMemberServiceHandler) SetMemberBirthDate(context.Context, *v1.SetMemberBirthDateRequest) (*v1.SetMemberBirthDateResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.SetMemberBirthDate is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) SetMemberDoctor(context.Context, *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.SetMemberDoctor is not implemented"))
 }

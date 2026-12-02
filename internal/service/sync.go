@@ -205,10 +205,21 @@ func linkPatient(ctx context.Context, tx pgx.Tx, clinicID, patientID pgtype.UUID
 
 // pushTreatment stores a treatment of the session's clinic if it is newer than the
 // server's copy. Returns a reject reason, or "".
+//
+// Who recorded it and on which installation are set only when the server first
+// receives it: the installation that first sends a treatment is the one it was
+// recorded on, as no other installation has it before the server does. An unknown
+// recorder (e.g. an account deleted since it was recorded offline) is left empty
+// rather than rejected, so the treatment is not lost for want of a name.
 func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.Treatment, now time.Time) (string, error) {
 	id := optionalUUID(t.GetId())
 	patient := optionalUUID(t.GetPatientId())
 	performedBy := optionalUUID(t.GetPerformedBy())
+	recordedBy := optionalUUID(t.GetRecordedBy())
+	if !recordedBy.Valid {
+		// A client older than Treatment.recorded_by.
+		recordedBy = session.UserID
+	}
 
 	var patientKnown, userKnown bool
 	err := tx.QueryRow(ctx, `
@@ -232,8 +243,11 @@ func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.
 	var stored bool
 	err = tx.QueryRow(ctx, `
 		INSERT INTO treatments (id, patient_id, clinic_id, performed_by, performed_at, tooth, procedure,
-		                        notes, updated_at, deleted_at, updated_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		                        notes, updated_at, deleted_at, updated_by,
+		                        recorded_by, recorded_installation_id, recorded_installation_name)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+		        (SELECT id FROM users WHERE id = $12),
+		        $13, coalesce((SELECT hostname FROM installations WHERE id = $13), ''))
 		ON CONFLICT (id) DO UPDATE SET
 			patient_id = EXCLUDED.patient_id, performed_by = EXCLUDED.performed_by,
 			performed_at = EXCLUDED.performed_at, tooth = EXCLUDED.tooth, procedure = EXCLUDED.procedure,
@@ -243,6 +257,7 @@ func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.
 		RETURNING true`,
 		id, patient, session.ClinicID, performedBy, t.GetPerformedAt().AsTime(), t.GetTooth(), t.GetProcedure(),
 		t.GetNotes(), clientTime(t.GetUpdatedAt(), now), deletedAt, session.UserID,
+		recordedBy, session.InstallationID,
 	).Scan(&stored)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not stored: the server's copy is newer, or it is another clinic's treatment.
@@ -386,7 +401,7 @@ func scanPatient(row pgx.Row, extra ...any) (*dentalv1.Patient, error) {
 }
 
 const treatmentColumns = `t.id, t.patient_id, t.performed_by, t.performed_at, t.tooth, t.procedure,
-	t.notes, t.updated_at, t.deleted_at`
+	t.notes, t.updated_at, t.deleted_at, t.recorded_by, t.recorded_installation_id, t.recorded_installation_name`
 
 // queryTreatments runs a query selecting treatmentColumns plus one bigint (a revision).
 func queryTreatments(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Treatment, []int64, error) {
@@ -411,12 +426,12 @@ func queryTreatments(ctx context.Context, q querier, sql string, args ...any) ([
 
 // scanTreatment reads treatmentColumns, then `extra`.
 func scanTreatment(row pgx.Row, extra ...any) (*dentalv1.Treatment, error) {
-	var id, patient, performedBy pgtype.UUID
+	var id, patient, performedBy, recordedBy, recordedInstallation pgtype.UUID
 	var performedAt, updatedAt time.Time
 	var deletedAt pgtype.Timestamptz
 	t := &dentalv1.Treatment{}
 	dest := append([]any{&id, &patient, &performedBy, &performedAt, &t.Tooth, &t.Procedure,
-		&t.Notes, &updatedAt, &deletedAt}, extra...)
+		&t.Notes, &updatedAt, &deletedAt, &recordedBy, &recordedInstallation, &t.RecordedInstallationName}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
@@ -424,6 +439,12 @@ func scanTreatment(row pgx.Row, extra ...any) (*dentalv1.Treatment, error) {
 	t.PatientId = uuidBytes(patient)
 	if performedBy.Valid {
 		t.PerformedBy = uuidBytes(performedBy)
+	}
+	if recordedBy.Valid {
+		t.RecordedBy = uuidBytes(recordedBy)
+	}
+	if recordedInstallation.Valid {
+		t.RecordedInstallationId = uuidBytes(recordedInstallation)
 	}
 	t.PerformedAt = timestamppb.New(performedAt)
 	t.UpdatedAt = timestamppb.New(updatedAt)

@@ -12,10 +12,12 @@ import "google/protobuf/timestamp.proto";
 // the session's installation and needs a session of an admin of that clinic,
 // except ListMembers which any member may call.
 //
-// The server only knows the owner, the members and the admin flag. Roles (doctor,
-// secretary, accountant...) and their permissions live in the local database, so
-// a clinic can also keep people who have an account but no access to its app,
-// e.g. a doctor who only treats patients there (FindUser / CreateUser give their id).
+// The server only knows the owner, the members, the admin flag and which accounts
+// are doctors (is_doctor: who may perform treatments, see Treatment.performed_by).
+// Other roles (secretary, accountant...) and their permissions live in the local
+// database, so a clinic can also keep people who have an account but no access to
+// its app, e.g. a doctor who only treats patients there (FindUser / CreateUser give
+// their id).
 //
 // Accounts are unique by identification code (PersonIdentity): the same person has
 // one account in every clinic.
@@ -46,6 +48,12 @@ service MemberService {
   // for birthdays on the clinic app's calendar. It belongs to the account, so the
   // member's other clinics see it too. Fails with NOT_FOUND "user_not_found".
   rpc SetMemberBirthDate(SetMemberBirthDateRequest) returns (SetMemberBirthDateResponse) {}
+
+  // Marks a member as a doctor or not (also themself). It belongs to the account,
+  // like the birth date, so the member's other clinics see it too; system
+  // administrators can also change it (AdminService.SetUserDoctor). Treatments
+  // already recorded keep who performed them. Fails with NOT_FOUND "user_not_found".
+  rpc SetMemberDoctor(SetMemberDoctorRequest) returns (SetMemberDoctorResponse) {}
 }
 
 message Member {
@@ -57,6 +65,8 @@ message Member {
   google.protobuf.Timestamp added_at = 4;
   // The account's birth date (Profile.birth_date): Gregorian "YYYY-MM-DD", or empty.
   string birth_date = 5;
+  // The account is a doctor: it may be chosen as Treatment.performed_by.
+  bool is_doctor = 6;
 }
 
 message ListMembersRequest {}
@@ -71,6 +81,8 @@ message FindUserRequest {
 
 message FindUserResponse {
   User user = 1;
+  // The account is a doctor: it may be chosen as Treatment.performed_by.
+  bool is_doctor = 2;
 }
 
 message CreateUserRequest {
@@ -102,12 +114,17 @@ message CreateUserRequest {
       max_len: 254
     }
   ];
+  // The person is a doctor (see Member.is_doctor).
+  bool is_doctor = 7;
 }
 
 message CreateUserResponse {
   User user = 1;
   // False when the account already existed.
   bool created = 2;
+  // The account is a doctor: as asked for a new account; for an existing one, as
+  // it already was (CreateUser changes nothing; see SetMemberDoctor).
+  bool is_doctor = 3;
 }
 
 message AddMemberRequest {
@@ -147,5 +164,15 @@ message SetMemberBirthDateRequest {
 }
 
 message SetMemberBirthDateResponse {
+  Member member = 1;
+}
+
+message SetMemberDoctorRequest {
+  // 16 raw UUID bytes.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+  bool is_doctor = 2;
+}
+
+message SetMemberDoctorResponse {
   Member member = 1;
 }

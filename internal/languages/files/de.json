@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 64,
+    "version": 66,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -522,15 +522,21 @@
     "performedBy": "Von {{name}}",
     "performedByNone": "Nicht angegeben",
     "performedByUnknown": "Ein Benutzer, der sich hier nicht angemeldet hat",
+    "recordedBy": "Erfasst von: {{name}}",
+    "computer": "Computer: {{name}}",
+    "unknown": "Unbekannt",
     "fields": {
       "performedOn": "Datum",
       "procedure": "Behandlung",
       "tooth": "Zahn",
       "performedBy": "Durchgeführt von",
-      "notes": "Notizen"
+      "notes": "Notizen",
+      "fee": "Kosten"
     },
     "hints": {
-      "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft."
+      "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft.",
+      "fee": "Optional. Wird den Schulden des Patienten hinzugefügt und nur auf diesem Computer gespeichert.",
+      "noDoctors": "Noch ist kein Benutzer als Arzt oder Ärztin markiert. Praxisinhaber können das in den Einstellungen unter „Benutzer der Praxis“ festlegen."
     },
     "dialog": {
       "addTitle": "Neue Behandlung",
@@ -546,7 +552,8 @@
       "procedureRequired": "Beschreiben Sie die Behandlung.",
       "invalidPerformer": "Die Angabe, wer die Behandlung durchgeführt hat, ist ungültig.",
       "invalidDate": "Das Behandlungsdatum ist ungültig.",
-      "notFound": "Diese Behandlung wurde nicht gefunden."
+      "notFound": "Diese Behandlung wurde nicht gefunden.",
+      "invalidFee": "Die Kosten müssen größer als null sein; leer lassen, wenn keine anfallen."
     }
   },
   "payments": {
@@ -614,6 +621,17 @@
       "invalidReference": "Die Referenznummer darf nur lateinische Buchstaben, Ziffern, Bindestriche, / und Punkte enthalten, höchstens 64 Zeichen.",
       "notFound": "Dieser Eintrag wurde nicht gefunden.",
       "notAllowed": "Nur wer diesen Eintrag erfasst hat oder Praxisinhaber können ihn ändern oder löschen."
+    }
+  },
+  "debts": {
+    "title": "Schulden",
+    "description": "Die Behandlungskosten des Patienten. Kosten beim Erfassen oder Bearbeiten einer Behandlung eingeben; sie werden nur auf diesem Computer gespeichert.",
+    "empty": "Für die Behandlungen dieses Patienten wurden noch keine Kosten erfasst.",
+    "edit": "Kosten bearbeiten",
+    "totals": {
+      "fees": "Kosten gesamt",
+      "remaining": "Restschuld",
+      "credit": "Guthaben des Patienten"
     }
   },
   "workHours": {
@@ -753,6 +771,14 @@
       "errors": {
         "notAdmin": "Nur Praxisinhaber können Geburtsdaten von Mitarbeitenden erfassen.",
         "needsServer": "Zum Erfassen eines Geburtsdatums ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
+      }
+    },
+    "doctor": {
+      "label": "Arzt/Ärztin",
+      "hint": "Nur Ärztinnen und Ärzte können als Durchführende einer Behandlung gewählt werden.",
+      "errors": {
+        "notAdmin": "Nur Praxisinhaber können festlegen, welche Mitarbeitenden Ärztinnen oder Ärzte sind.",
+        "needsServer": "Zum Festlegen, wer Arzt oder Ärztin ist, ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
       }
     }
   },

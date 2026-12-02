@@ -411,7 +411,10 @@ type Treatment struct {
 	// The patient (Patient.id).
 	PatientId []byte `protobuf:"bytes,2,opt,name=patient_id,json=patientId,proto3" json:"patient_id,omitempty"`
 	// The account of who performed it (16 bytes), or empty if not given. It need not
-	// be a member of the clinic (see MemberService.FindUser).
+	// be a member of the clinic (see MemberService.FindUser). Clients offer only
+	// doctors (Member.is_doctor, FindUserResponse.is_doctor) when recording; the
+	// server does not check it, so treatments recorded offline, or before an account
+	// stopped being a doctor, still sync.
 	PerformedBy []byte                 `protobuf:"bytes,3,opt,name=performed_by,json=performedBy,proto3" json:"performed_by,omitempty"`
 	PerformedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=performed_at,json=performedAt,proto3" json:"performed_at,omitempty"`
 	// The tooth, e.g. FDI "36". Empty if not about one tooth. At most 20 characters.
@@ -424,9 +427,25 @@ type Treatment struct {
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Set when the treatment was deleted. Deleted treatments stay as tombstones so
 	// every installation of the clinic learns about the deletion.
-	DeletedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DeletedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	// The account logged in on the installation when the treatment was first
+	// recorded (16 bytes), offline too: it may differ from the session that pushes it,
+	// and from performed_by. Set it when recording and keep it on every later change:
+	// the server keeps the value it first received and ignores later ones. Empty from
+	// clients older than this field: the server then takes the pushing session's
+	// account. An id that is no account (e.g. deleted since) is stored as empty
+	// rather than rejected. Empty in what other clinics receive (PatientService),
+	// and on treatments stored before it was kept.
+	RecordedBy []byte `protobuf:"bytes,10,opt,name=recorded_by,json=recordedBy,proto3" json:"recorded_by,omitempty"`
+	// Set by the server and ignored in Push: the installation (computer) the
+	// treatment was recorded on, i.e. the one that first sent it (16 bytes), and its
+	// computer name at that time. Empty in what other clinics receive
+	// (PatientService), on treatments stored before it was kept, and once the
+	// installation is deleted (the name stays).
+	RecordedInstallationId   []byte `protobuf:"bytes,11,opt,name=recorded_installation_id,json=recordedInstallationId,proto3" json:"recorded_installation_id,omitempty"`
+	RecordedInstallationName string `protobuf:"bytes,12,opt,name=recorded_installation_name,json=recordedInstallationName,proto3" json:"recorded_installation_name,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *Treatment) Reset() {
@@ -520,6 +539,27 @@ func (x *Treatment) GetDeletedAt() *timestamppb.Timestamp {
 		return x.DeletedAt
 	}
 	return nil
+}
+
+func (x *Treatment) GetRecordedBy() []byte {
+	if x != nil {
+		return x.RecordedBy
+	}
+	return nil
+}
+
+func (x *Treatment) GetRecordedInstallationId() []byte {
+	if x != nil {
+		return x.RecordedInstallationId
+	}
+	return nil
+}
+
+func (x *Treatment) GetRecordedInstallationName() string {
+	if x != nil {
+		return x.RecordedInstallationName
+	}
+	return ""
 }
 
 // One version of a medical alert: what a doctor must know about a patient before
@@ -834,7 +874,8 @@ func (x *GetPatientHistoryRequest) GetIdentity() *PersonIdentity {
 	return nil
 }
 
-// A treatment as another clinic sees it.
+// A treatment as another clinic sees it: who performed it, but not who recorded it
+// or on which installation (Treatment.recorded_by and recorded_installation_* are empty).
 type TreatmentHistoryEntry struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Treatment *Treatment             `protobuf:"bytes,1,opt,name=treatment,proto3" json:"treatment,omitempty"`
@@ -993,7 +1034,7 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"\x05email\x18\v \x01(\tB\r\xbaH\n" +
 	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\x12=\n" +
 	"\n" +
-	"blood_type\x18\f \x01(\x0e2\x14.dental.v1.BloodTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\tbloodType\"\xfa\x03\n" +
+	"blood_type\x18\f \x01(\x0e2\x14.dental.v1.BloodTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\tbloodType\"\xef\x05\n" +
 	"\tTreatment\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12&\n" +
 	"\n" +
@@ -1008,7 +1049,13 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\tupdatedAt\x129\n" +
 	"\n" +
-	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\"\xd2\x06\n" +
+	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12{\n" +
+	"\vrecorded_by\x18\n" +
+	" \x01(\fBZ\xbaHW\xba\x01T\n" +
+	"\x12recorded_by_length\x12\x19must be empty or 16 bytes\x1a#size(this) == 0 || size(this) == 16R\n" +
+	"recordedBy\x128\n" +
+	"\x18recorded_installation_id\x18\v \x01(\fR\x16recordedInstallationId\x12<\n" +
+	"\x1arecorded_installation_name\x18\f \x01(\tR\x18recordedInstallationName\"\xd2\x06\n" +
 	"\fMedicalAlert\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12\"\n" +
 	"\bentry_id\x18\x02 \x01(\fB\a\xbaH\x04z\x02h\x10R\aentryId\x12{\n" +

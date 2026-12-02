@@ -1493,7 +1493,9 @@ type GetUserResponse struct {
 	// Payments reported in the desktop app, newest first.
 	Payments []*Payment `protobuf:"bytes,8,rep,name=payments,proto3" json:"payments,omitempty"`
 	// Empty when none was given.
-	Email         string `protobuf:"bytes,9,opt,name=email,proto3" json:"email,omitempty"`
+	Email string `protobuf:"bytes,9,opt,name=email,proto3" json:"email,omitempty"`
+	// The account is a doctor (see SetUserDoctor).
+	IsDoctor      bool `protobuf:"varint,10,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1589,6 +1591,13 @@ func (x *GetUserResponse) GetEmail() string {
 		return x.Email
 	}
 	return ""
+}
+
+func (x *GetUserResponse) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
 }
 
 type SellSubscriptionRequest struct {
@@ -2403,7 +2412,9 @@ type ClinicMemberDetail struct {
 	MustChangePassword bool                   `protobuf:"varint,9,opt,name=must_change_password,json=mustChangePassword,proto3" json:"must_change_password,omitempty"`
 	AddedAt            *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
 	// The last login on one of this clinic's installations; unset if none.
-	LastLoginAt   *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_login_at,json=lastLoginAt,proto3" json:"last_login_at,omitempty"`
+	LastLoginAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_login_at,json=lastLoginAt,proto3" json:"last_login_at,omitempty"`
+	// The account is a doctor (see AdminService.SetUserDoctor).
+	IsDoctor      bool `protobuf:"varint,12,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2513,6 +2524,13 @@ func (x *ClinicMemberDetail) GetLastLoginAt() *timestamppb.Timestamp {
 		return x.LastLoginAt
 	}
 	return nil
+}
+
+func (x *ClinicMemberDetail) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
 }
 
 // A clinic in full, as the admin panel shows it under a subscription.
@@ -4191,7 +4209,9 @@ type UserListItem struct {
 	// the clinics the account owns.
 	InstallationCount uint32 `protobuf:"varint,12,opt,name=installation_count,json=installationCount,proto3" json:"installation_count,omitempty"`
 	// Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
-	BirthDate     string `protobuf:"bytes,13,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	BirthDate string `protobuf:"bytes,13,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	// The account is a doctor (see AdminService.SetUserDoctor).
+	IsDoctor      bool `protobuf:"varint,14,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4315,6 +4335,13 @@ func (x *UserListItem) GetBirthDate() string {
 		return x.BirthDate
 	}
 	return ""
+}
+
+func (x *UserListItem) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
 }
 
 type DeleteUserRequest struct {
@@ -4488,6 +4515,95 @@ func (*ResetUserPasswordResponse) Descriptor() ([]byte, []int) {
 	return file_dental_v1_admin_proto_rawDescGZIP(), []int{67}
 }
 
+type SetUserDoctorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes (UserListItem.user or GetUserResponse.user).
+	Id            []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	IsDoctor      bool   `protobuf:"varint,2,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserDoctorRequest) Reset() {
+	*x = SetUserDoctorRequest{}
+	mi := &file_dental_v1_admin_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserDoctorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserDoctorRequest) ProtoMessage() {}
+
+func (x *SetUserDoctorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_admin_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserDoctorRequest.ProtoReflect.Descriptor instead.
+func (*SetUserDoctorRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *SetUserDoctorRequest) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *SetUserDoctorRequest) GetIsDoctor() bool {
+	if x != nil {
+		return x.IsDoctor
+	}
+	return false
+}
+
+type SetUserDoctorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserDoctorResponse) Reset() {
+	*x = SetUserDoctorResponse{}
+	mi := &file_dental_v1_admin_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserDoctorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserDoctorResponse) ProtoMessage() {}
+
+func (x *SetUserDoctorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_admin_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserDoctorResponse.ProtoReflect.Descriptor instead.
+func (*SetUserDoctorResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_admin_proto_rawDescGZIP(), []int{69}
+}
+
 var File_dental_v1_admin_proto protoreflect.FileDescriptor
 
 const file_dental_v1_admin_proto_rawDesc = "" +
@@ -4587,7 +4703,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x12UpdatePlanResponse\x12#\n" +
 	"\x04plan\x18\x01 \x01(\v2\x0f.dental.v1.PlanR\x04plan\"O\n" +
 	"\x0eGetUserRequest\x12=\n" +
-	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\x9e\x03\n" +
+	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\xbb\x03\n" +
 	"\x0fGetUserResponse\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
@@ -4598,7 +4714,9 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\rowned_clinics\x18\x06 \x03(\v2\x18.dental.v1.ClinicSummaryR\fownedClinics\x12=\n" +
 	"\rsubscriptions\x18\a \x03(\v2\x17.dental.v1.SubscriptionR\rsubscriptions\x12.\n" +
 	"\bpayments\x18\b \x03(\v2\x12.dental.v1.PaymentR\bpayments\x12\x14\n" +
-	"\x05email\x18\t \x01(\tR\x05email\"{\n" +
+	"\x05email\x18\t \x01(\tR\x05email\x12\x1b\n" +
+	"\tis_doctor\x18\n" +
+	" \x01(\bR\bisDoctor\"{\n" +
 	"\x17SellSubscriptionRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12 \n" +
 	"\aplan_id\x18\x02 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06planId\x12\x1c\n" +
@@ -4653,7 +4771,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"maxClinics\x123\n" +
 	"\x16max_devices_per_clinic\x18\t \x01(\rR\x13maxDevicesPerClinic\x127\n" +
 	"\amembers\x18\n" +
-	" \x03(\v2\x1d.dental.v1.ClinicMemberDetailR\amembers\"\xb6\x03\n" +
+	" \x03(\v2\x1d.dental.v1.ClinicMemberDetailR\amembers\"\xd3\x03\n" +
 	"\x12ClinicMemberDetail\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
@@ -4667,7 +4785,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x14must_change_password\x18\t \x01(\bR\x12mustChangePassword\x125\n" +
 	"\badded_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\x12>\n" +
-	"\rlast_login_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\"\xbd\x04\n" +
+	"\rlast_login_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\x12\x1b\n" +
+	"\tis_doctor\x18\f \x01(\bR\bisDoctor\"\xbd\x04\n" +
 	"\fClinicDetail\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
@@ -4812,7 +4931,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x11ListUsersResponse\x12-\n" +
 	"\x05users\x18\x01 \x03(\v2\x17.dental.v1.UserListItemR\x05users\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\rR\n" +
-	"totalCount\"\xb1\x04\n" +
+	"totalCount\"\xce\x04\n" +
 	"\fUserListItem\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
@@ -4830,7 +4949,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\rlast_login_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vlastLoginAt\x12-\n" +
 	"\x12installation_count\x18\f \x01(\rR\x11installationCount\x12\x1d\n" +
 	"\n" +
-	"birth_date\x18\r \x01(\tR\tbirthDate\",\n" +
+	"birth_date\x18\r \x01(\tR\tbirthDate\x12\x1b\n" +
+	"\tis_doctor\x18\x0e \x01(\bR\bisDoctor\",\n" +
 	"\x11DeleteUserRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"\x14\n" +
 	"\x12DeleteUserResponse\"\xb4\x02\n" +
@@ -4838,13 +4958,17 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12\xfe\x01\n" +
 	"\x12temporary_password\x18\x02 \x01(\tB\xce\x01\xbaH\xca\x01\xba\x01\xc1\x01\n" +
 	"\rweak_password\x12Tmust have at least 8 characters, a lowercase letter, an uppercase letter and a digit\x1aZsize(this) >= 8 && this.matches('[a-z]') && this.matches('[A-Z]') && this.matches('[0-9]')r\x03\x18\x80\x02R\x11temporaryPassword\"\x1b\n" +
-	"\x19ResetUserPasswordResponse*\xbc\x01\n" +
+	"\x19ResetUserPasswordResponse\"L\n" +
+	"\x14SetUserDoctorRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12\x1b\n" +
+	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"\x17\n" +
+	"\x15SetUserDoctorResponse*\xbc\x01\n" +
 	"\x12SubscriptionStatus\x12#\n" +
 	"\x1fSUBSCRIPTION_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aSUBSCRIPTION_STATUS_ACTIVE\x10\x01\x12 \n" +
 	"\x1cSUBSCRIPTION_STATUS_UPCOMING\x10\x02\x12\x1d\n" +
 	"\x19SUBSCRIPTION_STATUS_ENDED\x10\x03\x12 \n" +
-	"\x1cSUBSCRIPTION_STATUS_CANCELED\x10\x042\xef\x14\n" +
+	"\x1cSUBSCRIPTION_STATUS_CANCELED\x10\x042\xc5\x15\n" +
 	"\fAdminService\x12T\n" +
 	"\x05Login\x12#.dental.v1.AdminServiceLoginRequest\x1a$.dental.v1.AdminServiceLoginResponse\"\x00\x12W\n" +
 	"\x06Logout\x12$.dental.v1.AdminServiceLogoutRequest\x1a%.dental.v1.AdminServiceLogoutResponse\"\x00\x12l\n" +
@@ -4875,7 +4999,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\tListUsers\x12\x1b.dental.v1.ListUsersRequest\x1a\x1c.dental.v1.ListUsersResponse\"\x00\x12`\n" +
 	"\x11ResetUserPassword\x12#.dental.v1.ResetUserPasswordRequest\x1a$.dental.v1.ResetUserPasswordResponse\"\x00\x12K\n" +
 	"\n" +
-	"DeleteUser\x12\x1c.dental.v1.DeleteUserRequest\x1a\x1d.dental.v1.DeleteUserResponse\"\x00\x12`\n" +
+	"DeleteUser\x12\x1c.dental.v1.DeleteUserRequest\x1a\x1d.dental.v1.DeleteUserResponse\"\x00\x12T\n" +
+	"\rSetUserDoctor\x12\x1f.dental.v1.SetUserDoctorRequest\x1a .dental.v1.SetUserDoctorResponse\"\x00\x12`\n" +
 	"\x11GetServerSettings\x12#.dental.v1.GetServerSettingsRequest\x1a$.dental.v1.GetServerSettingsResponse\"\x00\x12i\n" +
 	"\x14UpdateServerSettings\x12&.dental.v1.UpdateServerSettingsRequest\x1a'.dental.v1.UpdateServerSettingsResponse\"\x00\x12\x81\x01\n" +
 	"\x1cSetInstallationOfflineAccess\x12..dental.v1.SetInstallationOfflineAccessRequest\x1a/.dental.v1.SetInstallationOfflineAccessResponse\"\x00B\x86\x01\n" +
@@ -4896,7 +5021,7 @@ func file_dental_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_dental_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_dental_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 68)
+var file_dental_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
 var file_dental_v1_admin_proto_goTypes = []any{
 	(SubscriptionStatus)(0),                      // 0: dental.v1.SubscriptionStatus
 	(*ServerSettings)(nil),                       // 1: dental.v1.ServerSettings
@@ -4967,107 +5092,109 @@ var file_dental_v1_admin_proto_goTypes = []any{
 	(*DeleteUserResponse)(nil),                   // 66: dental.v1.DeleteUserResponse
 	(*ResetUserPasswordRequest)(nil),             // 67: dental.v1.ResetUserPasswordRequest
 	(*ResetUserPasswordResponse)(nil),            // 68: dental.v1.ResetUserPasswordResponse
-	(*durationpb.Duration)(nil),                  // 69: google.protobuf.Duration
-	(*timestamppb.Timestamp)(nil),                // 70: google.protobuf.Timestamp
-	(*Plan)(nil),                                 // 71: dental.v1.Plan
-	(*PersonIdentity)(nil),                       // 72: dental.v1.PersonIdentity
-	(*User)(nil),                                 // 73: dental.v1.User
-	(*Subscription)(nil),                         // 74: dental.v1.Subscription
-	(*Payment)(nil),                              // 75: dental.v1.Payment
-	(*GeoLocation)(nil),                          // 76: dental.v1.GeoLocation
-	(PaymentStatus)(0),                           // 77: dental.v1.PaymentStatus
-	(*PaymentAccount)(nil),                       // 78: dental.v1.PaymentAccount
-	(Gender)(0),                                  // 79: dental.v1.Gender
-	(BloodType)(0),                               // 80: dental.v1.BloodType
-	(*MedicalAlertRecord)(nil),                   // 81: dental.v1.MedicalAlertRecord
+	(*SetUserDoctorRequest)(nil),                 // 69: dental.v1.SetUserDoctorRequest
+	(*SetUserDoctorResponse)(nil),                // 70: dental.v1.SetUserDoctorResponse
+	(*durationpb.Duration)(nil),                  // 71: google.protobuf.Duration
+	(*timestamppb.Timestamp)(nil),                // 72: google.protobuf.Timestamp
+	(*Plan)(nil),                                 // 73: dental.v1.Plan
+	(*PersonIdentity)(nil),                       // 74: dental.v1.PersonIdentity
+	(*User)(nil),                                 // 75: dental.v1.User
+	(*Subscription)(nil),                         // 76: dental.v1.Subscription
+	(*Payment)(nil),                              // 77: dental.v1.Payment
+	(*GeoLocation)(nil),                          // 78: dental.v1.GeoLocation
+	(PaymentStatus)(0),                           // 79: dental.v1.PaymentStatus
+	(*PaymentAccount)(nil),                       // 80: dental.v1.PaymentAccount
+	(Gender)(0),                                  // 81: dental.v1.Gender
+	(BloodType)(0),                               // 82: dental.v1.BloodType
+	(*MedicalAlertRecord)(nil),                   // 83: dental.v1.MedicalAlertRecord
 }
 var file_dental_v1_admin_proto_depIdxs = []int32{
-	69,  // 0: dental.v1.ServerSettings.offline_access:type_name -> google.protobuf.Duration
-	70,  // 1: dental.v1.ServerSettings.updated_at:type_name -> google.protobuf.Timestamp
-	69,  // 2: dental.v1.ServerSettings.session_ttl:type_name -> google.protobuf.Duration
+	71,  // 0: dental.v1.ServerSettings.offline_access:type_name -> google.protobuf.Duration
+	72,  // 1: dental.v1.ServerSettings.updated_at:type_name -> google.protobuf.Timestamp
+	71,  // 2: dental.v1.ServerSettings.session_ttl:type_name -> google.protobuf.Duration
 	1,   // 3: dental.v1.GetServerSettingsResponse.settings:type_name -> dental.v1.ServerSettings
-	69,  // 4: dental.v1.UpdateServerSettingsRequest.offline_access:type_name -> google.protobuf.Duration
-	69,  // 5: dental.v1.UpdateServerSettingsRequest.session_ttl:type_name -> google.protobuf.Duration
+	71,  // 4: dental.v1.UpdateServerSettingsRequest.offline_access:type_name -> google.protobuf.Duration
+	71,  // 5: dental.v1.UpdateServerSettingsRequest.session_ttl:type_name -> google.protobuf.Duration
 	1,   // 6: dental.v1.UpdateServerSettingsResponse.settings:type_name -> dental.v1.ServerSettings
-	69,  // 7: dental.v1.SetInstallationOfflineAccessRequest.offline_access:type_name -> google.protobuf.Duration
-	69,  // 8: dental.v1.SetInstallationOfflineAccessResponse.offline_access:type_name -> google.protobuf.Duration
-	69,  // 9: dental.v1.SetInstallationOfflineAccessResponse.offline_access_override:type_name -> google.protobuf.Duration
-	70,  // 10: dental.v1.ClinicSummary.created_at:type_name -> google.protobuf.Timestamp
-	70,  // 11: dental.v1.AdminServiceLoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
+	71,  // 7: dental.v1.SetInstallationOfflineAccessRequest.offline_access:type_name -> google.protobuf.Duration
+	71,  // 8: dental.v1.SetInstallationOfflineAccessResponse.offline_access:type_name -> google.protobuf.Duration
+	71,  // 9: dental.v1.SetInstallationOfflineAccessResponse.offline_access_override:type_name -> google.protobuf.Duration
+	72,  // 10: dental.v1.ClinicSummary.created_at:type_name -> google.protobuf.Timestamp
+	72,  // 11: dental.v1.AdminServiceLoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
 	8,   // 12: dental.v1.AdminServiceLoginResponse.admin:type_name -> dental.v1.Admin
 	8,   // 13: dental.v1.AdminServiceUpdateProfileResponse.admin:type_name -> dental.v1.Admin
 	8,   // 14: dental.v1.CreateAdminResponse.admin:type_name -> dental.v1.Admin
-	71,  // 15: dental.v1.ListPlansResponse.plans:type_name -> dental.v1.Plan
-	71,  // 16: dental.v1.CreatePlanResponse.plan:type_name -> dental.v1.Plan
-	71,  // 17: dental.v1.UpdatePlanResponse.plan:type_name -> dental.v1.Plan
-	72,  // 18: dental.v1.GetUserRequest.identity:type_name -> dental.v1.PersonIdentity
-	73,  // 19: dental.v1.GetUserResponse.user:type_name -> dental.v1.User
-	72,  // 20: dental.v1.GetUserResponse.identity:type_name -> dental.v1.PersonIdentity
-	70,  // 21: dental.v1.GetUserResponse.created_at:type_name -> google.protobuf.Timestamp
+	73,  // 15: dental.v1.ListPlansResponse.plans:type_name -> dental.v1.Plan
+	73,  // 16: dental.v1.CreatePlanResponse.plan:type_name -> dental.v1.Plan
+	73,  // 17: dental.v1.UpdatePlanResponse.plan:type_name -> dental.v1.Plan
+	74,  // 18: dental.v1.GetUserRequest.identity:type_name -> dental.v1.PersonIdentity
+	75,  // 19: dental.v1.GetUserResponse.user:type_name -> dental.v1.User
+	74,  // 20: dental.v1.GetUserResponse.identity:type_name -> dental.v1.PersonIdentity
+	72,  // 21: dental.v1.GetUserResponse.created_at:type_name -> google.protobuf.Timestamp
 	9,   // 22: dental.v1.GetUserResponse.owned_clinics:type_name -> dental.v1.ClinicSummary
-	74,  // 23: dental.v1.GetUserResponse.subscriptions:type_name -> dental.v1.Subscription
-	75,  // 24: dental.v1.GetUserResponse.payments:type_name -> dental.v1.Payment
-	74,  // 25: dental.v1.SellSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
-	74,  // 26: dental.v1.CancelSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
+	76,  // 23: dental.v1.GetUserResponse.subscriptions:type_name -> dental.v1.Subscription
+	77,  // 24: dental.v1.GetUserResponse.payments:type_name -> dental.v1.Payment
+	76,  // 25: dental.v1.SellSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
+	76,  // 26: dental.v1.CancelSubscriptionResponse.subscription:type_name -> dental.v1.Subscription
 	0,   // 27: dental.v1.ListSubscriptionsRequest.status:type_name -> dental.v1.SubscriptionStatus
 	36,  // 28: dental.v1.ListSubscriptionsResponse.items:type_name -> dental.v1.SubscriptionListItem
-	74,  // 29: dental.v1.SubscriptionListItem.subscription:type_name -> dental.v1.Subscription
+	76,  // 29: dental.v1.SubscriptionListItem.subscription:type_name -> dental.v1.Subscription
 	0,   // 30: dental.v1.SubscriptionListItem.status:type_name -> dental.v1.SubscriptionStatus
-	73,  // 31: dental.v1.SubscriptionListItem.user:type_name -> dental.v1.User
-	72,  // 32: dental.v1.SubscriptionListItem.identity:type_name -> dental.v1.PersonIdentity
-	75,  // 33: dental.v1.SubscriptionListItem.purchase:type_name -> dental.v1.Payment
+	75,  // 31: dental.v1.SubscriptionListItem.user:type_name -> dental.v1.User
+	74,  // 32: dental.v1.SubscriptionListItem.identity:type_name -> dental.v1.PersonIdentity
+	77,  // 33: dental.v1.SubscriptionListItem.purchase:type_name -> dental.v1.Payment
 	9,   // 34: dental.v1.SubscriptionListItem.owned_clinics:type_name -> dental.v1.ClinicSummary
 	36,  // 35: dental.v1.GetSubscriptionResponse.item:type_name -> dental.v1.SubscriptionListItem
 	42,  // 36: dental.v1.GetSubscriptionResponse.clinics:type_name -> dental.v1.ClinicDetail
 	42,  // 37: dental.v1.GetClinicResponse.clinic:type_name -> dental.v1.ClinicDetail
-	73,  // 38: dental.v1.GetClinicResponse.owner:type_name -> dental.v1.User
-	72,  // 39: dental.v1.GetClinicResponse.owner_identity:type_name -> dental.v1.PersonIdentity
-	70,  // 40: dental.v1.GetClinicResponse.paid_until:type_name -> google.protobuf.Timestamp
+	75,  // 38: dental.v1.GetClinicResponse.owner:type_name -> dental.v1.User
+	74,  // 39: dental.v1.GetClinicResponse.owner_identity:type_name -> dental.v1.PersonIdentity
+	72,  // 40: dental.v1.GetClinicResponse.paid_until:type_name -> google.protobuf.Timestamp
 	41,  // 41: dental.v1.GetClinicResponse.members:type_name -> dental.v1.ClinicMemberDetail
-	73,  // 42: dental.v1.ClinicMemberDetail.user:type_name -> dental.v1.User
-	72,  // 43: dental.v1.ClinicMemberDetail.identity:type_name -> dental.v1.PersonIdentity
-	70,  // 44: dental.v1.ClinicMemberDetail.added_at:type_name -> google.protobuf.Timestamp
-	70,  // 45: dental.v1.ClinicMemberDetail.last_login_at:type_name -> google.protobuf.Timestamp
-	76,  // 46: dental.v1.ClinicDetail.location:type_name -> dental.v1.GeoLocation
-	70,  // 47: dental.v1.ClinicDetail.created_at:type_name -> google.protobuf.Timestamp
-	70,  // 48: dental.v1.ClinicDetail.updated_at:type_name -> google.protobuf.Timestamp
+	75,  // 42: dental.v1.ClinicMemberDetail.user:type_name -> dental.v1.User
+	74,  // 43: dental.v1.ClinicMemberDetail.identity:type_name -> dental.v1.PersonIdentity
+	72,  // 44: dental.v1.ClinicMemberDetail.added_at:type_name -> google.protobuf.Timestamp
+	72,  // 45: dental.v1.ClinicMemberDetail.last_login_at:type_name -> google.protobuf.Timestamp
+	78,  // 46: dental.v1.ClinicDetail.location:type_name -> dental.v1.GeoLocation
+	72,  // 47: dental.v1.ClinicDetail.created_at:type_name -> google.protobuf.Timestamp
+	72,  // 48: dental.v1.ClinicDetail.updated_at:type_name -> google.protobuf.Timestamp
 	43,  // 49: dental.v1.ClinicDetail.installations:type_name -> dental.v1.InstallationDetail
-	69,  // 50: dental.v1.InstallationDetail.offline_access:type_name -> google.protobuf.Duration
-	70,  // 51: dental.v1.InstallationDetail.created_at:type_name -> google.protobuf.Timestamp
-	70,  // 52: dental.v1.InstallationDetail.last_seen_at:type_name -> google.protobuf.Timestamp
-	70,  // 53: dental.v1.InstallationDetail.revoked_at:type_name -> google.protobuf.Timestamp
-	70,  // 54: dental.v1.InstallationDetail.last_login_at:type_name -> google.protobuf.Timestamp
-	73,  // 55: dental.v1.InstallationDetail.last_login_user:type_name -> dental.v1.User
-	70,  // 56: dental.v1.InstallationDetail.deactivated_at:type_name -> google.protobuf.Timestamp
-	70,  // 57: dental.v1.InstallationDetail.access_expires_at:type_name -> google.protobuf.Timestamp
-	69,  // 58: dental.v1.InstallationDetail.offline_access_override:type_name -> google.protobuf.Duration
-	77,  // 59: dental.v1.ListPaymentsRequest.status:type_name -> dental.v1.PaymentStatus
+	71,  // 50: dental.v1.InstallationDetail.offline_access:type_name -> google.protobuf.Duration
+	72,  // 51: dental.v1.InstallationDetail.created_at:type_name -> google.protobuf.Timestamp
+	72,  // 52: dental.v1.InstallationDetail.last_seen_at:type_name -> google.protobuf.Timestamp
+	72,  // 53: dental.v1.InstallationDetail.revoked_at:type_name -> google.protobuf.Timestamp
+	72,  // 54: dental.v1.InstallationDetail.last_login_at:type_name -> google.protobuf.Timestamp
+	75,  // 55: dental.v1.InstallationDetail.last_login_user:type_name -> dental.v1.User
+	72,  // 56: dental.v1.InstallationDetail.deactivated_at:type_name -> google.protobuf.Timestamp
+	72,  // 57: dental.v1.InstallationDetail.access_expires_at:type_name -> google.protobuf.Timestamp
+	71,  // 58: dental.v1.InstallationDetail.offline_access_override:type_name -> google.protobuf.Duration
+	79,  // 59: dental.v1.ListPaymentsRequest.status:type_name -> dental.v1.PaymentStatus
 	46,  // 60: dental.v1.ListPaymentsResponse.payments:type_name -> dental.v1.PaymentReview
-	75,  // 61: dental.v1.PaymentReview.payment:type_name -> dental.v1.Payment
-	73,  // 62: dental.v1.PaymentReview.user:type_name -> dental.v1.User
-	72,  // 63: dental.v1.PaymentReview.identity:type_name -> dental.v1.PersonIdentity
-	78,  // 64: dental.v1.PaymentReview.account:type_name -> dental.v1.PaymentAccount
-	75,  // 65: dental.v1.ApprovePaymentResponse.payment:type_name -> dental.v1.Payment
-	74,  // 66: dental.v1.ApprovePaymentResponse.subscription:type_name -> dental.v1.Subscription
-	75,  // 67: dental.v1.RejectPaymentResponse.payment:type_name -> dental.v1.Payment
-	78,  // 68: dental.v1.ListPaymentAccountsResponse.accounts:type_name -> dental.v1.PaymentAccount
-	78,  // 69: dental.v1.CreatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
-	78,  // 70: dental.v1.UpdatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
+	77,  // 61: dental.v1.PaymentReview.payment:type_name -> dental.v1.Payment
+	75,  // 62: dental.v1.PaymentReview.user:type_name -> dental.v1.User
+	74,  // 63: dental.v1.PaymentReview.identity:type_name -> dental.v1.PersonIdentity
+	80,  // 64: dental.v1.PaymentReview.account:type_name -> dental.v1.PaymentAccount
+	77,  // 65: dental.v1.ApprovePaymentResponse.payment:type_name -> dental.v1.Payment
+	76,  // 66: dental.v1.ApprovePaymentResponse.subscription:type_name -> dental.v1.Subscription
+	77,  // 67: dental.v1.RejectPaymentResponse.payment:type_name -> dental.v1.Payment
+	80,  // 68: dental.v1.ListPaymentAccountsResponse.accounts:type_name -> dental.v1.PaymentAccount
+	80,  // 69: dental.v1.CreatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
+	80,  // 70: dental.v1.UpdatePaymentAccountResponse.account:type_name -> dental.v1.PaymentAccount
 	59,  // 71: dental.v1.ListPatientsResponse.patients:type_name -> dental.v1.PatientListItem
-	72,  // 72: dental.v1.PatientListItem.identity:type_name -> dental.v1.PersonIdentity
-	79,  // 73: dental.v1.PatientListItem.gender:type_name -> dental.v1.Gender
-	70,  // 74: dental.v1.PatientListItem.created_at:type_name -> google.protobuf.Timestamp
-	70,  // 75: dental.v1.PatientListItem.updated_at:type_name -> google.protobuf.Timestamp
-	70,  // 76: dental.v1.PatientListItem.medical_alerts_updated_at:type_name -> google.protobuf.Timestamp
-	80,  // 77: dental.v1.PatientListItem.blood_type:type_name -> dental.v1.BloodType
+	74,  // 72: dental.v1.PatientListItem.identity:type_name -> dental.v1.PersonIdentity
+	81,  // 73: dental.v1.PatientListItem.gender:type_name -> dental.v1.Gender
+	72,  // 74: dental.v1.PatientListItem.created_at:type_name -> google.protobuf.Timestamp
+	72,  // 75: dental.v1.PatientListItem.updated_at:type_name -> google.protobuf.Timestamp
+	72,  // 76: dental.v1.PatientListItem.medical_alerts_updated_at:type_name -> google.protobuf.Timestamp
+	82,  // 77: dental.v1.PatientListItem.blood_type:type_name -> dental.v1.BloodType
 	59,  // 78: dental.v1.GetPatientResponse.patient:type_name -> dental.v1.PatientListItem
-	81,  // 79: dental.v1.GetPatientResponse.medical_alerts:type_name -> dental.v1.MedicalAlertRecord
+	83,  // 79: dental.v1.GetPatientResponse.medical_alerts:type_name -> dental.v1.MedicalAlertRecord
 	64,  // 80: dental.v1.ListUsersResponse.users:type_name -> dental.v1.UserListItem
-	73,  // 81: dental.v1.UserListItem.user:type_name -> dental.v1.User
-	72,  // 82: dental.v1.UserListItem.identity:type_name -> dental.v1.PersonIdentity
-	70,  // 83: dental.v1.UserListItem.created_at:type_name -> google.protobuf.Timestamp
-	70,  // 84: dental.v1.UserListItem.paid_until:type_name -> google.protobuf.Timestamp
-	70,  // 85: dental.v1.UserListItem.last_login_at:type_name -> google.protobuf.Timestamp
+	75,  // 81: dental.v1.UserListItem.user:type_name -> dental.v1.User
+	74,  // 82: dental.v1.UserListItem.identity:type_name -> dental.v1.PersonIdentity
+	72,  // 83: dental.v1.UserListItem.created_at:type_name -> google.protobuf.Timestamp
+	72,  // 84: dental.v1.UserListItem.paid_until:type_name -> google.protobuf.Timestamp
+	72,  // 85: dental.v1.UserListItem.last_login_at:type_name -> google.protobuf.Timestamp
 	10,  // 86: dental.v1.AdminService.Login:input_type -> dental.v1.AdminServiceLoginRequest
 	12,  // 87: dental.v1.AdminService.Logout:input_type -> dental.v1.AdminServiceLogoutRequest
 	14,  // 88: dental.v1.AdminService.UpdateProfile:input_type -> dental.v1.AdminServiceUpdateProfileRequest
@@ -5094,40 +5221,42 @@ var file_dental_v1_admin_proto_depIdxs = []int32{
 	62,  // 109: dental.v1.AdminService.ListUsers:input_type -> dental.v1.ListUsersRequest
 	67,  // 110: dental.v1.AdminService.ResetUserPassword:input_type -> dental.v1.ResetUserPasswordRequest
 	65,  // 111: dental.v1.AdminService.DeleteUser:input_type -> dental.v1.DeleteUserRequest
-	2,   // 112: dental.v1.AdminService.GetServerSettings:input_type -> dental.v1.GetServerSettingsRequest
-	4,   // 113: dental.v1.AdminService.UpdateServerSettings:input_type -> dental.v1.UpdateServerSettingsRequest
-	6,   // 114: dental.v1.AdminService.SetInstallationOfflineAccess:input_type -> dental.v1.SetInstallationOfflineAccessRequest
-	11,  // 115: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
-	13,  // 116: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
-	15,  // 117: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
-	17,  // 118: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
-	19,  // 119: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
-	21,  // 120: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
-	23,  // 121: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
-	25,  // 122: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
-	27,  // 123: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
-	29,  // 124: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
-	31,  // 125: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
-	33,  // 126: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
-	35,  // 127: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
-	38,  // 128: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
-	40,  // 129: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
-	45,  // 130: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
-	48,  // 131: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
-	50,  // 132: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
-	52,  // 133: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
-	54,  // 134: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
-	56,  // 135: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
-	58,  // 136: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
-	61,  // 137: dental.v1.AdminService.GetPatient:output_type -> dental.v1.GetPatientResponse
-	63,  // 138: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
-	68,  // 139: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
-	66,  // 140: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
-	3,   // 141: dental.v1.AdminService.GetServerSettings:output_type -> dental.v1.GetServerSettingsResponse
-	5,   // 142: dental.v1.AdminService.UpdateServerSettings:output_type -> dental.v1.UpdateServerSettingsResponse
-	7,   // 143: dental.v1.AdminService.SetInstallationOfflineAccess:output_type -> dental.v1.SetInstallationOfflineAccessResponse
-	115, // [115:144] is the sub-list for method output_type
-	86,  // [86:115] is the sub-list for method input_type
+	69,  // 112: dental.v1.AdminService.SetUserDoctor:input_type -> dental.v1.SetUserDoctorRequest
+	2,   // 113: dental.v1.AdminService.GetServerSettings:input_type -> dental.v1.GetServerSettingsRequest
+	4,   // 114: dental.v1.AdminService.UpdateServerSettings:input_type -> dental.v1.UpdateServerSettingsRequest
+	6,   // 115: dental.v1.AdminService.SetInstallationOfflineAccess:input_type -> dental.v1.SetInstallationOfflineAccessRequest
+	11,  // 116: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
+	13,  // 117: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
+	15,  // 118: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
+	17,  // 119: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
+	19,  // 120: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
+	21,  // 121: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
+	23,  // 122: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
+	25,  // 123: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
+	27,  // 124: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
+	29,  // 125: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
+	31,  // 126: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
+	33,  // 127: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
+	35,  // 128: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
+	38,  // 129: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
+	40,  // 130: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
+	45,  // 131: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
+	48,  // 132: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
+	50,  // 133: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
+	52,  // 134: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
+	54,  // 135: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
+	56,  // 136: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
+	58,  // 137: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
+	61,  // 138: dental.v1.AdminService.GetPatient:output_type -> dental.v1.GetPatientResponse
+	63,  // 139: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
+	68,  // 140: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
+	66,  // 141: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
+	70,  // 142: dental.v1.AdminService.SetUserDoctor:output_type -> dental.v1.SetUserDoctorResponse
+	3,   // 143: dental.v1.AdminService.GetServerSettings:output_type -> dental.v1.GetServerSettingsResponse
+	5,   // 144: dental.v1.AdminService.UpdateServerSettings:output_type -> dental.v1.UpdateServerSettingsResponse
+	7,   // 145: dental.v1.AdminService.SetInstallationOfflineAccess:output_type -> dental.v1.SetInstallationOfflineAccessResponse
+	116, // [116:146] is the sub-list for method output_type
+	86,  // [86:116] is the sub-list for method input_type
 	86,  // [86:86] is the sub-list for extension type_name
 	86,  // [86:86] is the sub-list for extension extendee
 	0,   // [0:86] is the sub-list for field type_name
@@ -5149,7 +5278,7 @@ func file_dental_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_admin_proto_rawDesc), len(file_dental_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   68,
+			NumMessages:   70,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

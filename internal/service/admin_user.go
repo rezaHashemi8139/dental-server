@@ -14,7 +14,7 @@ import (
 	"dental-server/internal/secure"
 )
 
-// Listing, resetting and deleting the accounts of the desktop app. GetUser (admin.go) gives one in full.
+// Listing, resetting, marking as doctors and deleting the accounts of the desktop app. GetUser (admin.go) gives one in full.
 
 // ResetUserPassword gives the account a temporary password that must be changed
 // (AuthService.ChangePassword) before it can log in, and ends its sessions.
@@ -49,6 +49,21 @@ func (s *AdminService) ResetUserPassword(ctx context.Context, req *dentalv1.Rese
 		return nil, internal(err)
 	}
 	return &dentalv1.ResetUserPasswordResponse{}, nil
+}
+
+func (s *AdminService) SetUserDoctor(ctx context.Context, req *dentalv1.SetUserDoctorRequest) (*dentalv1.SetUserDoctorResponse, error) {
+	id, ok := toUUID(req.GetId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	tag, err := s.d.DB.Exec(ctx, `UPDATE users SET is_doctor = $2, updated_at = now() WHERE id = $1`, id, req.GetIsDoctor())
+	if err != nil {
+		return nil, internal(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	}
+	return &dentalv1.SetUserDoctorResponse{}, nil
 }
 
 func (s *AdminService) DeleteUser(ctx context.Context, req *dentalv1.DeleteUserRequest) (*dentalv1.DeleteUserResponse, error) {
@@ -132,7 +147,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 	// The plan of the subscription in force at $4 (see subscriptionStatusSQL: active).
 	rows, err := s.d.DB.Query(ctx, `
 		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
-		       u.disabled_at IS NOT NULL, u.created_at,
+		       u.disabled_at IS NOT NULL, u.is_doctor, u.created_at,
 		       (SELECT count(*) FROM clinics c WHERE c.owner_id = u.id),
 		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id),
 		       (SELECT count(*) FROM installations i JOIN clinics c ON c.id = i.clinic_id
@@ -157,7 +172,8 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 		var lastLogin pgtype.Timestamptz
 		item := &dentalv1.UserListItem{User: &dentalv1.User{}, Identity: &dentalv1.PersonIdentity{}}
 		if err := rows.Scan(&id, &item.User.Username, &item.User.FullName, &item.Identity.Number, &item.Phone,
-			&item.Email, &item.BirthDate, &item.Disabled, &createdAt, &owned, &member, &installations, &planName, &lastLogin); err != nil {
+			&item.Email, &item.BirthDate, &item.Disabled, &item.IsDoctor, &createdAt, &owned, &member, &installations,
+			&planName, &lastLogin); err != nil {
 			return nil, internal(err)
 		}
 		item.User.Id = uuidBytes(id)

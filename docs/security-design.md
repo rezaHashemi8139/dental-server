@@ -42,8 +42,11 @@ on sale and its purchase limit allows; they can upgrade later.
   can create one for someone with a temporary password (`MemberService.CreateUser`; if the
   person already has an account, that one is returned). The temporary password must be
   changed with `AuthService.ChangePassword` before the first login.
-- Membership is per clinic: a member may log in on every installation of the clinic. Roles
-  (doctor, secretary...) stay in the local database.
+- Membership is per clinic: a member may log in on every installation of the clinic. The
+  server also keeps which accounts are doctors (`users.is_doctor`), set by a clinic admin for
+  their members (`MemberService.SetMemberDoctor`) or from the admin panel
+  (`AdminService.SetUserDoctor`); only doctors are offered as who performed a treatment.
+  Other roles (secretary...) stay in the local database.
 - Only the clinic owner buys a subscription: in the app (`BillingService`) or from the admin
   panel. It limits how many clinics the owner may have and how many active installations each
   clinic may have; when there are more, the oldest ones are covered.
@@ -231,7 +234,11 @@ and their treatments are also synced with this server (`SyncService`,
   or records a treatment for them, is linked to them (`clinic_patients`) and receives
   later changes to their details.
 - Treatments belong to the clinic that recorded them: only its installations receive
-  or change them. Deletions are kept as tombstones, so they sync too.
+  or change them. Deletions are kept as tombstones, so they sync too. Each treatment keeps
+  who performed it (`performed_by`), who recorded it (`recorded_by`, sent by the client:
+  the account logged in at the time, offline too) and the installation it was recorded on
+  (set by the server from the session that first sends it, with its computer name). Who
+  recorded it and where never change after that, and other clinics never see them.
 - Medical alerts (allergies, important medications, conditions, notes; `MedicalAlert`)
   go with their patient: every clinic linked to the patient receives the current version
   of each alert (in Pull and in the patient's history), without who recorded it or where;

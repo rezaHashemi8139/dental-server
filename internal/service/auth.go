@@ -57,16 +57,18 @@ type account struct {
 	// Set when someone else creates the account: the password is then temporary
 	// and must be changed before the first login.
 	CreatedBy pgtype.UUID
+	// The person is a doctor (users.is_doctor).
+	IsDoctor bool
 }
 
 // insertUser creates an account. Fails with username_taken or identity_taken.
 func insertUser(ctx context.Context, q querier, a account) (*dentalv1.User, pgtype.UUID, error) {
 	var id pgtype.UUID
 	err := q.QueryRow(ctx, `
-		INSERT INTO users (username, password_hash, full_name, identity, phone, email, must_change_password, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		INSERT INTO users (username, password_hash, full_name, identity, phone, email, must_change_password, created_by, is_doctor)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
 		a.Username, secure.HashPassword(a.Password), a.FullName, a.Identity.GetNumber(), a.Phone, a.Email,
-		a.CreatedBy.Valid, a.CreatedBy,
+		a.CreatedBy.Valid, a.CreatedBy, a.IsDoctor,
 	).Scan(&id)
 	switch {
 	case uniqueViolation(err, "users_username_key"):
