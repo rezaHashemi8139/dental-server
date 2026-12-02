@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 63,
+    "version": 64,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -69,6 +69,7 @@
       "passwordMismatch": "The passwords do not match."
     },
     "signUpSuccess": "Your account was created. You can log in now.",
+    "lockoutTimer": "Time left until the app unlocks",
     "connection": {
       "checking": "Connecting to the server...",
       "offline": "The server cannot be reached. You can log in with an account that has logged in on this computer before. Creating an account needs the server.",
@@ -105,6 +106,7 @@
       "passwordNoLongerValid": "Your password is no longer valid on the server. Log in again.",
       "sessionRejected": "Your session was ended on the server (for example, the password was changed or the session expired). Log in again.",
       "tooManyAttempts": "Too many wrong passwords. Try again in {{minutes}} minutes.",
+      "lockWarning": "Wrong password. If you enter a wrong password {{left}} more times, the app will be locked for {{minutes}} minutes.",
       "locked": "The app is locked. Unlock it with your password first."
     }
   },

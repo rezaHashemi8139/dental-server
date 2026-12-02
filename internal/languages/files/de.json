@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 63,
+    "version": 64,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -69,6 +69,7 @@
       "passwordMismatch": "Die Passwörter stimmen nicht überein."
     },
     "signUpSuccess": "Ihr Konto wurde erstellt. Sie können sich jetzt anmelden.",
+    "lockoutTimer": "Verbleibende Zeit, bis die App entsperrt wird",
     "connection": {
       "checking": "Verbindung zum Server wird hergestellt...",
       "offline": "Der Server ist nicht erreichbar. Sie können sich mit einem Konto anmelden, das sich schon einmal auf diesem Computer angemeldet hat. Zum Erstellen eines Kontos wird der Server benötigt.",
@@ -105,6 +106,7 @@
       "passwordNoLongerValid": "Ihr Passwort ist auf dem Server nicht mehr gültig. Melden Sie sich erneut an.",
       "sessionRejected": "Ihre Sitzung wurde auf dem Server beendet (zum Beispiel wurde das Passwort geändert oder die Sitzung ist abgelaufen). Melden Sie sich erneut an.",
       "tooManyAttempts": "Zu viele falsche Passwörter. Versuchen Sie es in {{minutes}} Minuten erneut.",
+      "lockWarning": "Falsches Passwort. Wenn Sie noch {{left}} Mal ein falsches Passwort eingeben, wird die App für {{minutes}} Minuten gesperrt.",
       "locked": "Die App ist gesperrt. Entsperren Sie sie zuerst mit Ihrem Passwort."
     }
   },
