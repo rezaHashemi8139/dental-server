@@ -60,7 +60,7 @@ func (s *AdminService) Login(ctx context.Context, req *dentalv1.AdminServiceLogi
 	// The session row is what Logout revokes; the JWT (cookie) names it and the
 	// CSRF token (response) must come with it, so both are needed on every call.
 	csrfToken, csrfHash := secure.NewToken()
-	expires := now.Add(s.d.SessionTTL)
+	expires := now.Add(s.d.AdminSessionTTL)
 	var sessionID pgtype.UUID
 	if err := s.d.DB.QueryRow(ctx, `
 		INSERT INTO admin_sessions (csrf_hash, admin_id, created_at, expires_at)
@@ -78,7 +78,7 @@ func (s *AdminService) Login(ctx context.Context, req *dentalv1.AdminServiceLogi
 	if err != nil {
 		return nil, internal(err)
 	}
-	if err := setCookie(ctx, adminCookie(token, int(s.d.SessionTTL/time.Second))); err != nil {
+	if err := setCookie(ctx, adminCookie(token, int(s.d.AdminSessionTTL/time.Second))); err != nil {
 		return nil, internal(err)
 	}
 	return &dentalv1.AdminServiceLoginResponse{

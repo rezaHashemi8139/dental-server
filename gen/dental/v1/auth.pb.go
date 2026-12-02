@@ -304,7 +304,9 @@ func (x *LoginRequest) GetClientPublicKey() []byte {
 type LoginResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Session token for calls that need a session. Kept in memory only.
-	SessionToken     string                 `protobuf:"bytes,1,opt,name=session_token,json=sessionToken,proto3" json:"session_token,omitempty"`
+	SessionToken string `protobuf:"bytes,1,opt,name=session_token,json=sessionToken,proto3" json:"session_token,omitempty"`
+	// ServerSettings.session_ttl (admin.proto) after the login, but never later than
+	// the expiry of offline_grant, when there is one.
 	SessionExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=session_expires_at,json=sessionExpiresAt,proto3" json:"session_expires_at,omitempty"`
 	User             *User                  `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
 	// Whether the user owns the installation's clinic.
@@ -314,6 +316,8 @@ type LoginResponse struct {
 	// A sealed DatabaseKeys.
 	DatabaseKeys *SealedBox `protobuf:"bytes,6,opt,name=database_keys,json=databaseKeys,proto3" json:"database_keys,omitempty"`
 	// Lets this user log in on this installation without the server until it expires.
+	// The database keys are valid only until then: once it expires the app logs the
+	// user out and closes the database, online or offline, until a new online login.
 	OfflineGrant *SignedOfflineGrant    `protobuf:"bytes,7,opt,name=offline_grant,json=offlineGrant,proto3" json:"offline_grant,omitempty"`
 	ServerTime   *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
 	// When the clinic owner's paid time ends (renewals already bought included).
@@ -625,6 +629,115 @@ func (x *ConfirmKeyRotationResponse) GetCurrentVersion() uint32 {
 	return 0
 }
 
+type RenewAccessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenewAccessRequest) Reset() {
+	*x = RenewAccessRequest{}
+	mi := &file_dental_v1_auth_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenewAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenewAccessRequest) ProtoMessage() {}
+
+func (x *RenewAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_auth_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenewAccessRequest.ProtoReflect.Descriptor instead.
+func (*RenewAccessRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{9}
+}
+
+type RenewAccessResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Replaces the grant the session was opened with: same user and installation;
+	// is_admin, username and full_name are current.
+	OfflineGrant *SignedOfflineGrant `protobuf:"bytes,1,opt,name=offline_grant,json=offlineGrant,proto3" json:"offline_grant,omitempty"`
+	// The session's new expiry: never later than offline_grant's expiry, nor than
+	// ServerSettings.session_ttl (admin.proto) after its login.
+	SessionExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=session_expires_at,json=sessionExpiresAt,proto3" json:"session_expires_at,omitempty"`
+	ServerTime       *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
+	// When the clinic owner's paid time ends (renewals already bought included).
+	SubscriptionEndsAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=subscription_ends_at,json=subscriptionEndsAt,proto3" json:"subscription_ends_at,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *RenewAccessResponse) Reset() {
+	*x = RenewAccessResponse{}
+	mi := &file_dental_v1_auth_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenewAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenewAccessResponse) ProtoMessage() {}
+
+func (x *RenewAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_auth_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenewAccessResponse.ProtoReflect.Descriptor instead.
+func (*RenewAccessResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RenewAccessResponse) GetOfflineGrant() *SignedOfflineGrant {
+	if x != nil {
+		return x.OfflineGrant
+	}
+	return nil
+}
+
+func (x *RenewAccessResponse) GetSessionExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SessionExpiresAt
+	}
+	return nil
+}
+
+func (x *RenewAccessResponse) GetServerTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ServerTime
+	}
+	return nil
+}
+
+func (x *RenewAccessResponse) GetSubscriptionEndsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SubscriptionEndsAt
+	}
+	return nil
+}
+
 type LogoutRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -633,7 +746,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_dental_v1_auth_proto_msgTypes[9]
+	mi := &file_dental_v1_auth_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +758,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[9]
+	mi := &file_dental_v1_auth_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +771,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{9}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{11}
 }
 
 type LogoutResponse struct {
@@ -669,7 +782,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_dental_v1_auth_proto_msgTypes[10]
+	mi := &file_dental_v1_auth_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +794,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[10]
+	mi := &file_dental_v1_auth_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +807,7 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{10}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{12}
 }
 
 // A user's own account details (AuthService.GetProfile).
@@ -715,7 +828,7 @@ type Profile struct {
 
 func (x *Profile) Reset() {
 	*x = Profile{}
-	mi := &file_dental_v1_auth_proto_msgTypes[11]
+	mi := &file_dental_v1_auth_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -727,7 +840,7 @@ func (x *Profile) String() string {
 func (*Profile) ProtoMessage() {}
 
 func (x *Profile) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[11]
+	mi := &file_dental_v1_auth_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -740,7 +853,7 @@ func (x *Profile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Profile.ProtoReflect.Descriptor instead.
 func (*Profile) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{11}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Profile) GetUser() *User {
@@ -786,7 +899,7 @@ type GetProfileRequest struct {
 
 func (x *GetProfileRequest) Reset() {
 	*x = GetProfileRequest{}
-	mi := &file_dental_v1_auth_proto_msgTypes[12]
+	mi := &file_dental_v1_auth_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -798,7 +911,7 @@ func (x *GetProfileRequest) String() string {
 func (*GetProfileRequest) ProtoMessage() {}
 
 func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[12]
+	mi := &file_dental_v1_auth_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -811,7 +924,7 @@ func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetProfileRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{12}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{14}
 }
 
 type GetProfileResponse struct {
@@ -823,7 +936,7 @@ type GetProfileResponse struct {
 
 func (x *GetProfileResponse) Reset() {
 	*x = GetProfileResponse{}
-	mi := &file_dental_v1_auth_proto_msgTypes[13]
+	mi := &file_dental_v1_auth_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -835,7 +948,7 @@ func (x *GetProfileResponse) String() string {
 func (*GetProfileResponse) ProtoMessage() {}
 
 func (x *GetProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[13]
+	mi := &file_dental_v1_auth_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -848,7 +961,7 @@ func (x *GetProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileResponse.ProtoReflect.Descriptor instead.
 func (*GetProfileResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{13}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetProfileResponse) GetProfile() *Profile {
@@ -875,7 +988,7 @@ type UpdateProfileRequest struct {
 
 func (x *UpdateProfileRequest) Reset() {
 	*x = UpdateProfileRequest{}
-	mi := &file_dental_v1_auth_proto_msgTypes[14]
+	mi := &file_dental_v1_auth_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -887,7 +1000,7 @@ func (x *UpdateProfileRequest) String() string {
 func (*UpdateProfileRequest) ProtoMessage() {}
 
 func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[14]
+	mi := &file_dental_v1_auth_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -900,7 +1013,7 @@ func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{14}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UpdateProfileRequest) GetFullName() string {
@@ -940,7 +1053,7 @@ type UpdateProfileResponse struct {
 
 func (x *UpdateProfileResponse) Reset() {
 	*x = UpdateProfileResponse{}
-	mi := &file_dental_v1_auth_proto_msgTypes[15]
+	mi := &file_dental_v1_auth_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +1065,7 @@ func (x *UpdateProfileResponse) String() string {
 func (*UpdateProfileResponse) ProtoMessage() {}
 
 func (x *UpdateProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_auth_proto_msgTypes[15]
+	mi := &file_dental_v1_auth_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1078,7 @@ func (x *UpdateProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProfileResponse.ProtoReflect.Descriptor instead.
 func (*UpdateProfileResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_auth_proto_rawDescGZIP(), []int{15}
+	return file_dental_v1_auth_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UpdateProfileResponse) GetProfile() *Profile {
@@ -1025,7 +1138,14 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"\vnew_version\x18\x01 \x01(\rR\n" +
 	"newVersion\"E\n" +
 	"\x1aConfirmKeyRotationResponse\x12'\n" +
-	"\x0fcurrent_version\x18\x01 \x01(\rR\x0ecurrentVersion\"\x0f\n" +
+	"\x0fcurrent_version\x18\x01 \x01(\rR\x0ecurrentVersion\"\x14\n" +
+	"\x12RenewAccessRequest\"\xae\x02\n" +
+	"\x13RenewAccessResponse\x12B\n" +
+	"\roffline_grant\x18\x01 \x01(\v2\x1d.dental.v1.SignedOfflineGrantR\fofflineGrant\x12H\n" +
+	"\x12session_expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x10sessionExpiresAt\x12;\n" +
+	"\vserver_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"serverTime\x12L\n" +
+	"\x14subscription_ends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12subscriptionEndsAt\"\x0f\n" +
 	"\rLogoutRequest\"\x10\n" +
 	"\x0eLogoutResponse\"\xb0\x01\n" +
 	"\aProfile\x12#\n" +
@@ -1047,12 +1167,13 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"birth_date\x18\x04 \x01(\tB&\xbaH#r!2\x1f^([0-9]{4}-[0-9]{2}-[0-9]{2})?$H\x00R\tbirthDate\x88\x01\x01B\r\n" +
 	"\v_birth_date\"E\n" +
 	"\x15UpdateProfileResponse\x12,\n" +
-	"\aprofile\x18\x01 \x01(\v2\x12.dental.v1.ProfileR\aprofile2\xae\x04\n" +
+	"\aprofile\x18\x01 \x01(\v2\x12.dental.v1.ProfileR\aprofile2\xfe\x04\n" +
 	"\vAuthService\x12?\n" +
 	"\x06SignUp\x12\x18.dental.v1.SignUpRequest\x1a\x19.dental.v1.SignUpResponse\"\x00\x12<\n" +
 	"\x05Login\x12\x17.dental.v1.LoginRequest\x1a\x18.dental.v1.LoginResponse\"\x00\x12W\n" +
 	"\x0eChangePassword\x12 .dental.v1.ChangePasswordRequest\x1a!.dental.v1.ChangePasswordResponse\"\x00\x12c\n" +
-	"\x12ConfirmKeyRotation\x12$.dental.v1.ConfirmKeyRotationRequest\x1a%.dental.v1.ConfirmKeyRotationResponse\"\x00\x12?\n" +
+	"\x12ConfirmKeyRotation\x12$.dental.v1.ConfirmKeyRotationRequest\x1a%.dental.v1.ConfirmKeyRotationResponse\"\x00\x12N\n" +
+	"\vRenewAccess\x12\x1d.dental.v1.RenewAccessRequest\x1a\x1e.dental.v1.RenewAccessResponse\"\x00\x12?\n" +
 	"\x06Logout\x12\x18.dental.v1.LogoutRequest\x1a\x19.dental.v1.LogoutResponse\"\x00\x12K\n" +
 	"\n" +
 	"GetProfile\x12\x1c.dental.v1.GetProfileRequest\x1a\x1d.dental.v1.GetProfileResponse\"\x00\x12T\n" +
@@ -1072,7 +1193,7 @@ func file_dental_v1_auth_proto_rawDescGZIP() []byte {
 	return file_dental_v1_auth_proto_rawDescData
 }
 
-var file_dental_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_dental_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_dental_v1_auth_proto_goTypes = []any{
 	(*User)(nil),                       // 0: dental.v1.User
 	(*SignUpRequest)(nil),              // 1: dental.v1.SignUpRequest
@@ -1083,50 +1204,58 @@ var file_dental_v1_auth_proto_goTypes = []any{
 	(*ChangePasswordResponse)(nil),     // 6: dental.v1.ChangePasswordResponse
 	(*ConfirmKeyRotationRequest)(nil),  // 7: dental.v1.ConfirmKeyRotationRequest
 	(*ConfirmKeyRotationResponse)(nil), // 8: dental.v1.ConfirmKeyRotationResponse
-	(*LogoutRequest)(nil),              // 9: dental.v1.LogoutRequest
-	(*LogoutResponse)(nil),             // 10: dental.v1.LogoutResponse
-	(*Profile)(nil),                    // 11: dental.v1.Profile
-	(*GetProfileRequest)(nil),          // 12: dental.v1.GetProfileRequest
-	(*GetProfileResponse)(nil),         // 13: dental.v1.GetProfileResponse
-	(*UpdateProfileRequest)(nil),       // 14: dental.v1.UpdateProfileRequest
-	(*UpdateProfileResponse)(nil),      // 15: dental.v1.UpdateProfileResponse
-	(*PersonIdentity)(nil),             // 16: dental.v1.PersonIdentity
-	(*timestamppb.Timestamp)(nil),      // 17: google.protobuf.Timestamp
-	(*SealedBox)(nil),                  // 18: dental.v1.SealedBox
-	(*SignedOfflineGrant)(nil),         // 19: dental.v1.SignedOfflineGrant
+	(*RenewAccessRequest)(nil),         // 9: dental.v1.RenewAccessRequest
+	(*RenewAccessResponse)(nil),        // 10: dental.v1.RenewAccessResponse
+	(*LogoutRequest)(nil),              // 11: dental.v1.LogoutRequest
+	(*LogoutResponse)(nil),             // 12: dental.v1.LogoutResponse
+	(*Profile)(nil),                    // 13: dental.v1.Profile
+	(*GetProfileRequest)(nil),          // 14: dental.v1.GetProfileRequest
+	(*GetProfileResponse)(nil),         // 15: dental.v1.GetProfileResponse
+	(*UpdateProfileRequest)(nil),       // 16: dental.v1.UpdateProfileRequest
+	(*UpdateProfileResponse)(nil),      // 17: dental.v1.UpdateProfileResponse
+	(*PersonIdentity)(nil),             // 18: dental.v1.PersonIdentity
+	(*timestamppb.Timestamp)(nil),      // 19: google.protobuf.Timestamp
+	(*SealedBox)(nil),                  // 20: dental.v1.SealedBox
+	(*SignedOfflineGrant)(nil),         // 21: dental.v1.SignedOfflineGrant
 }
 var file_dental_v1_auth_proto_depIdxs = []int32{
-	16, // 0: dental.v1.SignUpRequest.identity:type_name -> dental.v1.PersonIdentity
+	18, // 0: dental.v1.SignUpRequest.identity:type_name -> dental.v1.PersonIdentity
 	0,  // 1: dental.v1.SignUpResponse.user:type_name -> dental.v1.User
-	17, // 2: dental.v1.LoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
+	19, // 2: dental.v1.LoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: dental.v1.LoginResponse.user:type_name -> dental.v1.User
-	18, // 4: dental.v1.LoginResponse.database_keys:type_name -> dental.v1.SealedBox
-	19, // 5: dental.v1.LoginResponse.offline_grant:type_name -> dental.v1.SignedOfflineGrant
-	17, // 6: dental.v1.LoginResponse.server_time:type_name -> google.protobuf.Timestamp
-	17, // 7: dental.v1.LoginResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
-	0,  // 8: dental.v1.Profile.user:type_name -> dental.v1.User
-	16, // 9: dental.v1.Profile.identity:type_name -> dental.v1.PersonIdentity
-	11, // 10: dental.v1.GetProfileResponse.profile:type_name -> dental.v1.Profile
-	11, // 11: dental.v1.UpdateProfileResponse.profile:type_name -> dental.v1.Profile
-	1,  // 12: dental.v1.AuthService.SignUp:input_type -> dental.v1.SignUpRequest
-	3,  // 13: dental.v1.AuthService.Login:input_type -> dental.v1.LoginRequest
-	5,  // 14: dental.v1.AuthService.ChangePassword:input_type -> dental.v1.ChangePasswordRequest
-	7,  // 15: dental.v1.AuthService.ConfirmKeyRotation:input_type -> dental.v1.ConfirmKeyRotationRequest
-	9,  // 16: dental.v1.AuthService.Logout:input_type -> dental.v1.LogoutRequest
-	12, // 17: dental.v1.AuthService.GetProfile:input_type -> dental.v1.GetProfileRequest
-	14, // 18: dental.v1.AuthService.UpdateProfile:input_type -> dental.v1.UpdateProfileRequest
-	2,  // 19: dental.v1.AuthService.SignUp:output_type -> dental.v1.SignUpResponse
-	4,  // 20: dental.v1.AuthService.Login:output_type -> dental.v1.LoginResponse
-	6,  // 21: dental.v1.AuthService.ChangePassword:output_type -> dental.v1.ChangePasswordResponse
-	8,  // 22: dental.v1.AuthService.ConfirmKeyRotation:output_type -> dental.v1.ConfirmKeyRotationResponse
-	10, // 23: dental.v1.AuthService.Logout:output_type -> dental.v1.LogoutResponse
-	13, // 24: dental.v1.AuthService.GetProfile:output_type -> dental.v1.GetProfileResponse
-	15, // 25: dental.v1.AuthService.UpdateProfile:output_type -> dental.v1.UpdateProfileResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	20, // 4: dental.v1.LoginResponse.database_keys:type_name -> dental.v1.SealedBox
+	21, // 5: dental.v1.LoginResponse.offline_grant:type_name -> dental.v1.SignedOfflineGrant
+	19, // 6: dental.v1.LoginResponse.server_time:type_name -> google.protobuf.Timestamp
+	19, // 7: dental.v1.LoginResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
+	21, // 8: dental.v1.RenewAccessResponse.offline_grant:type_name -> dental.v1.SignedOfflineGrant
+	19, // 9: dental.v1.RenewAccessResponse.session_expires_at:type_name -> google.protobuf.Timestamp
+	19, // 10: dental.v1.RenewAccessResponse.server_time:type_name -> google.protobuf.Timestamp
+	19, // 11: dental.v1.RenewAccessResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
+	0,  // 12: dental.v1.Profile.user:type_name -> dental.v1.User
+	18, // 13: dental.v1.Profile.identity:type_name -> dental.v1.PersonIdentity
+	13, // 14: dental.v1.GetProfileResponse.profile:type_name -> dental.v1.Profile
+	13, // 15: dental.v1.UpdateProfileResponse.profile:type_name -> dental.v1.Profile
+	1,  // 16: dental.v1.AuthService.SignUp:input_type -> dental.v1.SignUpRequest
+	3,  // 17: dental.v1.AuthService.Login:input_type -> dental.v1.LoginRequest
+	5,  // 18: dental.v1.AuthService.ChangePassword:input_type -> dental.v1.ChangePasswordRequest
+	7,  // 19: dental.v1.AuthService.ConfirmKeyRotation:input_type -> dental.v1.ConfirmKeyRotationRequest
+	9,  // 20: dental.v1.AuthService.RenewAccess:input_type -> dental.v1.RenewAccessRequest
+	11, // 21: dental.v1.AuthService.Logout:input_type -> dental.v1.LogoutRequest
+	14, // 22: dental.v1.AuthService.GetProfile:input_type -> dental.v1.GetProfileRequest
+	16, // 23: dental.v1.AuthService.UpdateProfile:input_type -> dental.v1.UpdateProfileRequest
+	2,  // 24: dental.v1.AuthService.SignUp:output_type -> dental.v1.SignUpResponse
+	4,  // 25: dental.v1.AuthService.Login:output_type -> dental.v1.LoginResponse
+	6,  // 26: dental.v1.AuthService.ChangePassword:output_type -> dental.v1.ChangePasswordResponse
+	8,  // 27: dental.v1.AuthService.ConfirmKeyRotation:output_type -> dental.v1.ConfirmKeyRotationResponse
+	10, // 28: dental.v1.AuthService.RenewAccess:output_type -> dental.v1.RenewAccessResponse
+	12, // 29: dental.v1.AuthService.Logout:output_type -> dental.v1.LogoutResponse
+	15, // 30: dental.v1.AuthService.GetProfile:output_type -> dental.v1.GetProfileResponse
+	17, // 31: dental.v1.AuthService.UpdateProfile:output_type -> dental.v1.UpdateProfileResponse
+	24, // [24:32] is the sub-list for method output_type
+	16, // [16:24] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_auth_proto_init() }
@@ -1136,14 +1265,14 @@ func file_dental_v1_auth_proto_init() {
 	}
 	file_dental_v1_crypto_proto_init()
 	file_dental_v1_person_proto_init()
-	file_dental_v1_auth_proto_msgTypes[14].OneofWrappers = []any{}
+	file_dental_v1_auth_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_auth_proto_rawDesc), len(file_dental_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

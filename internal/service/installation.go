@@ -89,7 +89,7 @@ func (s *InstallationService) Register(ctx context.Context, req *dentalv1.Regist
 	if err != nil {
 		return nil, internal(err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE installations SET access_expires_at = $2::timestamptz + offline_access WHERE id = $1`,
+	if _, err := tx.Exec(ctx, `UPDATE installations i SET access_expires_at = $2::timestamptz + `+offlineAccess+` WHERE id = $1`,
 		id, now); err != nil {
 		return nil, internal(err)
 	}

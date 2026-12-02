@@ -32,8 +32,9 @@ type Config struct {
 	SigningKey []byte
 	// HMAC key that signs the admin panel's session tokens (JWT, 32 bytes).
 	AdminTokenKey []byte
-	// How long a login session lasts.
-	SessionTTL time.Duration
+	// How long an admin panel session lasts (SESSION_TTL). Desktop app sessions are set
+	// by administrators instead (server_settings.session_ttl).
+	AdminSessionTTL time.Duration
 	// TLS certificate and key. Required unless PlainHTTP.
 	TLSCertFile string
 	TLSKeyFile  string
@@ -98,7 +99,7 @@ func Load() (Config, error) {
 	if cfg.AdminTokenKey, err = base64Key("ADMIN_TOKEN_KEY"); err != nil {
 		return Config{}, err
 	}
-	if cfg.SessionTTL, err = time.ParseDuration(getenv("SESSION_TTL", "12h")); err != nil || cfg.SessionTTL <= 0 {
+	if cfg.AdminSessionTTL, err = time.ParseDuration(getenv("SESSION_TTL", "12h")); err != nil || cfg.AdminSessionTTL <= 0 {
 		return Config{}, fmt.Errorf("SESSION_TTL: invalid duration %q", os.Getenv("SESSION_TTL"))
 	}
 	return cfg, nil

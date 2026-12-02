@@ -61,6 +61,17 @@ func activeInstallation(now string) string {
 	return `(i.revoked_at IS NULL AND i.deactivated_at IS NULL AND i.access_expires_at > ` + now + `)`
 }
 
+// offlineAccess is the SQL interval for how long a login on the installation under
+// the alias i keeps working offline: its own value if an administrator set one,
+// otherwise the server-wide one (server_settings). Every offline grant and the first
+// access of a new installation use it.
+const offlineAccess = `COALESCE(i.offline_access, (SELECT offline_access FROM server_settings))`
+
+// sessionTTL is the SQL interval for how long a desktop app session lasts from its
+// login, set by administrators (server_settings). Admin panel sessions use
+// Deps.AdminSessionTTL instead.
+const sessionTTL = `(SELECT session_ttl FROM server_settings)`
+
 // checkFreeSlot checks, for a new installation, that the clinic has a free device
 // slot under the owner's subscription in force: its active installations number
 // fewer than max_devices_per_clinic. Without a subscription in force there is no

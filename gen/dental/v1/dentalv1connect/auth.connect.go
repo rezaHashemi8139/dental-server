@@ -43,6 +43,8 @@ const (
 	// AuthServiceConfirmKeyRotationProcedure is the fully-qualified name of the AuthService's
 	// ConfirmKeyRotation RPC.
 	AuthServiceConfirmKeyRotationProcedure = "/dental.v1.AuthService/ConfirmKeyRotation"
+	// AuthServiceRenewAccessProcedure is the fully-qualified name of the AuthService's RenewAccess RPC.
+	AuthServiceRenewAccessProcedure = "/dental.v1.AuthService/RenewAccess"
 	// AuthServiceLogoutProcedure is the fully-qualified name of the AuthService's Logout RPC.
 	AuthServiceLogoutProcedure = "/dental.v1.AuthService/Logout"
 	// AuthServiceGetProfileProcedure is the fully-qualified name of the AuthService's GetProfile RPC.
@@ -99,6 +101,23 @@ type AuthServiceClient interface {
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// Confirms that the local database now uses the next key. Needs session.
 	ConfirmKeyRotation(context.Context, *v1.ConfirmKeyRotationRequest) (*v1.ConfirmKeyRotationResponse, error)
+	// Renews the session's offline grant before it expires, without the password, so an
+	// app that stays online keeps working past the grant it logged in with. Needs session;
+	// a billing-only session fails with PERMISSION_DENIED "subscription_required".
+	//
+	// Checks what Login checks after the password (installation neither revoked nor
+	// deactivated, user not disabled, still a member, the owner's subscription in force
+	// covers the clinic and this installation) and fails with the same reasons; an
+	// expired or revoked session fails with UNAUTHENTICATED "unauthenticated". The new
+	// grant expires as in Login: now + the installation's offline access, never after
+	// the paid time. installations.access_expires_at is extended as in Login. The
+	// database keys do not change (no rotation, nothing sealed).
+	//
+	// The session itself is not extended past the session duration from its login
+	// (AdminService ServerSettings.session_ttl): its expiry
+	// becomes the earlier of that and the new grant's expiry, and the same token keeps
+	// working until then. After that the user logs in again with the password.
+	RenewAccess(context.Context, *v1.RenewAccessRequest) (*v1.RenewAccessResponse, error)
 	// Ends the session. Needs session.
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
 	// The logged-in user's own account details. Needs session; a billing-only
@@ -146,6 +165,12 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("ConfirmKeyRotation")),
 			connect.WithClientOptions(opts...),
 		),
+		renewAccess: connect.NewClient[v1.RenewAccessRequest, v1.RenewAccessResponse](
+			httpClient,
+			baseURL+AuthServiceRenewAccessProcedure,
+			connect.WithSchema(authServiceMethods.ByName("RenewAccess")),
+			connect.WithClientOptions(opts...),
+		),
 		logout: connect.NewClient[v1.LogoutRequest, v1.LogoutResponse](
 			httpClient,
 			baseURL+AuthServiceLogoutProcedure,
@@ -173,6 +198,7 @@ type authServiceClient struct {
 	login              *connect.Client[v1.LoginRequest, v1.LoginResponse]
 	changePassword     *connect.Client[v1.ChangePasswordRequest, v1.ChangePasswordResponse]
 	confirmKeyRotation *connect.Client[v1.ConfirmKeyRotationRequest, v1.ConfirmKeyRotationResponse]
+	renewAccess        *connect.Client[v1.RenewAccessRequest, v1.RenewAccessResponse]
 	logout             *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
 	getProfile         *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	updateProfile      *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
@@ -208,6 +234,15 @@ func (c *authServiceClient) ChangePassword(ctx context.Context, req *v1.ChangePa
 // ConfirmKeyRotation calls dental.v1.AuthService.ConfirmKeyRotation.
 func (c *authServiceClient) ConfirmKeyRotation(ctx context.Context, req *v1.ConfirmKeyRotationRequest) (*v1.ConfirmKeyRotationResponse, error) {
 	response, err := c.confirmKeyRotation.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RenewAccess calls dental.v1.AuthService.RenewAccess.
+func (c *authServiceClient) RenewAccess(ctx context.Context, req *v1.RenewAccessRequest) (*v1.RenewAccessResponse, error) {
+	response, err := c.renewAccess.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -288,6 +323,23 @@ type AuthServiceHandler interface {
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// Confirms that the local database now uses the next key. Needs session.
 	ConfirmKeyRotation(context.Context, *v1.ConfirmKeyRotationRequest) (*v1.ConfirmKeyRotationResponse, error)
+	// Renews the session's offline grant before it expires, without the password, so an
+	// app that stays online keeps working past the grant it logged in with. Needs session;
+	// a billing-only session fails with PERMISSION_DENIED "subscription_required".
+	//
+	// Checks what Login checks after the password (installation neither revoked nor
+	// deactivated, user not disabled, still a member, the owner's subscription in force
+	// covers the clinic and this installation) and fails with the same reasons; an
+	// expired or revoked session fails with UNAUTHENTICATED "unauthenticated". The new
+	// grant expires as in Login: now + the installation's offline access, never after
+	// the paid time. installations.access_expires_at is extended as in Login. The
+	// database keys do not change (no rotation, nothing sealed).
+	//
+	// The session itself is not extended past the session duration from its login
+	// (AdminService ServerSettings.session_ttl): its expiry
+	// becomes the earlier of that and the new grant's expiry, and the same token keeps
+	// working until then. After that the user logs in again with the password.
+	RenewAccess(context.Context, *v1.RenewAccessRequest) (*v1.RenewAccessResponse, error)
 	// Ends the session. Needs session.
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
 	// The logged-in user's own account details. Needs session; a billing-only
@@ -331,6 +383,12 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("ConfirmKeyRotation")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceRenewAccessHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceRenewAccessProcedure,
+		svc.RenewAccess,
+		connect.WithSchema(authServiceMethods.ByName("RenewAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
 	authServiceLogoutHandler := connect.NewUnaryHandlerSimple(
 		AuthServiceLogoutProcedure,
 		svc.Logout,
@@ -359,6 +417,8 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceChangePasswordHandler.ServeHTTP(w, r)
 		case AuthServiceConfirmKeyRotationProcedure:
 			authServiceConfirmKeyRotationHandler.ServeHTTP(w, r)
+		case AuthServiceRenewAccessProcedure:
+			authServiceRenewAccessHandler.ServeHTTP(w, r)
 		case AuthServiceLogoutProcedure:
 			authServiceLogoutHandler.ServeHTTP(w, r)
 		case AuthServiceGetProfileProcedure:
@@ -388,6 +448,10 @@ func (UnimplementedAuthServiceHandler) ChangePassword(context.Context, *v1.Chang
 
 func (UnimplementedAuthServiceHandler) ConfirmKeyRotation(context.Context, *v1.ConfirmKeyRotationRequest) (*v1.ConfirmKeyRotationResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AuthService.ConfirmKeyRotation is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) RenewAccess(context.Context, *v1.RenewAccessRequest) (*v1.RenewAccessResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AuthService.RenewAccess is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error) {

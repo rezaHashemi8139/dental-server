@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/durationpb"
 
 	dentalv1 "dental-server/gen/dental/v1"
 )
@@ -89,7 +90,13 @@ func TestAdminPanelSellsSubscriptions(t *testing.T) {
 		t.Errorf("second starts %v, want %v", second.GetStartsAt().AsTime(), first.GetEndsAt().AsTime())
 	}
 
-	// Login works; paid time and offline access end with the second subscription (6 days, under the 7 offline days).
+	// Login works; paid time and offline access end with the second subscription (6 days,
+	// under 7 offline days).
+	if _, err := admin.UpdateServerSettings(ctx, &dentalv1.UpdateServerSettingsRequest{
+		OfflineAccess: durationpb.New(7 * 24 * time.Hour), SessionTtl: durationpb.New(12 * time.Hour),
+	}); err != nil {
+		t.Fatal(err)
+	}
 	res, err := e.login(inst, "doctor", "Passw0rd-doctor")
 	if err != nil {
 		t.Fatal(err)
@@ -476,7 +483,7 @@ func TestAdminGetsSubscription(t *testing.T) {
 	first := installations[1]
 	if !bytes.Equal(first.GetMachineIdHash(), bytes.Repeat([]byte{1}, 32)) || first.GetHostname() != "clinic-pc" ||
 		len(first.GetMacAddresses()) != 1 || first.GetMacAddresses()[0] != "AA:BB:CC:DD:EE:FF" ||
-		first.GetOfflineAccess().AsDuration() != 7*24*time.Hour || first.GetCreatedAt() == nil ||
+		first.GetOfflineAccess().AsDuration() != 48*time.Hour || first.GetOfflineAccessOverride() != nil || first.GetCreatedAt() == nil ||
 		first.GetLastSeenAt() == nil || len(first.GetLastLoginUser().GetId()) != 16 {
 		t.Errorf("first installation = %v", first)
 	}

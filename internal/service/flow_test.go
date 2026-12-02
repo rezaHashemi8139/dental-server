@@ -57,12 +57,16 @@ func newTestEnv(t *testing.T) *testEnv {
 		CASCADE`); err != nil {
 		t.Fatal(err)
 	}
+	// The single settings row is kept: back to its default.
+	if _, err := db.Exec(ctx, `UPDATE server_settings SET offline_access = DEFAULT, session_ttl = DEFAULT, updated_at = DEFAULT`); err != nil {
+		t.Fatal(err)
+	}
 
 	keyEncryptionKey := secure.RandomBytes(32)
 	keys, _ := secure.NewKeyWrapper(keyEncryptionKey)
 	signer, _ := secure.NewSigner(secure.RandomBytes(32))
 	adminTokens, _ := secure.NewTokenSigner(secure.RandomBytes(32))
-	deps := &Deps{DB: db, Keys: keys, Signer: signer, AdminTokens: adminTokens, SessionTTL: time.Hour, Attempts: NewAttempts(), Now: time.Now}
+	deps := &Deps{DB: db, Keys: keys, Signer: signer, AdminTokens: adminTokens, AdminSessionTTL: time.Hour, Attempts: NewAttempts(), Now: time.Now}
 
 	interceptors := connect.WithInterceptors(ClientAddressInterceptor(""), ValidateInterceptor(), SessionInterceptor(deps))
 	mux := http.NewServeMux()
@@ -329,8 +333,8 @@ func TestLoginKeyRotationAndMembers(t *testing.T) {
 	if first.keys.GetCurrentVersion() != 0 || len(first.keys.GetCurrentKey()) != 0 || len(first.keys.GetNextKey()) != 32 {
 		t.Fatalf("first keys = %v", first.keys)
 	}
-	if !first.grant.GetExpiresAt().AsTime().After(time.Now().Add(6 * 24 * time.Hour)) {
-		t.Errorf("grant expires %v, want about 7 days from now", first.grant.GetExpiresAt().AsTime())
+	if !first.grant.GetExpiresAt().AsTime().After(time.Now().Add(47 * time.Hour)) {
+		t.Errorf("grant expires %v, want about 48 hours from now", first.grant.GetExpiresAt().AsTime())
 	}
 
 	// A retried login before confirming gets the same pending key.

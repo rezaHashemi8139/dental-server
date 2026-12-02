@@ -101,6 +101,15 @@ const (
 	AdminServiceResetUserPasswordProcedure = "/dental.v1.AdminService/ResetUserPassword"
 	// AdminServiceDeleteUserProcedure is the fully-qualified name of the AdminService's DeleteUser RPC.
 	AdminServiceDeleteUserProcedure = "/dental.v1.AdminService/DeleteUser"
+	// AdminServiceGetServerSettingsProcedure is the fully-qualified name of the AdminService's
+	// GetServerSettings RPC.
+	AdminServiceGetServerSettingsProcedure = "/dental.v1.AdminService/GetServerSettings"
+	// AdminServiceUpdateServerSettingsProcedure is the fully-qualified name of the AdminService's
+	// UpdateServerSettings RPC.
+	AdminServiceUpdateServerSettingsProcedure = "/dental.v1.AdminService/UpdateServerSettings"
+	// AdminServiceSetInstallationOfflineAccessProcedure is the fully-qualified name of the
+	// AdminService's SetInstallationOfflineAccess RPC.
+	AdminServiceSetInstallationOfflineAccessProcedure = "/dental.v1.AdminService/SetInstallationOfflineAccess"
 )
 
 // AdminServiceClient is a client for the dental.v1.AdminService service.
@@ -215,6 +224,18 @@ type AdminServiceClient interface {
 	// stay. Members of its clinics keep their accounts, without those clinics. It
 	// cannot be undone. Fails with NOT_FOUND "user_not_found".
 	DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error)
+	// The server-wide settings.
+	GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error)
+	// Changes the server-wide settings. A new offline_access applies from the next login
+	// on each installation that has no override of its own; offline grants already given
+	// keep their expiry.
+	UpdateServerSettings(context.Context, *v1.UpdateServerSettingsRequest) (*v1.UpdateServerSettingsResponse, error)
+	// Gives one installation its own offline access, instead of
+	// ServerSettings.offline_access, or (offline_access unset) makes it follow the
+	// server-wide value again. Applies from its next login; offline grants already given
+	// keep their expiry. Revoked and deactivated installations can be changed too.
+	// Fails with NOT_FOUND "installation_not_found".
+	SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error)
 }
 
 // NewAdminServiceClient constructs a client for the dental.v1.AdminService service. By default, it
@@ -384,37 +405,58 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("DeleteUser")),
 			connect.WithClientOptions(opts...),
 		),
+		getServerSettings: connect.NewClient[v1.GetServerSettingsRequest, v1.GetServerSettingsResponse](
+			httpClient,
+			baseURL+AdminServiceGetServerSettingsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetServerSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		updateServerSettings: connect.NewClient[v1.UpdateServerSettingsRequest, v1.UpdateServerSettingsResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateServerSettingsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateServerSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		setInstallationOfflineAccess: connect.NewClient[v1.SetInstallationOfflineAccessRequest, v1.SetInstallationOfflineAccessResponse](
+			httpClient,
+			baseURL+AdminServiceSetInstallationOfflineAccessProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SetInstallationOfflineAccess")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	login                *connect.Client[v1.AdminServiceLoginRequest, v1.AdminServiceLoginResponse]
-	logout               *connect.Client[v1.AdminServiceLogoutRequest, v1.AdminServiceLogoutResponse]
-	updateProfile        *connect.Client[v1.AdminServiceUpdateProfileRequest, v1.AdminServiceUpdateProfileResponse]
-	changePassword       *connect.Client[v1.AdminServiceChangePasswordRequest, v1.AdminServiceChangePasswordResponse]
-	createAdmin          *connect.Client[v1.CreateAdminRequest, v1.CreateAdminResponse]
-	listPlans            *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
-	createPlan           *connect.Client[v1.CreatePlanRequest, v1.CreatePlanResponse]
-	updatePlan           *connect.Client[v1.UpdatePlanRequest, v1.UpdatePlanResponse]
-	getUser              *connect.Client[v1.GetUserRequest, v1.GetUserResponse]
-	sellSubscription     *connect.Client[v1.SellSubscriptionRequest, v1.SellSubscriptionResponse]
-	cancelSubscription   *connect.Client[v1.CancelSubscriptionRequest, v1.CancelSubscriptionResponse]
-	deleteSubscription   *connect.Client[v1.DeleteSubscriptionRequest, v1.DeleteSubscriptionResponse]
-	listSubscriptions    *connect.Client[v1.ListSubscriptionsRequest, v1.ListSubscriptionsResponse]
-	getSubscription      *connect.Client[v1.GetSubscriptionRequest, v1.GetSubscriptionResponse]
-	getClinic            *connect.Client[v1.GetClinicRequest, v1.GetClinicResponse]
-	listPayments         *connect.Client[v1.ListPaymentsRequest, v1.ListPaymentsResponse]
-	approvePayment       *connect.Client[v1.ApprovePaymentRequest, v1.ApprovePaymentResponse]
-	rejectPayment        *connect.Client[v1.RejectPaymentRequest, v1.RejectPaymentResponse]
-	listPaymentAccounts  *connect.Client[v1.ListPaymentAccountsRequest, v1.ListPaymentAccountsResponse]
-	createPaymentAccount *connect.Client[v1.CreatePaymentAccountRequest, v1.CreatePaymentAccountResponse]
-	updatePaymentAccount *connect.Client[v1.UpdatePaymentAccountRequest, v1.UpdatePaymentAccountResponse]
-	listPatients         *connect.Client[v1.ListPatientsRequest, v1.ListPatientsResponse]
-	getPatient           *connect.Client[v1.GetPatientRequest, v1.GetPatientResponse]
-	listUsers            *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
-	resetUserPassword    *connect.Client[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse]
-	deleteUser           *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
+	login                        *connect.Client[v1.AdminServiceLoginRequest, v1.AdminServiceLoginResponse]
+	logout                       *connect.Client[v1.AdminServiceLogoutRequest, v1.AdminServiceLogoutResponse]
+	updateProfile                *connect.Client[v1.AdminServiceUpdateProfileRequest, v1.AdminServiceUpdateProfileResponse]
+	changePassword               *connect.Client[v1.AdminServiceChangePasswordRequest, v1.AdminServiceChangePasswordResponse]
+	createAdmin                  *connect.Client[v1.CreateAdminRequest, v1.CreateAdminResponse]
+	listPlans                    *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
+	createPlan                   *connect.Client[v1.CreatePlanRequest, v1.CreatePlanResponse]
+	updatePlan                   *connect.Client[v1.UpdatePlanRequest, v1.UpdatePlanResponse]
+	getUser                      *connect.Client[v1.GetUserRequest, v1.GetUserResponse]
+	sellSubscription             *connect.Client[v1.SellSubscriptionRequest, v1.SellSubscriptionResponse]
+	cancelSubscription           *connect.Client[v1.CancelSubscriptionRequest, v1.CancelSubscriptionResponse]
+	deleteSubscription           *connect.Client[v1.DeleteSubscriptionRequest, v1.DeleteSubscriptionResponse]
+	listSubscriptions            *connect.Client[v1.ListSubscriptionsRequest, v1.ListSubscriptionsResponse]
+	getSubscription              *connect.Client[v1.GetSubscriptionRequest, v1.GetSubscriptionResponse]
+	getClinic                    *connect.Client[v1.GetClinicRequest, v1.GetClinicResponse]
+	listPayments                 *connect.Client[v1.ListPaymentsRequest, v1.ListPaymentsResponse]
+	approvePayment               *connect.Client[v1.ApprovePaymentRequest, v1.ApprovePaymentResponse]
+	rejectPayment                *connect.Client[v1.RejectPaymentRequest, v1.RejectPaymentResponse]
+	listPaymentAccounts          *connect.Client[v1.ListPaymentAccountsRequest, v1.ListPaymentAccountsResponse]
+	createPaymentAccount         *connect.Client[v1.CreatePaymentAccountRequest, v1.CreatePaymentAccountResponse]
+	updatePaymentAccount         *connect.Client[v1.UpdatePaymentAccountRequest, v1.UpdatePaymentAccountResponse]
+	listPatients                 *connect.Client[v1.ListPatientsRequest, v1.ListPatientsResponse]
+	getPatient                   *connect.Client[v1.GetPatientRequest, v1.GetPatientResponse]
+	listUsers                    *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
+	resetUserPassword            *connect.Client[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse]
+	deleteUser                   *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
+	getServerSettings            *connect.Client[v1.GetServerSettingsRequest, v1.GetServerSettingsResponse]
+	updateServerSettings         *connect.Client[v1.UpdateServerSettingsRequest, v1.UpdateServerSettingsResponse]
+	setInstallationOfflineAccess *connect.Client[v1.SetInstallationOfflineAccessRequest, v1.SetInstallationOfflineAccessResponse]
 }
 
 // Login calls dental.v1.AdminService.Login.
@@ -651,6 +693,33 @@ func (c *adminServiceClient) DeleteUser(ctx context.Context, req *v1.DeleteUserR
 	return nil, err
 }
 
+// GetServerSettings calls dental.v1.AdminService.GetServerSettings.
+func (c *adminServiceClient) GetServerSettings(ctx context.Context, req *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error) {
+	response, err := c.getServerSettings.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateServerSettings calls dental.v1.AdminService.UpdateServerSettings.
+func (c *adminServiceClient) UpdateServerSettings(ctx context.Context, req *v1.UpdateServerSettingsRequest) (*v1.UpdateServerSettingsResponse, error) {
+	response, err := c.updateServerSettings.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetInstallationOfflineAccess calls dental.v1.AdminService.SetInstallationOfflineAccess.
+func (c *adminServiceClient) SetInstallationOfflineAccess(ctx context.Context, req *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error) {
+	response, err := c.setInstallationOfflineAccess.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // AdminServiceHandler is an implementation of the dental.v1.AdminService service.
 type AdminServiceHandler interface {
 	// Fails with RESOURCE_EXHAUSTED "too_many_attempts" (too many wrong passwords for the
@@ -763,6 +832,18 @@ type AdminServiceHandler interface {
 	// stay. Members of its clinics keep their accounts, without those clinics. It
 	// cannot be undone. Fails with NOT_FOUND "user_not_found".
 	DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error)
+	// The server-wide settings.
+	GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error)
+	// Changes the server-wide settings. A new offline_access applies from the next login
+	// on each installation that has no override of its own; offline grants already given
+	// keep their expiry.
+	UpdateServerSettings(context.Context, *v1.UpdateServerSettingsRequest) (*v1.UpdateServerSettingsResponse, error)
+	// Gives one installation its own offline access, instead of
+	// ServerSettings.offline_access, or (offline_access unset) makes it follow the
+	// server-wide value again. Applies from its next login; offline grants already given
+	// keep their expiry. Revoked and deactivated installations can be changed too.
+	// Fails with NOT_FOUND "installation_not_found".
+	SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -928,6 +1009,24 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("DeleteUser")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGetServerSettingsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetServerSettingsProcedure,
+		svc.GetServerSettings,
+		connect.WithSchema(adminServiceMethods.ByName("GetServerSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateServerSettingsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateServerSettingsProcedure,
+		svc.UpdateServerSettings,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateServerSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSetInstallationOfflineAccessHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceSetInstallationOfflineAccessProcedure,
+		svc.SetInstallationOfflineAccess,
+		connect.WithSchema(adminServiceMethods.ByName("SetInstallationOfflineAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceLoginProcedure:
@@ -982,6 +1081,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceResetUserPasswordHandler.ServeHTTP(w, r)
 		case AdminServiceDeleteUserProcedure:
 			adminServiceDeleteUserHandler.ServeHTTP(w, r)
+		case AdminServiceGetServerSettingsProcedure:
+			adminServiceGetServerSettingsHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateServerSettingsProcedure:
+			adminServiceUpdateServerSettingsHandler.ServeHTTP(w, r)
+		case AdminServiceSetInstallationOfflineAccessProcedure:
+			adminServiceSetInstallationOfflineAccessHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1093,4 +1198,16 @@ func (UnimplementedAdminServiceHandler) ResetUserPassword(context.Context, *v1.R
 
 func (UnimplementedAdminServiceHandler) DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.DeleteUser is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetServerSettings is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateServerSettings(context.Context, *v1.UpdateServerSettingsRequest) (*v1.UpdateServerSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateServerSettings is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetInstallationOfflineAccess is not implemented"))
 }

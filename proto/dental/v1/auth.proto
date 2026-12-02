@@ -70,6 +70,24 @@ service AuthService {
   // Confirms that the local database now uses the next key. Needs session.
   rpc ConfirmKeyRotation(ConfirmKeyRotationRequest) returns (ConfirmKeyRotationResponse) {}
 
+  // Renews the session's offline grant before it expires, without the password, so an
+  // app that stays online keeps working past the grant it logged in with. Needs session;
+  // a billing-only session fails with PERMISSION_DENIED "subscription_required".
+  //
+  // Checks what Login checks after the password (installation neither revoked nor
+  // deactivated, user not disabled, still a member, the owner's subscription in force
+  // covers the clinic and this installation) and fails with the same reasons; an
+  // expired or revoked session fails with UNAUTHENTICATED "unauthenticated". The new
+  // grant expires as in Login: now + the installation's offline access, never after
+  // the paid time. installations.access_expires_at is extended as in Login. The
+  // database keys do not change (no rotation, nothing sealed).
+  //
+  // The session itself is not extended past the session duration from its login
+  // (AdminService ServerSettings.session_ttl): its expiry
+  // becomes the earlier of that and the new grant's expiry, and the same token keeps
+  // working until then. After that the user logs in again with the password.
+  rpc RenewAccess(RenewAccessRequest) returns (RenewAccessResponse) {}
+
   // Ends the session. Needs session.
   rpc Logout(LogoutRequest) returns (LogoutResponse) {}
 
@@ -147,6 +165,8 @@ message LoginRequest {
 message LoginResponse {
   // Session token for calls that need a session. Kept in memory only.
   string session_token = 1;
+  // ServerSettings.session_ttl (admin.proto) after the login, but never later than
+  // the expiry of offline_grant, when there is one.
   google.protobuf.Timestamp session_expires_at = 2;
   User user = 3;
   // Whether the user owns the installation's clinic.
@@ -156,6 +176,8 @@ message LoginResponse {
   // A sealed DatabaseKeys.
   SealedBox database_keys = 6;
   // Lets this user log in on this installation without the server until it expires.
+  // The database keys are valid only until then: once it expires the app logs the
+  // user out and closes the database, online or offline, until a new online login.
   SignedOfflineGrant offline_grant = 7;
   google.protobuf.Timestamp server_time = 8;
   // When the clinic owner's paid time ends (renewals already bought included).
@@ -198,6 +220,20 @@ message ConfirmKeyRotationRequest {
 
 message ConfirmKeyRotationResponse {
   uint32 current_version = 1;
+}
+
+message RenewAccessRequest {}
+
+message RenewAccessResponse {
+  // Replaces the grant the session was opened with: same user and installation;
+  // is_admin, username and full_name are current.
+  SignedOfflineGrant offline_grant = 1;
+  // The session's new expiry: never later than offline_grant's expiry, nor than
+  // ServerSettings.session_ttl (admin.proto) after its login.
+  google.protobuf.Timestamp session_expires_at = 2;
+  google.protobuf.Timestamp server_time = 3;
+  // When the clinic owner's paid time ends (renewals already bought included).
+  google.protobuf.Timestamp subscription_ends_at = 4;
 }
 
 message LogoutRequest {}

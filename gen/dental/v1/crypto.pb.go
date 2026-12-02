@@ -209,8 +209,11 @@ type OfflineGrant struct {
 	IsAdmin bool `protobuf:"varint,5,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
 	// Server time when issued. The client never accepts a local clock earlier than this.
 	IssuedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=issued_at,json=issuedAt,proto3" json:"issued_at,omitempty"`
-	// After this, logging in needs the server again. Set per installation by the server,
-	// and never later than the end of the clinic owner's subscription.
+	// After this, logging in needs the server again, and a session opened with this
+	// grant ends at once: the app logs the user out and closes the database, offline
+	// too. issued_at + the installation's offline access (set by administrators, 48
+	// hours by default; see AdminService.UpdateServerSettings), and never later than
+	// the end of the clinic owner's subscription.
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

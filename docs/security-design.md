@@ -106,8 +106,9 @@ count. Behind a reverse proxy, `CLIENT_IP_HEADER` names the header with the clie
    clinic owner's subscription (in force, and covering this clinic and installation).
 3. Server returns a session token, the `DatabaseKeys` sealed to the one-time key and
    signed with the server's Ed25519 key (over the installation id, the client's one-time
-   public key and the whole box; see `SealedBox` in `crypto.proto`), and a signed `OfflineGrant` (expiry = now + `installations.offline_access`, but never
-   later than the end of the owner's paid time).
+   public key and the whole box; see `SealedBox` in `crypto.proto`), and a signed `OfflineGrant` (expiry = now + the installation's offline access, but never
+   later than the end of the owner's paid time). The session token never outlasts that
+   grant either.
    The app checks that signature against the public key built into it and its own
    one-time key before opening the box. TLS already protects the keys, but the signature
    still holds when TLS does not (an intercepting proxy with its own root certificate, a
@@ -171,13 +172,36 @@ The database is closed and the key is wiped from memory. The next person needs
 their own credentials.
 
 An online session whose token the server no longer accepts (revoked, for example by
-a password change or reset, or past `SESSION_TTL`, 12 hours by default) ends at once
+a password change or reset, or past the session duration, 12 hours by default) ends at once
 in the app, like a logout.
+
+Any session, online or offline, also ends at once when the `OfflineGrant` it was opened
+with expires: the database keys are valid only until then. The app watches that time
+itself, so this works without the server; leaving the app running is not a way around it.
+While online, the app renews the grant before it ends with `AuthService.RenewAccess`
+(session token, no password; same checks as Login, keys unchanged). That never extends
+the session past the session duration from its login: then the user logs in again.
+
+## Offline access
+
+How long a grant lasts is set by administrators in the admin panel:
+
+- server-wide: `AdminService.UpdateServerSettings` (`server_settings.offline_access`),
+  48 hours by default;
+- for one installation: `AdminService.SetInstallationOfflineAccess`
+  (`installations.offline_access`; NULL follows the server-wide value).
+
+Both take 1 hour to 30 days, apply from the next login, and are always cut to the end of
+the clinic owner's paid time. Grants already given keep their expiry.
+
+The session duration of the desktop app (how long a `Login` token lasts, never longer
+than its grant) is set in the same place: `server_settings.session_ttl`, 12 hours by
+default, server-wide only. `SESSION_TTL` on the server sets admin panel sessions only.
 
 ## Blocking a stolen computer
 
 Set `installations.revoked_at`: no more logins or keys from the server. Offline
-logins keep working until their grant expires, so keep `offline_access` short.
+logins keep working until their grant expires, so keep offline access short.
 
 ## Patient records
 

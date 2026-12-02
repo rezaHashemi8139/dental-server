@@ -23,7 +23,9 @@ type Deps struct {
 	Signer *secure.Signer
 	// Signs and verifies the admin panel's session tokens (JWT).
 	AdminTokens *secure.TokenSigner
-	SessionTTL  time.Duration
+	// How long an admin panel session lasts. Desktop app sessions last
+	// server_settings.session_ttl (see sessionTTL).
+	AdminSessionTTL time.Duration
 	// Limits password guessing; nil sets no limit.
 	Attempts *Attempts
 	// Now is the clock; tests replace it.
@@ -75,6 +77,7 @@ const (
 	reasonPaymentNotFound        = "payment_not_found"
 	reasonPaymentNotPending      = "payment_not_pending"
 	reasonPaymentAccountNotFound = "payment_account_not_found"
+	reasonInstallationNotFound   = "installation_not_found"
 	reasonRenewalQueued          = "renewal_queued"
 	reasonPaymentRequired        = "payment_required"
 	reasonPaymentNotRequired     = "payment_not_required"

@@ -99,14 +99,14 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	// The installation and its clinic, locked so two first logins cannot both create the keys.
 	var secretHash []byte
 	var clinicID, ownerID pgtype.UUID
-	var offlineSeconds int64
+	var offlineSeconds, sessionSeconds int64
 	var revokedAt, deactivatedAt pgtype.Timestamptz
 	err = tx.QueryRow(ctx, `
-		SELECT i.secret_hash, i.clinic_id, c.owner_id, extract(epoch FROM i.offline_access)::bigint, i.revoked_at,
-		       i.deactivated_at
+		SELECT i.secret_hash, i.clinic_id, c.owner_id, extract(epoch FROM `+offlineAccess+`)::bigint, i.revoked_at,
+		       i.deactivated_at, extract(epoch FROM `+sessionTTL+`)::bigint
 		FROM installations i LEFT JOIN clinics c ON c.id = i.clinic_id
 		WHERE i.id = $1 FOR UPDATE OF i`, installationID,
-	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt, &deactivatedAt)
+	).Scan(&secretHash, &clinicID, &ownerID, &offlineSeconds, &revokedAt, &deactivatedAt, &sessionSeconds)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !secure.SecretMatches(req.GetInstallationSecret(), secretHash)) {
 		// Counted for the address only: the password was not checked.
 		s.d.Attempts.failed(ctx, "", now)
@@ -160,6 +160,7 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	if err != nil {
 		return nil, internal(err)
 	}
+	sessionLength := time.Duration(sessionSeconds) * time.Second
 	paid, err := checkClinicAccess(ctx, tx, ownerID, clinicID, installationID, now)
 	if err != nil {
 		// The owner can fix this by buying: they get a billing-only session instead.
@@ -167,14 +168,11 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		if !ok || ownerID != userID {
 			return nil, err
 		}
-		return s.billingOnlyLogin(ctx, tx, &user, userID, installationID, isAdmin, reason, now)
+		return s.billingOnlyLogin(ctx, tx, &user, userID, installationID, isAdmin, reason, now, sessionLength)
 	}
 
 	// Offline access never outlasts the paid time.
-	grantExpires := now.Add(time.Duration(offlineSeconds) * time.Second)
-	if paid.EndsAt.Before(grantExpires) {
-		grantExpires = paid.EndsAt
-	}
+	grantExpires := grantExpiry(now, offlineSeconds, paid.EndsAt)
 
 	keys, err := s.prepareKeys(ctx, tx, installationID)
 	if err != nil {
@@ -183,8 +181,13 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	defer secure.Wipe(keys.CurrentKey)
 	defer secure.Wipe(keys.NextKey)
 
+	// The session never outlasts the database keys it came with: the app logs out
+	// when the grant ends, so the server does too.
 	token, tokenHash := secure.NewToken()
-	sessionExpires := now.Add(s.d.SessionTTL)
+	sessionExpires := now.Add(sessionLength)
+	if grantExpires.Before(sessionExpires) {
+		sessionExpires = grantExpires
+	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO sessions (token_hash, user_id, installation_id, created_at, expires_at)
 		VALUES ($1, $2, $3, $4, $5)`, tokenHash, userID, installationID, now, sessionExpires); err != nil {
@@ -239,9 +242,9 @@ func subscriptionProblem(err error) (string, bool) {
 // and installation: a session for BillingService only, without the database keys
 // or an offline grant, so the clinic's data stays closed until they buy.
 func (s *AuthService) billingOnlyLogin(ctx context.Context, tx pgx.Tx, user *dentalv1.User, userID, installationID pgtype.UUID,
-	isAdmin bool, reason string, now time.Time) (*dentalv1.LoginResponse, error) {
+	isAdmin bool, reason string, now time.Time, sessionLength time.Duration) (*dentalv1.LoginResponse, error) {
 	token, tokenHash := secure.NewToken()
-	sessionExpires := now.Add(s.d.SessionTTL)
+	sessionExpires := now.Add(sessionLength)
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO sessions (token_hash, user_id, installation_id, created_at, expires_at, billing_only)
 		VALUES ($1, $2, $3, $4, $5, true)`, tokenHash, userID, installationID, now, sessionExpires); err != nil {
@@ -377,6 +380,26 @@ func (s *AuthService) sealAndSign(
 	// Signed, so nobody in the middle can swap the client's key for their own (see crypto.proto).
 	s.d.Signer.SignSealedBox(sealed, clientPublicKey, uuidBytes(installationID))
 
+	grant, err := s.signGrant(installationID, user, isAdmin, now, grantExpires)
+	if err != nil {
+		return nil, nil, err
+	}
+	return sealed, grant, nil
+}
+
+// grantExpiry is when an offline grant given at now ends: offlineSeconds later
+// (see offlineAccess), but never after the paid time.
+func grantExpiry(now time.Time, offlineSeconds int64, paidEnds time.Time) time.Time {
+	expires := now.Add(time.Duration(offlineSeconds) * time.Second)
+	if paidEnds.Before(expires) {
+		return paidEnds
+	}
+	return expires
+}
+
+func (s *AuthService) signGrant(
+	installationID pgtype.UUID, user *dentalv1.User, isAdmin bool, now, grantExpires time.Time,
+) (*dentalv1.SignedOfflineGrant, error) {
 	grantBytes, err := proto.Marshal(&dentalv1.OfflineGrant{
 		InstallationId: uuidBytes(installationID),
 		UserId:         user.GetId(),
@@ -387,10 +410,78 @@ func (s *AuthService) sealAndSign(
 		ExpiresAt:      timestamppb.New(grantExpires),
 	})
 	if err != nil {
-		return nil, nil, internal(err)
+		return nil, internal(err)
+	}
+	return &dentalv1.SignedOfflineGrant{Grant: grantBytes, Signature: s.d.Signer.Sign(grantBytes)}, nil
+}
+
+// RenewAccess gives an online session a new offline grant without the password.
+// SessionInterceptor already checked the session, user, installation, membership and
+// that a subscription is in force; the subscription's limits are checked here as in Login.
+func (s *AuthService) RenewAccess(ctx context.Context, _ *dentalv1.RenewAccessRequest) (*dentalv1.RenewAccessResponse, error) {
+	session := sessionFrom(ctx)
+	now := s.d.Now()
+
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
+	var ownerID pgtype.UUID
+	var offlineSeconds, sessionSeconds int64
+	var sessionCreated time.Time
+	user := &dentalv1.User{Id: uuidBytes(session.UserID)}
+	err = tx.QueryRow(ctx, `
+		SELECT c.owner_id, extract(epoch FROM `+offlineAccess+`)::bigint, extract(epoch FROM `+sessionTTL+`)::bigint,
+		       se.created_at, u.username, u.full_name
+		FROM sessions se
+		JOIN installations i ON i.id = se.installation_id
+		JOIN clinics c ON c.id = i.clinic_id
+		JOIN users u ON u.id = se.user_id
+		WHERE se.id = $1`, session.ID,
+	).Scan(&ownerID, &offlineSeconds, &sessionSeconds, &sessionCreated, &user.Username, &user.FullName)
+	if err != nil {
+		return nil, internal(err)
+	}
+	// Never past the session duration from the login. One shortened by an
+	// administrator may already have ended: like an expired token.
+	sessionExpires := sessionCreated.Add(time.Duration(sessionSeconds) * time.Second)
+	if !sessionExpires.After(now) {
+		return nil, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
+	}
+	paid, err := checkClinicAccess(ctx, tx, ownerID, session.ClinicID, session.InstallationID, now)
+	if err != nil {
+		return nil, err
 	}
 
-	return sealed, &dentalv1.SignedOfflineGrant{Grant: grantBytes, Signature: s.d.Signer.Sign(grantBytes)}, nil
+	// Nor past the new grant.
+	grantExpires := grantExpiry(now, offlineSeconds, paid.EndsAt)
+	if grantExpires.Before(sessionExpires) {
+		sessionExpires = grantExpires
+	}
+	if _, err := tx.Exec(ctx, `UPDATE sessions SET expires_at = $2 WHERE id = $1`, session.ID, sessionExpires); err != nil {
+		return nil, internal(err)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE installations SET last_seen_at = $2, access_expires_at = GREATEST(access_expires_at, $3)
+		WHERE id = $1`, session.InstallationID, now, grantExpires); err != nil {
+		return nil, internal(err)
+	}
+
+	grant, err := s.signGrant(session.InstallationID, user, session.IsAdmin, now, grantExpires)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.RenewAccessResponse{
+		OfflineGrant:       grant,
+		SessionExpiresAt:   timestamppb.New(sessionExpires),
+		ServerTime:         timestamppb.New(now),
+		SubscriptionEndsAt: timestamppb.New(paid.EndsAt),
+	}, nil
 }
 
 func (s *AuthService) ConfirmKeyRotation(ctx context.Context, req *dentalv1.ConfirmKeyRotationRequest) (*dentalv1.ConfirmKeyRotationResponse, error) {

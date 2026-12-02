@@ -8,7 +8,6 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
@@ -221,7 +220,8 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 			WHERE i.clinic_id = ANY($1)
 			ORDER BY se.installation_id, se.created_at DESC)
 		SELECT i.clinic_id, i.id, i.machine_id_hash, i.hostname, i.os_name, i.os_version, i.cpu_model, i.cpu_cores,
-		       i.memory_bytes, i.mac_addresses, i.app_version, extract(epoch FROM i.offline_access)::bigint,
+		       i.memory_bytes, i.mac_addresses, i.app_version, extract(epoch FROM `+offlineAccess+`)::bigint,
+		       extract(epoch FROM i.offline_access)::bigint,
 		       i.created_at, i.last_seen_at, i.revoked_at, i.deactivated_at, i.access_expires_at, a.active,
 		       CASE WHEN a.active THEN row_number() OVER (PARTITION BY i.clinic_id, a.active ORDER BY i.created_at, i.id) END,
 		       count(*) FILTER (WHERE a.active) OVER (PARTITION BY i.clinic_id),
@@ -242,19 +242,19 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 		var createdAt, lastSeenAt time.Time
 		var revokedAt, deactivatedAt, loginAt pgtype.Timestamptz
 		var accessExpiresAt time.Time
-		var rank pgtype.Int8
+		var rank, overrideSeconds pgtype.Int8
 		var activeCount int64
 		var loginUsername, loginFullName pgtype.Text
 		inst := &dentalv1.InstallationDetail{}
 		if err := installations.Scan(&clinicID, &id, &inst.MachineIdHash, &inst.Hostname, &inst.OsName, &inst.OsVersion,
-			&inst.CpuModel, &cpuCores, &memoryBytes, &inst.MacAddresses, &inst.AppVersion, &offlineSeconds,
+			&inst.CpuModel, &cpuCores, &memoryBytes, &inst.MacAddresses, &inst.AppVersion, &offlineSeconds, &overrideSeconds,
 			&createdAt, &lastSeenAt, &revokedAt, &deactivatedAt, &accessExpiresAt, &inst.Active, &rank, &activeCount,
 			&loginAt, &loginUserID, &loginUsername, &loginFullName); err != nil {
 			return nil, internal(err)
 		}
 		inst.Id = uuidBytes(id)
 		inst.CpuCores, inst.MemoryBytes = uint32(cpuCores), uint64(memoryBytes)
-		inst.OfflineAccess = durationpb.New(time.Duration(offlineSeconds) * time.Second)
+		inst.OfflineAccess, inst.OfflineAccessOverride = offlineAccessDurations(offlineSeconds, overrideSeconds)
 		inst.CreatedAt, inst.LastSeenAt = timestamppb.New(createdAt), timestamppb.New(lastSeenAt)
 		if revokedAt.Valid {
 			inst.RevokedAt = timestamppb.New(revokedAt.Time)

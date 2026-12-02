@@ -70,8 +70,11 @@ message OfflineGrant {
   bool is_admin = 5;
   // Server time when issued. The client never accepts a local clock earlier than this.
   google.protobuf.Timestamp issued_at = 6;
-  // After this, logging in needs the server again. Set per installation by the server,
-  // and never later than the end of the clinic owner's subscription.
+  // After this, logging in needs the server again, and a session opened with this
+  // grant ends at once: the app logs the user out and closes the database, offline
+  // too. issued_at + the installation's offline access (set by administrators, 48
+  // hours by default; see AdminService.UpdateServerSettings), and never later than
+  // the end of the clinic owner's subscription.
   google.protobuf.Timestamp expires_at = 7;
 }
 

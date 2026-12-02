@@ -101,7 +101,7 @@ func run() error {
 	}
 
 	deps := &service.Deps{
-		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, SessionTTL: cfg.SessionTTL,
+		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, AdminSessionTTL: cfg.AdminSessionTTL,
 		Attempts: service.NewAttempts(), Now: time.Now,
 	}
 

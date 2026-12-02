@@ -63,10 +63,10 @@ func TestDeviceSlots(t *testing.T) {
 	admin := e.admin(e.newAdmin("root"))
 
 	// A plan with one device per clinic. Registering gives access for offline_access
-	// (7 days); a login extends it to the end of its offline grant.
+	// (48 hours); a login extends it to the end of its offline grant.
 	first := e.register(1, "alice")
 	e.subscribe("alice", 1, 1, 30)
-	if at := e.accessExpiresAt(first.GetInstallationId()); time.Until(at) < 6*24*time.Hour {
+	if at := e.accessExpiresAt(first.GetInstallationId()); time.Until(at) < 47*time.Hour {
 		t.Fatalf("access after registering ends %v", at)
 	}
 	login, err := e.login(first, "alice", "Passw0rd-alice")

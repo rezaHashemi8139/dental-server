@@ -167,6 +167,89 @@ service AdminService {
   // stay. Members of its clinics keep their accounts, without those clinics. It
   // cannot be undone. Fails with NOT_FOUND "user_not_found".
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse) {}
+
+  // The server-wide settings.
+  rpc GetServerSettings(GetServerSettingsRequest) returns (GetServerSettingsResponse) {}
+
+  // Changes the server-wide settings. A new offline_access applies from the next login
+  // on each installation that has no override of its own; offline grants already given
+  // keep their expiry.
+  rpc UpdateServerSettings(UpdateServerSettingsRequest) returns (UpdateServerSettingsResponse) {}
+
+  // Gives one installation its own offline access, instead of
+  // ServerSettings.offline_access, or (offline_access unset) makes it follow the
+  // server-wide value again. Applies from its next login; offline grants already given
+  // keep their expiry. Revoked and deactivated installations can be changed too.
+  // Fails with NOT_FOUND "installation_not_found".
+  rpc SetInstallationOfflineAccess(SetInstallationOfflineAccessRequest) returns (SetInstallationOfflineAccessResponse) {}
+}
+
+// Settings for the whole server.
+message ServerSettings {
+  // How long a login keeps working offline: the offline grant of a login
+  // (OfflineGrant.expires_at) ends this long after it, but never later than the end
+  // of the clinic owner's paid time. The desktop app logs the user out once the grant
+  // ends, offline too, and online sessions never outlast it. Installations with
+  // their own value (InstallationDetail.offline_access_override) use that instead.
+  // 48 hours unless changed.
+  google.protobuf.Duration offline_access = 1;
+  google.protobuf.Timestamp updated_at = 2;
+  // How long a desktop app session (the token of AuthService.Login) lasts, from its
+  // login, for every user and installation; never longer than the offline grant of
+  // that login. AuthService.RenewAccess does not extend it past this from the login.
+  // Admin panel sessions are not affected (SESSION_TTL on the server). 12 hours
+  // unless changed.
+  google.protobuf.Duration session_ttl = 3;
+}
+
+message GetServerSettingsRequest {}
+
+message GetServerSettingsResponse {
+  ServerSettings settings = 1;
+}
+
+// Replaces every setting. Each is required, from 1 hour to 30 days; fractions of a
+// second are dropped.
+message UpdateServerSettingsRequest {
+  google.protobuf.Duration offline_access = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).duration = {
+      gte: {seconds: 3600}
+      lte: {seconds: 2592000}
+    }
+  ];
+  // Applies to sessions from their next login. Sessions already open keep their
+  // expiry, but AuthService.RenewAccess uses the new value, counted from their login.
+  google.protobuf.Duration session_ttl = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).duration = {
+      gte: {seconds: 3600}
+      lte: {seconds: 2592000}
+    }
+  ];
+}
+
+message UpdateServerSettingsResponse {
+  ServerSettings settings = 1;
+}
+
+message SetInstallationOfflineAccessRequest {
+  // 16 raw UUID bytes.
+  bytes installation_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The installation's own value, with the same rules as
+  // UpdateServerSettingsRequest.offline_access; unset to follow
+  // ServerSettings.offline_access.
+  google.protobuf.Duration offline_access = 2 [(buf.validate.field).duration = {
+    gte: {seconds: 3600}
+    lte: {seconds: 2592000}
+  }];
+}
+
+message SetInstallationOfflineAccessResponse {
+  // What logins on the installation now get, as InstallationDetail.offline_access.
+  google.protobuf.Duration offline_access = 1;
+  // As InstallationDetail.offline_access_override: unset when it follows the server-wide value.
+  google.protobuf.Duration offline_access_override = 2;
 }
 
 message Admin {
@@ -541,7 +624,9 @@ message InstallationDetail {
   repeated string mac_addresses = 9;
   // Desktop app version when it registered.
   string app_version = 10;
-  // How long a login on this installation keeps working offline.
+  // How long a login on this installation keeps working offline (never past the end
+  // of the owner's paid time): offline_access_override if set, otherwise
+  // ServerSettings.offline_access.
   google.protobuf.Duration offline_access = 11;
   google.protobuf.Timestamp created_at = 12;
   google.protobuf.Timestamp last_seen_at = 13;
@@ -568,6 +653,9 @@ message InstallationDetail {
   // Whether it holds a device slot now: not revoked, not deactivated, and
   // access_expires_at not passed (see InstallationService).
   bool active = 20;
+  // The installation's own offline access (AdminService.SetInstallationOfflineAccess);
+  // unset when it follows ServerSettings.offline_access.
+  google.protobuf.Duration offline_access_override = 21;
 }
 
 message ListPaymentsRequest {
