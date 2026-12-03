@@ -144,6 +144,42 @@ message Treatment {
   string recorded_installation_name = 12;
 }
 
+// One appointment, booked by a clinic for one of its patients. Belongs to the
+// clinic that booked it (the session's): only that clinic's installations receive
+// or change it; other clinics never see it (PatientService leaves appointments out).
+// Anyone logged in to the clinic may book, change or cancel any of its appointments.
+message Appointment {
+  // 16 random bytes, chosen by the installation that booked it.
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  // The patient (Patient.id).
+  bytes patient_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The account of the doctor the visit is with (16 bytes), or empty if not given.
+  // Same rules as Treatment.performed_by: it need not be a member of the clinic,
+  // clients offer only doctors, and the server does not check it.
+  bytes doctor_id = 3 [(buf.validate.field).cel = {
+    id: "doctor_id_length"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  // Date and time of the visit.
+  google.protobuf.Timestamp scheduled_at = 4 [(buf.validate.field).required = true];
+  // Same rule as Patient.updated_at.
+  google.protobuf.Timestamp updated_at = 5 [(buf.validate.field).required = true];
+  // Set when the appointment was cancelled or deleted. Kept as a tombstone so every
+  // installation of the clinic learns about it.
+  google.protobuf.Timestamp deleted_at = 6;
+  // Who booked it: same rules as Treatment.recorded_by. The account logged in on
+  // the installation when it was booked (16 bytes), offline too; the server keeps
+  // the value it first received and ignores later ones. Empty means the pushing
+  // session's account; an id that is no account is stored as empty rather than
+  // rejected.
+  bytes recorded_by = 7 [(buf.validate.field).cel = {
+    id: "recorded_by_length"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+}
+
 enum MedicalAlertCategory {
   MEDICAL_ALERT_CATEGORY_UNSPECIFIED = 0;
   // Allergy to a drug or material, e.g. penicillin, latex, local anaesthetics.
@@ -277,6 +313,37 @@ message TreatmentRecord {
   // Full name and username of Treatment.recorded_by; empty if unknown.
   string recorded_by_name = 7;
   string recorded_by_username = 8;
+}
+
+// An appointment as the admin panel sees it (AdminService.ListPatientAppointments):
+// the clinic that booked it, the doctor, who booked it and who sent its latest
+// change, and the installation it was booked on. Names of accounts and of the
+// clinic are the current ones; the installation's is the one it had when the
+// appointment was booked.
+message AppointmentRecord {
+  Appointment appointment = 1;
+  // The clinic that booked it.
+  bytes clinic_id = 2;
+  string clinic_name = 3;
+  string clinic_city = 4;
+  // Full name and username of Appointment.doctor_id; empty if not given or unknown.
+  string doctor_name = 5;
+  string doctor_username = 6;
+  // Full name and username of Appointment.recorded_by (who booked it); empty if unknown.
+  string recorded_by_name = 7;
+  string recorded_by_username = 8;
+  // The account of the session that sent the latest change (16 bytes), e.g. who
+  // cancelled it, and its full name and username; empty if that account was deleted.
+  bytes updated_by = 9;
+  string updated_by_name = 10;
+  string updated_by_username = 11;
+  // When the server first received it, on the server's clock.
+  google.protobuf.Timestamp created_at = 12;
+  // The installation (computer) it was booked on, i.e. the one that first sent it
+  // (16 bytes), and its computer name at that time. Empty on appointments stored
+  // before it was kept, and the id once the installation is deleted (the name stays).
+  bytes recorded_installation_id = 13;
+  string recorded_installation_name = 14;
 }
 
 // A treatment as another clinic sees it: who performed it, but not who recorded it

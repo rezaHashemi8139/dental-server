@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 69,
+    "version": 71,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -441,12 +441,24 @@
       "rejectedHint": "The server did not accept this record. Correct it and save it again."
     },
     "history": {
-      "button": "History in other clinics",
-      "title": "Treatment history in every clinic",
-      "description": "Read from the server and not stored here. Your view is recorded with your name and this clinic.",
       "loading": "Loading history...",
       "empty": "No treatments recorded for this patient.",
       "clinic": "{{name}}, {{city}}"
+    },
+    "records": {
+      "back": "Back to patient",
+      "treatments": {
+        "title": "Treatment record",
+        "summary": "Record a new treatment, or see all of the patient's treatments in this clinic and in other clinics.",
+        "open": "View treatment record",
+        "description": "All of the patient's treatments, newest first. Who recorded a treatment and its fee are shown only for this clinic's treatments. Other clinics' treatments are read from the server, and your view is recorded with your name and this clinic.",
+        "thisClinic": "This clinic"
+      },
+      "finance": {
+        "title": "Financial record",
+        "summary": "Record a payment or a refund, or see the patient's debts and payments.",
+        "open": "View financial record"
+      }
     },
     "alerts": {
       "title": "Medical alerts",
@@ -515,7 +527,6 @@
   "treatments": {
     "title": "Treatments",
     "add": "New treatment",
-    "empty": "No treatments recorded for this patient in this clinic yet.",
     "edit": "Edit treatment",
     "delete": "Delete treatment",
     "toothLabel": "Tooth {{tooth}}",
@@ -555,6 +566,41 @@
       "invalidDate": "The treatment date is not valid.",
       "notFound": "This treatment was not found.",
       "invalidFee": "The fee must be greater than zero; leave it empty if there is none."
+    }
+  },
+  "appointments": {
+    "title": "Appointments",
+    "add": "New appointment",
+    "edit": "Edit appointment",
+    "cancel": "Cancel appointment",
+    "today": "Today's appointments",
+    "onDay": "Appointments on {{date}}",
+    "homeDescription": "This clinic's appointments on the day picked in the calendar.",
+    "patientDescription": "The patient's appointments at this clinic, from today on.",
+    "empty": "No appointments from today on.",
+    "emptyDay": "No appointments on this day.",
+    "noDoctor": "No specific doctor",
+    "doctor": "Doctor: {{name}}",
+    "item": "{{time}}: {{name}}",
+    "dialog": {
+      "addTitle": "New appointment",
+      "editTitle": "Edit appointment"
+    },
+    "fields": {
+      "date": "Appointment date",
+      "time": "Time",
+      "doctor": "Treating doctor"
+    },
+    "cancelDialog": {
+      "title": "Cancel appointment",
+      "confirm": "Cancel appointment",
+      "keep": "Back",
+      "working": "Cancelling..."
+    },
+    "errors": {
+      "invalidTime": "The appointment date and time are not valid.",
+      "invalidDoctor": "The chosen doctor is not valid.",
+      "notFound": "This appointment was not found."
     }
   },
   "payments": {

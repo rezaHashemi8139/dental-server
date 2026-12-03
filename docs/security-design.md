@@ -12,7 +12,7 @@ for message formats and the crypto scheme.
 
 | Where | What |
 |---|---|
-| Server (PostgreSQL) | users (+ identity: one unique identification code, e.g. a national ID; no nationality), clinics (+ unique license number, owner), installations (+ machine info, clinic), clinic membership + admin flag, subscriptions of clinic owners, database keys (encrypted with `KEY_ENCRYPTION_KEY`), sessions; administrators and their sessions, kept apart from users; patients, their treatments and the versions of their medical alerts (never financial data), and the logs of who viewed a patient's history or, in the admin panel, their medical alerts |
+| Server (PostgreSQL) | users (+ identity: one unique identification code, e.g. a national ID; no nationality), clinics (+ unique license number, owner), installations (+ machine info, clinic), clinic membership + admin flag, subscriptions of clinic owners, database keys (encrypted with `KEY_ENCRYPTION_KEY`), sessions; administrators and their sessions, kept apart from users; patients, their treatments, appointments and the versions of their medical alerts (never financial data), and the logs of who viewed a patient's history or, in the admin panel, their medical alerts |
 | Desktop app (Rust) | installation id + secret (DPAPI), per-user offline vault, roles and permissions (inside the encrypted local DB) |
 | Both | server Ed25519 public key built into the app, to verify offline grants |
 
@@ -217,7 +217,7 @@ logins keep working until their grant expires, so keep offline access short.
 ## Patient records
 
 The desktop app always works on its local database, online or offline. Patients
-and their treatments are also synced with this server (`SyncService`,
+and their treatments and appointments are also synced with this server (`SyncService`,
 `proto/dental/v1/sync.proto`):
 
 - Every synced row carries a `sync_state` in the local database: `new` (never stored
@@ -239,6 +239,10 @@ and their treatments are also synced with this server (`SyncService`,
   the account logged in at the time, offline too) and the installation it was recorded on
   (set by the server from the session that first sends it, with its computer name). Who
   recorded it and where never change after that, and other clinics never see them.
+- Appointments (`Appointment`: the patient, when, and optionally the doctor) belong to
+  the clinic that booked them, like treatments: only its installations receive or change
+  them, cancellations sync as tombstones, and other clinics never see them (they are not
+  part of a patient's history). Who booked one (`recorded_by`) is kept as first received.
 - Medical alerts (allergies, important medications, conditions, notes; `MedicalAlert`)
   go with their patient: every clinic linked to the patient receives the current version
   of each alert (in Pull and in the patient's history), without who recorded it or where;
@@ -266,8 +270,11 @@ and their treatments are also synced with this server (`SyncService`,
   administrator, when) in the same transaction. `AdminService.ListPatientTreatments` shows a
   patient's treatments from every clinic, deleted ones included, with who performed and
   recorded each one, in which clinic and on which installation, but never their notes; each
-  such view is logged in `admin_treatment_views` the same way. Addresses and medical notes
-  are never sent to the panel.
+  such view is logged in `admin_treatment_views` the same way.
+  `AdminService.ListPatientAppointments` shows a patient's appointments from every clinic,
+  cancelled ones included, with the clinic, the doctor, who booked each one, who sent its
+  latest change and on which installation it was booked; each such view is logged in
+  `admin_appointment_views` the same way. Addresses and medical notes are never sent to the panel.
 
 ## Forced updates
 

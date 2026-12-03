@@ -53,7 +53,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 	t.Cleanup(db.Close)
 	if _, err := db.Exec(ctx, `TRUNCATE users, clinics, installations, clinic_members, installation_keys, sessions,
-		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, admin_patient_views, admin_treatment_views
+		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, admin_patient_views, admin_treatment_views, appointments, admin_appointment_views
 		CASCADE`); err != nil {
 		t.Fatal(err)
 	}

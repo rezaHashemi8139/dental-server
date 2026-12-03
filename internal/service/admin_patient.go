@@ -186,3 +186,76 @@ func (s *AdminService) ListPatientTreatments(ctx context.Context, req *dentalv1.
 	}
 	return res, nil
 }
+
+// ListPatientAppointments logs the view in the same transaction, so no appointments
+// are shown without its log entry.
+func (s *AdminService) ListPatientAppointments(ctx context.Context, req *dentalv1.ListPatientAppointmentsRequest) (*dentalv1.ListPatientAppointmentsResponse, error) {
+	id, ok := toUUID(req.GetId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
+	patient, err := scanPatientListItem(tx.QueryRow(ctx,
+		`SELECT `+patientListColumns+` FROM patients p WHERE p.id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fail(connect.CodeNotFound, reasonPatientNotFound)
+	}
+	if err != nil {
+		return nil, internal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO admin_appointment_views (patient_id, admin_id) VALUES ($1, $2)`,
+		id, adminSessionFrom(ctx).AdminID); err != nil {
+		return nil, internal(err)
+	}
+
+	rows, err := tx.Query(ctx, `
+		SELECT `+appointmentColumns+`, c.id, c.name, c.city,
+		       coalesce(d.full_name, ''), coalesce(d.username, ''), coalesce(r.full_name, ''), coalesce(r.username, ''),
+		       a.updated_by, coalesce(u.full_name, ''), coalesce(u.username, ''),
+		       a.created_at, a.recorded_installation_id, a.recorded_installation_name
+		FROM appointments a
+		JOIN clinics c ON c.id = a.clinic_id
+		LEFT JOIN users d ON d.id = a.doctor_id
+		LEFT JOIN users r ON r.id = a.recorded_by
+		LEFT JOIN users u ON u.id = a.updated_by
+		WHERE a.patient_id = $1
+		ORDER BY a.scheduled_at DESC, a.id`, id)
+	if err != nil {
+		return nil, internal(err)
+	}
+	res := &dentalv1.ListPatientAppointmentsResponse{Patient: patient}
+	for rows.Next() {
+		var clinic, updatedBy, installation pgtype.UUID
+		var createdAt time.Time
+		r := &dentalv1.AppointmentRecord{}
+		r.Appointment, err = scanAppointment(rows, &clinic, &r.ClinicName, &r.ClinicCity,
+			&r.DoctorName, &r.DoctorUsername, &r.RecordedByName, &r.RecordedByUsername,
+			&updatedBy, &r.UpdatedByName, &r.UpdatedByUsername,
+			&createdAt, &installation, &r.RecordedInstallationName)
+		if err != nil {
+			rows.Close()
+			return nil, internal(err)
+		}
+		r.ClinicId = uuidBytes(clinic)
+		if updatedBy.Valid {
+			r.UpdatedBy = uuidBytes(updatedBy)
+		}
+		if installation.Valid {
+			r.RecordedInstallationId = uuidBytes(installation)
+		}
+		r.CreatedAt = timestamppb.New(createdAt)
+		res.Appointments = append(res.Appointments, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
+}

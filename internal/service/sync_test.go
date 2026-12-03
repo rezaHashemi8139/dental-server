@@ -82,6 +82,7 @@ func pullAll(t *testing.T, client dentalv1connect.SyncServiceClient, since int64
 		all.Patients = append(all.Patients, res.GetPatients()...)
 		all.Treatments = append(all.Treatments, res.GetTreatments()...)
 		all.MedicalAlerts = append(all.MedicalAlerts, res.GetMedicalAlerts()...)
+		all.Appointments = append(all.Appointments, res.GetAppointments()...)
 		all.Revision = res.GetRevision()
 		if !res.GetHasMore() {
 			return all

@@ -15,7 +15,7 @@ import (
 	"dental-server/gen/dental/v1/dentalv1connect"
 )
 
-// SyncService keeps a clinic's patients and treatments the same on all its
+// SyncService keeps a clinic's patients, treatments and appointments the same on all its
 // installations (see proto/dental/v1/sync.proto). Request fields are checked by
 // ValidateInterceptor; the handlers check what the rules there cannot.
 type SyncService struct {
@@ -156,6 +156,17 @@ func (s *SyncService) Push(ctx context.Context, req *dentalv1.PushRequest) (*den
 			res.Accepted++
 		}
 	}
+	for _, a := range req.GetAppointments() {
+		reason, err := pushAppointment(ctx, tx, session, a, now)
+		switch {
+		case err != nil:
+			return nil, internal(err)
+		case reason != "":
+			reject(a.GetId(), reason)
+		default:
+			res.Accepted++
+		}
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, internal(err)
@@ -276,6 +287,73 @@ func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.
 	return "", linkPatient(ctx, tx, session.ClinicID, patient)
 }
 
+// pushAppointment stores an appointment of the session's clinic if it is newer than
+// the server's copy. Returns a reject reason, or "". Who booked it is set only when
+// the server first receives it, and an unknown booker is left empty rather than
+// rejected, as for treatments (see pushTreatment); so is the installation it was
+// booked on, which only the admin panel sees.
+func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv1.Appointment, now time.Time) (string, error) {
+	id := optionalUUID(a.GetId())
+	patient := optionalUUID(a.GetPatientId())
+	doctor := optionalUUID(a.GetDoctorId())
+	recordedBy := optionalUUID(a.GetRecordedBy())
+	if !recordedBy.Valid {
+		recordedBy = session.UserID
+	}
+
+	var patientKnown, userKnown bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM patients WHERE id = $1),
+		       $2::uuid IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = $2)`,
+		patient, doctor,
+	).Scan(&patientKnown, &userKnown)
+	switch {
+	case err != nil:
+		return "", err
+	case !patientKnown:
+		return rejectUnknownPatient, nil
+	case !userKnown:
+		return rejectUnknownUser, nil
+	}
+
+	var deletedAt pgtype.Timestamptz
+	if a.GetDeletedAt() != nil {
+		deletedAt = pgtype.Timestamptz{Time: clientTime(a.GetDeletedAt(), now), Valid: true}
+	}
+	var stored bool
+	err = tx.QueryRow(ctx, `
+		INSERT INTO appointments (id, patient_id, clinic_id, doctor_id, scheduled_at, updated_at, deleted_at,
+		                          updated_by, recorded_by, recorded_installation_id, recorded_installation_name)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+		        (SELECT id FROM users WHERE id = $9),
+		        $10, coalesce((SELECT hostname FROM installations WHERE id = $10), ''))
+		ON CONFLICT (id) DO UPDATE SET
+			patient_id = EXCLUDED.patient_id, doctor_id = EXCLUDED.doctor_id,
+			scheduled_at = EXCLUDED.scheduled_at, updated_at = EXCLUDED.updated_at,
+			deleted_at = EXCLUDED.deleted_at, updated_by = EXCLUDED.updated_by,
+			revision = nextval('sync_revision_seq')
+		WHERE appointments.clinic_id = EXCLUDED.clinic_id AND appointments.updated_at < EXCLUDED.updated_at
+		RETURNING true`,
+		id, patient, session.ClinicID, doctor, a.GetScheduledAt().AsTime(),
+		clientTime(a.GetUpdatedAt(), now), deletedAt, session.UserID, recordedBy, session.InstallationID,
+	).Scan(&stored)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Not stored: the server's copy is newer, or it is another clinic's appointment.
+		var owner pgtype.UUID
+		if err := tx.QueryRow(ctx, `SELECT clinic_id FROM appointments WHERE id = $1`, id).Scan(&owner); err != nil {
+			return "", err
+		}
+		if owner != session.ClinicID {
+			return rejectOtherClinic, nil
+		}
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "", linkPatient(ctx, tx, session.ClinicID, patient)
+}
+
 func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*dentalv1.PullResponse, error) {
 	session := sessionFrom(ctx)
 	since := req.GetSinceRevision()
@@ -326,12 +404,21 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
+	appointments, appointmentRevisions, err := queryAppointments(ctx, s.d.DB, `
+		SELECT `+appointmentColumns+`, a.revision
+		FROM appointments a
+		WHERE a.clinic_id = $1 AND a.revision > $2
+		ORDER BY a.revision LIMIT $3`,
+		session.ClinicID, since, pullPageSize)
+	if err != nil {
+		return nil, internal(err)
+	}
 
 	// A full page may have more after it. Only what is below the end of every full
 	// page is complete, so the response stops there and the client asks again.
 	res := &dentalv1.PullResponse{Revision: since}
 	upTo := int64(math.MaxInt64)
-	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions} {
+	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions, appointmentRevisions} {
 		if len(revisions) >= pullPageSize {
 			upTo = min(upTo, revisions[len(revisions)-1])
 			res.HasMore = true
@@ -353,6 +440,12 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 		if alertRevisions[i] <= upTo {
 			res.MedicalAlerts = append(res.MedicalAlerts, a)
 			res.Revision = max(res.Revision, alertRevisions[i])
+		}
+	}
+	for i, a := range appointments {
+		if appointmentRevisions[i] <= upTo {
+			res.Appointments = append(res.Appointments, a)
+			res.Revision = max(res.Revision, appointmentRevisions[i])
 		}
 	}
 	return res, nil
@@ -452,4 +545,54 @@ func scanTreatment(row pgx.Row, extra ...any) (*dentalv1.Treatment, error) {
 		t.DeletedAt = timestamppb.New(deletedAt.Time)
 	}
 	return t, nil
+}
+
+const appointmentColumns = `a.id, a.patient_id, a.doctor_id, a.scheduled_at, a.updated_at, a.deleted_at, a.recorded_by`
+
+// queryAppointments runs a query selecting appointmentColumns plus one bigint (a revision).
+func queryAppointments(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Appointment, []int64, error) {
+	rows, err := q.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, nil, err
+	}
+	var appointments []*dentalv1.Appointment
+	var revisions []int64
+	for rows.Next() {
+		var revision int64
+		a, err := scanAppointment(rows, &revision)
+		if err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		appointments = append(appointments, a)
+		revisions = append(revisions, revision)
+	}
+	return appointments, revisions, rows.Err()
+}
+
+// scanAppointment reads appointmentColumns, then `extra`.
+func scanAppointment(row pgx.Row, extra ...any) (*dentalv1.Appointment, error) {
+	var id, patient, doctor, recordedBy pgtype.UUID
+	var scheduledAt, updatedAt time.Time
+	var deletedAt pgtype.Timestamptz
+	dest := append([]any{&id, &patient, &doctor, &scheduledAt, &updatedAt, &deletedAt, &recordedBy}, extra...)
+	if err := row.Scan(dest...); err != nil {
+		return nil, err
+	}
+	a := &dentalv1.Appointment{
+		Id:          uuidBytes(id),
+		PatientId:   uuidBytes(patient),
+		ScheduledAt: timestamppb.New(scheduledAt),
+		UpdatedAt:   timestamppb.New(updatedAt),
+	}
+	if doctor.Valid {
+		a.DoctorId = uuidBytes(doctor)
+	}
+	if recordedBy.Valid {
+		a.RecordedBy = uuidBytes(recordedBy)
+	}
+	if deletedAt.Valid {
+		a.DeletedAt = timestamppb.New(deletedAt.Time)
+	}
+	return a, nil
 }

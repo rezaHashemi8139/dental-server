@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 69,
+    "version": 71,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -441,12 +441,24 @@
       "rejectedHint": "Der Server hat diesen Eintrag nicht angenommen. Korrigieren Sie ihn und speichern Sie ihn erneut."
     },
     "history": {
-      "button": "Verlauf in anderen Praxen",
-      "title": "Behandlungsverlauf in allen Praxen",
-      "description": "Wird vom Server gelesen und hier nicht gespeichert. Ihr Abruf wird mit Ihrem Namen und dieser Praxis protokolliert.",
       "loading": "Verlauf wird geladen...",
       "empty": "Für diesen Patienten sind keine Behandlungen erfasst.",
       "clinic": "{{name}}, {{city}}"
+    },
+    "records": {
+      "back": "Zurück zum Patienten",
+      "treatments": {
+        "title": "Behandlungsakte",
+        "summary": "Erfassen Sie eine neue Behandlung oder sehen Sie alle Behandlungen des Patienten in dieser und in anderen Praxen.",
+        "open": "Behandlungsakte anzeigen",
+        "description": "Alle Behandlungen des Patienten, die neuesten zuerst. Wer eine Behandlung erfasst hat und ihre Gebühr werden nur für Behandlungen dieser Praxis angezeigt. Behandlungen anderer Praxen werden vom Server gelesen; Ihr Abruf wird mit Ihrem Namen und dieser Praxis protokolliert.",
+        "thisClinic": "Diese Praxis"
+      },
+      "finance": {
+        "title": "Finanzakte",
+        "summary": "Erfassen Sie eine Zahlung oder Erstattung oder sehen Sie die Schulden und Zahlungen des Patienten.",
+        "open": "Finanzakte anzeigen"
+      }
     },
     "alerts": {
       "title": "Medizinische Warnhinweise",
@@ -515,7 +527,6 @@
   "treatments": {
     "title": "Behandlungen",
     "add": "Neue Behandlung",
-    "empty": "Für diesen Patienten sind in dieser Praxis noch keine Behandlungen erfasst.",
     "edit": "Behandlung bearbeiten",
     "delete": "Behandlung löschen",
     "toothLabel": "Zahn {{tooth}}",
@@ -555,6 +566,41 @@
       "invalidDate": "Das Behandlungsdatum ist ungültig.",
       "notFound": "Diese Behandlung wurde nicht gefunden.",
       "invalidFee": "Die Kosten müssen größer als null sein; leer lassen, wenn keine anfallen."
+    }
+  },
+  "appointments": {
+    "title": "Termine",
+    "add": "Neuer Termin",
+    "edit": "Termin bearbeiten",
+    "cancel": "Termin absagen",
+    "today": "Termine heute",
+    "onDay": "Termine am {{date}}",
+    "homeDescription": "Die Termine dieser Praxis an dem im Kalender gewählten Tag.",
+    "patientDescription": "Die Termine des Patienten in dieser Praxis, ab heute.",
+    "empty": "Ab heute sind keine Termine eingetragen.",
+    "emptyDay": "An diesem Tag sind keine Termine eingetragen.",
+    "noDoctor": "Kein bestimmter Arzt",
+    "doctor": "Arzt/Ärztin: {{name}}",
+    "item": "{{time}}: {{name}}",
+    "dialog": {
+      "addTitle": "Neuer Termin",
+      "editTitle": "Termin bearbeiten"
+    },
+    "fields": {
+      "date": "Termindatum",
+      "time": "Uhrzeit",
+      "doctor": "Behandler/in"
+    },
+    "cancelDialog": {
+      "title": "Termin absagen",
+      "confirm": "Termin absagen",
+      "keep": "Zurück",
+      "working": "Wird abgesagt..."
+    },
+    "errors": {
+      "invalidTime": "Datum und Uhrzeit des Termins sind ungültig.",
+      "invalidDoctor": "Der/die gewählte Arzt/Ärztin ist ungültig.",
+      "notFound": "Dieser Termin wurde nicht gefunden."
     }
   },
   "payments": {

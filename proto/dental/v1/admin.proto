@@ -147,6 +147,13 @@ service AdminService {
   // "patient_not_found".
   rpc ListPatientTreatments(ListPatientTreatmentsRequest) returns (ListPatientTreatmentsResponse) {}
 
+  // Every appointment of a patient, from every clinic, cancelled ones included
+  // (deleted_at set), the latest scheduled first: the clinic, the doctor, who booked
+  // it, who sent its latest change, when the server received it and on which
+  // installation it was booked. Logs the view (which administrator, when). Fails
+  // with NOT_FOUND "patient_not_found".
+  rpc ListPatientAppointments(ListPatientAppointmentsRequest) returns (ListPatientAppointmentsResponse) {}
+
   // The accounts of the desktop app (clinic owners and staff; not administrators),
   // a page at a time: newest first (created_at, then id, both descending). GetUser
   // gives one account in full.
@@ -862,6 +869,19 @@ message ListPatientTreatmentsRequest {
 message ListPatientTreatmentsResponse {
   // Deleted ones included; the latest performed_at first (ties: by id).
   repeated TreatmentRecord treatments = 1;
+  // The patient, as in GetPatientResponse (for the page header); reading it here
+  // does not log a medical-alert view.
+  PatientListItem patient = 2;
+}
+
+message ListPatientAppointmentsRequest {
+  // 16 bytes (PatientListItem.id).
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListPatientAppointmentsResponse {
+  // Cancelled ones included; the latest scheduled_at first (ties: by id).
+  repeated AppointmentRecord appointments = 1;
   // The patient, as in GetPatientResponse (for the page header); reading it here
   // does not log a medical-alert view.
   PatientListItem patient = 2;
