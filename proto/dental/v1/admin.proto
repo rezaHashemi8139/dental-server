@@ -166,6 +166,13 @@ service AdminService {
   // gives one account in full.
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {}
 
+  // Every clinic an account is or was a member of, the ones it owns included, with
+  // its employment there (see MemberService, "Employment"): active ones first, then
+  // ended; within each, the latest employment start first. Read-only; an account
+  // without clinics gets none. ListClinicEmploymentHistory gives one clinic's events.
+  // Fails with NOT_FOUND "user_not_found".
+  rpc ListUserClinics(ListUserClinicsRequest) returns (ListUserClinicsResponse) {}
+
   // Gives an account a temporary password, for a user who forgot theirs. As with
   // MemberService.CreateUser, it only works with AuthService.ChangePassword: Login
   // fails with FAILED_PRECONDITION "password_change_required" until the user chooses
@@ -564,6 +571,39 @@ message GetSubscriptionResponse {
 message GetClinicRequest {
   // 16 raw UUID bytes (ClinicSummary.id or ClinicDetail.id).
   bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListUserClinicsRequest {
+  // 16 raw UUID bytes (UserListItem.user.id).
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListUserClinicsResponse {
+  repeated UserClinic clinics = 1;
+}
+
+// One clinic where an account works or worked, as the admin panel shows it under
+// ListUserClinics. The employment fields mean what they do in ClinicMemberDetail.
+message UserClinic {
+  ClinicSummary clinic = 1;
+  // The clinic's owner.
+  User owner = 2;
+  // Whether the account owns the clinic.
+  bool is_owner = 3;
+  // Whether the account may manage the clinic's members. The owner always may.
+  bool is_admin = 4;
+  // When the account was first added to the clinic.
+  google.protobuf.Timestamp added_at = 5;
+  // ACTIVE, or ENDED: the account may not log in to the clinic.
+  EmploymentStatus employment_status = 6;
+  // When the current employment period started (the latest one, if it ended).
+  google.protobuf.Timestamp employment_started_at = 7;
+  // When it ended; unset while active.
+  google.protobuf.Timestamp employment_ended_at = 8;
+  // The last login on one of the clinic's installations; unset if none.
+  google.protobuf.Timestamp last_login_at = 9;
+  // Employment periods so far (STARTED events): more than 1 means it was restarted.
+  uint32 employment_period_count = 10;
 }
 
 message ListClinicEmploymentHistoryRequest {

@@ -217,3 +217,67 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 	}
 	return res, nil
 }
+
+// ListUserClinics gives an account's memberships, active or ended, with the same
+// employment fields as clinicMemberDetails; the last login counts only sessions on
+// each clinic's installations.
+func (s *AdminService) ListUserClinics(ctx context.Context, req *dentalv1.ListUserClinicsRequest) (*dentalv1.ListUserClinicsResponse, error) {
+	id, ok := toUUID(req.GetUserId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	var exists bool
+	if err := s.d.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id = $1)`, id).Scan(&exists); err != nil {
+		return nil, internal(err)
+	}
+	if !exists {
+		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	}
+
+	rows, err := s.d.DB.Query(ctx, `
+		SELECT c.id, c.name, c.license_number, c.city, c.created_at,
+		       (SELECT count(*) FROM installations i WHERE i.clinic_id = c.id AND `+activeInstallation("$2")+`),
+		       o.id, coalesce(o.username, ''), o.full_name,
+		       c.owner_id = m.user_id, m.is_admin, m.created_at, m.employment_started_at, m.ended_at,
+		       (SELECT max(se.created_at) FROM sessions se JOIN installations i ON i.id = se.installation_id
+		        WHERE se.user_id = m.user_id AND i.clinic_id = c.id),
+		       (SELECT count(*) FROM employment_events e
+		        WHERE e.clinic_id = c.id AND e.user_id = m.user_id AND e.type = 'started')
+		FROM clinic_members m
+		JOIN clinics c ON c.id = m.clinic_id
+		JOIN users o ON o.id = c.owner_id
+		WHERE m.user_id = $1
+		ORDER BY m.ended_at IS NOT NULL, m.employment_started_at DESC, c.id`, id, s.d.Now())
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer rows.Close()
+
+	res := &dentalv1.ListUserClinicsResponse{}
+	for rows.Next() {
+		var clinicID, ownerID pgtype.UUID
+		var clinicCreatedAt, addedAt time.Time
+		var installations, periods int64
+		var startedAt, endedAt, lastLogin pgtype.Timestamptz
+		c := &dentalv1.UserClinic{Clinic: &dentalv1.ClinicSummary{}, Owner: &dentalv1.User{}}
+		if err := rows.Scan(&clinicID, &c.Clinic.Name, &c.Clinic.LicenseNumber, &c.Clinic.City, &clinicCreatedAt,
+			&installations, &ownerID, &c.Owner.Username, &c.Owner.FullName,
+			&c.IsOwner, &c.IsAdmin, &addedAt, &startedAt, &endedAt, &lastLogin, &periods); err != nil {
+			return nil, internal(err)
+		}
+		c.Clinic.Id, c.Clinic.CreatedAt = uuidBytes(clinicID), timestamppb.New(clinicCreatedAt)
+		c.Clinic.InstallationCount = uint32(installations)
+		c.Owner.Id = uuidBytes(ownerID)
+		c.AddedAt = timestamppb.New(addedAt)
+		c.EmploymentStatus, c.EmploymentStartedAt, c.EmploymentEndedAt = employmentOf(startedAt, endedAt)
+		if lastLogin.Valid {
+			c.LastLoginAt = timestamppb.New(lastLogin.Time)
+		}
+		c.EmploymentPeriodCount = uint32(periods)
+		res.Clinics = append(res.Clinics, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
+}

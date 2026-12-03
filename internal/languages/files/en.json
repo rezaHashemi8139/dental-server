@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 82,
+    "version": 83,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -19,7 +19,7 @@
     "patients": "Patients",
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
-    "employees": "Employee Management",
+    "employees": "Colleague Management",
     "database": "Database",
     "roles": "Roles and permissions",
     "subscription": "Subscription"
@@ -99,7 +99,7 @@
       "untrustedKeys": "The server's answer could not be verified, so you were not logged in. Something may be standing between this computer and the server (such as a proxy). Check the connection or contact support.",
       "clockTampered": "The computer's date and time are wrong. Correct them and try again.",
       "offlineExpired": "Offline access has expired. Connect to the internet to log in.",
-      "offlineNotAvailable": "The server cannot be reached, and this user has not logged in on this computer with an internet connection before.",
+      "offlineNotAvailable": "The server cannot be reached, and this colleague has not logged in on this computer with an internet connection before.",
       "databaseUnavailable": "The clinic database could not be opened. Log in once with an internet connection.",
       "noClinic": "This computer was set up before clinics were registered and must be set up again. Contact support.",
       "passwordChangeRequired": "This account has a temporary password that must be changed before logging in.",
@@ -540,7 +540,7 @@
     "toothLabel": "Tooth {{tooth}}",
     "performedBy": "Treating doctor: {{name}}",
     "performedByNone": "Not specified",
-    "performedByUnknown": "A user who has not logged in here",
+    "performedByUnknown": "A colleague who has not logged in here",
     "recordedBy": "Recorded by: {{name}}",
     "computer": "Computer: {{name}}",
     "unknown": "Unknown",
@@ -555,7 +555,7 @@
     "hints": {
       "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth.",
       "fee": "Optional. Added to the patient's debts and stored on this computer only.",
-      "noDoctors": "No user is marked as a treating doctor yet. The clinic owner can mark treating doctors in Settings, under Clinic users."
+      "noDoctors": "No colleague is marked as a treating doctor yet. The clinic owner can mark treating doctors in Settings, under Clinic colleagues."
     },
     "dialog": {
       "addTitle": "New treatment",
@@ -694,7 +694,7 @@
     "title": "Record working hours",
     "description": "Record entries and exits, by hand or with one click. Stored on this computer only, never sent to the server.",
     "openReport": "Working hours report",
-    "user": "User",
+    "user": "Colleague",
     "me": "(you)",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
@@ -750,14 +750,14 @@
     },
     "report": {
       "title": "Working hours report",
-      "description": "Working hours month by month, for one person or all staff. Select a day to see its entries, exits and notes.",
+      "description": "Working hours month by month, for one person or all colleagues. Select a day to see its entries, exits and notes.",
       "back": "Record working hours",
       "tabs": {
         "days": "Day by day",
-        "staff": "By staff member"
+        "staff": "By colleague"
       },
-      "allUsers": "All staff",
-      "people": "Staff who worked",
+      "allUsers": "All colleagues",
+      "people": "Colleagues who worked",
       "noEntries": "No entries or exits",
       "openDetails": "Details of {{day}}, {{name}}"
     },
@@ -777,14 +777,14 @@
     },
     "errors": {
       "notAllowed": "Your role does not allow recording, editing or deleting other people's working hours.",
-      "unknownUser": "This user is not on this computer.",
+      "unknownUser": "This colleague is not on this computer.",
       "notFound": "This entry was not found.",
       "invalidStart": "The time in is not valid.",
       "invalidDay": "The date is not valid.",
       "inFuture": "Working hours in the future cannot be recorded.",
       "endBeforeStart": "The time out must be after the time in.",
       "tooLong": "The time between entry and exit cannot be more than 24 hours.",
-      "overlap": "This time overlaps another entry of the same user.",
+      "overlap": "This time overlaps another entry of the same colleague.",
       "exitFirst": "Record the exit of the previous entry first, then a new entry.",
       "notesTooLong": "Notes can be at most {{max}} characters.",
       "outsideDay": "Entries and exits must be on the chosen day.",
@@ -793,7 +793,7 @@
     }
   },
   "members": {
-    "add": "New user",
+    "add": "New colleague",
     "fields": {
       "phone": "Mobile phone (optional)",
       "birthDate": "Date of birth (optional)"
@@ -802,12 +802,12 @@
       "identityCode": "National ID or any other official code. If this person already has an account, it is found on the server while you are online."
     },
     "dialog": {
-      "title": "Add a new user",
-      "description": "Enter the new colleague's details to give them access to this clinic. They cannot log in until they sign up in the app themselves with this identification code. Only this user's details are sent to the server.",
-      "submit": "Add user",
+      "title": "Add a new colleague",
+      "description": "Enter the new colleague's details to give them access to this clinic. They cannot log in until they sign up in the app themselves with this identification code. Only this colleague's details are sent to the server.",
+      "submit": "Add colleague",
       "working": "Adding...",
       "addFound": "Add to clinic",
-      "offlineHint": "You are not connected to the server: this user is saved on this computer and sent to the server once connected."
+      "offlineHint": "You are not connected to the server: this colleague is saved on this computer and sent to the server once connected."
     },
     "lookup": {
       "working": "Searching the server...",
@@ -816,30 +816,30 @@
       "foundNotRegisteredHint": "{{name}} has already been added but has not signed up in the app yet. Once they sign up with this identification code, they can log in to this clinic."
     },
     "created": {
-      "title": "User added",
+      "title": "Colleague added",
       "existingAccount": "This person already had an account",
       "foundAccountHint": "They can log in to this clinic with their existing account (username {{username}}) and their own password.",
       "close": "Close",
-      "notRegisteredHint": "This user cannot log in yet. They just choose “Create account” on the app's login screen and sign up with this identification code; after that they log in to this clinic with their own username and password."
+      "notRegisteredHint": "This colleague cannot log in yet. They just choose “Create account” on the app's login screen and sign up with this identification code; after that they log in to this clinic with their own username and password."
     },
     "queued": {
-      "title": "User saved",
+      "title": "Colleague saved",
       "heading": "Waiting for the server",
-      "hint": "This user is saved on this computer and is sent to the server once it is reachable. After that, they can log in to this clinic by signing up in the app with this identification code. If this person already has an account, they log in with it and their own password."
+      "hint": "This colleague is saved on this computer and is sent to the server once it is reachable. After that, they can log in to this clinic by signing up in the app with this identification code. If this person already has an account, they log in with it and their own password."
     },
     "errors": {
       "notAdmin": "Only the clinic owner can do this.",
-      "needsServer": "Adding a user needs the server. Connect to the internet and try again.",
-      "userNotFound": "This user was not found on the server.",
-      "alreadyMember": "This user already has access to this clinic.",
-      "restartRequired": "This person's employment at the clinic has ended. Only the clinic owner can restart it, from Employee Management."
+      "needsServer": "Adding a colleague needs the server. Connect to the internet and try again.",
+      "userNotFound": "This colleague was not found on the server.",
+      "alreadyMember": "This colleague already has access to this clinic.",
+      "restartRequired": "This person's employment at the clinic has ended. Only the clinic owner can restart it, from Colleague Management."
     },
     "pending": {
       "waiting": "Waiting to be sent to the server",
-      "delete": "Delete waiting user",
+      "delete": "Delete waiting colleague",
       "errors": {
         "alreadyPending": "This person is already waiting to be sent to the server.",
-        "notFound": "This user is no longer waiting to be sent to the server."
+        "notFound": "This colleague is no longer waiting to be sent to the server."
       }
     },
     "birthDate": {
@@ -862,9 +862,9 @@
     "notRegistered": "Not signed up yet"
   },
   "employees": {
-    "title": "Employee Management",
+    "title": "Colleague Management",
     "description": "Everyone who works or has worked at this clinic, with their employment status and history. This is kept on the server.",
-    "loading": "Loading employees…",
+    "loading": "Loading colleagues…",
     "owner": "Owner",
     "you": "You",
     "cancel": "Cancel",
@@ -926,7 +926,7 @@
     },
     "actors": {
       "clinicOwner": "the clinic owner",
-      "employee": "the employee",
+      "employee": "the colleague",
       "clinicMember": "a clinic colleague",
       "system": "the system"
     },
@@ -942,8 +942,8 @@
       }
     },
     "errors": {
-      "needsServer": "Employee management needs a connection to the server. Connect to the internet and try again.",
-      "ownerOnly": "Only the clinic owner can end or restart employees' employment.",
+      "needsServer": "Colleague management needs a connection to the server. Connect to the internet and try again.",
+      "ownerOnly": "Only the clinic owner can end or restart colleagues' employment.",
       "alreadyEnded": "This person's employment has already ended.",
       "alreadyActive": "This person's employment is already active.",
       "owner": "The clinic owner's employment cannot be ended.",
@@ -1043,7 +1043,7 @@
       "description": "Enter your password to continue.",
       "unlock": "Unlock",
       "unlocking": "Checking...",
-      "switchUser": "Log in as another user",
+      "switchUser": "Log in as another colleague",
       "wrongPassword": "Wrong password. Attempts left before the app locks: {{left}}"
     },
     "errors": {
@@ -1158,16 +1158,16 @@
   },
   "roles": {
     "manager": "Owner",
-    "staff": "Staff",
+    "staff": "Colleague",
     "page": {
       "title": "Roles and permissions",
-      "description": "Decide what each member of staff can do in the app.",
+      "description": "Decide what each colleague can do in the app.",
       "localHint": "Roles are saved on this computer only and work offline too. A change to someone's role applies from their next login.",
       "loading": "Loading..."
     },
     "tabs": {
       "roles": "Roles ({{count}})",
-      "employees": "Staff ({{count}})"
+      "employees": "Colleagues ({{count}})"
     },
     "list": {
       "add": "New role",
@@ -1176,7 +1176,7 @@
       "fullAccess": "Full access",
       "default": "Default for new colleagues",
       "yours": "Your role",
-      "employees": "Staff: {{names}}",
+      "employees": "Colleagues: {{names}}",
       "noEmployees": "Nobody has this role yet.",
       "ownRole": "You cannot change your own role.",
       "beyondOwn": "This role has permissions you do not have, so you cannot change it.",
@@ -1251,7 +1251,7 @@
       "appointments": "Appointments",
       "finance": "Finance",
       "workHours": "Working hours",
-      "employees": "Staff",
+      "employees": "Colleagues",
       "settings": "Clinic settings",
       "database": "Database"
     },
@@ -1282,15 +1282,15 @@
       },
       "workHours": {
         "own": "Record their own arrivals and departures",
-        "viewAll": "See everyone's working hours and reports",
+        "viewAll": "See all colleagues' working hours and reports",
         "manageAll": "Record, edit and delete other people's working hours"
       },
       "employees": {
-        "view": "View employees and their employment history",
-        "employment": "End and restart employees' employment (clinic owner only)",
+        "view": "View colleagues and their employment history",
+        "employment": "End and restart colleagues' employment (clinic owner only)",
         "add": "Add colleagues to the clinic",
         "edit": "Set colleagues' doctor status and birth date",
-        "roles": "Manage roles and assign them to staff"
+        "roles": "Manage roles and assign them to colleagues"
       },
       "settings": {
         "clinic": "Change clinic settings, such as the currency and the sections in use"
@@ -1316,11 +1316,11 @@
       },
       "accountant": {
         "name": "Accountant",
-        "description": "Manages all finances and sees the staff's working hours."
+        "description": "Manages all finances and sees colleagues' working hours."
       },
       "staff": {
-        "name": "Staff",
-        "description": "The permissions the default staff role starts with."
+        "name": "Colleague",
+        "description": "The permissions the default colleague role starts with."
       }
     },
     "errors": {
@@ -1331,7 +1331,7 @@
       "duplicateName": "A role with this name already exists. Choose another name.",
       "notFound": "This role was not found.",
       "managerFixed": "The owner role cannot be changed.",
-      "defaultRole": "The default staff role cannot be deleted.",
+      "defaultRole": "The default colleague role cannot be deleted.",
       "inUse": "{{count}} people have this role. Give them another role first, then delete it.",
       "ownRole": "You cannot change your own role.",
       "beyondOwn": "You cannot give a permission you do not have, or change a role or colleague with more permissions than you.",
@@ -1348,11 +1348,11 @@
     "region": "Language and region",
     "clinic": {
       "title": "Clinic sections",
-      "workHours": "Staff working hours",
-      "workHoursHint": "Record staff check-ins and check-outs, with a monthly report"
+      "workHours": "Colleagues' working hours",
+      "workHoursHint": "Record colleagues' check-ins and check-outs, with a monthly report"
     },
     "users": {
-      "title": "Clinic users"
+      "title": "Clinic colleagues"
     },
     "device": {
       "title": "This computer"

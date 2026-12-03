@@ -105,6 +105,9 @@ const (
 	AdminServiceListPatientAppointmentsProcedure = "/dental.v1.AdminService/ListPatientAppointments"
 	// AdminServiceListUsersProcedure is the fully-qualified name of the AdminService's ListUsers RPC.
 	AdminServiceListUsersProcedure = "/dental.v1.AdminService/ListUsers"
+	// AdminServiceListUserClinicsProcedure is the fully-qualified name of the AdminService's
+	// ListUserClinics RPC.
+	AdminServiceListUserClinicsProcedure = "/dental.v1.AdminService/ListUserClinics"
 	// AdminServiceResetUserPasswordProcedure is the fully-qualified name of the AdminService's
 	// ResetUserPassword RPC.
 	AdminServiceResetUserPasswordProcedure = "/dental.v1.AdminService/ResetUserPassword"
@@ -232,6 +235,12 @@ type AdminServiceClient interface {
 	// a page at a time: newest first (created_at, then id, both descending). GetUser
 	// gives one account in full.
 	ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error)
+	// Every clinic an account is or was a member of, the ones it owns included, with
+	// its employment there (see MemberService, "Employment"): active ones first, then
+	// ended; within each, the latest employment start first. Read-only; an account
+	// without clinics gets none. ListClinicEmploymentHistory gives one clinic's events.
+	// Fails with NOT_FOUND "user_not_found".
+	ListUserClinics(context.Context, *v1.ListUserClinicsRequest) (*v1.ListUserClinicsResponse, error)
 	// Gives an account a temporary password, for a user who forgot theirs. As with
 	// MemberService.CreateUser, it only works with AuthService.ChangePassword: Login
 	// fails with FAILED_PRECONDITION "password_change_required" until the user chooses
@@ -452,6 +461,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ListUsers")),
 			connect.WithClientOptions(opts...),
 		),
+		listUserClinics: connect.NewClient[v1.ListUserClinicsRequest, v1.ListUserClinicsResponse](
+			httpClient,
+			baseURL+AdminServiceListUserClinicsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListUserClinics")),
+			connect.WithClientOptions(opts...),
+		),
 		resetUserPassword: connect.NewClient[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse](
 			httpClient,
 			baseURL+AdminServiceResetUserPasswordProcedure,
@@ -520,6 +535,7 @@ type adminServiceClient struct {
 	listPatientTreatments        *connect.Client[v1.ListPatientTreatmentsRequest, v1.ListPatientTreatmentsResponse]
 	listPatientAppointments      *connect.Client[v1.ListPatientAppointmentsRequest, v1.ListPatientAppointmentsResponse]
 	listUsers                    *connect.Client[v1.ListUsersRequest, v1.ListUsersResponse]
+	listUserClinics              *connect.Client[v1.ListUserClinicsRequest, v1.ListUserClinicsResponse]
 	resetUserPassword            *connect.Client[v1.ResetUserPasswordRequest, v1.ResetUserPasswordResponse]
 	deleteUser                   *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
 	setUserDoctor                *connect.Client[v1.SetUserDoctorRequest, v1.SetUserDoctorResponse]
@@ -771,6 +787,15 @@ func (c *adminServiceClient) ListUsers(ctx context.Context, req *v1.ListUsersReq
 	return nil, err
 }
 
+// ListUserClinics calls dental.v1.AdminService.ListUserClinics.
+func (c *adminServiceClient) ListUserClinics(ctx context.Context, req *v1.ListUserClinicsRequest) (*v1.ListUserClinicsResponse, error) {
+	response, err := c.listUserClinics.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // ResetUserPassword calls dental.v1.AdminService.ResetUserPassword.
 func (c *adminServiceClient) ResetUserPassword(ctx context.Context, req *v1.ResetUserPasswordRequest) (*v1.ResetUserPasswordResponse, error) {
 	response, err := c.resetUserPassword.CallUnary(ctx, connect.NewRequest(req))
@@ -933,6 +958,12 @@ type AdminServiceHandler interface {
 	// a page at a time: newest first (created_at, then id, both descending). GetUser
 	// gives one account in full.
 	ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error)
+	// Every clinic an account is or was a member of, the ones it owns included, with
+	// its employment there (see MemberService, "Employment"): active ones first, then
+	// ended; within each, the latest employment start first. Read-only; an account
+	// without clinics gets none. ListClinicEmploymentHistory gives one clinic's events.
+	// Fails with NOT_FOUND "user_not_found".
+	ListUserClinics(context.Context, *v1.ListUserClinicsRequest) (*v1.ListUserClinicsResponse, error)
 	// Gives an account a temporary password, for a user who forgot theirs. As with
 	// MemberService.CreateUser, it only works with AuthService.ChangePassword: Login
 	// fails with FAILED_PRECONDITION "password_change_required" until the user chooses
@@ -1149,6 +1180,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ListUsers")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListUserClinicsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListUserClinicsProcedure,
+		svc.ListUserClinics,
+		connect.WithSchema(adminServiceMethods.ByName("ListUserClinics")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceResetUserPasswordHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceResetUserPasswordProcedure,
 		svc.ResetUserPassword,
@@ -1241,6 +1278,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceListPatientAppointmentsHandler.ServeHTTP(w, r)
 		case AdminServiceListUsersProcedure:
 			adminServiceListUsersHandler.ServeHTTP(w, r)
+		case AdminServiceListUserClinicsProcedure:
+			adminServiceListUserClinicsHandler.ServeHTTP(w, r)
 		case AdminServiceResetUserPasswordProcedure:
 			adminServiceResetUserPasswordHandler.ServeHTTP(w, r)
 		case AdminServiceDeleteUserProcedure:
@@ -1368,6 +1407,10 @@ func (UnimplementedAdminServiceHandler) ListPatientAppointments(context.Context,
 
 func (UnimplementedAdminServiceHandler) ListUsers(context.Context, *v1.ListUsersRequest) (*v1.ListUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListUsers is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListUserClinics(context.Context, *v1.ListUserClinicsRequest) (*v1.ListUserClinicsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListUserClinics is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ResetUserPassword(context.Context, *v1.ResetUserPasswordRequest) (*v1.ResetUserPasswordResponse, error) {

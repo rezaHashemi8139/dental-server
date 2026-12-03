@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 82,
+    "version": 83,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -19,7 +19,7 @@
     "patients": "Patienten",
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
-    "employees": "Mitarbeiterverwaltung",
+    "employees": "Kollegenverwaltung",
     "database": "Datenbank",
     "roles": "Rollen und Berechtigungen",
     "subscription": "Abonnement"
@@ -99,7 +99,7 @@
       "untrustedKeys": "Die Antwort des Servers konnte nicht überprüft werden, daher wurden Sie nicht angemeldet. Möglicherweise steht etwas zwischen diesem Computer und dem Server (etwa ein Proxy). Prüfen Sie die Verbindung oder wenden Sie sich an den Support.",
       "clockTampered": "Datum und Uhrzeit des Computers sind falsch. Korrigieren Sie sie und versuchen Sie es erneut.",
       "offlineExpired": "Der Offline-Zugang ist abgelaufen. Verbinden Sie sich mit dem Internet, um sich anzumelden.",
-      "offlineNotAvailable": "Der Server ist nicht erreichbar, und dieser Benutzer hat sich auf diesem Computer noch nie mit Internetverbindung angemeldet.",
+      "offlineNotAvailable": "Der Server ist nicht erreichbar, und dieser Kollege hat sich auf diesem Computer noch nie mit Internetverbindung angemeldet.",
       "databaseUnavailable": "Die Praxisdatenbank konnte nicht geöffnet werden. Melden Sie sich einmal mit Internetverbindung an.",
       "noClinic": "Dieser Computer wurde eingerichtet, bevor Praxen registriert wurden, und muss neu eingerichtet werden. Wenden Sie sich an den Support.",
       "passwordChangeRequired": "Dieses Konto hat ein vorläufiges Passwort, das vor der Anmeldung geändert werden muss.",
@@ -540,7 +540,7 @@
     "toothLabel": "Zahn {{tooth}}",
     "performedBy": "Behandler/in: {{name}}",
     "performedByNone": "Nicht angegeben",
-    "performedByUnknown": "Ein Benutzer, der sich hier nicht angemeldet hat",
+    "performedByUnknown": "Ein Kollege, der sich hier nicht angemeldet hat",
     "recordedBy": "Erfasst von: {{name}}",
     "computer": "Computer: {{name}}",
     "unknown": "Unbekannt",
@@ -555,7 +555,7 @@
     "hints": {
       "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft.",
       "fee": "Optional. Wird den Schulden des Patienten hinzugefügt und nur auf diesem Computer gespeichert.",
-      "noDoctors": "Noch ist kein Benutzer als Behandler/in markiert. Praxisinhaber können das in den Einstellungen unter „Benutzer der Praxis“ festlegen."
+      "noDoctors": "Noch ist kein Kollege als Behandler/in markiert. Praxisinhaber können das in den Einstellungen unter „Kollegen der Praxis“ festlegen."
     },
     "dialog": {
       "addTitle": "Neue Behandlung",
@@ -694,7 +694,7 @@
     "title": "Arbeitszeiten erfassen",
     "description": "Kommen und Gehen erfassen, von Hand oder mit einem Klick. Nur auf diesem Computer gespeichert, nie an den Server gesendet.",
     "openReport": "Arbeitszeitbericht",
-    "user": "Benutzer",
+    "user": "Kollege",
     "me": "(Sie)",
     "previousMonth": "Vorheriger Monat",
     "nextMonth": "Nächster Monat",
@@ -750,14 +750,14 @@
     },
     "report": {
       "title": "Arbeitszeitbericht",
-      "description": "Arbeitszeiten Monat für Monat, für eine Person oder alle Mitarbeitenden. Wählen Sie einen Tag, um Kommen, Gehen und Notizen zu sehen.",
+      "description": "Arbeitszeiten Monat für Monat, für eine Person oder alle Kollegen. Wählen Sie einen Tag, um Kommen, Gehen und Notizen zu sehen.",
       "back": "Arbeitszeiten erfassen",
       "tabs": {
         "days": "Tag für Tag",
-        "staff": "Nach Mitarbeitenden"
+        "staff": "Nach Kollegen"
       },
-      "allUsers": "Alle Mitarbeitenden",
-      "people": "Mitarbeitende mit Arbeitszeit",
+      "allUsers": "Alle Kollegen",
+      "people": "Kollegen mit Arbeitszeit",
       "noEntries": "Kein Kommen oder Gehen",
       "openDetails": "Details zu {{day}}, {{name}}"
     },
@@ -777,14 +777,14 @@
     },
     "errors": {
       "notAllowed": "Ihre Rolle erlaubt es nicht, Arbeitszeiten anderer zu erfassen, zu bearbeiten oder zu löschen.",
-      "unknownUser": "Dieser Benutzer ist nicht auf diesem Computer.",
+      "unknownUser": "Dieser Kollege ist nicht auf diesem Computer.",
       "notFound": "Dieser Eintrag wurde nicht gefunden.",
       "invalidStart": "Die Zeit für das Kommen ist ungültig.",
       "invalidDay": "Das Datum ist ungültig.",
       "inFuture": "Arbeitszeiten in der Zukunft können nicht erfasst werden.",
       "endBeforeStart": "Das Gehen muss nach dem Kommen liegen.",
       "tooLong": "Zwischen Kommen und Gehen dürfen höchstens 24 Stunden liegen.",
-      "overlap": "Diese Zeit überschneidet sich mit einem anderen Eintrag desselben Benutzers.",
+      "overlap": "Diese Zeit überschneidet sich mit einem anderen Eintrag desselben Kollegen.",
       "exitFirst": "Erfassen Sie zuerst das Gehen des vorherigen Eintrags, dann ein neues Kommen.",
       "notesTooLong": "Notizen dürfen höchstens {{max}} Zeichen lang sein.",
       "outsideDay": "Kommen und Gehen müssen am gewählten Tag liegen.",
@@ -793,7 +793,7 @@
     }
   },
   "members": {
-    "add": "Neuer Benutzer",
+    "add": "Neuer Kollege",
     "fields": {
       "phone": "Mobiltelefon (optional)",
       "birthDate": "Geburtsdatum (optional)"
@@ -802,12 +802,12 @@
       "identityCode": "Personalausweisnummer oder ein anderer amtlicher Code. Hat diese Person bereits ein Konto, wird es online auf dem Server gefunden."
     },
     "dialog": {
-      "title": "Neuen Benutzer hinzufügen",
-      "description": "Geben Sie die Angaben der neuen Kollegin oder des neuen Kollegen ein, um Zugang zu dieser Praxis zu geben. Die Person kann sich erst anmelden, wenn sie sich selbst in der App mit diesem Identifikationscode registriert hat. Nur die Angaben dieses Benutzers werden an den Server gesendet.",
-      "submit": "Benutzer hinzufügen",
+      "title": "Neuen Kollegen hinzufügen",
+      "description": "Geben Sie die Angaben der neuen Kollegin oder des neuen Kollegen ein, um Zugang zu dieser Praxis zu geben. Die Person kann sich erst anmelden, wenn sie sich selbst in der App mit diesem Identifikationscode registriert hat. Nur die Angaben dieser Person werden an den Server gesendet.",
+      "submit": "Kollegen hinzufügen",
       "working": "Wird hinzugefügt...",
       "addFound": "Zur Praxis hinzufügen",
-      "offlineHint": "Sie sind nicht mit dem Server verbunden: Dieser Benutzer wird auf diesem Computer gespeichert und nach dem Verbinden an den Server gesendet."
+      "offlineHint": "Sie sind nicht mit dem Server verbunden: Dieser Kollege wird auf diesem Computer gespeichert und nach dem Verbinden an den Server gesendet."
     },
     "lookup": {
       "working": "Suche auf dem Server...",
@@ -816,30 +816,30 @@
       "foundNotRegisteredHint": "{{name}} wurde bereits hinzugefügt, hat sich aber noch nicht in der App registriert. Nach der Registrierung mit diesem Identifikationscode kann sich die Person in dieser Praxis anmelden."
     },
     "created": {
-      "title": "Benutzer hinzugefügt",
+      "title": "Kollege hinzugefügt",
       "existingAccount": "Diese Person hatte bereits ein Konto",
       "foundAccountHint": "Sie kann sich mit ihrem bestehenden Konto (Benutzername {{username}}) und ihrem eigenen Passwort in dieser Praxis anmelden.",
       "close": "Schließen",
-      "notRegisteredHint": "Dieser Benutzer kann sich noch nicht anmelden. Er wählt einfach auf dem Anmeldebildschirm der App „Konto erstellen“ und registriert sich mit diesem Identifikationscode; danach meldet er sich mit eigenem Benutzernamen und Passwort in dieser Praxis an."
+      "notRegisteredHint": "Dieser Kollege kann sich noch nicht anmelden. Er wählt einfach auf dem Anmeldebildschirm der App „Konto erstellen“ und registriert sich mit diesem Identifikationscode; danach meldet er sich mit eigenem Benutzernamen und Passwort in dieser Praxis an."
     },
     "queued": {
-      "title": "Benutzer gespeichert",
+      "title": "Kollege gespeichert",
       "heading": "Wartet auf den Server",
-      "hint": "Dieser Benutzer ist auf diesem Computer gespeichert und wird an den Server gesendet, sobald er erreichbar ist. Danach kann er sich in dieser Praxis anmelden, indem er sich in der App mit diesem Identifikationscode registriert. Hat diese Person bereits ein Konto, meldet sie sich damit und mit dem eigenen Passwort an."
+      "hint": "Dieser Kollege ist auf diesem Computer gespeichert und wird an den Server gesendet, sobald er erreichbar ist. Danach kann er sich in dieser Praxis anmelden, indem er sich in der App mit diesem Identifikationscode registriert. Hat diese Person bereits ein Konto, meldet sie sich damit und mit dem eigenen Passwort an."
     },
     "errors": {
       "notAdmin": "Nur Praxisinhaber können das tun.",
-      "needsServer": "Zum Hinzufügen eines Benutzers wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
-      "userNotFound": "Dieser Benutzer wurde auf dem Server nicht gefunden.",
-      "alreadyMember": "Dieser Benutzer hat bereits Zugriff auf diese Praxis.",
-      "restartRequired": "Das Beschäftigungsverhältnis dieser Person mit der Praxis ist beendet. Nur der Praxisinhaber kann es in der Mitarbeiterverwaltung wieder aufnehmen."
+      "needsServer": "Zum Hinzufügen eines Kollegen wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
+      "userNotFound": "Dieser Kollege wurde auf dem Server nicht gefunden.",
+      "alreadyMember": "Dieser Kollege hat bereits Zugriff auf diese Praxis.",
+      "restartRequired": "Das Beschäftigungsverhältnis dieser Person mit der Praxis ist beendet. Nur der Praxisinhaber kann es in der Kollegenverwaltung wieder aufnehmen."
     },
     "pending": {
       "waiting": "Wartet auf Übertragung an den Server",
-      "delete": "Wartenden Benutzer löschen",
+      "delete": "Wartenden Kollegen löschen",
       "errors": {
         "alreadyPending": "Diese Person wartet bereits auf die Übertragung an den Server.",
-        "notFound": "Dieser Benutzer wartet nicht mehr auf die Übertragung an den Server."
+        "notFound": "Dieser Kollege wartet nicht mehr auf die Übertragung an den Server."
       }
     },
     "birthDate": {
@@ -862,9 +862,9 @@
     "notRegistered": "Noch nicht registriert"
   },
   "employees": {
-    "title": "Mitarbeiterverwaltung",
+    "title": "Kollegenverwaltung",
     "description": "Alle, die in dieser Praxis arbeiten oder gearbeitet haben, mit ihrem Beschäftigungsstatus und -verlauf. Diese Daten werden auf dem Server gespeichert.",
-    "loading": "Mitarbeiter werden geladen…",
+    "loading": "Kollegen werden geladen…",
     "owner": "Inhaber",
     "you": "Sie",
     "cancel": "Abbrechen",
@@ -926,7 +926,7 @@
     },
     "actors": {
       "clinicOwner": "den Praxisinhaber",
-      "employee": "den Mitarbeiter selbst",
+      "employee": "den Kollegen selbst",
       "clinicMember": "einen Praxiskollegen",
       "system": "das System"
     },
@@ -942,7 +942,7 @@
       }
     },
     "errors": {
-      "needsServer": "Die Mitarbeiterverwaltung benötigt eine Verbindung zum Server. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
+      "needsServer": "Die Kollegenverwaltung benötigt eine Verbindung zum Server. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
       "ownerOnly": "Nur der Praxisinhaber kann Beschäftigungsverhältnisse beenden oder wieder aufnehmen.",
       "alreadyEnded": "Das Beschäftigungsverhältnis dieser Person ist bereits beendet.",
       "alreadyActive": "Das Beschäftigungsverhältnis dieser Person ist bereits aktiv.",
@@ -1043,7 +1043,7 @@
       "description": "Geben Sie Ihr Passwort ein, um fortzufahren.",
       "unlock": "Entsperren",
       "unlocking": "Wird geprüft...",
-      "switchUser": "Als anderer Benutzer anmelden",
+      "switchUser": "Als anderer Kollege anmelden",
       "wrongPassword": "Falsches Passwort. Verbleibende Versuche, bevor die App gesperrt wird: {{left}}"
     },
     "errors": {
@@ -1158,16 +1158,16 @@
   },
   "roles": {
     "manager": "Inhaber",
-    "staff": "Mitarbeiter",
+    "staff": "Kollege",
     "page": {
       "title": "Rollen und Berechtigungen",
-      "description": "Legen Sie fest, was jedes Teammitglied in der App tun darf.",
+      "description": "Legen Sie fest, was jeder Kollege in der App tun darf.",
       "localHint": "Rollen werden nur auf diesem Computer gespeichert und funktionieren auch offline. Eine geänderte Rolle gilt ab der nächsten Anmeldung der Person.",
       "loading": "Wird geladen..."
     },
     "tabs": {
       "roles": "Rollen ({{count}})",
-      "employees": "Mitarbeiter ({{count}})"
+      "employees": "Kollegen ({{count}})"
     },
     "list": {
       "add": "Neue Rolle",
@@ -1176,7 +1176,7 @@
       "fullAccess": "Vollzugriff",
       "default": "Standard für neue Kollegen",
       "yours": "Ihre Rolle",
-      "employees": "Mitarbeiter: {{names}}",
+      "employees": "Kollegen: {{names}}",
       "noEmployees": "Noch niemand hat diese Rolle.",
       "ownRole": "Ihre eigene Rolle können Sie nicht ändern.",
       "beyondOwn": "Diese Rolle hat Berechtigungen, die Sie nicht haben, deshalb können Sie sie nicht ändern.",
@@ -1251,7 +1251,7 @@
       "appointments": "Termine",
       "finance": "Finanzen",
       "workHours": "Arbeitszeiten",
-      "employees": "Mitarbeiter",
+      "employees": "Kollegen",
       "settings": "Praxiseinstellungen",
       "database": "Datenbank"
     },
@@ -1282,15 +1282,15 @@
       },
       "workHours": {
         "own": "Eigenes Kommen und Gehen erfassen",
-        "viewAll": "Arbeitszeiten und Berichte aller Mitarbeiter ansehen",
+        "viewAll": "Arbeitszeiten und Berichte aller Kollegen ansehen",
         "manageAll": "Arbeitszeiten anderer erfassen, bearbeiten und löschen"
       },
       "employees": {
-        "view": "Mitarbeiter und ihren Beschäftigungsverlauf ansehen",
+        "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",
         "employment": "Beschäftigungsverhältnisse beenden und wieder aufnehmen (nur Praxisinhaber)",
         "add": "Kollegen zur Praxis hinzufügen",
         "edit": "Arztstatus und Geburtsdatum von Kollegen festlegen",
-        "roles": "Rollen verwalten und Mitarbeitern zuweisen"
+        "roles": "Rollen verwalten und Kollegen zuweisen"
       },
       "settings": {
         "clinic": "Praxiseinstellungen ändern, etwa die Währung und die genutzten Bereiche"
@@ -1316,11 +1316,11 @@
       },
       "accountant": {
         "name": "Buchhaltung",
-        "description": "Verwaltet alle Finanzen und sieht die Arbeitszeiten der Mitarbeiter."
+        "description": "Verwaltet alle Finanzen und sieht die Arbeitszeiten der Kollegen."
       },
       "staff": {
-        "name": "Mitarbeiter",
-        "description": "Die Berechtigungen, mit denen die Standardrolle Mitarbeiter beginnt."
+        "name": "Kollege",
+        "description": "Die Berechtigungen, mit denen die Standardrolle Kollege beginnt."
       }
     },
     "errors": {
@@ -1331,7 +1331,7 @@
       "duplicateName": "Eine Rolle mit diesem Namen gibt es bereits. Wählen Sie einen anderen Namen.",
       "notFound": "Diese Rolle wurde nicht gefunden.",
       "managerFixed": "Die Rolle Inhaber kann nicht geändert werden.",
-      "defaultRole": "Die Standardrolle Mitarbeiter kann nicht gelöscht werden.",
+      "defaultRole": "Die Standardrolle Kollege kann nicht gelöscht werden.",
       "inUse": "{{count}} Personen haben diese Rolle. Geben Sie ihnen zuerst eine andere Rolle und löschen Sie sie dann.",
       "ownRole": "Ihre eigene Rolle können Sie nicht ändern.",
       "beyondOwn": "Sie können keine Berechtigung vergeben, die Sie selbst nicht haben, und keine Rolle oder Person ändern, die mehr Berechtigungen hat als Sie.",
@@ -1348,11 +1348,11 @@
     "region": "Sprache und Region",
     "clinic": {
       "title": "Praxisbereiche",
-      "workHours": "Arbeitszeiten der Mitarbeitenden",
-      "workHoursHint": "Kommen und Gehen der Mitarbeitenden erfassen, mit Monatsbericht"
+      "workHours": "Arbeitszeiten der Kollegen",
+      "workHoursHint": "Kommen und Gehen der Kollegen erfassen, mit Monatsbericht"
     },
     "users": {
-      "title": "Benutzer der Praxis"
+      "title": "Kollegen der Praxis"
     },
     "device": {
       "title": "Dieser Computer"

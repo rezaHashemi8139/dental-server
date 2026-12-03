@@ -178,6 +178,34 @@ func TestEmploymentAcrossClinics(t *testing.T) {
 		listed.GetClinics()[0].GetEmploymentStatus() != dentalv1.EmploymentStatus_EMPLOYMENT_STATUS_ACTIVE {
 		t.Fatalf("employee clinics after leaving A = %v, %v", listed, err)
 	}
+
+	// The admin panel sees all four clinics, of both owners: active ones first, the
+	// latest start first, then A, ended after two periods.
+	admin := e.admin(e.newAdmin("root"))
+	clinics, err := admin.ListUserClinics(ctx, &dentalv1.ListUserClinicsRequest{UserId: sara.GetId()})
+	if err != nil || len(clinics.GetClinics()) != 4 {
+		t.Fatalf("user clinics = %v, %v", clinics, err)
+	}
+	got := clinics.GetClinics()
+	last := got[3]
+	if !bytes.Equal(got[0].GetClinic().GetId(), instC.GetClinicId()) ||
+		!bytes.Equal(last.GetClinic().GetId(), instA.GetClinicId()) ||
+		last.GetEmploymentStatus() != dentalv1.EmploymentStatus_EMPLOYMENT_STATUS_ENDED || last.GetEmploymentPeriodCount() != 2 ||
+		last.GetEmploymentEndedAt() == nil || last.GetLastLoginAt() == nil || last.GetOwner().GetUsername() != "alice" ||
+		last.GetIsOwner() || last.GetIsAdmin() {
+		t.Fatalf("user clinics = %v", got)
+	}
+	for _, c := range got[:3] {
+		if c.GetEmploymentStatus() != dentalv1.EmploymentStatus_EMPLOYMENT_STATUS_ACTIVE || c.GetEmploymentEndedAt() != nil {
+			t.Fatalf("active user clinic = %v", c)
+		}
+	}
+	_, err = admin.ListUserClinics(ctx, &dentalv1.ListUserClinicsRequest{UserId: bytes.Repeat([]byte{7}, 16)})
+	wantCode(t, err, connect.CodeNotFound, reasonUserNotFound)
+	if none, err := admin.ListUserClinics(ctx, &dentalv1.ListUserClinicsRequest{UserId: e.signUp("loner").GetId()}); err != nil ||
+		len(none.GetClinics()) != 0 {
+		t.Fatalf("account without clinics = %v, %v", none, err)
+	}
 }
 
 // A member of two clinics: ending their employment at one shuts them out of that
