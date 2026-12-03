@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 71,
+    "version": 73,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -422,7 +422,7 @@
     },
     "dialog": {
       "addTitle": "Neuer Patient",
-      "addDescription": "Ist bereits ein Patient mit diesem Identifikationscode erfasst, werden seine Angaben aktualisiert.",
+      "addDescription": "Geben Sie zuerst den Identifikationscode (Personalausweisnummer) des Patienten ein und suchen Sie. Ist der Patient bereits erfasst, werden seine Angaben eingetragen.",
       "editTitle": "Patientenangaben bearbeiten",
       "editDescription": "Diese Angaben teilen sich alle Praxen, die diesen Patienten behandeln.",
       "save": "Speichern",
@@ -432,7 +432,11 @@
     "lookup": {
       "working": "Wird gesucht...",
       "found": "Die Angaben dieses Patienten wurden vom Server gelesen. Prüfen Sie sie und speichern Sie dann.",
-      "foundLocal": "Dieser Patient ist auf diesem Computer bereits erfasst. Seine Angaben wurden eingetragen; beim Speichern wird derselbe Eintrag aktualisiert."
+      "foundLocal": "Dieser Patient ist auf diesem Computer bereits erfasst. Seine Angaben wurden eingetragen; beim Speichern wird derselbe Eintrag aktualisiert.",
+      "search": "Suchen",
+      "changeCode": "Code ändern",
+      "notFound": "Keine Praxis hat einen Patienten mit diesem Code. Geben Sie die Angaben des neuen Patienten ein.",
+      "offline": "Der Server ist nicht erreichbar, daher wurde dieser Code nur auf diesem Computer gesucht. Geben Sie die Angaben des Patienten ein; sie werden nach dem Verbinden synchronisiert."
     },
     "sync": {
       "waiting": "Wartet auf Synchronisierung",
@@ -581,7 +585,7 @@
     "emptyDay": "An diesem Tag sind keine Termine eingetragen.",
     "noDoctor": "Kein bestimmter Arzt",
     "doctor": "Arzt/Ärztin: {{name}}",
-    "item": "{{time}}: {{name}}",
+    "item": "{{name}}, um {{time}}",
     "dialog": {
       "addTitle": "Neuer Termin",
       "editTitle": "Termin bearbeiten"
@@ -599,6 +603,7 @@
     },
     "errors": {
       "invalidTime": "Datum und Uhrzeit des Termins sind ungültig.",
+      "inPast": "Ein Termin kann nicht vor dem jetzigen Zeitpunkt liegen.",
       "invalidDoctor": "Der/die gewählte Arzt/Ärztin ist ungültig.",
       "notFound": "Dieser Termin wurde nicht gefunden."
     }
@@ -852,13 +857,10 @@
     }
   },
   "home": {
-    "welcome": "Willkommen, {{name}}",
-    "role": "Rolle",
     "admin": "Administrator",
     "online": "Online",
     "offline": "Offline",
     "offlineUntil": "Offline-Zugang bis {{date}}",
-    "logout": "Abmelden",
     "trial": {
       "title": "Ihr kostenloser Testzeitraum ist aktiv",
       "description": "Der Tarif {{plan}} ist bis {{date}} kostenlos aktiv. Danach können Sie auf der Seite „Abonnement“ ein Abonnement kaufen oder erweitern."

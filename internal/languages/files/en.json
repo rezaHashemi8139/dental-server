@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 71,
+    "version": 73,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -422,7 +422,7 @@
     },
     "dialog": {
       "addTitle": "New patient",
-      "addDescription": "If a patient with this identification code is already recorded, their details are updated.",
+      "addDescription": "Enter the patient's identification code (national ID) and search first. If the patient is already recorded, their details are filled in.",
       "editTitle": "Edit patient details",
       "editDescription": "These details are shared by every clinic that treats this patient.",
       "save": "Save",
@@ -432,7 +432,11 @@
     "lookup": {
       "working": "Searching...",
       "found": "This patient's details were read from the server. Check them, then save.",
-      "foundLocal": "This patient is already registered on this computer. Their details were filled in; saving updates the same record."
+      "foundLocal": "This patient is already registered on this computer. Their details were filled in; saving updates the same record.",
+      "search": "Search",
+      "changeCode": "Change code",
+      "notFound": "No clinic has a patient with this code. Enter the new patient's details.",
+      "offline": "The server is unreachable, so this code was only searched on this computer. Enter the patient's details; they are synced once connected."
     },
     "sync": {
       "waiting": "Waiting to sync",
@@ -581,7 +585,7 @@
     "emptyDay": "No appointments on this day.",
     "noDoctor": "No specific doctor",
     "doctor": "Doctor: {{name}}",
-    "item": "{{time}}: {{name}}",
+    "item": "{{name}}, at {{time}}",
     "dialog": {
       "addTitle": "New appointment",
       "editTitle": "Edit appointment"
@@ -599,6 +603,7 @@
     },
     "errors": {
       "invalidTime": "The appointment date and time are not valid.",
+      "inPast": "An appointment cannot be earlier than now.",
       "invalidDoctor": "The chosen doctor is not valid.",
       "notFound": "This appointment was not found."
     }
@@ -852,13 +857,10 @@
     }
   },
   "home": {
-    "welcome": "Welcome, {{name}}",
-    "role": "Role",
     "admin": "Administrator",
     "online": "Online",
     "offline": "Offline",
     "offlineUntil": "Offline access until {{date}}",
-    "logout": "Log out",
     "trial": {
       "title": "Your free trial is active",
       "description": "The {{plan}} plan is active for free until {{date}}. After that, you can buy or upgrade a subscription on the Subscription page."
