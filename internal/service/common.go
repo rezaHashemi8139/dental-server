@@ -85,6 +85,10 @@ const (
 	reasonPurchaseLimitReached   = "purchase_limit_reached"
 	reasonTooManyAttempts        = "too_many_attempts"
 	reasonUserNotRegistered      = "user_not_registered"
+	reasonEmploymentEnded        = "employment_ended"
+	reasonEmploymentAlreadyEnded = "employment_already_ended"
+	reasonEmploymentActive       = "employment_active"
+	reasonRestartRequired        = "employment_restart_required"
 )
 
 // querier is what both a connection pool and a transaction offer, for helpers
@@ -118,6 +122,12 @@ func ReadyInterceptor(notReady func() error) connect.UnaryInterceptorFunc {
 
 func fail(code connect.Code, reason string) error {
 	return connect.NewError(code, errors.New(reason))
+}
+
+// isReason reports whether err is an error made by fail with this reason.
+func isReason(err error, reason string) bool {
+	connectErr, ok := errors.AsType[*connect.Error](err)
+	return ok && connectErr.Message() == reason
 }
 
 // internal logs the real cause and returns a generic error to the client.

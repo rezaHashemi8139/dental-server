@@ -9,10 +9,13 @@ import "google/protobuf/timestamp.proto";
 
 // Accounts and who may use a clinic's app. Membership is per clinic: a member may
 // log in on every installation of the clinic. Every call works on the clinic of
-// the session's installation. ListMembers, FindUser, CreateUser and AddMember
-// (except with is_admin) need a session of any member of that clinic; the rest
-// need a session of an admin of that clinic, and fail otherwise with
-// PERMISSION_DENIED "not_admin".
+// the session's installation, except that the owner may end or restart an
+// employment at several of their own clinics at once (EndEmployment,
+// RestartEmployment clinic_ids). ListMembers, FindUser, CreateUser, AddMember (except
+// with is_admin), EndMyEmployment and ListEmploymentHistory need a session of any
+// member of that clinic; ListEmployeeClinics, EndEmployment, RestartEmployment and
+// RemoveMember need the owner's (PERMISSION_DENIED "not_clinic_owner" otherwise); the rest need a session
+// of an admin of that clinic, and fail otherwise with PERMISSION_DENIED "not_admin".
 //
 // The server only knows the owner, the members, the admin flag and which accounts
 // are doctors (is_doctor: who may perform treatments, see Treatment.performed_by).
@@ -23,6 +26,18 @@ import "google/protobuf/timestamp.proto";
 //
 // Accounts are unique by identification code (PersonIdentity): the same person has
 // one account in every clinic.
+//
+// Employment: a membership is active, or ended (EndEmployment, EndMyEmployment)
+// until the owner restarts it (RestartEmployment). Only an active member can log in
+// to the clinic (Login fails with PERMISSION_DENIED "employment_ended") or use a
+// session there; ending it ends their sessions in that clinic at once, on every
+// installation, and affects nothing in their other clinics. An installation that
+// cannot reach the server keeps letting them in only until the offline grant it
+// already holds expires (LoginResponse.offline_grant). Every start and end is kept
+// for good as an EmploymentEvent, per clinic and account: never changed or deleted
+// (only with the clinic or account itself, when a system administrator deletes it).
+// AddMember of a member whose employment ended fails with FAILED_PRECONDITION
+// "employment_restart_required": only the owner restarts it.
 service MemberService {
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse) {}
 
@@ -44,8 +59,54 @@ service MemberService {
   // "already_member" or PERMISSION_DENIED "not_admin".
   rpc AddMember(AddMemberRequest) returns (AddMemberResponse) {}
 
-  // Takes access away; the member's sessions in this clinic end at once.
+  // Deprecated: use EndEmployment. Kept for older clients, it now ends the member's
+  // employment the same way (needs the owner) and keeps their history.
   rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse) {}
+
+  // The clinics of the session user (the owner of this clinic) where an account has
+  // a membership, active or ended, so the owner can end or restart its employment in
+  // several of them at once (EndEmployment / RestartEmployment clinic_ids). This
+  // clinic first, then the others by name. Clinics of other owners are never listed.
+  // Needs a session of the clinic's owner. Fails with PERMISSION_DENIED
+  // "not_clinic_owner" or NOT_FOUND "user_not_found" when the account works at none
+  // of the owner's clinics.
+  rpc ListEmployeeClinics(ListEmployeeClinicsRequest) returns (ListEmployeeClinicsResponse) {}
+
+  // Ends another member's employment at this clinic, or at the clinics in
+  // EndEmploymentRequest.clinic_ids (see "Employment" above). Needs a session of the
+  // clinic's owner, who must own every clinic named. All or nothing: in each clinic
+  // one ENDED event is recorded and the member's sessions on its installations end
+  // at once; their account, their clinics not named (and those of other owners) and
+  // the clinics' data stay. Fails with PERMISSION_DENIED "not_clinic_owner" (also
+  // for a clinic of another owner), NOT_FOUND "user_not_found" (not a member of a
+  // clinic named), FAILED_PRECONDITION "cannot_remove_owner" or
+  // "employment_already_ended" (already ended in a clinic named). A clinic named
+  // needs no subscription in force nor a usable installation: this only takes
+  // access away.
+  rpc EndEmployment(EndEmploymentRequest) returns (EndEmploymentResponse) {}
+
+  // Ends the session user's own employment at this clinic only, like EndEmployment
+  // but recorded as done by the employee; their other clinics are never affected.
+  // Every one of their sessions in this clinic ends at once, the calling one
+  // included. The owner cannot leave their own clinic: FAILED_PRECONDITION
+  // "cannot_remove_owner".
+  rpc EndMyEmployment(EndMyEmploymentRequest) returns (EndMyEmploymentResponse) {}
+
+  // Starts a new employment period for a member whose employment ended, at this
+  // clinic or at the clinics in RestartEmploymentRequest.clinic_ids: they may log in
+  // again from any installation of those clinics. Earlier periods and their events
+  // stay as they were. Needs a session of the clinic's owner, who must own every
+  // clinic named; nobody can restart their own. All or nothing. Fails with
+  // PERMISSION_DENIED "not_clinic_owner", NOT_FOUND "user_not_found" or
+  // FAILED_PRECONDITION "employment_active" (still active in a clinic named). A
+  // clinic named needs no subscription in force either; logging in there still
+  // does (AuthService.Login).
+  rpc RestartEmployment(RestartEmploymentRequest) returns (RestartEmploymentResponse) {}
+
+  // Every employment event of one member (active or ended) at this clinic, oldest
+  // first. Needs a session of any member. Fails with NOT_FOUND "user_not_found"
+  // when the account never worked at this clinic.
+  rpc ListEmploymentHistory(ListEmploymentHistoryRequest) returns (ListEmploymentHistoryResponse) {}
 
   rpc SetMemberAdmin(SetMemberAdminRequest) returns (SetMemberAdminResponse) {}
 
@@ -72,9 +133,66 @@ message Member {
   string birth_date = 5;
   // The account is a doctor: it may be chosen as Treatment.performed_by.
   bool is_doctor = 6;
+  // ACTIVE, or ENDED (only listed with ListMembersRequest.include_ended).
+  EmploymentStatus employment_status = 7;
+  // When the current employment period started (the latest one, if it ended).
+  google.protobuf.Timestamp employment_started_at = 8;
+  // When it ended; unset while active.
+  google.protobuf.Timestamp employment_ended_at = 9;
 }
 
-message ListMembersRequest {}
+enum EmploymentStatus {
+  // No employment yet: the previous status of a first start.
+  EMPLOYMENT_STATUS_UNSPECIFIED = 0;
+  EMPLOYMENT_STATUS_ACTIVE = 1;
+  EMPLOYMENT_STATUS_ENDED = 2;
+}
+
+enum EmploymentEventType {
+  EMPLOYMENT_EVENT_TYPE_UNSPECIFIED = 0;
+  // A period started: first employment (previous status UNSPECIFIED) or a restart
+  // (previous status ENDED).
+  EMPLOYMENT_EVENT_TYPE_STARTED = 1;
+  EMPLOYMENT_EVENT_TYPE_ENDED = 2;
+}
+
+// Who caused an employment event.
+enum EmploymentActor {
+  EMPLOYMENT_ACTOR_UNSPECIFIED = 0;
+  // The clinic's owner: ended or restarted a member's employment, added a member,
+  // or registered the clinic (their own start).
+  EMPLOYMENT_ACTOR_CLINIC_OWNER = 1;
+  // The member themself (EndMyEmployment).
+  EMPLOYMENT_ACTOR_EMPLOYEE = 2;
+  // Another member of the clinic, who added this one (AddMember).
+  EMPLOYMENT_ACTOR_CLINIC_MEMBER = 3;
+  // The server: a start recorded for a membership that existed before employment
+  // history was kept, at the time it was added.
+  EMPLOYMENT_ACTOR_SYSTEM = 4;
+}
+
+// One start or end of a member's employment at a clinic. Never changed or deleted.
+message EmploymentEvent {
+  // 16 raw UUID bytes.
+  bytes id = 1;
+  // 16 raw UUID bytes: the member.
+  bytes user_id = 2;
+  EmploymentEventType type = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  // Who did it; unset for EMPLOYMENT_ACTOR_SYSTEM, or if that account was deleted.
+  User actor = 5;
+  EmploymentActor actor_type = 6;
+  EmploymentStatus previous_status = 7;
+  EmploymentStatus new_status = 8;
+  // Why the employment ended, as given; empty when none was given or for a start.
+  string reason = 9;
+}
+
+message ListMembersRequest {
+  // Also list members whose employment ended. False lists only active members,
+  // who may log in.
+  bool include_ended = 1;
+}
 
 message ListMembersResponse {
   repeated Member members = 1;
@@ -150,6 +268,82 @@ message RemoveMemberRequest {
 }
 
 message RemoveMemberResponse {}
+
+// One of the owner's clinics where an account works or worked (ListEmployeeClinics).
+message EmployeeClinic {
+  // 16 raw UUID bytes.
+  bytes clinic_id = 1;
+  string name = 2;
+  // The session's own clinic.
+  bool current = 3;
+  // The account's employment there: ACTIVE or ENDED.
+  EmploymentStatus employment_status = 4;
+}
+
+message ListEmployeeClinicsRequest {
+  // 16 raw UUID bytes.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListEmployeeClinicsResponse {
+  repeated EmployeeClinic clinics = 1;
+}
+
+message EndEmploymentRequest {
+  // 16 raw UUID bytes. Not the owner.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // Optional, at most 500 characters; recorded in each clinic's ENDED event.
+  string reason = 2 [(buf.validate.field).string.max_len = 500];
+  // The clinics to end it at (16 raw UUID bytes each), from ListEmployeeClinics;
+  // each must be the session user's own. Empty: this clinic only.
+  repeated bytes clinic_ids = 3 [(buf.validate.field).repeated = {
+    max_items: 100
+    unique: true
+    items: {
+      bytes: {len: 16}
+    }
+  }];
+}
+
+message EndEmploymentResponse {
+  // The member at this clinic, as it is now; unset if they are not a member here.
+  Member member = 1;
+}
+
+message EndMyEmploymentRequest {
+  // Optional, at most 500 characters.
+  string reason = 1 [(buf.validate.field).string.max_len = 500];
+}
+
+message EndMyEmploymentResponse {}
+
+message RestartEmploymentRequest {
+  // 16 raw UUID bytes.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // As EndEmploymentRequest.clinic_ids. Empty: this clinic only.
+  repeated bytes clinic_ids = 2 [(buf.validate.field).repeated = {
+    max_items: 100
+    unique: true
+    items: {
+      bytes: {len: 16}
+    }
+  }];
+}
+
+message RestartEmploymentResponse {
+  // The member at this clinic, as it is now; unset if they are not a member here.
+  Member member = 1;
+}
+
+message ListEmploymentHistoryRequest {
+  // 16 raw UUID bytes.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListEmploymentHistoryResponse {
+  // Oldest first.
+  repeated EmploymentEvent events = 1;
+}
 
 message SetMemberAdminRequest {
   // 16 raw UUID bytes. The owner is always admin.

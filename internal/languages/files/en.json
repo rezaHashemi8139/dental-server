@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 79,
+    "version": 82,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -19,6 +19,7 @@
     "patients": "Patients",
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
+    "employees": "Employee Management",
     "database": "Database",
     "roles": "Roles and permissions",
     "subscription": "Subscription"
@@ -88,6 +89,7 @@
       "invalidCredentials": "Wrong username or password.",
       "userDisabled": "This account has been disabled.",
       "notAMember": "This account has no access to this clinic. Ask the clinic owner to add you.",
+      "employmentEnded": "Your access to this clinic has ended. Please contact the clinic owner for further assistance.",
       "usernameTaken": "This username is already taken.",
       "weakPassword": "The password must be at least 8 characters, with a digit, a lowercase and an uppercase letter.",
       "server": "The server returned an error. ({{details}})",
@@ -829,7 +831,8 @@
       "notAdmin": "Only the clinic owner can do this.",
       "needsServer": "Adding a user needs the server. Connect to the internet and try again.",
       "userNotFound": "This user was not found on the server.",
-      "alreadyMember": "This user already has access to this clinic."
+      "alreadyMember": "This user already has access to this clinic.",
+      "restartRequired": "This person's employment at the clinic has ended. Only the clinic owner can restart it, from Employee Management."
     },
     "pending": {
       "waiting": "Waiting to be sent to the server",
@@ -857,6 +860,95 @@
       }
     },
     "notRegistered": "Not signed up yet"
+  },
+  "employees": {
+    "title": "Employee Management",
+    "description": "Everyone who works or has worked at this clinic, with their employment status and history. This is kept on the server.",
+    "loading": "Loading employees…",
+    "owner": "Owner",
+    "you": "You",
+    "cancel": "Cancel",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "started": "Employment start",
+      "ended": "Employment end",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "ended": "Employment Ended"
+    },
+    "actions": {
+      "history": "View Employment History",
+      "end": "End Employment",
+      "restart": "Restart Employment"
+    },
+    "fields": {
+      "reason": "Reason (optional)",
+      "reasonHint": "Kept in the employment history."
+    },
+    "clinics": {
+      "label": "At which clinics?",
+      "loading": "Loading clinics…",
+      "all": "All clinics ({{count}})",
+      "current": "{{name}} (this clinic)",
+      "noneSelected": "Choose at least one clinic."
+    },
+    "validation": {
+      "reasonTooLong": "The reason is too long."
+    },
+    "end": {
+      "title": "End {{name}}'s employment",
+      "description": "Their employment at this clinic ends. Their account and their employment at other clinics stay, and their history is kept.",
+      "warning": "They lose access to the chosen clinics immediately on every computer and can no longer log in to them.",
+      "confirm": "End Employment",
+      "working": "Ending…"
+    },
+    "restart": {
+      "title": "Restart {{name}}'s employment",
+      "description": "A new employment period starts today at each chosen clinic and they can log in again from its computers. Earlier periods stay in their history.",
+      "confirm": "Restart Employment",
+      "working": "Restarting…"
+    },
+    "history": {
+      "title": "Employment history of {{name}}",
+      "description": "Employment periods at this clinic, oldest first.",
+      "loading": "Loading history…",
+      "empty": "No history recorded.",
+      "period": "Period {{number}}",
+      "restarted": "Restarted",
+      "started": "Started",
+      "ended": "Ended",
+      "reason": "Reason",
+      "by": "by {{by}}",
+      "byNamed": "by {{by}} ({{name}})"
+    },
+    "actors": {
+      "clinicOwner": "the clinic owner",
+      "employee": "the employee",
+      "clinicMember": "a clinic colleague",
+      "system": "the system"
+    },
+    "self": {
+      "title": "End my employment at this clinic",
+      "description": "Your employment at this clinic ends. Your account and your employment at other clinics stay.",
+      "warning": "You lose access to this clinic immediately on every computer and will be logged out. Only the clinic owner can restart your employment.",
+      "confirm": "End My Employment",
+      "working": "Ending…",
+      "done": "Your employment at this clinic has ended and your access to it is closed.",
+      "errors": {
+        "owner": "The clinic owner cannot end their own employment at their clinic."
+      }
+    },
+    "errors": {
+      "needsServer": "Employee management needs a connection to the server. Connect to the internet and try again.",
+      "ownerOnly": "Only the clinic owner can end or restart employees' employment.",
+      "alreadyEnded": "This person's employment has already ended.",
+      "alreadyActive": "This person's employment is already active.",
+      "owner": "The clinic owner's employment cannot be ended.",
+      "reasonTooLong": "The reason must be at most {{max}} characters."
+    }
   },
   "home": {
     "admin": "Administrator",
@@ -913,6 +1005,7 @@
       "label": "User account",
       "editProfile": "Edit profile",
       "lock": "Lock",
+      "endMyEmployment": "End My Employment",
       "logout": "Log out"
     },
     "logout": {
@@ -1129,7 +1222,7 @@
       "groupCount": "{{count}} of {{total}}",
       "toggleGroup": "All {{group}} permissions",
       "notYours": "You do not have this permission yourself, so you cannot give it.",
-      "requires": "Needs these, which are given with it: {{names}}",
+      "requires": "Requires: {{names}} (selected automatically with this one)",
       "listSeparator": ", ",
       "cancel": "Cancel",
       "review": "Review and save",
@@ -1193,6 +1286,8 @@
         "manageAll": "Record, edit and delete other people's working hours"
       },
       "employees": {
+        "view": "View employees and their employment history",
+        "employment": "End and restart employees' employment (clinic owner only)",
         "add": "Add colleagues to the clinic",
         "edit": "Set colleagues' doctor status and birth date",
         "roles": "Manage roles and assign them to staff"

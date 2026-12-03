@@ -5,6 +5,7 @@ package dental.v1;
 import "buf/validate/validate.proto";
 import "dental/v1/auth.proto";
 import "dental/v1/installation.proto";
+import "dental/v1/member.proto";
 import "dental/v1/patient.proto";
 import "dental/v1/person.proto";
 import "dental/v1/subscription.proto";
@@ -99,6 +100,12 @@ service AdminService {
   // member account). Its limits are the ones of the owner's subscription in force now.
   // Fails with NOT_FOUND "clinic_not_found".
   rpc GetClinic(GetClinicRequest) returns (GetClinicResponse) {}
+
+  // Every employment event of one member at a clinic, oldest first (see
+  // MemberService, "Employment"). Read-only: administrators cannot change anyone's
+  // employment. Fails with NOT_FOUND "clinic_not_found", or "user_not_found" when
+  // the account never worked at the clinic.
+  rpc ListClinicEmploymentHistory(ListClinicEmploymentHistoryRequest) returns (ListClinicEmploymentHistoryResponse) {}
 
   // Payments reported by clinic owners (BillingService.CreatePayment), with who paid,
   // a page at a time. Asking for pending ones lists them oldest first (the queue to
@@ -559,6 +566,18 @@ message GetClinicRequest {
   bytes id = 1 [(buf.validate.field).bytes.len = 16];
 }
 
+message ListClinicEmploymentHistoryRequest {
+  // 16 raw UUID bytes (ClinicDetail.id).
+  bytes clinic_id = 1 [(buf.validate.field).bytes.len = 16];
+  // 16 raw UUID bytes (ClinicMemberDetail.user.id).
+  bytes user_id = 2 [(buf.validate.field).bytes.len = 16];
+}
+
+message ListClinicEmploymentHistoryResponse {
+  // Oldest first.
+  repeated EmploymentEvent events = 1;
+}
+
 message GetClinicResponse {
   // Its limits are the ones of the owner's subscription in force now: none are
   // exceeded when no subscription is in force.
@@ -607,6 +626,13 @@ message ClinicMemberDetail {
   google.protobuf.Timestamp last_login_at = 11;
   // The account is a doctor (see AdminService.SetUserDoctor).
   bool is_doctor = 12;
+  // ACTIVE, or ENDED: the member may not log in to the clinic (see MemberService,
+  // "Employment"; ListClinicEmploymentHistory).
+  EmploymentStatus employment_status = 13;
+  // When the current employment period started (the latest one, if it ended).
+  google.protobuf.Timestamp employment_started_at = 14;
+  // When it ended; unset while active.
+  google.protobuf.Timestamp employment_ended_at = 15;
 }
 
 // A clinic in full, as the admin panel shows it under a subscription.
@@ -626,7 +652,8 @@ message ClinicDetail {
   GeoLocation location = 9;
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp updated_at = 11;
-  // Accounts that are members of the clinic, the owner included.
+  // Accounts that are members of the clinic, the owner included, whose employment
+  // has not ended.
   uint32 member_count = 12;
   // Patients synced from the clinic.
   uint32 patient_count = 13;
@@ -921,7 +948,8 @@ message UserListItem {
   google.protobuf.Timestamp created_at = 6;
   // Clinics the account owns.
   uint32 owned_clinic_count = 7;
-  // Clinics the account is a member of, owned ones included.
+  // Clinics the account is a member of, owned ones included, where its employment
+  // has not ended.
   uint32 member_clinic_count = 8;
   // The plan of the subscription in force now; empty when none is.
   string plan_name = 9;

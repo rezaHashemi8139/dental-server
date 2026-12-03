@@ -160,7 +160,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 		SELECT u.id, coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
 		       u.disabled_at IS NOT NULL, u.is_doctor, u.created_at,
 		       (SELECT count(*) FROM clinics c WHERE c.owner_id = u.id),
-		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id),
+		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id AND m.ended_at IS NULL),
 		       (SELECT count(*) FROM installations i JOIN clinics c ON c.id = i.clinic_id
 		        WHERE c.owner_id = u.id AND `+activeInstallation("$4")+`),
 		       (SELECT p.name FROM subscriptions s JOIN plans p ON p.id = s.plan_id

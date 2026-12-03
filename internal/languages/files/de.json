@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 79,
+    "version": 82,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -19,6 +19,7 @@
     "patients": "Patienten",
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
+    "employees": "Mitarbeiterverwaltung",
     "database": "Datenbank",
     "roles": "Rollen und Berechtigungen",
     "subscription": "Abonnement"
@@ -88,6 +89,7 @@
       "invalidCredentials": "Falscher Benutzername oder falsches Passwort.",
       "userDisabled": "Dieses Konto wurde deaktiviert.",
       "notAMember": "Dieses Konto hat keinen Zugriff auf diese Praxis. Bitten Sie die Inhaberin oder den Inhaber der Praxis, Sie hinzuzufügen.",
+      "employmentEnded": "Ihr Zugang zu dieser Praxis ist beendet. Bitte wenden Sie sich für weitere Unterstützung an den Praxisinhaber.",
       "usernameTaken": "Dieser Benutzername ist bereits vergeben.",
       "weakPassword": "Das Passwort muss mindestens 8 Zeichen lang sein und eine Ziffer, einen Klein- und einen Großbuchstaben enthalten.",
       "server": "Der Server hat einen Fehler gemeldet. ({{details}})",
@@ -829,7 +831,8 @@
       "notAdmin": "Nur Praxisinhaber können das tun.",
       "needsServer": "Zum Hinzufügen eines Benutzers wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
       "userNotFound": "Dieser Benutzer wurde auf dem Server nicht gefunden.",
-      "alreadyMember": "Dieser Benutzer hat bereits Zugriff auf diese Praxis."
+      "alreadyMember": "Dieser Benutzer hat bereits Zugriff auf diese Praxis.",
+      "restartRequired": "Das Beschäftigungsverhältnis dieser Person mit der Praxis ist beendet. Nur der Praxisinhaber kann es in der Mitarbeiterverwaltung wieder aufnehmen."
     },
     "pending": {
       "waiting": "Wartet auf Übertragung an den Server",
@@ -857,6 +860,95 @@
       }
     },
     "notRegistered": "Noch nicht registriert"
+  },
+  "employees": {
+    "title": "Mitarbeiterverwaltung",
+    "description": "Alle, die in dieser Praxis arbeiten oder gearbeitet haben, mit ihrem Beschäftigungsstatus und -verlauf. Diese Daten werden auf dem Server gespeichert.",
+    "loading": "Mitarbeiter werden geladen…",
+    "owner": "Inhaber",
+    "you": "Sie",
+    "cancel": "Abbrechen",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "started": "Beschäftigungsbeginn",
+      "ended": "Beschäftigungsende",
+      "actions": "Aktionen"
+    },
+    "status": {
+      "active": "Aktiv",
+      "ended": "Beschäftigung beendet"
+    },
+    "actions": {
+      "history": "Beschäftigungsverlauf",
+      "end": "Beschäftigung beenden",
+      "restart": "Beschäftigung wieder aufnehmen"
+    },
+    "fields": {
+      "reason": "Grund (optional)",
+      "reasonHint": "Wird im Beschäftigungsverlauf gespeichert."
+    },
+    "clinics": {
+      "label": "In welchen Praxen?",
+      "loading": "Praxen werden geladen…",
+      "all": "Alle Praxen ({{count}})",
+      "current": "{{name}} (diese Praxis)",
+      "noneSelected": "Wählen Sie mindestens eine Praxis aus."
+    },
+    "validation": {
+      "reasonTooLong": "Der Grund ist zu lang."
+    },
+    "end": {
+      "title": "Beschäftigung von {{name}} beenden",
+      "description": "Das Beschäftigungsverhältnis mit dieser Praxis endet. Das Konto und Beschäftigungen in anderen Praxen bleiben bestehen, der Verlauf bleibt erhalten.",
+      "warning": "Der Zugang zu den gewählten Praxen endet sofort auf allen Computern; eine Anmeldung dort ist nicht mehr möglich.",
+      "confirm": "Beschäftigung beenden",
+      "working": "Wird beendet…"
+    },
+    "restart": {
+      "title": "Beschäftigung von {{name}} wieder aufnehmen",
+      "description": "In jeder gewählten Praxis beginnt ab heute ein neuer Beschäftigungszeitraum, und die Person kann sich wieder an deren Computern anmelden. Frühere Zeiträume bleiben im Verlauf.",
+      "confirm": "Beschäftigung wieder aufnehmen",
+      "working": "Wird wieder aufgenommen…"
+    },
+    "history": {
+      "title": "Beschäftigungsverlauf von {{name}}",
+      "description": "Beschäftigungszeiträume in dieser Praxis, die ältesten zuerst.",
+      "loading": "Verlauf wird geladen…",
+      "empty": "Kein Verlauf vorhanden.",
+      "period": "Zeitraum {{number}}",
+      "restarted": "Wieder aufgenommen",
+      "started": "Beginn",
+      "ended": "Ende",
+      "reason": "Grund",
+      "by": "durch {{by}}",
+      "byNamed": "durch {{by}} ({{name}})"
+    },
+    "actors": {
+      "clinicOwner": "den Praxisinhaber",
+      "employee": "den Mitarbeiter selbst",
+      "clinicMember": "einen Praxiskollegen",
+      "system": "das System"
+    },
+    "self": {
+      "title": "Mein Beschäftigungsverhältnis mit dieser Praxis beenden",
+      "description": "Ihr Beschäftigungsverhältnis mit dieser Praxis endet. Ihr Konto und Ihre Beschäftigungen in anderen Praxen bleiben bestehen.",
+      "warning": "Ihr Zugang zu dieser Praxis endet sofort auf allen Computern, und Sie werden abgemeldet. Nur der Praxisinhaber kann Ihre Beschäftigung wieder aufnehmen.",
+      "confirm": "Mein Beschäftigungsverhältnis beenden",
+      "working": "Wird beendet…",
+      "done": "Ihr Beschäftigungsverhältnis mit dieser Praxis ist beendet, Ihr Zugang wurde geschlossen.",
+      "errors": {
+        "owner": "Der Praxisinhaber kann sein eigenes Beschäftigungsverhältnis mit seiner Praxis nicht beenden."
+      }
+    },
+    "errors": {
+      "needsServer": "Die Mitarbeiterverwaltung benötigt eine Verbindung zum Server. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
+      "ownerOnly": "Nur der Praxisinhaber kann Beschäftigungsverhältnisse beenden oder wieder aufnehmen.",
+      "alreadyEnded": "Das Beschäftigungsverhältnis dieser Person ist bereits beendet.",
+      "alreadyActive": "Das Beschäftigungsverhältnis dieser Person ist bereits aktiv.",
+      "owner": "Das Beschäftigungsverhältnis des Praxisinhabers kann nicht beendet werden.",
+      "reasonTooLong": "Der Grund darf höchstens {{max}} Zeichen lang sein."
+    }
   },
   "home": {
     "admin": "Administrator",
@@ -913,6 +1005,7 @@
       "label": "Benutzerkonto",
       "editProfile": "Profil bearbeiten",
       "lock": "Sperren",
+      "endMyEmployment": "Mein Beschäftigungsverhältnis beenden",
       "logout": "Abmelden"
     },
     "logout": {
@@ -1129,7 +1222,7 @@
       "groupCount": "{{count}} von {{total}}",
       "toggleGroup": "Alle Berechtigungen für {{group}}",
       "notYours": "Sie haben diese Berechtigung selbst nicht und können sie daher nicht vergeben.",
-      "requires": "Braucht diese, die mitvergeben werden: {{names}}",
+      "requires": "Setzt voraus: {{names}} (wird damit automatisch ausgewählt)",
       "listSeparator": ", ",
       "cancel": "Abbrechen",
       "review": "Prüfen und speichern",
@@ -1193,6 +1286,8 @@
         "manageAll": "Arbeitszeiten anderer erfassen, bearbeiten und löschen"
       },
       "employees": {
+        "view": "Mitarbeiter und ihren Beschäftigungsverlauf ansehen",
+        "employment": "Beschäftigungsverhältnisse beenden und wieder aufnehmen (nur Praxisinhaber)",
         "add": "Kollegen zur Praxis hinzufügen",
         "edit": "Arztstatus und Geburtsdatum von Kollegen festlegen",
         "roles": "Rollen verwalten und Mitarbeitern zuweisen"

@@ -221,15 +221,18 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	user.Id = uuidBytes(userID)
 
 	// Membership of the clinic (Register makes the owner a member), then the owner's subscription.
-	var isAdmin bool
+	var isAdmin, ended bool
 	err = tx.QueryRow(ctx, `
-		SELECT is_admin FROM clinic_members WHERE clinic_id = $1 AND user_id = $2`, clinicID, userID,
-	).Scan(&isAdmin)
+		SELECT is_admin, ended_at IS NOT NULL FROM clinic_members WHERE clinic_id = $1 AND user_id = $2`, clinicID, userID,
+	).Scan(&isAdmin, &ended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fail(connect.CodePermissionDenied, reasonNotAMember)
 	}
 	if err != nil {
 		return nil, internal(err)
+	}
+	if ended {
+		return nil, fail(connect.CodePermissionDenied, reasonEmploymentEnded)
 	}
 	sessionLength := time.Duration(sessionSeconds) * time.Second
 	paid, err := checkClinicAccess(ctx, tx, ownerID, clinicID, installationID, now)

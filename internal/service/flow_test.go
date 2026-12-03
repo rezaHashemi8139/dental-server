@@ -421,7 +421,7 @@ func TestLoginKeyRotationAndMembers(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = secretary.RemoveMember(ctx, &dentalv1.RemoveMemberRequest{UserId: second.res.GetUser().GetId()})
-	wantCode(t, err, connect.CodePermissionDenied, reasonNotAdmin)
+	wantCode(t, err, connect.CodePermissionDenied, reasonNotClinicOwner)
 	list, err := secretary.ListMembers(ctx, &dentalv1.ListMembersRequest{})
 	if err != nil || len(list.GetMembers()) != 2 {
 		t.Fatalf("list members = %v, %v", list, err)

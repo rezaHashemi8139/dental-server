@@ -115,16 +115,40 @@ func (s *AdminService) GetClinic(ctx context.Context, req *dentalv1.GetClinicReq
 	return res, nil
 }
 
-// clinicMemberDetails returns every member of a clinic: the owner first, then the
-// others in the order they were added. The last login counts only sessions on the
-// clinic's installations.
+// ListClinicEmploymentHistory only reads: administrators cannot change employment.
+func (s *AdminService) ListClinicEmploymentHistory(ctx context.Context, req *dentalv1.ListClinicEmploymentHistoryRequest) (*dentalv1.ListClinicEmploymentHistoryResponse, error) {
+	clinicID, ok := toUUID(req.GetClinicId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	userID, ok := toUUID(req.GetUserId())
+	if !ok {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	var exists bool
+	if err := s.d.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM clinics WHERE id = $1)`, clinicID).Scan(&exists); err != nil {
+		return nil, internal(err)
+	}
+	if !exists {
+		return nil, fail(connect.CodeNotFound, reasonClinicNotFound)
+	}
+	events, err := employmentHistory(ctx, s.d.DB, clinicID, userID)
+	if err != nil {
+		return nil, err
+	}
+	return &dentalv1.ListClinicEmploymentHistoryResponse{Events: events}, nil
+}
+
+// clinicMemberDetails returns every member of a clinic, whether their employment
+// ended or not: the owner first, then the others in the order they were added. The
+// last login counts only sessions on the clinic's installations.
 func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) ([]*dentalv1.ClinicMemberDetail, error) {
 	rows, err := q.Query(ctx, `
 		SELECT u.id, coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
 		       c.owner_id = u.id, m.is_admin, u.disabled_at IS NOT NULL, u.must_change_password, m.created_at,
 		       (SELECT max(se.created_at) FROM sessions se JOIN installations i ON i.id = se.installation_id
 		        WHERE se.user_id = u.id AND i.clinic_id = m.clinic_id),
-		       u.is_doctor
+		       u.is_doctor, m.employment_started_at, m.ended_at
 		FROM clinic_members m
 		JOIN users u ON u.id = m.user_id
 		JOIN clinics c ON c.id = m.clinic_id
@@ -139,14 +163,15 @@ func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) (
 	for rows.Next() {
 		var id pgtype.UUID
 		var addedAt time.Time
-		var lastLogin pgtype.Timestamptz
+		var lastLogin, startedAt, endedAt pgtype.Timestamptz
 		m := &dentalv1.ClinicMemberDetail{User: &dentalv1.User{}, Identity: &dentalv1.PersonIdentity{}}
 		if err := rows.Scan(&id, &m.User.Username, &m.User.FullName, &m.Identity.Number, &m.Phone, &m.Email,
 			&m.BirthDate, &m.IsOwner, &m.IsAdmin, &m.Disabled, &m.MustChangePassword, &addedAt, &lastLogin,
-			&m.IsDoctor); err != nil {
+			&m.IsDoctor, &startedAt, &endedAt); err != nil {
 			return nil, internal(err)
 		}
 		m.User.Id = uuidBytes(id)
+		m.EmploymentStatus, m.EmploymentStartedAt, m.EmploymentEndedAt = employmentOf(startedAt, endedAt)
 		m.AddedAt = timestamppb.New(addedAt)
 		if lastLogin.Valid {
 			m.LastLoginAt = timestamppb.New(lastLogin.Time)
@@ -167,7 +192,7 @@ func clinicDetails(ctx context.Context, q querier, filter string, arg any, limit
 	rows, err := q.Query(ctx, `
 		SELECT c.id, c.name, c.license_number, c.phone, coalesce(pr.name, ''), c.city, c.address, c.postal_code,
 		       c.latitude, c.longitude, c.created_at, c.updated_at,
-		       (SELECT count(*) FROM clinic_members m WHERE m.clinic_id = c.id),
+		       (SELECT count(*) FROM clinic_members m WHERE m.clinic_id = c.id AND m.ended_at IS NULL),
 		       (SELECT count(*) FROM clinic_patients cp WHERE cp.clinic_id = c.id),
 		       (SELECT count(*) FROM clinics o WHERE o.owner_id = c.owner_id AND (o.created_at, o.id) <= (c.created_at, c.id))
 		FROM clinics c

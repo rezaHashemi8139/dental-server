@@ -81,6 +81,8 @@ type AuthServiceClient interface {
 	// - RESOURCE_EXHAUSTED "too_many_attempts" / "installation_locked" (see above);
 	// - UNAUTHENTICATED "invalid_installation" / "invalid_credentials";
 	// - PERMISSION_DENIED "installation_revoked" / "user_disabled" / "not_a_member";
+	// - PERMISSION_DENIED "employment_ended": the user's employment at this clinic
+	//   ended (MemberService.EndEmployment); only the owner can restart it;
 	// - FAILED_PRECONDITION "no_clinic": the installation was registered before clinics
 	//   existed and must be registered again;
 	// - FAILED_PRECONDITION "password_change_required": the account has a temporary
@@ -311,6 +313,8 @@ type AuthServiceHandler interface {
 	// - RESOURCE_EXHAUSTED "too_many_attempts" / "installation_locked" (see above);
 	// - UNAUTHENTICATED "invalid_installation" / "invalid_credentials";
 	// - PERMISSION_DENIED "installation_revoked" / "user_disabled" / "not_a_member";
+	// - PERMISSION_DENIED "employment_ended": the user's employment at this clinic
+	//   ended (MemberService.EndEmployment); only the owner can restart it;
 	// - FAILED_PRECONDITION "no_clinic": the installation was registered before clinics
 	//   existed and must be registered again;
 	// - FAILED_PRECONDITION "password_change_required": the account has a temporary

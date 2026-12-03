@@ -46,6 +46,21 @@ const (
 	// MemberServiceRemoveMemberProcedure is the fully-qualified name of the MemberService's
 	// RemoveMember RPC.
 	MemberServiceRemoveMemberProcedure = "/dental.v1.MemberService/RemoveMember"
+	// MemberServiceListEmployeeClinicsProcedure is the fully-qualified name of the MemberService's
+	// ListEmployeeClinics RPC.
+	MemberServiceListEmployeeClinicsProcedure = "/dental.v1.MemberService/ListEmployeeClinics"
+	// MemberServiceEndEmploymentProcedure is the fully-qualified name of the MemberService's
+	// EndEmployment RPC.
+	MemberServiceEndEmploymentProcedure = "/dental.v1.MemberService/EndEmployment"
+	// MemberServiceEndMyEmploymentProcedure is the fully-qualified name of the MemberService's
+	// EndMyEmployment RPC.
+	MemberServiceEndMyEmploymentProcedure = "/dental.v1.MemberService/EndMyEmployment"
+	// MemberServiceRestartEmploymentProcedure is the fully-qualified name of the MemberService's
+	// RestartEmployment RPC.
+	MemberServiceRestartEmploymentProcedure = "/dental.v1.MemberService/RestartEmployment"
+	// MemberServiceListEmploymentHistoryProcedure is the fully-qualified name of the MemberService's
+	// ListEmploymentHistory RPC.
+	MemberServiceListEmploymentHistoryProcedure = "/dental.v1.MemberService/ListEmploymentHistory"
 	// MemberServiceSetMemberAdminProcedure is the fully-qualified name of the MemberService's
 	// SetMemberAdmin RPC.
 	MemberServiceSetMemberAdminProcedure = "/dental.v1.MemberService/SetMemberAdmin"
@@ -75,8 +90,49 @@ type MemberServiceClient interface {
 	// needs an admin. Fails with NOT_FOUND "user_not_found", ALREADY_EXISTS
 	// "already_member" or PERMISSION_DENIED "not_admin".
 	AddMember(context.Context, *v1.AddMemberRequest) (*v1.AddMemberResponse, error)
-	// Takes access away; the member's sessions in this clinic end at once.
+	// Deprecated: use EndEmployment. Kept for older clients, it now ends the member's
+	// employment the same way (needs the owner) and keeps their history.
 	RemoveMember(context.Context, *v1.RemoveMemberRequest) (*v1.RemoveMemberResponse, error)
+	// The clinics of the session user (the owner of this clinic) where an account has
+	// a membership, active or ended, so the owner can end or restart its employment in
+	// several of them at once (EndEmployment / RestartEmployment clinic_ids). This
+	// clinic first, then the others by name. Clinics of other owners are never listed.
+	// Needs a session of the clinic's owner. Fails with PERMISSION_DENIED
+	// "not_clinic_owner" or NOT_FOUND "user_not_found" when the account works at none
+	// of the owner's clinics.
+	ListEmployeeClinics(context.Context, *v1.ListEmployeeClinicsRequest) (*v1.ListEmployeeClinicsResponse, error)
+	// Ends another member's employment at this clinic, or at the clinics in
+	// EndEmploymentRequest.clinic_ids (see "Employment" above). Needs a session of the
+	// clinic's owner, who must own every clinic named. All or nothing: in each clinic
+	// one ENDED event is recorded and the member's sessions on its installations end
+	// at once; their account, their clinics not named (and those of other owners) and
+	// the clinics' data stay. Fails with PERMISSION_DENIED "not_clinic_owner" (also
+	// for a clinic of another owner), NOT_FOUND "user_not_found" (not a member of a
+	// clinic named), FAILED_PRECONDITION "cannot_remove_owner" or
+	// "employment_already_ended" (already ended in a clinic named). A clinic named
+	// needs no subscription in force nor a usable installation: this only takes
+	// access away.
+	EndEmployment(context.Context, *v1.EndEmploymentRequest) (*v1.EndEmploymentResponse, error)
+	// Ends the session user's own employment at this clinic only, like EndEmployment
+	// but recorded as done by the employee; their other clinics are never affected.
+	// Every one of their sessions in this clinic ends at once, the calling one
+	// included. The owner cannot leave their own clinic: FAILED_PRECONDITION
+	// "cannot_remove_owner".
+	EndMyEmployment(context.Context, *v1.EndMyEmploymentRequest) (*v1.EndMyEmploymentResponse, error)
+	// Starts a new employment period for a member whose employment ended, at this
+	// clinic or at the clinics in RestartEmploymentRequest.clinic_ids: they may log in
+	// again from any installation of those clinics. Earlier periods and their events
+	// stay as they were. Needs a session of the clinic's owner, who must own every
+	// clinic named; nobody can restart their own. All or nothing. Fails with
+	// PERMISSION_DENIED "not_clinic_owner", NOT_FOUND "user_not_found" or
+	// FAILED_PRECONDITION "employment_active" (still active in a clinic named). A
+	// clinic named needs no subscription in force either; logging in there still
+	// does (AuthService.Login).
+	RestartEmployment(context.Context, *v1.RestartEmploymentRequest) (*v1.RestartEmploymentResponse, error)
+	// Every employment event of one member (active or ended) at this clinic, oldest
+	// first. Needs a session of any member. Fails with NOT_FOUND "user_not_found"
+	// when the account never worked at this clinic.
+	ListEmploymentHistory(context.Context, *v1.ListEmploymentHistoryRequest) (*v1.ListEmploymentHistoryResponse, error)
 	SetMemberAdmin(context.Context, *v1.SetMemberAdminRequest) (*v1.SetMemberAdminResponse, error)
 	// Sets a member's birth date (also their own, as in AuthService.UpdateProfile),
 	// for birthdays on the clinic app's calendar. It belongs to the account, so the
@@ -130,6 +186,36 @@ func NewMemberServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(memberServiceMethods.ByName("RemoveMember")),
 			connect.WithClientOptions(opts...),
 		),
+		listEmployeeClinics: connect.NewClient[v1.ListEmployeeClinicsRequest, v1.ListEmployeeClinicsResponse](
+			httpClient,
+			baseURL+MemberServiceListEmployeeClinicsProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("ListEmployeeClinics")),
+			connect.WithClientOptions(opts...),
+		),
+		endEmployment: connect.NewClient[v1.EndEmploymentRequest, v1.EndEmploymentResponse](
+			httpClient,
+			baseURL+MemberServiceEndEmploymentProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("EndEmployment")),
+			connect.WithClientOptions(opts...),
+		),
+		endMyEmployment: connect.NewClient[v1.EndMyEmploymentRequest, v1.EndMyEmploymentResponse](
+			httpClient,
+			baseURL+MemberServiceEndMyEmploymentProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("EndMyEmployment")),
+			connect.WithClientOptions(opts...),
+		),
+		restartEmployment: connect.NewClient[v1.RestartEmploymentRequest, v1.RestartEmploymentResponse](
+			httpClient,
+			baseURL+MemberServiceRestartEmploymentProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("RestartEmployment")),
+			connect.WithClientOptions(opts...),
+		),
+		listEmploymentHistory: connect.NewClient[v1.ListEmploymentHistoryRequest, v1.ListEmploymentHistoryResponse](
+			httpClient,
+			baseURL+MemberServiceListEmploymentHistoryProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("ListEmploymentHistory")),
+			connect.WithClientOptions(opts...),
+		),
 		setMemberAdmin: connect.NewClient[v1.SetMemberAdminRequest, v1.SetMemberAdminResponse](
 			httpClient,
 			baseURL+MemberServiceSetMemberAdminProcedure,
@@ -153,14 +239,19 @@ func NewMemberServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // memberServiceClient implements MemberServiceClient.
 type memberServiceClient struct {
-	listMembers        *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
-	findUser           *connect.Client[v1.FindUserRequest, v1.FindUserResponse]
-	createUser         *connect.Client[v1.CreateUserRequest, v1.CreateUserResponse]
-	addMember          *connect.Client[v1.AddMemberRequest, v1.AddMemberResponse]
-	removeMember       *connect.Client[v1.RemoveMemberRequest, v1.RemoveMemberResponse]
-	setMemberAdmin     *connect.Client[v1.SetMemberAdminRequest, v1.SetMemberAdminResponse]
-	setMemberBirthDate *connect.Client[v1.SetMemberBirthDateRequest, v1.SetMemberBirthDateResponse]
-	setMemberDoctor    *connect.Client[v1.SetMemberDoctorRequest, v1.SetMemberDoctorResponse]
+	listMembers           *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
+	findUser              *connect.Client[v1.FindUserRequest, v1.FindUserResponse]
+	createUser            *connect.Client[v1.CreateUserRequest, v1.CreateUserResponse]
+	addMember             *connect.Client[v1.AddMemberRequest, v1.AddMemberResponse]
+	removeMember          *connect.Client[v1.RemoveMemberRequest, v1.RemoveMemberResponse]
+	listEmployeeClinics   *connect.Client[v1.ListEmployeeClinicsRequest, v1.ListEmployeeClinicsResponse]
+	endEmployment         *connect.Client[v1.EndEmploymentRequest, v1.EndEmploymentResponse]
+	endMyEmployment       *connect.Client[v1.EndMyEmploymentRequest, v1.EndMyEmploymentResponse]
+	restartEmployment     *connect.Client[v1.RestartEmploymentRequest, v1.RestartEmploymentResponse]
+	listEmploymentHistory *connect.Client[v1.ListEmploymentHistoryRequest, v1.ListEmploymentHistoryResponse]
+	setMemberAdmin        *connect.Client[v1.SetMemberAdminRequest, v1.SetMemberAdminResponse]
+	setMemberBirthDate    *connect.Client[v1.SetMemberBirthDateRequest, v1.SetMemberBirthDateResponse]
+	setMemberDoctor       *connect.Client[v1.SetMemberDoctorRequest, v1.SetMemberDoctorResponse]
 }
 
 // ListMembers calls dental.v1.MemberService.ListMembers.
@@ -202,6 +293,51 @@ func (c *memberServiceClient) AddMember(ctx context.Context, req *v1.AddMemberRe
 // RemoveMember calls dental.v1.MemberService.RemoveMember.
 func (c *memberServiceClient) RemoveMember(ctx context.Context, req *v1.RemoveMemberRequest) (*v1.RemoveMemberResponse, error) {
 	response, err := c.removeMember.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListEmployeeClinics calls dental.v1.MemberService.ListEmployeeClinics.
+func (c *memberServiceClient) ListEmployeeClinics(ctx context.Context, req *v1.ListEmployeeClinicsRequest) (*v1.ListEmployeeClinicsResponse, error) {
+	response, err := c.listEmployeeClinics.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// EndEmployment calls dental.v1.MemberService.EndEmployment.
+func (c *memberServiceClient) EndEmployment(ctx context.Context, req *v1.EndEmploymentRequest) (*v1.EndEmploymentResponse, error) {
+	response, err := c.endEmployment.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// EndMyEmployment calls dental.v1.MemberService.EndMyEmployment.
+func (c *memberServiceClient) EndMyEmployment(ctx context.Context, req *v1.EndMyEmploymentRequest) (*v1.EndMyEmploymentResponse, error) {
+	response, err := c.endMyEmployment.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RestartEmployment calls dental.v1.MemberService.RestartEmployment.
+func (c *memberServiceClient) RestartEmployment(ctx context.Context, req *v1.RestartEmploymentRequest) (*v1.RestartEmploymentResponse, error) {
+	response, err := c.restartEmployment.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListEmploymentHistory calls dental.v1.MemberService.ListEmploymentHistory.
+func (c *memberServiceClient) ListEmploymentHistory(ctx context.Context, req *v1.ListEmploymentHistoryRequest) (*v1.ListEmploymentHistoryResponse, error) {
+	response, err := c.listEmploymentHistory.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -253,8 +389,49 @@ type MemberServiceHandler interface {
 	// needs an admin. Fails with NOT_FOUND "user_not_found", ALREADY_EXISTS
 	// "already_member" or PERMISSION_DENIED "not_admin".
 	AddMember(context.Context, *v1.AddMemberRequest) (*v1.AddMemberResponse, error)
-	// Takes access away; the member's sessions in this clinic end at once.
+	// Deprecated: use EndEmployment. Kept for older clients, it now ends the member's
+	// employment the same way (needs the owner) and keeps their history.
 	RemoveMember(context.Context, *v1.RemoveMemberRequest) (*v1.RemoveMemberResponse, error)
+	// The clinics of the session user (the owner of this clinic) where an account has
+	// a membership, active or ended, so the owner can end or restart its employment in
+	// several of them at once (EndEmployment / RestartEmployment clinic_ids). This
+	// clinic first, then the others by name. Clinics of other owners are never listed.
+	// Needs a session of the clinic's owner. Fails with PERMISSION_DENIED
+	// "not_clinic_owner" or NOT_FOUND "user_not_found" when the account works at none
+	// of the owner's clinics.
+	ListEmployeeClinics(context.Context, *v1.ListEmployeeClinicsRequest) (*v1.ListEmployeeClinicsResponse, error)
+	// Ends another member's employment at this clinic, or at the clinics in
+	// EndEmploymentRequest.clinic_ids (see "Employment" above). Needs a session of the
+	// clinic's owner, who must own every clinic named. All or nothing: in each clinic
+	// one ENDED event is recorded and the member's sessions on its installations end
+	// at once; their account, their clinics not named (and those of other owners) and
+	// the clinics' data stay. Fails with PERMISSION_DENIED "not_clinic_owner" (also
+	// for a clinic of another owner), NOT_FOUND "user_not_found" (not a member of a
+	// clinic named), FAILED_PRECONDITION "cannot_remove_owner" or
+	// "employment_already_ended" (already ended in a clinic named). A clinic named
+	// needs no subscription in force nor a usable installation: this only takes
+	// access away.
+	EndEmployment(context.Context, *v1.EndEmploymentRequest) (*v1.EndEmploymentResponse, error)
+	// Ends the session user's own employment at this clinic only, like EndEmployment
+	// but recorded as done by the employee; their other clinics are never affected.
+	// Every one of their sessions in this clinic ends at once, the calling one
+	// included. The owner cannot leave their own clinic: FAILED_PRECONDITION
+	// "cannot_remove_owner".
+	EndMyEmployment(context.Context, *v1.EndMyEmploymentRequest) (*v1.EndMyEmploymentResponse, error)
+	// Starts a new employment period for a member whose employment ended, at this
+	// clinic or at the clinics in RestartEmploymentRequest.clinic_ids: they may log in
+	// again from any installation of those clinics. Earlier periods and their events
+	// stay as they were. Needs a session of the clinic's owner, who must own every
+	// clinic named; nobody can restart their own. All or nothing. Fails with
+	// PERMISSION_DENIED "not_clinic_owner", NOT_FOUND "user_not_found" or
+	// FAILED_PRECONDITION "employment_active" (still active in a clinic named). A
+	// clinic named needs no subscription in force either; logging in there still
+	// does (AuthService.Login).
+	RestartEmployment(context.Context, *v1.RestartEmploymentRequest) (*v1.RestartEmploymentResponse, error)
+	// Every employment event of one member (active or ended) at this clinic, oldest
+	// first. Needs a session of any member. Fails with NOT_FOUND "user_not_found"
+	// when the account never worked at this clinic.
+	ListEmploymentHistory(context.Context, *v1.ListEmploymentHistoryRequest) (*v1.ListEmploymentHistoryResponse, error)
 	SetMemberAdmin(context.Context, *v1.SetMemberAdminRequest) (*v1.SetMemberAdminResponse, error)
 	// Sets a member's birth date (also their own, as in AuthService.UpdateProfile),
 	// for birthdays on the clinic app's calendar. It belongs to the account, so the
@@ -304,6 +481,36 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(memberServiceMethods.ByName("RemoveMember")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memberServiceListEmployeeClinicsHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceListEmployeeClinicsProcedure,
+		svc.ListEmployeeClinics,
+		connect.WithSchema(memberServiceMethods.ByName("ListEmployeeClinics")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memberServiceEndEmploymentHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceEndEmploymentProcedure,
+		svc.EndEmployment,
+		connect.WithSchema(memberServiceMethods.ByName("EndEmployment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memberServiceEndMyEmploymentHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceEndMyEmploymentProcedure,
+		svc.EndMyEmployment,
+		connect.WithSchema(memberServiceMethods.ByName("EndMyEmployment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memberServiceRestartEmploymentHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceRestartEmploymentProcedure,
+		svc.RestartEmployment,
+		connect.WithSchema(memberServiceMethods.ByName("RestartEmployment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memberServiceListEmploymentHistoryHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceListEmploymentHistoryProcedure,
+		svc.ListEmploymentHistory,
+		connect.WithSchema(memberServiceMethods.ByName("ListEmploymentHistory")),
+		connect.WithHandlerOptions(opts...),
+	)
 	memberServiceSetMemberAdminHandler := connect.NewUnaryHandlerSimple(
 		MemberServiceSetMemberAdminProcedure,
 		svc.SetMemberAdmin,
@@ -334,6 +541,16 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 			memberServiceAddMemberHandler.ServeHTTP(w, r)
 		case MemberServiceRemoveMemberProcedure:
 			memberServiceRemoveMemberHandler.ServeHTTP(w, r)
+		case MemberServiceListEmployeeClinicsProcedure:
+			memberServiceListEmployeeClinicsHandler.ServeHTTP(w, r)
+		case MemberServiceEndEmploymentProcedure:
+			memberServiceEndEmploymentHandler.ServeHTTP(w, r)
+		case MemberServiceEndMyEmploymentProcedure:
+			memberServiceEndMyEmploymentHandler.ServeHTTP(w, r)
+		case MemberServiceRestartEmploymentProcedure:
+			memberServiceRestartEmploymentHandler.ServeHTTP(w, r)
+		case MemberServiceListEmploymentHistoryProcedure:
+			memberServiceListEmploymentHistoryHandler.ServeHTTP(w, r)
 		case MemberServiceSetMemberAdminProcedure:
 			memberServiceSetMemberAdminHandler.ServeHTTP(w, r)
 		case MemberServiceSetMemberBirthDateProcedure:
@@ -367,6 +584,26 @@ func (UnimplementedMemberServiceHandler) AddMember(context.Context, *v1.AddMembe
 
 func (UnimplementedMemberServiceHandler) RemoveMember(context.Context, *v1.RemoveMemberRequest) (*v1.RemoveMemberResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.RemoveMember is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) ListEmployeeClinics(context.Context, *v1.ListEmployeeClinicsRequest) (*v1.ListEmployeeClinicsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.ListEmployeeClinics is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) EndEmployment(context.Context, *v1.EndEmploymentRequest) (*v1.EndEmploymentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.EndEmployment is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) EndMyEmployment(context.Context, *v1.EndMyEmploymentRequest) (*v1.EndMyEmploymentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.EndMyEmployment is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) RestartEmployment(context.Context, *v1.RestartEmploymentRequest) (*v1.RestartEmploymentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.RestartEmployment is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) ListEmploymentHistory(context.Context, *v1.ListEmploymentHistoryRequest) (*v1.ListEmploymentHistoryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.ListEmploymentHistory is not implemented"))
 }
 
 func (UnimplementedMemberServiceHandler) SetMemberAdmin(context.Context, *v1.SetMemberAdminRequest) (*v1.SetMemberAdminResponse, error) {

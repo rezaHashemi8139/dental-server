@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -135,7 +136,7 @@ func (s *InstallationService) ListMyClinics(ctx context.Context, req *dentalv1.L
 		FROM clinic_members m
 		JOIN clinics c ON c.id = m.clinic_id
 		JOIN users o ON o.id = c.owner_id
-		WHERE m.user_id = $1 AND m.is_admin
+		WHERE m.user_id = $1 AND m.is_admin AND m.ended_at IS NULL
 		ORDER BY c.owner_id = $1 DESC, c.created_at, c.id`, a.ID, now)
 	if err != nil {
 		return nil, internal(err)
@@ -347,9 +348,18 @@ func createClinic(ctx context.Context, tx pgx.Tx, c *dentalv1.ClinicInfo, ownerI
 		return id, internal(err)
 	}
 
-	if _, err := tx.Exec(ctx, `
+	// The owner's own employment starts with the clinic.
+	var startedAt time.Time
+	if err := tx.QueryRow(ctx, `
 		INSERT INTO clinic_members (clinic_id, user_id, is_admin, added_by)
-		VALUES ($1, $2, true, $2)`, id, ownerID); err != nil {
+		VALUES ($1, $2, true, $2) RETURNING employment_started_at`, id, ownerID,
+	).Scan(&startedAt); err != nil {
+		return id, internal(err)
+	}
+	if err := addEmploymentEvent(ctx, tx, employmentEvent{
+		ClinicID: id, UserID: ownerID, Type: eventStarted, At: startedAt,
+		ActorID: ownerID, ActorType: actorClinicOwner, Previous: statusUnspecified, New: statusActive,
+	}); err != nil {
 		return id, internal(err)
 	}
 	return id, nil

@@ -23,6 +23,169 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type EmploymentStatus int32
+
+const (
+	// No employment yet: the previous status of a first start.
+	EmploymentStatus_EMPLOYMENT_STATUS_UNSPECIFIED EmploymentStatus = 0
+	EmploymentStatus_EMPLOYMENT_STATUS_ACTIVE      EmploymentStatus = 1
+	EmploymentStatus_EMPLOYMENT_STATUS_ENDED       EmploymentStatus = 2
+)
+
+// Enum value maps for EmploymentStatus.
+var (
+	EmploymentStatus_name = map[int32]string{
+		0: "EMPLOYMENT_STATUS_UNSPECIFIED",
+		1: "EMPLOYMENT_STATUS_ACTIVE",
+		2: "EMPLOYMENT_STATUS_ENDED",
+	}
+	EmploymentStatus_value = map[string]int32{
+		"EMPLOYMENT_STATUS_UNSPECIFIED": 0,
+		"EMPLOYMENT_STATUS_ACTIVE":      1,
+		"EMPLOYMENT_STATUS_ENDED":       2,
+	}
+)
+
+func (x EmploymentStatus) Enum() *EmploymentStatus {
+	p := new(EmploymentStatus)
+	*p = x
+	return p
+}
+
+func (x EmploymentStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EmploymentStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_dental_v1_member_proto_enumTypes[0].Descriptor()
+}
+
+func (EmploymentStatus) Type() protoreflect.EnumType {
+	return &file_dental_v1_member_proto_enumTypes[0]
+}
+
+func (x EmploymentStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EmploymentStatus.Descriptor instead.
+func (EmploymentStatus) EnumDescriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{0}
+}
+
+type EmploymentEventType int32
+
+const (
+	EmploymentEventType_EMPLOYMENT_EVENT_TYPE_UNSPECIFIED EmploymentEventType = 0
+	// A period started: first employment (previous status UNSPECIFIED) or a restart
+	// (previous status ENDED).
+	EmploymentEventType_EMPLOYMENT_EVENT_TYPE_STARTED EmploymentEventType = 1
+	EmploymentEventType_EMPLOYMENT_EVENT_TYPE_ENDED   EmploymentEventType = 2
+)
+
+// Enum value maps for EmploymentEventType.
+var (
+	EmploymentEventType_name = map[int32]string{
+		0: "EMPLOYMENT_EVENT_TYPE_UNSPECIFIED",
+		1: "EMPLOYMENT_EVENT_TYPE_STARTED",
+		2: "EMPLOYMENT_EVENT_TYPE_ENDED",
+	}
+	EmploymentEventType_value = map[string]int32{
+		"EMPLOYMENT_EVENT_TYPE_UNSPECIFIED": 0,
+		"EMPLOYMENT_EVENT_TYPE_STARTED":     1,
+		"EMPLOYMENT_EVENT_TYPE_ENDED":       2,
+	}
+)
+
+func (x EmploymentEventType) Enum() *EmploymentEventType {
+	p := new(EmploymentEventType)
+	*p = x
+	return p
+}
+
+func (x EmploymentEventType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EmploymentEventType) Descriptor() protoreflect.EnumDescriptor {
+	return file_dental_v1_member_proto_enumTypes[1].Descriptor()
+}
+
+func (EmploymentEventType) Type() protoreflect.EnumType {
+	return &file_dental_v1_member_proto_enumTypes[1]
+}
+
+func (x EmploymentEventType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EmploymentEventType.Descriptor instead.
+func (EmploymentEventType) EnumDescriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{1}
+}
+
+// Who caused an employment event.
+type EmploymentActor int32
+
+const (
+	EmploymentActor_EMPLOYMENT_ACTOR_UNSPECIFIED EmploymentActor = 0
+	// The clinic's owner: ended or restarted a member's employment, added a member,
+	// or registered the clinic (their own start).
+	EmploymentActor_EMPLOYMENT_ACTOR_CLINIC_OWNER EmploymentActor = 1
+	// The member themself (EndMyEmployment).
+	EmploymentActor_EMPLOYMENT_ACTOR_EMPLOYEE EmploymentActor = 2
+	// Another member of the clinic, who added this one (AddMember).
+	EmploymentActor_EMPLOYMENT_ACTOR_CLINIC_MEMBER EmploymentActor = 3
+	// The server: a start recorded for a membership that existed before employment
+	// history was kept, at the time it was added.
+	EmploymentActor_EMPLOYMENT_ACTOR_SYSTEM EmploymentActor = 4
+)
+
+// Enum value maps for EmploymentActor.
+var (
+	EmploymentActor_name = map[int32]string{
+		0: "EMPLOYMENT_ACTOR_UNSPECIFIED",
+		1: "EMPLOYMENT_ACTOR_CLINIC_OWNER",
+		2: "EMPLOYMENT_ACTOR_EMPLOYEE",
+		3: "EMPLOYMENT_ACTOR_CLINIC_MEMBER",
+		4: "EMPLOYMENT_ACTOR_SYSTEM",
+	}
+	EmploymentActor_value = map[string]int32{
+		"EMPLOYMENT_ACTOR_UNSPECIFIED":   0,
+		"EMPLOYMENT_ACTOR_CLINIC_OWNER":  1,
+		"EMPLOYMENT_ACTOR_EMPLOYEE":      2,
+		"EMPLOYMENT_ACTOR_CLINIC_MEMBER": 3,
+		"EMPLOYMENT_ACTOR_SYSTEM":        4,
+	}
+)
+
+func (x EmploymentActor) Enum() *EmploymentActor {
+	p := new(EmploymentActor)
+	*p = x
+	return p
+}
+
+func (x EmploymentActor) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EmploymentActor) Descriptor() protoreflect.EnumDescriptor {
+	return file_dental_v1_member_proto_enumTypes[2].Descriptor()
+}
+
+func (EmploymentActor) Type() protoreflect.EnumType {
+	return &file_dental_v1_member_proto_enumTypes[2]
+}
+
+func (x EmploymentActor) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EmploymentActor.Descriptor instead.
+func (EmploymentActor) EnumDescriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{2}
+}
+
 type Member struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	User  *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
@@ -34,9 +197,15 @@ type Member struct {
 	// The account's birth date (Profile.birth_date): Gregorian "YYYY-MM-DD", or empty.
 	BirthDate string `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
 	// The account is a doctor: it may be chosen as Treatment.performed_by.
-	IsDoctor      bool `protobuf:"varint,6,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	IsDoctor bool `protobuf:"varint,6,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	// ACTIVE, or ENDED (only listed with ListMembersRequest.include_ended).
+	EmploymentStatus EmploymentStatus `protobuf:"varint,7,opt,name=employment_status,json=employmentStatus,proto3,enum=dental.v1.EmploymentStatus" json:"employment_status,omitempty"`
+	// When the current employment period started (the latest one, if it ended).
+	EmploymentStartedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=employment_started_at,json=employmentStartedAt,proto3" json:"employment_started_at,omitempty"`
+	// When it ended; unset while active.
+	EmploymentEndedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=employment_ended_at,json=employmentEndedAt,proto3" json:"employment_ended_at,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Member) Reset() {
@@ -111,15 +280,152 @@ func (x *Member) GetIsDoctor() bool {
 	return false
 }
 
+func (x *Member) GetEmploymentStatus() EmploymentStatus {
+	if x != nil {
+		return x.EmploymentStatus
+	}
+	return EmploymentStatus_EMPLOYMENT_STATUS_UNSPECIFIED
+}
+
+func (x *Member) GetEmploymentStartedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EmploymentStartedAt
+	}
+	return nil
+}
+
+func (x *Member) GetEmploymentEndedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EmploymentEndedAt
+	}
+	return nil
+}
+
+// One start or end of a member's employment at a clinic. Never changed or deleted.
+type EmploymentEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 16 raw UUID bytes: the member.
+	UserId     []byte                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Type       EmploymentEventType    `protobuf:"varint,3,opt,name=type,proto3,enum=dental.v1.EmploymentEventType" json:"type,omitempty"`
+	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	// Who did it; unset for EMPLOYMENT_ACTOR_SYSTEM, or if that account was deleted.
+	Actor          *User            `protobuf:"bytes,5,opt,name=actor,proto3" json:"actor,omitempty"`
+	ActorType      EmploymentActor  `protobuf:"varint,6,opt,name=actor_type,json=actorType,proto3,enum=dental.v1.EmploymentActor" json:"actor_type,omitempty"`
+	PreviousStatus EmploymentStatus `protobuf:"varint,7,opt,name=previous_status,json=previousStatus,proto3,enum=dental.v1.EmploymentStatus" json:"previous_status,omitempty"`
+	NewStatus      EmploymentStatus `protobuf:"varint,8,opt,name=new_status,json=newStatus,proto3,enum=dental.v1.EmploymentStatus" json:"new_status,omitempty"`
+	// Why the employment ended, as given; empty when none was given or for a start.
+	Reason        string `protobuf:"bytes,9,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmploymentEvent) Reset() {
+	*x = EmploymentEvent{}
+	mi := &file_dental_v1_member_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmploymentEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmploymentEvent) ProtoMessage() {}
+
+func (x *EmploymentEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmploymentEvent.ProtoReflect.Descriptor instead.
+func (*EmploymentEvent) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *EmploymentEvent) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *EmploymentEvent) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+func (x *EmploymentEvent) GetType() EmploymentEventType {
+	if x != nil {
+		return x.Type
+	}
+	return EmploymentEventType_EMPLOYMENT_EVENT_TYPE_UNSPECIFIED
+}
+
+func (x *EmploymentEvent) GetOccurredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return nil
+}
+
+func (x *EmploymentEvent) GetActor() *User {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *EmploymentEvent) GetActorType() EmploymentActor {
+	if x != nil {
+		return x.ActorType
+	}
+	return EmploymentActor_EMPLOYMENT_ACTOR_UNSPECIFIED
+}
+
+func (x *EmploymentEvent) GetPreviousStatus() EmploymentStatus {
+	if x != nil {
+		return x.PreviousStatus
+	}
+	return EmploymentStatus_EMPLOYMENT_STATUS_UNSPECIFIED
+}
+
+func (x *EmploymentEvent) GetNewStatus() EmploymentStatus {
+	if x != nil {
+		return x.NewStatus
+	}
+	return EmploymentStatus_EMPLOYMENT_STATUS_UNSPECIFIED
+}
+
+func (x *EmploymentEvent) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 type ListMembersRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Also list members whose employment ended. False lists only active members,
+	// who may log in.
+	IncludeEnded  bool `protobuf:"varint,1,opt,name=include_ended,json=includeEnded,proto3" json:"include_ended,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListMembersRequest) Reset() {
 	*x = ListMembersRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[1]
+	mi := &file_dental_v1_member_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -131,7 +437,7 @@ func (x *ListMembersRequest) String() string {
 func (*ListMembersRequest) ProtoMessage() {}
 
 func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[1]
+	mi := &file_dental_v1_member_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -144,7 +450,14 @@ func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersRequest.ProtoReflect.Descriptor instead.
 func (*ListMembersRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{1}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ListMembersRequest) GetIncludeEnded() bool {
+	if x != nil {
+		return x.IncludeEnded
+	}
+	return false
 }
 
 type ListMembersResponse struct {
@@ -156,7 +469,7 @@ type ListMembersResponse struct {
 
 func (x *ListMembersResponse) Reset() {
 	*x = ListMembersResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[2]
+	mi := &file_dental_v1_member_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -168,7 +481,7 @@ func (x *ListMembersResponse) String() string {
 func (*ListMembersResponse) ProtoMessage() {}
 
 func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[2]
+	mi := &file_dental_v1_member_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -181,7 +494,7 @@ func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersResponse.ProtoReflect.Descriptor instead.
 func (*ListMembersResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{2}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListMembersResponse) GetMembers() []*Member {
@@ -200,7 +513,7 @@ type FindUserRequest struct {
 
 func (x *FindUserRequest) Reset() {
 	*x = FindUserRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[3]
+	mi := &file_dental_v1_member_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -212,7 +525,7 @@ func (x *FindUserRequest) String() string {
 func (*FindUserRequest) ProtoMessage() {}
 
 func (x *FindUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[3]
+	mi := &file_dental_v1_member_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -225,7 +538,7 @@ func (x *FindUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindUserRequest.ProtoReflect.Descriptor instead.
 func (*FindUserRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{3}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *FindUserRequest) GetIdentity() *PersonIdentity {
@@ -246,7 +559,7 @@ type FindUserResponse struct {
 
 func (x *FindUserResponse) Reset() {
 	*x = FindUserResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[4]
+	mi := &file_dental_v1_member_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -258,7 +571,7 @@ func (x *FindUserResponse) String() string {
 func (*FindUserResponse) ProtoMessage() {}
 
 func (x *FindUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[4]
+	mi := &file_dental_v1_member_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +584,7 @@ func (x *FindUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindUserResponse.ProtoReflect.Descriptor instead.
 func (*FindUserResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{4}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *FindUserResponse) GetUser() *User {
@@ -310,7 +623,7 @@ type CreateUserRequest struct {
 
 func (x *CreateUserRequest) Reset() {
 	*x = CreateUserRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[5]
+	mi := &file_dental_v1_member_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -322,7 +635,7 @@ func (x *CreateUserRequest) String() string {
 func (*CreateUserRequest) ProtoMessage() {}
 
 func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[5]
+	mi := &file_dental_v1_member_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -335,7 +648,7 @@ func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
 func (*CreateUserRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{5}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateUserRequest) GetIdentity() *PersonIdentity {
@@ -394,7 +707,7 @@ type CreateUserResponse struct {
 
 func (x *CreateUserResponse) Reset() {
 	*x = CreateUserResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[6]
+	mi := &file_dental_v1_member_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +719,7 @@ func (x *CreateUserResponse) String() string {
 func (*CreateUserResponse) ProtoMessage() {}
 
 func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[6]
+	mi := &file_dental_v1_member_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,7 +732,7 @@ func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
 func (*CreateUserResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{6}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateUserResponse) GetUser() *User {
@@ -454,7 +767,7 @@ type AddMemberRequest struct {
 
 func (x *AddMemberRequest) Reset() {
 	*x = AddMemberRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[7]
+	mi := &file_dental_v1_member_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -466,7 +779,7 @@ func (x *AddMemberRequest) String() string {
 func (*AddMemberRequest) ProtoMessage() {}
 
 func (x *AddMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[7]
+	mi := &file_dental_v1_member_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -479,7 +792,7 @@ func (x *AddMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddMemberRequest.ProtoReflect.Descriptor instead.
 func (*AddMemberRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{7}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *AddMemberRequest) GetIsAdmin() bool {
@@ -505,7 +818,7 @@ type AddMemberResponse struct {
 
 func (x *AddMemberResponse) Reset() {
 	*x = AddMemberResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[8]
+	mi := &file_dental_v1_member_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -517,7 +830,7 @@ func (x *AddMemberResponse) String() string {
 func (*AddMemberResponse) ProtoMessage() {}
 
 func (x *AddMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[8]
+	mi := &file_dental_v1_member_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -530,7 +843,7 @@ func (x *AddMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddMemberResponse.ProtoReflect.Descriptor instead.
 func (*AddMemberResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{8}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AddMemberResponse) GetMember() *Member {
@@ -550,7 +863,7 @@ type RemoveMemberRequest struct {
 
 func (x *RemoveMemberRequest) Reset() {
 	*x = RemoveMemberRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[9]
+	mi := &file_dental_v1_member_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -562,7 +875,7 @@ func (x *RemoveMemberRequest) String() string {
 func (*RemoveMemberRequest) ProtoMessage() {}
 
 func (x *RemoveMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[9]
+	mi := &file_dental_v1_member_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -575,7 +888,7 @@ func (x *RemoveMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveMemberRequest.ProtoReflect.Descriptor instead.
 func (*RemoveMemberRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{9}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RemoveMemberRequest) GetUserId() []byte {
@@ -593,7 +906,7 @@ type RemoveMemberResponse struct {
 
 func (x *RemoveMemberResponse) Reset() {
 	*x = RemoveMemberResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[10]
+	mi := &file_dental_v1_member_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -605,7 +918,7 @@ func (x *RemoveMemberResponse) String() string {
 func (*RemoveMemberResponse) ProtoMessage() {}
 
 func (x *RemoveMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[10]
+	mi := &file_dental_v1_member_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -618,7 +931,547 @@ func (x *RemoveMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveMemberResponse.ProtoReflect.Descriptor instead.
 func (*RemoveMemberResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{10}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{11}
+}
+
+// One of the owner's clinics where an account works or worked (ListEmployeeClinics).
+type EmployeeClinic struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	ClinicId []byte `protobuf:"bytes,1,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	Name     string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The session's own clinic.
+	Current bool `protobuf:"varint,3,opt,name=current,proto3" json:"current,omitempty"`
+	// The account's employment there: ACTIVE or ENDED.
+	EmploymentStatus EmploymentStatus `protobuf:"varint,4,opt,name=employment_status,json=employmentStatus,proto3,enum=dental.v1.EmploymentStatus" json:"employment_status,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *EmployeeClinic) Reset() {
+	*x = EmployeeClinic{}
+	mi := &file_dental_v1_member_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmployeeClinic) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmployeeClinic) ProtoMessage() {}
+
+func (x *EmployeeClinic) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmployeeClinic.ProtoReflect.Descriptor instead.
+func (*EmployeeClinic) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *EmployeeClinic) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *EmployeeClinic) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EmployeeClinic) GetCurrent() bool {
+	if x != nil {
+		return x.Current
+	}
+	return false
+}
+
+func (x *EmployeeClinic) GetEmploymentStatus() EmploymentStatus {
+	if x != nil {
+		return x.EmploymentStatus
+	}
+	return EmploymentStatus_EMPLOYMENT_STATUS_UNSPECIFIED
+}
+
+type ListEmployeeClinicsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	UserId        []byte `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEmployeeClinicsRequest) Reset() {
+	*x = ListEmployeeClinicsRequest{}
+	mi := &file_dental_v1_member_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEmployeeClinicsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEmployeeClinicsRequest) ProtoMessage() {}
+
+func (x *ListEmployeeClinicsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEmployeeClinicsRequest.ProtoReflect.Descriptor instead.
+func (*ListEmployeeClinicsRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListEmployeeClinicsRequest) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+type ListEmployeeClinicsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Clinics       []*EmployeeClinic      `protobuf:"bytes,1,rep,name=clinics,proto3" json:"clinics,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEmployeeClinicsResponse) Reset() {
+	*x = ListEmployeeClinicsResponse{}
+	mi := &file_dental_v1_member_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEmployeeClinicsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEmployeeClinicsResponse) ProtoMessage() {}
+
+func (x *ListEmployeeClinicsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEmployeeClinicsResponse.ProtoReflect.Descriptor instead.
+func (*ListEmployeeClinicsResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListEmployeeClinicsResponse) GetClinics() []*EmployeeClinic {
+	if x != nil {
+		return x.Clinics
+	}
+	return nil
+}
+
+type EndEmploymentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes. Not the owner.
+	UserId []byte `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Optional, at most 500 characters; recorded in each clinic's ENDED event.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The clinics to end it at (16 raw UUID bytes each), from ListEmployeeClinics;
+	// each must be the session user's own. Empty: this clinic only.
+	ClinicIds     [][]byte `protobuf:"bytes,3,rep,name=clinic_ids,json=clinicIds,proto3" json:"clinic_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndEmploymentRequest) Reset() {
+	*x = EndEmploymentRequest{}
+	mi := &file_dental_v1_member_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndEmploymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndEmploymentRequest) ProtoMessage() {}
+
+func (x *EndEmploymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndEmploymentRequest.ProtoReflect.Descriptor instead.
+func (*EndEmploymentRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *EndEmploymentRequest) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+func (x *EndEmploymentRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *EndEmploymentRequest) GetClinicIds() [][]byte {
+	if x != nil {
+		return x.ClinicIds
+	}
+	return nil
+}
+
+type EndEmploymentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The member at this clinic, as it is now; unset if they are not a member here.
+	Member        *Member `protobuf:"bytes,1,opt,name=member,proto3" json:"member,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndEmploymentResponse) Reset() {
+	*x = EndEmploymentResponse{}
+	mi := &file_dental_v1_member_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndEmploymentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndEmploymentResponse) ProtoMessage() {}
+
+func (x *EndEmploymentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndEmploymentResponse.ProtoReflect.Descriptor instead.
+func (*EndEmploymentResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *EndEmploymentResponse) GetMember() *Member {
+	if x != nil {
+		return x.Member
+	}
+	return nil
+}
+
+type EndMyEmploymentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional, at most 500 characters.
+	Reason        string `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndMyEmploymentRequest) Reset() {
+	*x = EndMyEmploymentRequest{}
+	mi := &file_dental_v1_member_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndMyEmploymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndMyEmploymentRequest) ProtoMessage() {}
+
+func (x *EndMyEmploymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndMyEmploymentRequest.ProtoReflect.Descriptor instead.
+func (*EndMyEmploymentRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *EndMyEmploymentRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type EndMyEmploymentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndMyEmploymentResponse) Reset() {
+	*x = EndMyEmploymentResponse{}
+	mi := &file_dental_v1_member_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndMyEmploymentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndMyEmploymentResponse) ProtoMessage() {}
+
+func (x *EndMyEmploymentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndMyEmploymentResponse.ProtoReflect.Descriptor instead.
+func (*EndMyEmploymentResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{18}
+}
+
+type RestartEmploymentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	UserId []byte `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// As EndEmploymentRequest.clinic_ids. Empty: this clinic only.
+	ClinicIds     [][]byte `protobuf:"bytes,2,rep,name=clinic_ids,json=clinicIds,proto3" json:"clinic_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestartEmploymentRequest) Reset() {
+	*x = RestartEmploymentRequest{}
+	mi := &file_dental_v1_member_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestartEmploymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestartEmploymentRequest) ProtoMessage() {}
+
+func (x *RestartEmploymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestartEmploymentRequest.ProtoReflect.Descriptor instead.
+func (*RestartEmploymentRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *RestartEmploymentRequest) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+func (x *RestartEmploymentRequest) GetClinicIds() [][]byte {
+	if x != nil {
+		return x.ClinicIds
+	}
+	return nil
+}
+
+type RestartEmploymentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The member at this clinic, as it is now; unset if they are not a member here.
+	Member        *Member `protobuf:"bytes,1,opt,name=member,proto3" json:"member,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestartEmploymentResponse) Reset() {
+	*x = RestartEmploymentResponse{}
+	mi := &file_dental_v1_member_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestartEmploymentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestartEmploymentResponse) ProtoMessage() {}
+
+func (x *RestartEmploymentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestartEmploymentResponse.ProtoReflect.Descriptor instead.
+func (*RestartEmploymentResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RestartEmploymentResponse) GetMember() *Member {
+	if x != nil {
+		return x.Member
+	}
+	return nil
+}
+
+type ListEmploymentHistoryRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	UserId        []byte `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEmploymentHistoryRequest) Reset() {
+	*x = ListEmploymentHistoryRequest{}
+	mi := &file_dental_v1_member_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEmploymentHistoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEmploymentHistoryRequest) ProtoMessage() {}
+
+func (x *ListEmploymentHistoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEmploymentHistoryRequest.ProtoReflect.Descriptor instead.
+func (*ListEmploymentHistoryRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ListEmploymentHistoryRequest) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+type ListEmploymentHistoryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Oldest first.
+	Events        []*EmploymentEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEmploymentHistoryResponse) Reset() {
+	*x = ListEmploymentHistoryResponse{}
+	mi := &file_dental_v1_member_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEmploymentHistoryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEmploymentHistoryResponse) ProtoMessage() {}
+
+func (x *ListEmploymentHistoryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_member_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEmploymentHistoryResponse.ProtoReflect.Descriptor instead.
+func (*ListEmploymentHistoryResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListEmploymentHistoryResponse) GetEvents() []*EmploymentEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
 }
 
 type SetMemberAdminRequest struct {
@@ -632,7 +1485,7 @@ type SetMemberAdminRequest struct {
 
 func (x *SetMemberAdminRequest) Reset() {
 	*x = SetMemberAdminRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[11]
+	mi := &file_dental_v1_member_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -644,7 +1497,7 @@ func (x *SetMemberAdminRequest) String() string {
 func (*SetMemberAdminRequest) ProtoMessage() {}
 
 func (x *SetMemberAdminRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[11]
+	mi := &file_dental_v1_member_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -657,7 +1510,7 @@ func (x *SetMemberAdminRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMemberAdminRequest.ProtoReflect.Descriptor instead.
 func (*SetMemberAdminRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{11}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SetMemberAdminRequest) GetUserId() []byte {
@@ -683,7 +1536,7 @@ type SetMemberAdminResponse struct {
 
 func (x *SetMemberAdminResponse) Reset() {
 	*x = SetMemberAdminResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[12]
+	mi := &file_dental_v1_member_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -695,7 +1548,7 @@ func (x *SetMemberAdminResponse) String() string {
 func (*SetMemberAdminResponse) ProtoMessage() {}
 
 func (x *SetMemberAdminResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[12]
+	mi := &file_dental_v1_member_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -708,7 +1561,7 @@ func (x *SetMemberAdminResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMemberAdminResponse.ProtoReflect.Descriptor instead.
 func (*SetMemberAdminResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{12}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SetMemberAdminResponse) GetMember() *Member {
@@ -730,7 +1583,7 @@ type SetMemberBirthDateRequest struct {
 
 func (x *SetMemberBirthDateRequest) Reset() {
 	*x = SetMemberBirthDateRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[13]
+	mi := &file_dental_v1_member_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +1595,7 @@ func (x *SetMemberBirthDateRequest) String() string {
 func (*SetMemberBirthDateRequest) ProtoMessage() {}
 
 func (x *SetMemberBirthDateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[13]
+	mi := &file_dental_v1_member_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +1608,7 @@ func (x *SetMemberBirthDateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMemberBirthDateRequest.ProtoReflect.Descriptor instead.
 func (*SetMemberBirthDateRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{13}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SetMemberBirthDateRequest) GetUserId() []byte {
@@ -781,7 +1634,7 @@ type SetMemberBirthDateResponse struct {
 
 func (x *SetMemberBirthDateResponse) Reset() {
 	*x = SetMemberBirthDateResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[14]
+	mi := &file_dental_v1_member_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -793,7 +1646,7 @@ func (x *SetMemberBirthDateResponse) String() string {
 func (*SetMemberBirthDateResponse) ProtoMessage() {}
 
 func (x *SetMemberBirthDateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[14]
+	mi := &file_dental_v1_member_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -806,7 +1659,7 @@ func (x *SetMemberBirthDateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMemberBirthDateResponse.ProtoReflect.Descriptor instead.
 func (*SetMemberBirthDateResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{14}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SetMemberBirthDateResponse) GetMember() *Member {
@@ -827,7 +1680,7 @@ type SetMemberDoctorRequest struct {
 
 func (x *SetMemberDoctorRequest) Reset() {
 	*x = SetMemberDoctorRequest{}
-	mi := &file_dental_v1_member_proto_msgTypes[15]
+	mi := &file_dental_v1_member_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -839,7 +1692,7 @@ func (x *SetMemberDoctorRequest) String() string {
 func (*SetMemberDoctorRequest) ProtoMessage() {}
 
 func (x *SetMemberDoctorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[15]
+	mi := &file_dental_v1_member_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -852,7 +1705,7 @@ func (x *SetMemberDoctorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMemberDoctorRequest.ProtoReflect.Descriptor instead.
 func (*SetMemberDoctorRequest) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{15}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SetMemberDoctorRequest) GetUserId() []byte {
@@ -878,7 +1731,7 @@ type SetMemberDoctorResponse struct {
 
 func (x *SetMemberDoctorResponse) Reset() {
 	*x = SetMemberDoctorResponse{}
-	mi := &file_dental_v1_member_proto_msgTypes[16]
+	mi := &file_dental_v1_member_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -890,7 +1743,7 @@ func (x *SetMemberDoctorResponse) String() string {
 func (*SetMemberDoctorResponse) ProtoMessage() {}
 
 func (x *SetMemberDoctorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_member_proto_msgTypes[16]
+	mi := &file_dental_v1_member_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -903,7 +1756,7 @@ func (x *SetMemberDoctorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMemberDoctorResponse.ProtoReflect.Descriptor instead.
 func (*SetMemberDoctorResponse) Descriptor() ([]byte, []int) {
-	return file_dental_v1_member_proto_rawDescGZIP(), []int{16}
+	return file_dental_v1_member_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SetMemberDoctorResponse) GetMember() *Member {
@@ -917,7 +1770,7 @@ var File_dental_v1_member_proto protoreflect.FileDescriptor
 
 const file_dental_v1_member_proto_rawDesc = "" +
 	"\n" +
-	"\x16dental/v1/member.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14dental/v1/auth.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd6\x01\n" +
+	"\x16dental/v1/member.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14dental/v1/auth.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x03\n" +
 	"\x06Member\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x12\x19\n" +
 	"\bis_owner\x18\x02 \x01(\bR\aisOwner\x12\x19\n" +
@@ -925,8 +1778,25 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\badded_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\x12\x1d\n" +
 	"\n" +
 	"birth_date\x18\x05 \x01(\tR\tbirthDate\x12\x1b\n" +
-	"\tis_doctor\x18\x06 \x01(\bR\bisDoctor\"\x14\n" +
-	"\x12ListMembersRequest\"B\n" +
+	"\tis_doctor\x18\x06 \x01(\bR\bisDoctor\x12H\n" +
+	"\x11employment_status\x18\a \x01(\x0e2\x1b.dental.v1.EmploymentStatusR\x10employmentStatus\x12N\n" +
+	"\x15employment_started_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x13employmentStartedAt\x12J\n" +
+	"\x13employment_ended_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x11employmentEndedAt\"\xa7\x03\n" +
+	"\x0fEmploymentEvent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\fR\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\fR\x06userId\x122\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1e.dental.v1.EmploymentEventTypeR\x04type\x12;\n" +
+	"\voccurred_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"occurredAt\x12%\n" +
+	"\x05actor\x18\x05 \x01(\v2\x0f.dental.v1.UserR\x05actor\x129\n" +
+	"\n" +
+	"actor_type\x18\x06 \x01(\x0e2\x1a.dental.v1.EmploymentActorR\tactorType\x12D\n" +
+	"\x0fprevious_status\x18\a \x01(\x0e2\x1b.dental.v1.EmploymentStatusR\x0epreviousStatus\x12:\n" +
+	"\n" +
+	"new_status\x18\b \x01(\x0e2\x1b.dental.v1.EmploymentStatusR\tnewStatus\x12\x16\n" +
+	"\x06reason\x18\t \x01(\tR\x06reason\"9\n" +
+	"\x12ListMembersRequest\x12#\n" +
+	"\rinclude_ended\x18\x01 \x01(\bR\fincludeEnded\"B\n" +
 	"\x13ListMembersResponse\x12+\n" +
 	"\amembers\x18\x01 \x03(\v2\x11.dental.v1.MemberR\amembers\"P\n" +
 	"\x0fFindUserRequest\x12=\n" +
@@ -955,7 +1825,38 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member\"7\n" +
 	"\x13RemoveMemberRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\"\x16\n" +
-	"\x14RemoveMemberResponse\"T\n" +
+	"\x14RemoveMemberResponse\"\xa5\x01\n" +
+	"\x0eEmployeeClinic\x12\x1b\n" +
+	"\tclinic_id\x18\x01 \x01(\fR\bclinicId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\acurrent\x18\x03 \x01(\bR\acurrent\x12H\n" +
+	"\x11employment_status\x18\x04 \x01(\x0e2\x1b.dental.v1.EmploymentStatusR\x10employmentStatus\">\n" +
+	"\x1aListEmployeeClinicsRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\"R\n" +
+	"\x1bListEmployeeClinicsResponse\x123\n" +
+	"\aclinics\x18\x01 \x03(\v2\x19.dental.v1.EmployeeClinicR\aclinics\"\x8b\x01\n" +
+	"\x14EndEmploymentRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12 \n" +
+	"\x06reason\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\x06reason\x12/\n" +
+	"\n" +
+	"clinic_ids\x18\x03 \x03(\fB\x10\xbaH\r\x92\x01\n" +
+	"\x10d\x18\x01\"\x04z\x02h\x10R\tclinicIds\"B\n" +
+	"\x15EndEmploymentResponse\x12)\n" +
+	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member\":\n" +
+	"\x16EndMyEmploymentRequest\x12 \n" +
+	"\x06reason\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\x06reason\"\x19\n" +
+	"\x17EndMyEmploymentResponse\"m\n" +
+	"\x18RestartEmploymentRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12/\n" +
+	"\n" +
+	"clinic_ids\x18\x02 \x03(\fB\x10\xbaH\r\x92\x01\n" +
+	"\x10d\x18\x01\"\x04z\x02h\x10R\tclinicIds\"F\n" +
+	"\x19RestartEmploymentResponse\x12)\n" +
+	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member\"@\n" +
+	"\x1cListEmploymentHistoryRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\"S\n" +
+	"\x1dListEmploymentHistoryResponse\x122\n" +
+	"\x06events\x18\x01 \x03(\v2\x1a.dental.v1.EmploymentEventR\x06events\"T\n" +
 	"\x15SetMemberAdminRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12\x19\n" +
 	"\bis_admin\x18\x02 \x01(\bR\aisAdmin\"C\n" +
@@ -971,14 +1872,33 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12\x1b\n" +
 	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"D\n" +
 	"\x17SetMemberDoctorResponse\x12)\n" +
-	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member2\xaa\x05\n" +
+	"\x06member\x18\x01 \x01(\v2\x11.dental.v1.MemberR\x06member*p\n" +
+	"\x10EmploymentStatus\x12!\n" +
+	"\x1dEMPLOYMENT_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18EMPLOYMENT_STATUS_ACTIVE\x10\x01\x12\x1b\n" +
+	"\x17EMPLOYMENT_STATUS_ENDED\x10\x02*\x80\x01\n" +
+	"\x13EmploymentEventType\x12%\n" +
+	"!EMPLOYMENT_EVENT_TYPE_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dEMPLOYMENT_EVENT_TYPE_STARTED\x10\x01\x12\x1f\n" +
+	"\x1bEMPLOYMENT_EVENT_TYPE_ENDED\x10\x02*\xb6\x01\n" +
+	"\x0fEmploymentActor\x12 \n" +
+	"\x1cEMPLOYMENT_ACTOR_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dEMPLOYMENT_ACTOR_CLINIC_OWNER\x10\x01\x12\x1d\n" +
+	"\x19EMPLOYMENT_ACTOR_EMPLOYEE\x10\x02\x12\"\n" +
+	"\x1eEMPLOYMENT_ACTOR_CLINIC_MEMBER\x10\x03\x12\x1b\n" +
+	"\x17EMPLOYMENT_ACTOR_SYSTEM\x10\x042\x94\t\n" +
 	"\rMemberService\x12N\n" +
 	"\vListMembers\x12\x1d.dental.v1.ListMembersRequest\x1a\x1e.dental.v1.ListMembersResponse\"\x00\x12E\n" +
 	"\bFindUser\x12\x1a.dental.v1.FindUserRequest\x1a\x1b.dental.v1.FindUserResponse\"\x00\x12K\n" +
 	"\n" +
 	"CreateUser\x12\x1c.dental.v1.CreateUserRequest\x1a\x1d.dental.v1.CreateUserResponse\"\x00\x12H\n" +
 	"\tAddMember\x12\x1b.dental.v1.AddMemberRequest\x1a\x1c.dental.v1.AddMemberResponse\"\x00\x12Q\n" +
-	"\fRemoveMember\x12\x1e.dental.v1.RemoveMemberRequest\x1a\x1f.dental.v1.RemoveMemberResponse\"\x00\x12W\n" +
+	"\fRemoveMember\x12\x1e.dental.v1.RemoveMemberRequest\x1a\x1f.dental.v1.RemoveMemberResponse\"\x00\x12f\n" +
+	"\x13ListEmployeeClinics\x12%.dental.v1.ListEmployeeClinicsRequest\x1a&.dental.v1.ListEmployeeClinicsResponse\"\x00\x12T\n" +
+	"\rEndEmployment\x12\x1f.dental.v1.EndEmploymentRequest\x1a .dental.v1.EndEmploymentResponse\"\x00\x12Z\n" +
+	"\x0fEndMyEmployment\x12!.dental.v1.EndMyEmploymentRequest\x1a\".dental.v1.EndMyEmploymentResponse\"\x00\x12`\n" +
+	"\x11RestartEmployment\x12#.dental.v1.RestartEmploymentRequest\x1a$.dental.v1.RestartEmploymentResponse\"\x00\x12l\n" +
+	"\x15ListEmploymentHistory\x12'.dental.v1.ListEmploymentHistoryRequest\x1a(.dental.v1.ListEmploymentHistoryResponse\"\x00\x12W\n" +
 	"\x0eSetMemberAdmin\x12 .dental.v1.SetMemberAdminRequest\x1a!.dental.v1.SetMemberAdminResponse\"\x00\x12c\n" +
 	"\x12SetMemberBirthDate\x12$.dental.v1.SetMemberBirthDateRequest\x1a%.dental.v1.SetMemberBirthDateResponse\"\x00\x12Z\n" +
 	"\x0fSetMemberDoctor\x12!.dental.v1.SetMemberDoctorRequest\x1a\".dental.v1.SetMemberDoctorResponse\"\x00B\x87\x01\n" +
@@ -997,62 +1917,102 @@ func file_dental_v1_member_proto_rawDescGZIP() []byte {
 	return file_dental_v1_member_proto_rawDescData
 }
 
-var file_dental_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_dental_v1_member_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_dental_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_dental_v1_member_proto_goTypes = []any{
-	(*Member)(nil),                     // 0: dental.v1.Member
-	(*ListMembersRequest)(nil),         // 1: dental.v1.ListMembersRequest
-	(*ListMembersResponse)(nil),        // 2: dental.v1.ListMembersResponse
-	(*FindUserRequest)(nil),            // 3: dental.v1.FindUserRequest
-	(*FindUserResponse)(nil),           // 4: dental.v1.FindUserResponse
-	(*CreateUserRequest)(nil),          // 5: dental.v1.CreateUserRequest
-	(*CreateUserResponse)(nil),         // 6: dental.v1.CreateUserResponse
-	(*AddMemberRequest)(nil),           // 7: dental.v1.AddMemberRequest
-	(*AddMemberResponse)(nil),          // 8: dental.v1.AddMemberResponse
-	(*RemoveMemberRequest)(nil),        // 9: dental.v1.RemoveMemberRequest
-	(*RemoveMemberResponse)(nil),       // 10: dental.v1.RemoveMemberResponse
-	(*SetMemberAdminRequest)(nil),      // 11: dental.v1.SetMemberAdminRequest
-	(*SetMemberAdminResponse)(nil),     // 12: dental.v1.SetMemberAdminResponse
-	(*SetMemberBirthDateRequest)(nil),  // 13: dental.v1.SetMemberBirthDateRequest
-	(*SetMemberBirthDateResponse)(nil), // 14: dental.v1.SetMemberBirthDateResponse
-	(*SetMemberDoctorRequest)(nil),     // 15: dental.v1.SetMemberDoctorRequest
-	(*SetMemberDoctorResponse)(nil),    // 16: dental.v1.SetMemberDoctorResponse
-	(*User)(nil),                       // 17: dental.v1.User
-	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
-	(*PersonIdentity)(nil),             // 19: dental.v1.PersonIdentity
+	(EmploymentStatus)(0),                 // 0: dental.v1.EmploymentStatus
+	(EmploymentEventType)(0),              // 1: dental.v1.EmploymentEventType
+	(EmploymentActor)(0),                  // 2: dental.v1.EmploymentActor
+	(*Member)(nil),                        // 3: dental.v1.Member
+	(*EmploymentEvent)(nil),               // 4: dental.v1.EmploymentEvent
+	(*ListMembersRequest)(nil),            // 5: dental.v1.ListMembersRequest
+	(*ListMembersResponse)(nil),           // 6: dental.v1.ListMembersResponse
+	(*FindUserRequest)(nil),               // 7: dental.v1.FindUserRequest
+	(*FindUserResponse)(nil),              // 8: dental.v1.FindUserResponse
+	(*CreateUserRequest)(nil),             // 9: dental.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),            // 10: dental.v1.CreateUserResponse
+	(*AddMemberRequest)(nil),              // 11: dental.v1.AddMemberRequest
+	(*AddMemberResponse)(nil),             // 12: dental.v1.AddMemberResponse
+	(*RemoveMemberRequest)(nil),           // 13: dental.v1.RemoveMemberRequest
+	(*RemoveMemberResponse)(nil),          // 14: dental.v1.RemoveMemberResponse
+	(*EmployeeClinic)(nil),                // 15: dental.v1.EmployeeClinic
+	(*ListEmployeeClinicsRequest)(nil),    // 16: dental.v1.ListEmployeeClinicsRequest
+	(*ListEmployeeClinicsResponse)(nil),   // 17: dental.v1.ListEmployeeClinicsResponse
+	(*EndEmploymentRequest)(nil),          // 18: dental.v1.EndEmploymentRequest
+	(*EndEmploymentResponse)(nil),         // 19: dental.v1.EndEmploymentResponse
+	(*EndMyEmploymentRequest)(nil),        // 20: dental.v1.EndMyEmploymentRequest
+	(*EndMyEmploymentResponse)(nil),       // 21: dental.v1.EndMyEmploymentResponse
+	(*RestartEmploymentRequest)(nil),      // 22: dental.v1.RestartEmploymentRequest
+	(*RestartEmploymentResponse)(nil),     // 23: dental.v1.RestartEmploymentResponse
+	(*ListEmploymentHistoryRequest)(nil),  // 24: dental.v1.ListEmploymentHistoryRequest
+	(*ListEmploymentHistoryResponse)(nil), // 25: dental.v1.ListEmploymentHistoryResponse
+	(*SetMemberAdminRequest)(nil),         // 26: dental.v1.SetMemberAdminRequest
+	(*SetMemberAdminResponse)(nil),        // 27: dental.v1.SetMemberAdminResponse
+	(*SetMemberBirthDateRequest)(nil),     // 28: dental.v1.SetMemberBirthDateRequest
+	(*SetMemberBirthDateResponse)(nil),    // 29: dental.v1.SetMemberBirthDateResponse
+	(*SetMemberDoctorRequest)(nil),        // 30: dental.v1.SetMemberDoctorRequest
+	(*SetMemberDoctorResponse)(nil),       // 31: dental.v1.SetMemberDoctorResponse
+	(*User)(nil),                          // 32: dental.v1.User
+	(*timestamppb.Timestamp)(nil),         // 33: google.protobuf.Timestamp
+	(*PersonIdentity)(nil),                // 34: dental.v1.PersonIdentity
 }
 var file_dental_v1_member_proto_depIdxs = []int32{
-	17, // 0: dental.v1.Member.user:type_name -> dental.v1.User
-	18, // 1: dental.v1.Member.added_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: dental.v1.ListMembersResponse.members:type_name -> dental.v1.Member
-	19, // 3: dental.v1.FindUserRequest.identity:type_name -> dental.v1.PersonIdentity
-	17, // 4: dental.v1.FindUserResponse.user:type_name -> dental.v1.User
-	19, // 5: dental.v1.CreateUserRequest.identity:type_name -> dental.v1.PersonIdentity
-	17, // 6: dental.v1.CreateUserResponse.user:type_name -> dental.v1.User
-	0,  // 7: dental.v1.AddMemberResponse.member:type_name -> dental.v1.Member
-	0,  // 8: dental.v1.SetMemberAdminResponse.member:type_name -> dental.v1.Member
-	0,  // 9: dental.v1.SetMemberBirthDateResponse.member:type_name -> dental.v1.Member
-	0,  // 10: dental.v1.SetMemberDoctorResponse.member:type_name -> dental.v1.Member
-	1,  // 11: dental.v1.MemberService.ListMembers:input_type -> dental.v1.ListMembersRequest
-	3,  // 12: dental.v1.MemberService.FindUser:input_type -> dental.v1.FindUserRequest
-	5,  // 13: dental.v1.MemberService.CreateUser:input_type -> dental.v1.CreateUserRequest
-	7,  // 14: dental.v1.MemberService.AddMember:input_type -> dental.v1.AddMemberRequest
-	9,  // 15: dental.v1.MemberService.RemoveMember:input_type -> dental.v1.RemoveMemberRequest
-	11, // 16: dental.v1.MemberService.SetMemberAdmin:input_type -> dental.v1.SetMemberAdminRequest
-	13, // 17: dental.v1.MemberService.SetMemberBirthDate:input_type -> dental.v1.SetMemberBirthDateRequest
-	15, // 18: dental.v1.MemberService.SetMemberDoctor:input_type -> dental.v1.SetMemberDoctorRequest
-	2,  // 19: dental.v1.MemberService.ListMembers:output_type -> dental.v1.ListMembersResponse
-	4,  // 20: dental.v1.MemberService.FindUser:output_type -> dental.v1.FindUserResponse
-	6,  // 21: dental.v1.MemberService.CreateUser:output_type -> dental.v1.CreateUserResponse
-	8,  // 22: dental.v1.MemberService.AddMember:output_type -> dental.v1.AddMemberResponse
-	10, // 23: dental.v1.MemberService.RemoveMember:output_type -> dental.v1.RemoveMemberResponse
-	12, // 24: dental.v1.MemberService.SetMemberAdmin:output_type -> dental.v1.SetMemberAdminResponse
-	14, // 25: dental.v1.MemberService.SetMemberBirthDate:output_type -> dental.v1.SetMemberBirthDateResponse
-	16, // 26: dental.v1.MemberService.SetMemberDoctor:output_type -> dental.v1.SetMemberDoctorResponse
-	19, // [19:27] is the sub-list for method output_type
-	11, // [11:19] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	32, // 0: dental.v1.Member.user:type_name -> dental.v1.User
+	33, // 1: dental.v1.Member.added_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: dental.v1.Member.employment_status:type_name -> dental.v1.EmploymentStatus
+	33, // 3: dental.v1.Member.employment_started_at:type_name -> google.protobuf.Timestamp
+	33, // 4: dental.v1.Member.employment_ended_at:type_name -> google.protobuf.Timestamp
+	1,  // 5: dental.v1.EmploymentEvent.type:type_name -> dental.v1.EmploymentEventType
+	33, // 6: dental.v1.EmploymentEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	32, // 7: dental.v1.EmploymentEvent.actor:type_name -> dental.v1.User
+	2,  // 8: dental.v1.EmploymentEvent.actor_type:type_name -> dental.v1.EmploymentActor
+	0,  // 9: dental.v1.EmploymentEvent.previous_status:type_name -> dental.v1.EmploymentStatus
+	0,  // 10: dental.v1.EmploymentEvent.new_status:type_name -> dental.v1.EmploymentStatus
+	3,  // 11: dental.v1.ListMembersResponse.members:type_name -> dental.v1.Member
+	34, // 12: dental.v1.FindUserRequest.identity:type_name -> dental.v1.PersonIdentity
+	32, // 13: dental.v1.FindUserResponse.user:type_name -> dental.v1.User
+	34, // 14: dental.v1.CreateUserRequest.identity:type_name -> dental.v1.PersonIdentity
+	32, // 15: dental.v1.CreateUserResponse.user:type_name -> dental.v1.User
+	3,  // 16: dental.v1.AddMemberResponse.member:type_name -> dental.v1.Member
+	0,  // 17: dental.v1.EmployeeClinic.employment_status:type_name -> dental.v1.EmploymentStatus
+	15, // 18: dental.v1.ListEmployeeClinicsResponse.clinics:type_name -> dental.v1.EmployeeClinic
+	3,  // 19: dental.v1.EndEmploymentResponse.member:type_name -> dental.v1.Member
+	3,  // 20: dental.v1.RestartEmploymentResponse.member:type_name -> dental.v1.Member
+	4,  // 21: dental.v1.ListEmploymentHistoryResponse.events:type_name -> dental.v1.EmploymentEvent
+	3,  // 22: dental.v1.SetMemberAdminResponse.member:type_name -> dental.v1.Member
+	3,  // 23: dental.v1.SetMemberBirthDateResponse.member:type_name -> dental.v1.Member
+	3,  // 24: dental.v1.SetMemberDoctorResponse.member:type_name -> dental.v1.Member
+	5,  // 25: dental.v1.MemberService.ListMembers:input_type -> dental.v1.ListMembersRequest
+	7,  // 26: dental.v1.MemberService.FindUser:input_type -> dental.v1.FindUserRequest
+	9,  // 27: dental.v1.MemberService.CreateUser:input_type -> dental.v1.CreateUserRequest
+	11, // 28: dental.v1.MemberService.AddMember:input_type -> dental.v1.AddMemberRequest
+	13, // 29: dental.v1.MemberService.RemoveMember:input_type -> dental.v1.RemoveMemberRequest
+	16, // 30: dental.v1.MemberService.ListEmployeeClinics:input_type -> dental.v1.ListEmployeeClinicsRequest
+	18, // 31: dental.v1.MemberService.EndEmployment:input_type -> dental.v1.EndEmploymentRequest
+	20, // 32: dental.v1.MemberService.EndMyEmployment:input_type -> dental.v1.EndMyEmploymentRequest
+	22, // 33: dental.v1.MemberService.RestartEmployment:input_type -> dental.v1.RestartEmploymentRequest
+	24, // 34: dental.v1.MemberService.ListEmploymentHistory:input_type -> dental.v1.ListEmploymentHistoryRequest
+	26, // 35: dental.v1.MemberService.SetMemberAdmin:input_type -> dental.v1.SetMemberAdminRequest
+	28, // 36: dental.v1.MemberService.SetMemberBirthDate:input_type -> dental.v1.SetMemberBirthDateRequest
+	30, // 37: dental.v1.MemberService.SetMemberDoctor:input_type -> dental.v1.SetMemberDoctorRequest
+	6,  // 38: dental.v1.MemberService.ListMembers:output_type -> dental.v1.ListMembersResponse
+	8,  // 39: dental.v1.MemberService.FindUser:output_type -> dental.v1.FindUserResponse
+	10, // 40: dental.v1.MemberService.CreateUser:output_type -> dental.v1.CreateUserResponse
+	12, // 41: dental.v1.MemberService.AddMember:output_type -> dental.v1.AddMemberResponse
+	14, // 42: dental.v1.MemberService.RemoveMember:output_type -> dental.v1.RemoveMemberResponse
+	17, // 43: dental.v1.MemberService.ListEmployeeClinics:output_type -> dental.v1.ListEmployeeClinicsResponse
+	19, // 44: dental.v1.MemberService.EndEmployment:output_type -> dental.v1.EndEmploymentResponse
+	21, // 45: dental.v1.MemberService.EndMyEmployment:output_type -> dental.v1.EndMyEmploymentResponse
+	23, // 46: dental.v1.MemberService.RestartEmployment:output_type -> dental.v1.RestartEmploymentResponse
+	25, // 47: dental.v1.MemberService.ListEmploymentHistory:output_type -> dental.v1.ListEmploymentHistoryResponse
+	27, // 48: dental.v1.MemberService.SetMemberAdmin:output_type -> dental.v1.SetMemberAdminResponse
+	29, // 49: dental.v1.MemberService.SetMemberBirthDate:output_type -> dental.v1.SetMemberBirthDateResponse
+	31, // 50: dental.v1.MemberService.SetMemberDoctor:output_type -> dental.v1.SetMemberDoctorResponse
+	38, // [38:51] is the sub-list for method output_type
+	25, // [25:38] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_member_proto_init() }
@@ -1067,13 +2027,14 @@ func file_dental_v1_member_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_member_proto_rawDesc), len(file_dental_v1_member_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   17,
+			NumEnums:      3,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_dental_v1_member_proto_goTypes,
 		DependencyIndexes: file_dental_v1_member_proto_depIdxs,
+		EnumInfos:         file_dental_v1_member_proto_enumTypes,
 		MessageInfos:      file_dental_v1_member_proto_msgTypes,
 	}.Build()
 	File_dental_v1_member_proto = out.File

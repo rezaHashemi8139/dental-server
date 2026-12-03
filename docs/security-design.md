@@ -49,8 +49,19 @@ on sale and its purchase limit allows; they can upgrade later.
   gets the account a clinic created for it, with its memberships. Logging in still needs
   an installation of the clinic (`AuthService.Login`).
 - Membership is per clinic: a member may log in on every installation of the clinic. Any
-  member may add an account to the clinic; only an admin may make it an admin, remove a
-  member or change one. The
+  member may add an account to the clinic; only an admin may make it an admin or change a
+  member.
+- A membership is never deleted when someone stops working at a clinic: its employment is
+  ended, by the owner (`MemberService.EndEmployment`) or the member themself
+  (`EndMyEmployment`), and only the owner restarts it (`RestartEmployment`). Only active
+  members may log in (`employment_ended` otherwise) or use a session there: the session
+  check requires an active membership, and ending one also revokes the member's sessions
+  on every installation of that clinic, in the same transaction. Their account and their
+  other clinics are untouched. A computer offline keeps letting them in only until its
+  offline grant expires. Every start and end is kept in `employment_events`, written in
+  the same transaction as the change; a database trigger refuses to update or delete an
+  event, except what a foreign key does when the clinic or an account is deleted.
+- The
   server also keeps which accounts are doctors (`users.is_doctor`), set by a clinic admin for
   their members (`MemberService.SetMemberDoctor`) or from the admin panel
   (`AdminService.SetUserDoctor`); only doctors are offered as who performed a treatment.

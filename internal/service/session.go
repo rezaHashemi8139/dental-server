@@ -60,7 +60,7 @@ var publicProcedures = map[string]bool{
 // SessionInterceptor checks the `Authorization: Bearer <token>` header on every
 // non-public call. A session stays valid only while it is not expired or revoked,
 // the user is not disabled, the installation is not revoked or deactivated, the user is still a
-// member of its clinic and the clinic owner still has a subscription in force.
+// member of its clinic whose employment has not ended, and the clinic owner still has a subscription in force.
 // (The subscription's limits on clinics and installations are checked at login.)
 // A billing-only session needs no subscription, but may only buy one: other calls
 // fail with PERMISSION_DENIED "subscription_required".
@@ -85,7 +85,7 @@ func SessionInterceptor(d *Deps) connect.UnaryInterceptorFunc {
 				JOIN users u ON u.id = s.user_id
 				JOIN installations i ON i.id = s.installation_id
 				JOIN clinics c ON c.id = i.clinic_id
-				JOIN clinic_members m ON m.clinic_id = i.clinic_id AND m.user_id = s.user_id
+				JOIN clinic_members m ON m.clinic_id = i.clinic_id AND m.user_id = s.user_id AND m.ended_at IS NULL
 				WHERE s.token_hash = $1
 				  AND s.revoked_at IS NULL AND s.expires_at > $2
 				  AND u.disabled_at IS NULL AND i.revoked_at IS NULL AND i.deactivated_at IS NULL
