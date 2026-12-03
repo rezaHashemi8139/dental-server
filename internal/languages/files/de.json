@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 77,
+    "version": 79,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -70,6 +70,7 @@
       "passwordMismatch": "Die Passwörter stimmen nicht überein."
     },
     "signUpSuccess": "Ihr Konto wurde erstellt. Sie können sich jetzt anmelden.",
+    "capsLockOn": "Die Feststelltaste ist aktiviert.",
     "lockoutTimer": "Verbleibende Zeit, bis die App entsperrt wird",
     "connection": {
       "checking": "Verbindung zum Server wird hergestellt...",
@@ -1117,9 +1118,9 @@
       "addTitle": "Neue Rolle",
       "editTitle": "Rolle bearbeiten",
       "description": "Geben Sie der Rolle einen Namen und markieren Sie, was sie erlaubt. Vor dem Speichern sehen Sie eine Zusammenfassung ihrer Berechtigungen.",
+      "pickDescription": "Beginnen Sie mit einer vorgefertigten Rolle oder einer leeren. Name und Berechtigungen können Sie danach ändern.",
       "fromScratch": "Leer beginnen",
-      "fromTemplate": "Vorlage „{{name}}“",
-      "fromRole": "Wie die Rolle „{{name}}“",
+      "fromScratchHint": "Keine Berechtigungen sind vorausgewählt: Sie wählen alle selbst.",
       "copyName": "{{name}} (Kopie)",
       "search": "Berechtigungen suchen",
       "selectAll": "Alle auswählen",
@@ -1146,7 +1147,6 @@
     "fields": {
       "name": "Name der Rolle",
       "description": "Beschreibung",
-      "startFrom": "Beginnen mit",
       "permissions": "Berechtigungen"
     },
     "hints": {

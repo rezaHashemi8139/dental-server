@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 97,
+    "version": 99,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -70,6 +70,7 @@
       "passwordMismatch": "رمزهای عبور یکسان نیستند."
     },
     "signUpSuccess": "حساب شما ساخته شد. اکنون می‌توانید وارد شوید.",
+    "capsLockOn": "Caps Lock روشن است.",
     "lockoutTimer": "زمان باقی‌مانده تا باز شدن قفل برنامه",
     "connection": {
       "checking": "در حال اتصال به سرور...",
@@ -1117,9 +1118,9 @@
       "addTitle": "نقش جدید",
       "editTitle": "ویرایش نقش",
       "description": "نام نقش را بنویسید و کارهای مجاز را علامت بزنید. پیش از ذخیره، خلاصه‌ی دسترسی‌ها را می‌بینید.",
-      "fromScratch": "از صفر",
-      "fromTemplate": "الگوی «{{name}}»",
-      "fromRole": "مانند نقش «{{name}}»",
+      "pickDescription": "از یک نقش آماده شروع کنید یا نقشی خالی بسازید. بعد از انتخاب، نام و دسترسی‌ها را می‌توانید تغییر دهید.",
+      "fromScratch": "شروع از صفر",
+      "fromScratchHint": "هیچ دسترسی‌ای از پیش انتخاب نشده است؛ همه را خودتان تعیین می‌کنید.",
       "copyName": "{{name}} (کپی)",
       "search": "جستجوی دسترسی‌ها",
       "selectAll": "انتخاب همه",
@@ -1146,7 +1147,6 @@
     "fields": {
       "name": "نام نقش",
       "description": "توضیحات",
-      "startFrom": "شروع از",
       "permissions": "دسترسی‌ها"
     },
     "hints": {

@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 77,
+    "version": 79,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -70,6 +70,7 @@
       "passwordMismatch": "The passwords do not match."
     },
     "signUpSuccess": "Your account was created. You can log in now.",
+    "capsLockOn": "Caps Lock is on.",
     "lockoutTimer": "Time left until the app unlocks",
     "connection": {
       "checking": "Connecting to the server...",
@@ -1117,9 +1118,9 @@
       "addTitle": "New role",
       "editTitle": "Edit role",
       "description": "Name the role and tick what it allows. You will see a summary of its permissions before saving.",
-      "fromScratch": "From scratch",
-      "fromTemplate": "Template “{{name}}”",
-      "fromRole": "Like the role “{{name}}”",
+      "pickDescription": "Start from a ready-made role or an empty one. You can change its name and permissions next.",
+      "fromScratch": "Start from scratch",
+      "fromScratchHint": "No permissions are picked in advance: you choose them all yourself.",
       "copyName": "{{name}} (copy)",
       "search": "Search permissions",
       "selectAll": "Select all",
@@ -1146,7 +1147,6 @@
     "fields": {
       "name": "Role name",
       "description": "Description",
-      "startFrom": "Start from",
       "permissions": "Permissions"
     },
     "hints": {
