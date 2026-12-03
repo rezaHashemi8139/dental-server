@@ -32,14 +32,21 @@ func (s *AdminService) ResetUserPassword(ctx context.Context, req *dentalv1.Rese
 	}
 	defer tx.Rollback(ctx)
 
-	tag, err := tx.Exec(ctx, `
-		UPDATE users SET password_hash = $2, must_change_password = true, updated_at = now() WHERE id = $1`,
-		id, passwordHash)
-	if err != nil {
-		return nil, internal(err)
-	}
-	if tag.RowsAffected() == 0 {
+	// An account nobody has signed up for has no username to log in with.
+	var registered bool
+	err = tx.QueryRow(ctx, `SELECT username IS NOT NULL FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&registered)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	case err != nil:
+		return nil, internal(err)
+	case !registered:
+		return nil, fail(connect.CodeFailedPrecondition, reasonUserNotRegistered)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE users SET password_hash = $2, must_change_password = true, updated_at = now() WHERE id = $1`,
+		id, passwordHash); err != nil {
+		return nil, internal(err)
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL`, id, s.d.Now()); err != nil {
@@ -146,7 +153,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 
 	// The plan of the subscription in force at $4 (see subscriptionStatusSQL: active).
 	rows, err := s.d.DB.Query(ctx, `
-		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
+		SELECT u.id, coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
 		       u.disabled_at IS NOT NULL, u.is_doctor, u.created_at,
 		       (SELECT count(*) FROM clinics c WHERE c.owner_id = u.id),
 		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id),

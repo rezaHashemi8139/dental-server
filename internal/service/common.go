@@ -84,6 +84,9 @@ const (
 	reasonPaymentNotRequired     = "payment_not_required"
 	reasonPurchaseLimitReached   = "purchase_limit_reached"
 	reasonTooManyAttempts        = "too_many_attempts"
+	reasonClaimCodeRequired      = "claim_code_required"
+	reasonInvalidClaimCode       = "invalid_claim_code"
+	reasonUserNotRegistered      = "user_not_registered"
 )
 
 // querier is what both a connection pool and a transaction offer, for helpers

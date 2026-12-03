@@ -337,7 +337,7 @@ func (s *AdminService) GetUser(ctx context.Context, req *dentalv1.GetUserRequest
 	var createdAt time.Time
 	res := &dentalv1.GetUserResponse{User: &dentalv1.User{}}
 	err := s.d.DB.QueryRow(ctx, `
-		SELECT id, username, full_name, identity, phone, email, disabled_at, created_at, is_doctor
+		SELECT id, coalesce(username, ''), full_name, identity, phone, email, disabled_at, created_at, is_doctor
 		FROM users WHERE identity = $1`, req.GetIdentity().GetNumber(),
 	).Scan(&id, &res.User.Username, &res.User.FullName, &identity, &res.Phone, &res.Email, &disabledAt, &createdAt,
 		&res.IsDoctor)
@@ -526,7 +526,7 @@ func (s *AdminService) ListSubscriptions(ctx context.Context, req *dentalv1.List
 // bought them and the owner's clinics. args[0] is now: $1 in subscriptionStatusSQL.
 func (s *AdminService) subscriptionItems(ctx context.Context, rest string, args ...any) ([]*dentalv1.SubscriptionListItem, error) {
 	rows, err := s.d.DB.Query(ctx, `SELECT`+subscriptionFields+`, `+subscriptionStatusSQL+`,
-		u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.disabled_at IS NOT NULL`+
+		coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.disabled_at IS NOT NULL`+
 		subscriptionItemsFrom+rest, args...)
 	if err != nil {
 		return nil, internal(err)

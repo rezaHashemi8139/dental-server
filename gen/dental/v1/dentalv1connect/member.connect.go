@@ -62,15 +62,19 @@ type MemberServiceClient interface {
 	ListMembers(context.Context, *v1.ListMembersRequest) (*v1.ListMembersResponse, error)
 	// Finds the account with an identification code. Fails with NOT_FOUND "user_not_found".
 	FindUser(context.Context, *v1.FindUserRequest) (*v1.FindUserResponse, error)
-	// Creates an account for someone who has none, with a temporary password they
-	// must change before their first login (AuthService.ChangePassword). If an
-	// account with this identity already exists, returns it instead (created =
-	// false) and changes nothing.
+	// Creates an account for someone who has none, without a username or password:
+	// it cannot log in until its person signs up for it (AuthService.SignUp) with the
+	// claim code returned here, which the clinic gives them. Until then User.username
+	// is empty. If an account with this identity already exists, returns it instead
+	// (created = false) and changes nothing, except that the account's creator, while
+	// nobody has signed up for it, gets a new claim code (the old one stops working),
+	// e.g. when the first was lost.
 	//
-	// Fails with "invalid_argument" / "weak_password" or ALREADY_EXISTS "username_taken".
+	// Fails with "invalid_argument".
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
-	// Gives an account access to the clinic's app. Fails with NOT_FOUND
-	// "user_not_found" or ALREADY_EXISTS "already_member".
+	// Gives an account access to the clinic's app. Giving it admin rights (is_admin)
+	// needs an admin. Fails with NOT_FOUND "user_not_found", ALREADY_EXISTS
+	// "already_member" or PERMISSION_DENIED "not_admin".
 	AddMember(context.Context, *v1.AddMemberRequest) (*v1.AddMemberResponse, error)
 	// Takes access away; the member's sessions in this clinic end at once.
 	RemoveMember(context.Context, *v1.RemoveMemberRequest) (*v1.RemoveMemberResponse, error)
@@ -237,15 +241,19 @@ type MemberServiceHandler interface {
 	ListMembers(context.Context, *v1.ListMembersRequest) (*v1.ListMembersResponse, error)
 	// Finds the account with an identification code. Fails with NOT_FOUND "user_not_found".
 	FindUser(context.Context, *v1.FindUserRequest) (*v1.FindUserResponse, error)
-	// Creates an account for someone who has none, with a temporary password they
-	// must change before their first login (AuthService.ChangePassword). If an
-	// account with this identity already exists, returns it instead (created =
-	// false) and changes nothing.
+	// Creates an account for someone who has none, without a username or password:
+	// it cannot log in until its person signs up for it (AuthService.SignUp) with the
+	// claim code returned here, which the clinic gives them. Until then User.username
+	// is empty. If an account with this identity already exists, returns it instead
+	// (created = false) and changes nothing, except that the account's creator, while
+	// nobody has signed up for it, gets a new claim code (the old one stops working),
+	// e.g. when the first was lost.
 	//
-	// Fails with "invalid_argument" / "weak_password" or ALREADY_EXISTS "username_taken".
+	// Fails with "invalid_argument".
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
-	// Gives an account access to the clinic's app. Fails with NOT_FOUND
-	// "user_not_found" or ALREADY_EXISTS "already_member".
+	// Gives an account access to the clinic's app. Giving it admin rights (is_admin)
+	// needs an admin. Fails with NOT_FOUND "user_not_found", ALREADY_EXISTS
+	// "already_member" or PERMISSION_DENIED "not_admin".
 	AddMember(context.Context, *v1.AddMemberRequest) (*v1.AddMemberResponse, error)
 	// Takes access away; the member's sessions in this clinic end at once.
 	RemoveMember(context.Context, *v1.RemoveMemberRequest) (*v1.RemoveMemberResponse, error)

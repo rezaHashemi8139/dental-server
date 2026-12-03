@@ -172,7 +172,9 @@ service AdminService {
   // on that computer left there, so it still takes the old password until that
   // offline grant expires (LoginResponse.offline_grant) or the user logs in online.
   //
-  // Fails with "weak_password" or NOT_FOUND "user_not_found".
+  // Fails with "weak_password", NOT_FOUND "user_not_found" or FAILED_PRECONDITION
+  // "user_not_registered": nobody has signed up for the account yet (User.username
+  // is empty), so it has no username to log in with.
   rpc ResetUserPassword(ResetUserPasswordRequest) returns (ResetUserPasswordResponse) {}
 
   // Deletes an account for good, with everything it owns: its subscriptions and

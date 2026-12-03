@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -11,6 +12,7 @@ import (
 
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/secure"
 )
 
 type MemberService struct {
@@ -24,7 +26,7 @@ func NewMemberService(d *Deps) *MemberService {
 }
 
 const memberColumns = `
-	u.id, u.username, u.full_name, c.owner_id = u.id, m.is_admin, m.created_at, u.birth_date, u.is_doctor
+	u.id, coalesce(u.username, ''), u.full_name, c.owner_id = u.id, m.is_admin, m.created_at, u.birth_date, u.is_doctor
 	FROM clinic_members m
 	JOIN users u ON u.id = m.user_id
 	JOIN clinics c ON c.id = m.clinic_id`
@@ -55,19 +57,42 @@ func requireAdmin(ctx context.Context) (Session, error) {
 }
 
 // findUserByIdentity returns the account with an identification code and whether
-// it is a doctor, or pgx.ErrNoRows.
+// it is a doctor, or pgx.ErrNoRows. The username is empty if nobody has signed up
+// for the account yet.
 func findUserByIdentity(ctx context.Context, q querier, identity *dentalv1.PersonIdentity) (*dentalv1.User, bool, error) {
 	var id pgtype.UUID
 	var isDoctor bool
 	user := &dentalv1.User{}
 	err := q.QueryRow(ctx, `
-		SELECT id, username, full_name, is_doctor FROM users WHERE identity = $1`, identity.GetNumber(),
+		SELECT id, coalesce(username, ''), full_name, is_doctor FROM users WHERE identity = $1`, identity.GetNumber(),
 	).Scan(&id, &user.Username, &user.FullName, &isDoctor)
 	if err != nil {
 		return nil, false, err
 	}
 	user.Id = uuidBytes(id)
 	return user, isDoctor, nil
+}
+
+// claimCodeAlphabet leaves out letters and digits that are easy to mix up (0/O, 1/I).
+// Its 32 characters divide 256, so every one is equally likely.
+const claimCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+// newClaimCode makes a claim code (8 characters, 40 bits, shown as "XXXX-XXXX") and
+// its hash, which is all the server keeps. Wrong codes are counted (see
+// AuthService.SignUp), so 40 bits are far more than can be guessed.
+func newClaimCode() (code, hash string) {
+	b := secure.RandomBytes(8)
+	for i := range b {
+		b[i] = claimCodeAlphabet[b[i]%byte(len(claimCodeAlphabet))]
+	}
+	code = string(b[:4]) + "-" + string(b[4:])
+	return code, secure.HashPassword(normalizeClaimCode(code))
+}
+
+// normalizeClaimCode makes a typed claim code comparable: upper case, without
+// spaces or '-'.
+func normalizeClaimCode(code string) string {
+	return strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(code))
 }
 
 func (s *MemberService) ListMembers(ctx context.Context, _ *dentalv1.ListMembersRequest) (*dentalv1.ListMembersResponse, error) {
@@ -94,9 +119,6 @@ func (s *MemberService) ListMembers(ctx context.Context, _ *dentalv1.ListMembers
 }
 
 func (s *MemberService) FindUser(ctx context.Context, req *dentalv1.FindUserRequest) (*dentalv1.FindUserResponse, error) {
-	if _, err := requireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	user, isDoctor, err := findUserByIdentity(ctx, s.d.DB, req.GetIdentity())
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
@@ -107,40 +129,54 @@ func (s *MemberService) FindUser(ctx context.Context, req *dentalv1.FindUserRequ
 	return &dentalv1.FindUserResponse{User: user, IsDoctor: isDoctor}, nil
 }
 
+// CreateUser creates an account without credentials and returns its claim code
+// (see member.proto). The code is made before anything is written: hashing it is
+// slow on purpose.
 func (s *MemberService) CreateUser(ctx context.Context, req *dentalv1.CreateUserRequest) (*dentalv1.CreateUserResponse, error) {
-	session, err := requireAdmin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	// One account per person: if another clinic already created it, that one is returned.
+	session := sessionFrom(ctx)
+	code, codeHash := newClaimCode()
+
+	// One account per person: if it already exists, that one is returned. Its
+	// creator gets a new claim code while nobody has signed up for it.
 	existing, isDoctor, err := findUserByIdentity(ctx, s.d.DB, req.GetIdentity())
 	if err == nil {
-		return &dentalv1.CreateUserResponse{User: existing, Created: false, IsDoctor: isDoctor}, nil
+		res := &dentalv1.CreateUserResponse{User: existing, Created: false, IsDoctor: isDoctor}
+		tag, err := s.d.DB.Exec(ctx, `
+			UPDATE users SET claim_code_hash = $3, updated_at = now()
+			WHERE id = $1 AND username IS NULL AND created_by = $2`,
+			optionalUUID(existing.GetId()), session.UserID, codeHash)
+		if err != nil {
+			return nil, internal(err)
+		}
+		if tag.RowsAffected() == 1 {
+			res.ClaimCode = code
+		}
+		return res, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, internal(err)
 	}
 
 	user, _, err := insertUser(ctx, s.d.DB, account{
-		Username:  req.GetUsername(),
-		Password:  req.GetTemporaryPassword(),
-		FullName:  req.GetFullName(),
-		Identity:  req.GetIdentity(),
-		Phone:     req.GetPhone(),
-		Email:     req.GetEmail(),
-		CreatedBy: session.UserID,
-		IsDoctor:  req.GetIsDoctor(),
+		FullName:      req.GetFullName(),
+		Identity:      req.GetIdentity(),
+		Phone:         req.GetPhone(),
+		Email:         req.GetEmail(),
+		CreatedBy:     session.UserID,
+		IsDoctor:      req.GetIsDoctor(),
+		ClaimCodeHash: codeHash,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &dentalv1.CreateUserResponse{User: user, Created: true, IsDoctor: req.GetIsDoctor()}, nil
+	return &dentalv1.CreateUserResponse{User: user, Created: true, IsDoctor: req.GetIsDoctor(), ClaimCode: code}, nil
 }
 
+// AddMember is open to every member; only an admin may add another admin.
 func (s *MemberService) AddMember(ctx context.Context, req *dentalv1.AddMemberRequest) (*dentalv1.AddMemberResponse, error) {
-	session, err := requireAdmin(ctx)
-	if err != nil {
-		return nil, err
+	session := sessionFrom(ctx)
+	if req.GetIsAdmin() && !session.IsAdmin {
+		return nil, fail(connect.CodePermissionDenied, reasonNotAdmin)
 	}
 	userID, ok := toUUID(req.GetUserId())
 	if !ok {

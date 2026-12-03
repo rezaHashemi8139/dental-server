@@ -39,7 +39,7 @@ func (s *AdminService) ListPayments(ctx context.Context, req *dentalv1.ListPayme
 
 	// Pending payments are a queue: oldest first. Otherwise newest first.
 	rows, err := s.d.DB.Query(ctx, `SELECT`+paymentFields+`,
-		u.username, u.full_name, coalesce(u.identity, ''), u.phone`+from+`
+		coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone`+from+`
 		ORDER BY CASE WHEN $1 = 'pending' THEN p.created_at END,
 		         CASE WHEN $1 = 'pending' THEN p.id END,
 		         p.created_at DESC, p.id DESC

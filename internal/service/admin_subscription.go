@@ -76,7 +76,7 @@ func (s *AdminService) GetClinic(ctx context.Context, req *dentalv1.GetClinicReq
 	var ownerID pgtype.UUID
 	res := &dentalv1.GetClinicResponse{Owner: &dentalv1.User{}, OwnerIdentity: &dentalv1.PersonIdentity{}}
 	err := s.d.DB.QueryRow(ctx, `
-		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.disabled_at IS NOT NULL
+		SELECT u.id, coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.disabled_at IS NOT NULL
 		FROM clinics c JOIN users u ON u.id = c.owner_id
 		WHERE c.id = $1`, id,
 	).Scan(&ownerID, &res.Owner.Username, &res.Owner.FullName, &res.OwnerIdentity.Number, &res.OwnerPhone,
@@ -120,7 +120,7 @@ func (s *AdminService) GetClinic(ctx context.Context, req *dentalv1.GetClinicReq
 // clinic's installations.
 func clinicMemberDetails(ctx context.Context, q querier, clinicID pgtype.UUID) ([]*dentalv1.ClinicMemberDetail, error) {
 	rows, err := q.Query(ctx, `
-		SELECT u.id, u.username, u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
+		SELECT u.id, coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
 		       c.owner_id = u.id, m.is_admin, u.disabled_at IS NOT NULL, u.must_change_password, m.created_at,
 		       (SELECT max(se.created_at) FROM sessions se JOIN installations i ON i.id = se.installation_id
 		        WHERE se.user_id = u.id AND i.clinic_id = m.clinic_id),

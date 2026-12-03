@@ -410,11 +410,17 @@ func TestLoginKeyRotationAndMembers(t *testing.T) {
 			bytes.Equal(sec.keys.GetCurrentKey(), second.keys.GetCurrentKey()))
 	}
 
-	// A non-admin cannot manage members; nobody can remove the owner.
+	// A non-admin may find and add members, but not admins, and cannot manage them;
+	// nobody can remove the owner.
 	secretary := e.members(sec.res.GetSessionToken())
-	_, err = secretary.AddMember(ctx, &dentalv1.AddMemberRequest{UserId: second.res.GetUser().GetId()})
+	_, err = secretary.AddMember(ctx, &dentalv1.AddMemberRequest{UserId: second.res.GetUser().GetId(), IsAdmin: true})
 	wantCode(t, err, connect.CodePermissionDenied, reasonNotAdmin)
-	_, err = secretary.FindUser(ctx, &dentalv1.FindUserRequest{Identity: personIdentity(personCode(1))})
+	_, err = secretary.AddMember(ctx, &dentalv1.AddMemberRequest{UserId: second.res.GetUser().GetId()})
+	wantCode(t, err, connect.CodeAlreadyExists, reasonAlreadyMember)
+	if _, err := secretary.FindUser(ctx, &dentalv1.FindUserRequest{Identity: personIdentity(personCode(1))}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = secretary.RemoveMember(ctx, &dentalv1.RemoveMemberRequest{UserId: second.res.GetUser().GetId()})
 	wantCode(t, err, connect.CodePermissionDenied, reasonNotAdmin)
 	list, err := secretary.ListMembers(ctx, &dentalv1.ListMembersRequest{})
 	if err != nil || len(list.GetMembers()) != 2 {

@@ -21,8 +21,7 @@ func TestDoctorFlag(t *testing.T) {
 
 	// A new account can be created as a doctor; asking again returns it as it is.
 	request := &dentalv1.CreateUserRequest{
-		Identity: personIdentity(personCode(7000)), Username: "drsara", TemporaryPassword: "Passw0rd-x",
-		FullName: "Dr. Sara", Phone: "09121234567", IsDoctor: true,
+		Identity: personIdentity(personCode(7000)), FullName: "Dr. Sara", Phone: "09121234567", IsDoctor: true,
 	}
 	created, err := members.CreateUser(ctx, request)
 	if err != nil || !created.GetCreated() || !created.GetIsDoctor() {
@@ -67,7 +66,7 @@ func TestDoctorFlag(t *testing.T) {
 	if err != nil || !user.GetIsDoctor() {
 		t.Fatalf("get user: %v %v", user, err)
 	}
-	users, err := admin.ListUsers(ctx, &dentalv1.ListUsersRequest{Query: "drsara"})
+	users, err := admin.ListUsers(ctx, &dentalv1.ListUsersRequest{Query: "Dr. Sara"})
 	if err != nil || len(users.GetUsers()) != 1 || !users.GetUsers()[0].GetIsDoctor() {
 		t.Fatalf("list users: %v %v", users, err)
 	}

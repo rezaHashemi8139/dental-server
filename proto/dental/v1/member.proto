@@ -9,8 +9,10 @@ import "google/protobuf/timestamp.proto";
 
 // Accounts and who may use a clinic's app. Membership is per clinic: a member may
 // log in on every installation of the clinic. Every call works on the clinic of
-// the session's installation and needs a session of an admin of that clinic,
-// except ListMembers which any member may call.
+// the session's installation. ListMembers, FindUser, CreateUser and AddMember
+// (except with is_admin) need a session of any member of that clinic; the rest
+// need a session of an admin of that clinic, and fail otherwise with
+// PERMISSION_DENIED "not_admin".
 //
 // The server only knows the owner, the members, the admin flag and which accounts
 // are doctors (is_doctor: who may perform treatments, see Treatment.performed_by).
@@ -27,16 +29,20 @@ service MemberService {
   // Finds the account with an identification code. Fails with NOT_FOUND "user_not_found".
   rpc FindUser(FindUserRequest) returns (FindUserResponse) {}
 
-  // Creates an account for someone who has none, with a temporary password they
-  // must change before their first login (AuthService.ChangePassword). If an
-  // account with this identity already exists, returns it instead (created =
-  // false) and changes nothing.
+  // Creates an account for someone who has none, without a username or password:
+  // it cannot log in until its person signs up for it (AuthService.SignUp) with the
+  // claim code returned here, which the clinic gives them. Until then User.username
+  // is empty. If an account with this identity already exists, returns it instead
+  // (created = false) and changes nothing, except that the account's creator, while
+  // nobody has signed up for it, gets a new claim code (the old one stops working),
+  // e.g. when the first was lost.
   //
-  // Fails with "invalid_argument" / "weak_password" or ALREADY_EXISTS "username_taken".
+  // Fails with "invalid_argument".
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {}
 
-  // Gives an account access to the clinic's app. Fails with NOT_FOUND
-  // "user_not_found" or ALREADY_EXISTS "already_member".
+  // Gives an account access to the clinic's app. Giving it admin rights (is_admin)
+  // needs an admin. Fails with NOT_FOUND "user_not_found", ALREADY_EXISTS
+  // "already_member" or PERMISSION_DENIED "not_admin".
   rpc AddMember(AddMemberRequest) returns (AddMemberResponse) {}
 
   // Takes access away; the member's sessions in this clinic end at once.
@@ -86,19 +92,11 @@ message FindUserResponse {
 }
 
 message CreateUserRequest {
+  reserved 2, 3;
+  reserved "username", "temporary_password";
   PersonIdentity identity = 1 [(buf.validate.field).required = true];
-  // The fields below are only used when a new account is created.
-  // Same rules as SignUpRequest.username.
-  string username = 2 [(buf.validate.field).string.pattern = "^[A-Za-z0-9._-]{3,32}$"];
-  // Same rules as SignUpRequest.password.
-  string temporary_password = 3 [
-    (buf.validate.field).string.max_len = 256,
-    (buf.validate.field).cel = {
-      id: "weak_password"
-      message: "must have at least 8 characters, a lowercase letter, an uppercase letter and a digit"
-      expression: "size(this) >= 8 && this.matches('[a-z]') && this.matches('[A-Z]') && this.matches('[0-9]')"
-    }
-  ];
+  // The fields below are only used when a new account is created; its person
+  // replaces the full name, phone and email when signing up.
   // 1–100 characters.
   string full_name = 4 [(buf.validate.field).string = {
     min_len: 1
@@ -125,6 +123,10 @@ message CreateUserResponse {
   // The account is a doctor: as asked for a new account; for an existing one, as
   // it already was (CreateUser changes nothing; see SetMemberDoctor).
   bool is_doctor = 3;
+  // The code the person needs to sign up for this account (SignUpRequest.claim_code),
+  // e.g. "K7QM-3XPA": give it to them. Shown only here, once; the server keeps only
+  // its hash. Empty when no new code was made (see CreateUser).
+  string claim_code = 4;
 }
 
 message AddMemberRequest {

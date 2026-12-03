@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 73,
+    "version": 74,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -53,11 +53,13 @@
       "password": "Password",
       "confirmPassword": "Repeat password",
       "newPassword": "New password",
-      "confirmNewPassword": "Repeat new password"
+      "confirmNewPassword": "Repeat new password",
+      "claimCode": "Activation code"
     },
     "hints": {
       "username": "3–32 characters: English letters, digits, dot, dash or underscore.",
-      "password": "At least 8 characters, with a digit, a lowercase and an uppercase letter."
+      "password": "At least 8 characters, with a digit, a lowercase and an uppercase letter.",
+      "claimCode": "The clinic that added you gives you this code. It activates the account the clinic created for you with your own username and password."
     },
     "validation": {
       "required": "Please fill in this field.",
@@ -66,7 +68,8 @@
       "passwordDigit": "The password must contain at least one digit.",
       "passwordLower": "The password must contain at least one lowercase letter (a-z).",
       "passwordUpper": "The password must contain at least one uppercase letter (A-Z).",
-      "passwordMismatch": "The passwords do not match."
+      "passwordMismatch": "The passwords do not match.",
+      "claimCodeFormat": "The activation code has only English letters, digits and dashes."
     },
     "signUpSuccess": "Your account was created. You can log in now.",
     "lockoutTimer": "Time left until the app unlocks",
@@ -107,7 +110,9 @@
       "sessionRejected": "Your session was ended on the server (for example, the password was changed or the session expired). Log in again.",
       "tooManyAttempts": "Too many wrong passwords. Try again in {{minutes}} minutes.",
       "lockWarning": "Wrong password. If you enter a wrong password {{left}} more times, the app will be locked for {{minutes}} minutes.",
-      "locked": "The app is locked. Unlock it with your password first."
+      "locked": "The app is locked. Unlock it with your password first.",
+      "claimCodeRequired": "A clinic has already created an account for you with this identification code. Get the activation code from that clinic and enter it below.",
+      "invalidClaimCode": "The activation code is wrong or no longer valid. Get a new one from the clinic."
     }
   },
   "setup": {
@@ -790,16 +795,12 @@
   },
   "members": {
     "add": "New user",
-    "fields": {
-      "temporaryPassword": "Temporary password"
-    },
     "hints": {
-      "temporaryPassword": "Give this password to the user; they must change it at their first login. At least 8 characters, with a digit, a lowercase and an uppercase letter.",
       "identityCode": "National ID or any other official code. If this person already has an account, it is found on the server while you are online."
     },
     "dialog": {
       "title": "Add a new user",
-      "description": "Create an account for a new colleague so they can log in to this clinic's app. Only this user's details are sent to the server.",
+      "description": "Enter the new colleague's details to give them access to this clinic. They choose their own username and password when they create their account in the app, using this identification code and the activation code shown after adding them. Only this user's details are sent to the server.",
       "submit": "Add user",
       "working": "Adding...",
       "addFound": "Add to clinic",
@@ -808,24 +809,25 @@
     "lookup": {
       "working": "Searching the server...",
       "found": "This person already has an account",
-      "foundHint": "{{name}} will log in to this clinic with their own account (username {{username}}) and password; no other details are needed."
+      "foundHint": "{{name}} will log in to this clinic with their own account (username {{username}}) and password; no other details are needed.",
+      "foundUnclaimedHint": "{{name}} has not activated their account yet. Once added to this clinic, they need the activation code held by the clinic that created the account."
     },
     "created": {
       "title": "User added",
       "newAccount": "Account created",
-      "newAccountHint": "Give the user the username and temporary password below. They must change the password at their first login.",
       "existingAccount": "This person already had an account",
-      "existingAccountHint": "They can log in to this clinic with their existing account (username {{username}}) and their own password. The temporary password you typed was not used.",
       "foundAccountHint": "They can log in to this clinic with their existing account (username {{username}}) and their own password.",
-      "close": "Close"
+      "close": "Close",
+      "claimCodeHint": "This user cannot log in yet. Give them the activation code below: on the app's login screen they choose “Create account” and, with this identification code and this code, pick their own username and password. Note the code down: the server does not show it again.",
+      "unclaimedHint": "This person has not activated their account yet. To do so, they need the activation code held by the clinic that created the account."
     },
     "queued": {
       "title": "User saved",
       "heading": "Waiting for the server",
-      "hint": "This user is saved on this computer and is sent to the server when the clinic owner is online. If this person already has an account, they log in with it and their own password; otherwise with the username and temporary password below. They cannot log in until then."
+      "hint": "This user is saved on this computer and is sent to the server once it is reachable. After that, their activation code is shown to the clinic owner in Settings, under “Clinic users”. If this person already has an account, they log in with it and their own password."
     },
     "errors": {
-      "notAdmin": "Only the clinic owner can add new users.",
+      "notAdmin": "Only the clinic owner can do this.",
       "needsServer": "Adding a user needs the server. Connect to the internet and try again.",
       "userNotFound": "This user was not found on the server.",
       "alreadyMember": "This user already has access to this clinic."
@@ -854,6 +856,9 @@
         "notAdmin": "Only the clinic owner can set which staff members are treating doctors.",
         "needsServer": "Setting who is a treating doctor needs a connection to the server. Connect to the internet and try again."
       }
+    },
+    "claimCode": {
+      "waiting": "Account not activated yet · activation code: {{code}}"
     }
   },
   "home": {

@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -226,34 +227,54 @@ func TestClinicCreatesAccounts(t *testing.T) {
 	}
 	clinicA, clinicB := e.members(loginA.res.GetSessionToken()), e.members(loginB.res.GetSessionToken())
 
-	// Clinic A creates an account for a hygienist; clinic B asks for the same person and gets the same account.
+	// Clinic A creates an account for a hygienist, without credentials; clinic B asks
+	// for the same person and gets the same account, but no claim code.
 	request := &dentalv1.CreateUserRequest{
-		Identity: personIdentity(personCode(500)), Username: "hygienist", TemporaryPassword: "Temp-passw0rd",
-		FullName: "Hygienist", Phone: "09121234567",
+		Identity: personIdentity(personCode(500)), FullName: "Hygienist", Phone: "09121234567",
 	}
 	created, err := clinicA.CreateUser(ctx, request)
-	if err != nil || !created.GetCreated() {
+	if err != nil || !created.GetCreated() || created.GetUser().GetUsername() != "" || len(created.GetClaimCode()) != 9 {
 		t.Fatalf("create user = %v, %v", created, err)
 	}
-	request.Username, request.TemporaryPassword = "other-name", "Other-passw0rd"
 	again, err := clinicB.CreateUser(ctx, request)
 	if err != nil || again.GetCreated() || !bytes.Equal(again.GetUser().GetId(), created.GetUser().GetId()) ||
-		again.GetUser().GetUsername() != "hygienist" {
+		again.GetClaimCode() != "" {
 		t.Fatalf("create the same person again = %v, %v", again, err)
 	}
-	request.Identity, request.Username = personIdentity(personCode(501)), "Doctor"
-	_, err = clinicB.CreateUser(ctx, request)
-	wantCode(t, err, connect.CodeAlreadyExists, reasonUsernameTaken)
+	// Its creator gets a new claim code; the first one stops working.
+	lost := created.GetClaimCode()
+	renewed, err := clinicA.CreateUser(ctx, request)
+	if err != nil || renewed.GetCreated() || renewed.GetClaimCode() == "" || renewed.GetClaimCode() == lost {
+		t.Fatalf("new claim code = %v, %v", renewed, err)
+	}
 	request.Identity = personIdentity("12")
 	_, err = clinicB.CreateUser(ctx, request)
 	wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
 
-	// A member of clinic A, with a temporary password that must be changed first.
+	// A member of clinic A who cannot log in before signing up.
 	if _, err := clinicA.AddMember(ctx, &dentalv1.AddMemberRequest{UserId: created.GetUser().GetId()}); err != nil {
 		t.Fatal(err)
 	}
-	_, err = e.login(instA, "hygienist", "Temp-passw0rd")
-	wantCode(t, err, connect.CodeFailedPrecondition, reasonPasswordChangeRequired)
+	signUp := func(claimCode string) (*dentalv1.SignUpResponse, error) {
+		return e.auth.SignUp(ctx, &dentalv1.SignUpRequest{
+			Username: "hygienist", Password: "Passw0rd-hygienist", FullName: "Neda Karimi",
+			Identity: personIdentity(personCode(500)), Phone: "09127654321", Email: "neda@example.com",
+			ClaimCode: claimCode,
+		})
+	}
+	_, err = signUp("")
+	wantCode(t, err, connect.CodeFailedPrecondition, reasonClaimCodeRequired)
+	_, err = signUp(lost)
+	wantCode(t, err, connect.CodePermissionDenied, reasonInvalidClaimCode)
+	// Typed in lower case, without the '-'.
+	claimed, err := signUp(strings.ToLower(strings.ReplaceAll(renewed.GetClaimCode(), "-", "")))
+	if err != nil || !bytes.Equal(claimed.GetUser().GetId(), created.GetUser().GetId()) ||
+		claimed.GetUser().GetFullName() != "Neda Karimi" {
+		t.Fatalf("claim = %v, %v", claimed, err)
+	}
+	// Claimed once: the code is spent and the identity is taken.
+	_, err = signUp(renewed.GetClaimCode())
+	wantCode(t, err, connect.CodeAlreadyExists, reasonIdentityTaken)
 	change := func(current, next string) error {
 		_, err := e.auth.ChangePassword(ctx, &dentalv1.ChangePasswordRequest{
 			Username: "hygienist", CurrentPassword: current, NewPassword: next,
@@ -261,9 +282,9 @@ func TestClinicCreatesAccounts(t *testing.T) {
 		return err
 	}
 	wantCode(t, change("wrong", "New-passw0rd"), connect.CodeUnauthenticated, reasonInvalidCredentials)
-	wantCode(t, change("Temp-passw0rd", "Temp-passw0rd"), connect.CodeInvalidArgument, reasonPasswordUnchanged)
-	wantCode(t, change("Temp-passw0rd", "weak"), connect.CodeInvalidArgument, reasonWeakPassword)
-	if err := change("Temp-passw0rd", "New-passw0rd"); err != nil {
+	wantCode(t, change("Passw0rd-hygienist", "Passw0rd-hygienist"), connect.CodeInvalidArgument, reasonPasswordUnchanged)
+	wantCode(t, change("Passw0rd-hygienist", "weak"), connect.CodeInvalidArgument, reasonWeakPassword)
+	if err := change("Passw0rd-hygienist", "New-passw0rd"); err != nil {
 		t.Fatal(err)
 	}
 

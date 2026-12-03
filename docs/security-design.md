@@ -38,11 +38,19 @@ on sale and its purchase limit allows; they can upgrade later.
 
 ## Accounts, clinics and subscriptions
 
-- An account belongs to a person, unique by identity across the whole system. A clinic admin
-  can create one for someone with a temporary password (`MemberService.CreateUser`; if the
-  person already has an account, that one is returned). The temporary password must be
-  changed with `AuthService.ChangePassword` before the first login.
-- Membership is per clinic: a member may log in on every installation of the clinic. The
+- An account belongs to a person, unique by identity across the whole system. Any clinic
+  member can create one for someone (`MemberService.CreateUser`; if the person already has
+  an account, that one is returned). It has no username or password, so it cannot log in,
+  until its person signs up for it (`AuthService.SignUp`) with the one-time claim code the
+  clinic was given. Sign-up checks no proof of identity, so the identification code alone
+  never claims an account: the code does. Only its argon2id hash is kept, wrong codes are
+  rate-limited per identification code like passwords, and only the account's creator can
+  get a new one (the old one stops working). Claiming keeps the account's id, so its
+  memberships, doctor flag and birth date stay; the person's typed name, phone and email
+  replace the clinic's.
+- Membership is per clinic: a member may log in on every installation of the clinic. Any
+  member may add an account to the clinic; only an admin may make it an admin, remove a
+  member or change one. The
   server also keeps which accounts are doctors (`users.is_doctor`), set by a clinic admin for
   their members (`MemberService.SetMemberDoctor`) or from the admin panel
   (`AdminService.SetUserDoctor`); only doctors are offered as who performed a treatment.
