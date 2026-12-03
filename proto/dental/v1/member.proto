@@ -29,13 +29,12 @@ service MemberService {
   // Finds the account with an identification code. Fails with NOT_FOUND "user_not_found".
   rpc FindUser(FindUserRequest) returns (FindUserResponse) {}
 
-  // Creates an account for someone who has none, without a username or password:
-  // it cannot log in until its person signs up for it (AuthService.SignUp) with the
-  // claim code returned here, which the clinic gives them. Until then User.username
-  // is empty. If an account with this identity already exists, returns it instead
-  // (created = false) and changes nothing, except that the account's creator, while
-  // nobody has signed up for it, gets a new claim code (the old one stops working),
-  // e.g. when the first was lost.
+  // Creates an account for someone who has none, without a username or password,
+  // as if they had not signed up: it cannot log in until its person signs up
+  // (AuthService.SignUp) with the same identification code, which keeps this
+  // account and everything set on it. Until then User.username is empty. If an
+  // account with this identity already exists, returns it instead (created = false)
+  // and changes nothing.
   //
   // Fails with "invalid_argument".
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {}
@@ -102,8 +101,11 @@ message CreateUserRequest {
     min_len: 1
     max_len: 100
   }];
-  // Mobile number: 7–15 digits, optionally starting with '+'.
-  string phone = 5 [(buf.validate.field).string.pattern = "^\\+?[0-9]{7,15}$"];
+  // Optional mobile number: 7–15 digits, optionally starting with '+'; empty for none.
+  string phone = 5 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^\\+?[0-9]{7,15}$"
+  ];
   // Same rules as SignUpRequest.email.
   string email = 6 [
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
@@ -114,19 +116,20 @@ message CreateUserRequest {
   ];
   // The person is a doctor (see Member.is_doctor).
   bool is_doctor = 7;
+  // Optional birth date (Member.birth_date): Gregorian "YYYY-MM-DD", or empty for
+  // none. An existing account keeps its own (see SetMemberBirthDate).
+  string birth_date = 8 [(buf.validate.field).string.pattern = "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$"];
 }
 
 message CreateUserResponse {
+  reserved 4;
+  reserved "claim_code";
   User user = 1;
   // False when the account already existed.
   bool created = 2;
   // The account is a doctor: as asked for a new account; for an existing one, as
   // it already was (CreateUser changes nothing; see SetMemberDoctor).
   bool is_doctor = 3;
-  // The code the person needs to sign up for this account (SignUpRequest.claim_code),
-  // e.g. "K7QM-3XPA": give it to them. Shown only here, once; the server keeps only
-  // its hash. Empty when no new code was made (see CreateUser).
-  string claim_code = 4;
 }
 
 message AddMemberRequest {

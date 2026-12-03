@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 74,
+    "version": 77,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -20,6 +20,7 @@
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
     "database": "Database",
+    "roles": "Roles and permissions",
     "subscription": "Subscription"
   },
   "auth": {
@@ -53,13 +54,11 @@
       "password": "Password",
       "confirmPassword": "Repeat password",
       "newPassword": "New password",
-      "confirmNewPassword": "Repeat new password",
-      "claimCode": "Activation code"
+      "confirmNewPassword": "Repeat new password"
     },
     "hints": {
       "username": "3–32 characters: English letters, digits, dot, dash or underscore.",
-      "password": "At least 8 characters, with a digit, a lowercase and an uppercase letter.",
-      "claimCode": "The clinic that added you gives you this code. It activates the account the clinic created for you with your own username and password."
+      "password": "At least 8 characters, with a digit, a lowercase and an uppercase letter."
     },
     "validation": {
       "required": "Please fill in this field.",
@@ -68,8 +67,7 @@
       "passwordDigit": "The password must contain at least one digit.",
       "passwordLower": "The password must contain at least one lowercase letter (a-z).",
       "passwordUpper": "The password must contain at least one uppercase letter (A-Z).",
-      "passwordMismatch": "The passwords do not match.",
-      "claimCodeFormat": "The activation code has only English letters, digits and dashes."
+      "passwordMismatch": "The passwords do not match."
     },
     "signUpSuccess": "Your account was created. You can log in now.",
     "lockoutTimer": "Time left until the app unlocks",
@@ -110,9 +108,7 @@
       "sessionRejected": "Your session was ended on the server (for example, the password was changed or the session expired). Log in again.",
       "tooManyAttempts": "Too many wrong passwords. Try again in {{minutes}} minutes.",
       "lockWarning": "Wrong password. If you enter a wrong password {{left}} more times, the app will be locked for {{minutes}} minutes.",
-      "locked": "The app is locked. Unlock it with your password first.",
-      "claimCodeRequired": "A clinic has already created an account for you with this identification code. Get the activation code from that clinic and enter it below.",
-      "invalidClaimCode": "The activation code is wrong or no longer valid. Get a new one from the clinic."
+      "locked": "The app is locked. Unlock it with your password first."
     }
   },
   "setup": {
@@ -677,7 +673,7 @@
       "invalidTime": "The time is not valid.",
       "invalidReference": "The tracking code may only contain English letters, digits, dashes, / and dots, up to 64 characters.",
       "notFound": "This entry was not found.",
-      "notAllowed": "Only whoever recorded this entry, or the clinic owner, can change or delete it."
+      "notAllowed": "Only whoever recorded this entry, or someone allowed to edit other people's payments, can change or delete it."
     }
   },
   "debts": {
@@ -708,7 +704,7 @@
     "addToDay": "Entries and exits of this day",
     "addShort": "Add",
     "typeExit": "Enter exit",
-    "viewOnly": "View only: only the clinic owner can change other people's working hours.",
+    "viewOnly": "View only: your role does not allow changing these working hours.",
     "loading": "Loading...",
     "empty": "No working hours recorded this month.",
     "recent": {
@@ -777,7 +773,7 @@
       "overlap": "This row overlaps another one."
     },
     "errors": {
-      "notAllowed": "Only the clinic owner can record, edit or delete other people's working hours.",
+      "notAllowed": "Your role does not allow recording, editing or deleting other people's working hours.",
       "unknownUser": "This user is not on this computer.",
       "notFound": "This entry was not found.",
       "invalidStart": "The time in is not valid.",
@@ -790,17 +786,21 @@
       "notesTooLong": "Notes can be at most {{max}} characters.",
       "outsideDay": "Entries and exits must be on the chosen day.",
       "notAtWork": "There is no open entry to record an exit for.",
-      "disabled": "Staff working hours are turned off. The clinic owner can turn them on in Settings."
+      "disabled": "Staff working hours are turned off. Someone allowed to change the clinic settings can turn them on in Settings."
     }
   },
   "members": {
     "add": "New user",
+    "fields": {
+      "phone": "Mobile phone (optional)",
+      "birthDate": "Date of birth (optional)"
+    },
     "hints": {
       "identityCode": "National ID or any other official code. If this person already has an account, it is found on the server while you are online."
     },
     "dialog": {
       "title": "Add a new user",
-      "description": "Enter the new colleague's details to give them access to this clinic. They choose their own username and password when they create their account in the app, using this identification code and the activation code shown after adding them. Only this user's details are sent to the server.",
+      "description": "Enter the new colleague's details to give them access to this clinic. They cannot log in until they sign up in the app themselves with this identification code. Only this user's details are sent to the server.",
       "submit": "Add user",
       "working": "Adding...",
       "addFound": "Add to clinic",
@@ -810,21 +810,19 @@
       "working": "Searching the server...",
       "found": "This person already has an account",
       "foundHint": "{{name}} will log in to this clinic with their own account (username {{username}}) and password; no other details are needed.",
-      "foundUnclaimedHint": "{{name}} has not activated their account yet. Once added to this clinic, they need the activation code held by the clinic that created the account."
+      "foundNotRegisteredHint": "{{name}} has already been added but has not signed up in the app yet. Once they sign up with this identification code, they can log in to this clinic."
     },
     "created": {
       "title": "User added",
-      "newAccount": "Account created",
       "existingAccount": "This person already had an account",
       "foundAccountHint": "They can log in to this clinic with their existing account (username {{username}}) and their own password.",
       "close": "Close",
-      "claimCodeHint": "This user cannot log in yet. Give them the activation code below: on the app's login screen they choose “Create account” and, with this identification code and this code, pick their own username and password. Note the code down: the server does not show it again.",
-      "unclaimedHint": "This person has not activated their account yet. To do so, they need the activation code held by the clinic that created the account."
+      "notRegisteredHint": "This user cannot log in yet. They just choose “Create account” on the app's login screen and sign up with this identification code; after that they log in to this clinic with their own username and password."
     },
     "queued": {
       "title": "User saved",
       "heading": "Waiting for the server",
-      "hint": "This user is saved on this computer and is sent to the server once it is reachable. After that, their activation code is shown to the clinic owner in Settings, under “Clinic users”. If this person already has an account, they log in with it and their own password."
+      "hint": "This user is saved on this computer and is sent to the server once it is reachable. After that, they can log in to this clinic by signing up in the app with this identification code. If this person already has an account, they log in with it and their own password."
     },
     "errors": {
       "notAdmin": "Only the clinic owner can do this.",
@@ -857,9 +855,7 @@
         "needsServer": "Setting who is a treating doctor needs a connection to the server. Connect to the internet and try again."
       }
     },
-    "claimCode": {
-      "waiting": "Account not activated yet · activation code: {{code}}"
-    }
+    "notRegistered": "Not signed up yet"
   },
   "home": {
     "admin": "Administrator",
@@ -977,7 +973,7 @@
     "clear": {
       "title": "Clear data",
       "summary": "Permanently delete all clinic data on this computer.",
-      "description": "All clinic data on this computer is deleted, and then you are logged out. When you log in again, you are still the owner. Patient records saved on the server are downloaded again at the next sync, but financial data exists only on this computer and is deleted for good.",
+      "description": "All clinic data on this computer is deleted, and then you are logged out. When you log in again, you keep your role. Patient records saved on the server are downloaded again at the next sync, but financial data exists only on this computer and is deleted for good.",
       "warning": "This cannot be undone. Without a backup, the deleted data is gone for good. If needed, make a backup first.",
       "confirmLabel": "To confirm, type your username: {{username}}",
       "submit": "Delete all data",
@@ -1004,7 +1000,7 @@
       "confirmationMismatch": "This is not your username."
     },
     "errors": {
-      "notAllowed": "Only the clinic owner can back up, restore or clear the clinic data."
+      "notAllowed": "Your role does not allow some of these actions, so they are turned off."
     }
   },
   "backup": {
@@ -1068,7 +1064,184 @@
   },
   "roles": {
     "manager": "Owner",
-    "staff": "Staff"
+    "staff": "Staff",
+    "page": {
+      "title": "Roles and permissions",
+      "description": "Decide what each member of staff can do in the app.",
+      "localHint": "Roles are saved on this computer only and work offline too. A change to someone's role applies from their next login.",
+      "loading": "Loading..."
+    },
+    "tabs": {
+      "roles": "Roles ({{count}})",
+      "employees": "Staff ({{count}})"
+    },
+    "list": {
+      "add": "New role",
+      "managerHint": "Has access to every part of the app and cannot be changed.",
+      "staffHint": "Every new colleague gets this role. You can change what it allows.",
+      "fullAccess": "Full access",
+      "default": "Default for new colleagues",
+      "yours": "Your role",
+      "employees": "Staff: {{names}}",
+      "noEmployees": "Nobody has this role yet.",
+      "ownRole": "You cannot change your own role.",
+      "beyondOwn": "This role has permissions you do not have, so you cannot change it.",
+      "access": "View permissions",
+      "edit": "Edit",
+      "copy": "Create a similar role",
+      "delete": "Delete"
+    },
+    "employees": {
+      "hint": "Change a colleague's role from the list next to their name, or tick several people and give them all one role at once.",
+      "selected": "Selected: {{count}}",
+      "pickRole": "Choose a role",
+      "assign": "Apply role",
+      "clearSelection": "Clear selection",
+      "selectAll": "Select all",
+      "name": "Name",
+      "role": "Role",
+      "select": "Select {{name}}",
+      "you": "You",
+      "roleOf": "Role of {{name}}",
+      "noRole": "No role",
+      "access": "View this colleague's permissions",
+      "accessThrough": "What they can do through the role “{{role}}”.",
+      "noRoleAccess": "This colleague has no role and cannot use any part of the app."
+    },
+    "deleteDialog": {
+      "title": "Delete role",
+      "description": "Delete the role “{{name}}”? This cannot be undone.",
+      "confirm": "Delete"
+    },
+    "editor": {
+      "addTitle": "New role",
+      "editTitle": "Edit role",
+      "description": "Name the role and tick what it allows. You will see a summary of its permissions before saving.",
+      "fromScratch": "From scratch",
+      "fromTemplate": "Template “{{name}}”",
+      "fromRole": "Like the role “{{name}}”",
+      "copyName": "{{name}} (copy)",
+      "search": "Search permissions",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "noMatch": "No permission matches this search.",
+      "groupCount": "{{count}} of {{total}}",
+      "toggleGroup": "All {{group}} permissions",
+      "notYours": "You do not have this permission yourself, so you cannot give it.",
+      "requires": "Needs these, which are given with it: {{names}}",
+      "listSeparator": ", ",
+      "cancel": "Cancel",
+      "review": "Review and save",
+      "back": "Back",
+      "save": "Save role",
+      "saving": "Saving...",
+      "reviewTitle": "Permissions of the role “{{name}}”",
+      "reviewDescription": "Check this summary: people with this role can do only what is ticked."
+    },
+    "summary": {
+      "count": "{{count}} of {{total}} permissions",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed"
+    },
+    "fields": {
+      "name": "Role name",
+      "description": "Description",
+      "startFrom": "Start from",
+      "permissions": "Permissions"
+    },
+    "hints": {
+      "description": "Optional; for example, who this role is for."
+    },
+    "groups": {
+      "patients": "Patients",
+      "treatments": "Treatments",
+      "appointments": "Appointments",
+      "finance": "Finance",
+      "workHours": "Working hours",
+      "employees": "Staff",
+      "settings": "Clinic settings",
+      "database": "Database"
+    },
+    "permissions": {
+      "patients": {
+        "view": "See the patient list and records",
+        "create": "Register new patients",
+        "edit": "Edit patient details",
+        "alerts": "Add and remove medical alerts",
+        "history": "See a patient's treatments at other clinics"
+      },
+      "treatments": {
+        "view": "See a patient's treatments",
+        "create": "Record treatments",
+        "edit": "Edit treatments",
+        "delete": "Delete treatments"
+      },
+      "appointments": {
+        "view": "See appointments",
+        "create": "Book appointments",
+        "edit": "Change appointments",
+        "cancel": "Cancel appointments"
+      },
+      "finance": {
+        "view": "See fees, payments and debts",
+        "record": "Record treatment fees and payments",
+        "manageAll": "Edit and delete payments recorded by others"
+      },
+      "workHours": {
+        "own": "Record their own arrivals and departures",
+        "viewAll": "See everyone's working hours and reports",
+        "manageAll": "Record, edit and delete other people's working hours"
+      },
+      "employees": {
+        "add": "Add colleagues to the clinic",
+        "edit": "Set colleagues' doctor status and birth date",
+        "roles": "Manage roles and assign them to staff"
+      },
+      "settings": {
+        "clinic": "Change clinic settings, such as the currency and the sections in use"
+      },
+      "database": {
+        "backup": "Make backups",
+        "restore": "Restore backups",
+        "clear": "Clear all data on this computer"
+      }
+    },
+    "templates": {
+      "doctor": {
+        "name": "Doctor",
+        "description": "Sees and records patients' records, treatments and appointments, and sees the finances."
+      },
+      "assistant": {
+        "name": "Assistant",
+        "description": "Sees patients' records and appointments, and records treatments and medical alerts."
+      },
+      "receptionist": {
+        "name": "Receptionist",
+        "description": "Registers patients, manages appointments and records payments."
+      },
+      "accountant": {
+        "name": "Accountant",
+        "description": "Manages all finances and sees the staff's working hours."
+      },
+      "staff": {
+        "name": "Staff",
+        "description": "The permissions the default staff role starts with."
+      }
+    },
+    "errors": {
+      "denied": "Your role does not allow this. Ask the clinic owner to add this permission to your role.",
+      "nameRequired": "Enter a name for the role.",
+      "nameTooLong": "A role name can be at most {{max}} characters.",
+      "descriptionTooLong": "The description can be at most {{max}} characters.",
+      "duplicateName": "A role with this name already exists. Choose another name.",
+      "notFound": "This role was not found.",
+      "managerFixed": "The owner role cannot be changed.",
+      "defaultRole": "The default staff role cannot be deleted.",
+      "inUse": "{{count}} people have this role. Give them another role first, then delete it.",
+      "ownRole": "You cannot change your own role.",
+      "beyondOwn": "You cannot give a permission you do not have, or change a role or colleague with more permissions than you.",
+      "unknownUser": "This colleague is not on this computer."
+    }
   },
   "language": {
     "label": "Language",
@@ -1081,10 +1254,7 @@
     "clinic": {
       "title": "Clinic sections",
       "workHours": "Staff working hours",
-      "workHoursHint": "Record staff check-ins and check-outs, with a monthly report",
-      "errors": {
-        "notAllowed": "Only the clinic owner can turn clinic sections on or off."
-      }
+      "workHoursHint": "Record staff check-ins and check-outs, with a monthly report"
     },
     "users": {
       "title": "Clinic users"

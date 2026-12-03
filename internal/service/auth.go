@@ -31,7 +31,7 @@ const databaseKeyLength = 32
 // Request fields (username format, password policy, lengths) are checked by
 // ValidateInterceptor against the rules in proto/dental/v1/auth.proto.
 
-// SignUp creates an account, or claims the one a clinic created for this
+// SignUp creates an account, or registers the one a clinic created for this
 // identification code (see MemberService.CreateUser).
 func (s *AuthService) SignUp(ctx context.Context, req *dentalv1.SignUpRequest) (*dentalv1.SignUpResponse, error) {
 	a := account{
@@ -51,14 +51,13 @@ func (s *AuthService) SignUp(ctx context.Context, req *dentalv1.SignUpRequest) (
 	}
 	defer tx.Rollback(ctx)
 
-	// The row is locked, so two sign-ups cannot claim the same account.
+	// The row is locked, so two sign-ups cannot register the same account.
 	var id pgtype.UUID
 	var signedUp bool
-	var claimCodeHash pgtype.Text
 	err = tx.QueryRow(ctx, `
-		SELECT id, username IS NOT NULL, claim_code_hash FROM users WHERE identity = $1 FOR UPDATE`,
+		SELECT id, username IS NOT NULL FROM users WHERE identity = $1 FOR UPDATE`,
 		a.Identity.GetNumber(),
-	).Scan(&id, &signedUp, &claimCodeHash)
+	).Scan(&id, &signedUp)
 	var user *dentalv1.User
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -68,7 +67,7 @@ func (s *AuthService) SignUp(ctx context.Context, req *dentalv1.SignUpRequest) (
 	case signedUp:
 		return nil, fail(connect.CodeAlreadyExists, reasonIdentityTaken)
 	default:
-		user, err = s.claimUser(ctx, tx, id, claimCodeHash.String, req.GetClaimCode(), a)
+		user, err = registerUser(ctx, tx, id, a)
 	}
 	if err != nil {
 		return nil, err
@@ -79,29 +78,13 @@ func (s *AuthService) SignUp(ctx context.Context, req *dentalv1.SignUpRequest) (
 	return &dentalv1.SignUpResponse{User: user}, nil
 }
 
-// claimUser gives an account nobody has signed up for its username and password,
-// proven with its claim code, and replaces its details with the ones the person
-// typed. Wrong claim codes are counted per identification code.
-func (s *AuthService) claimUser(ctx context.Context, tx pgx.Tx, id pgtype.UUID, claimCodeHash, claimCode string, a account) (*dentalv1.User, error) {
-	claimCode = normalizeClaimCode(claimCode)
-	if claimCode == "" {
-		return nil, fail(connect.CodeFailedPrecondition, reasonClaimCodeRequired)
-	}
-	now := s.d.Now()
-	counted := claimAccount(a.Identity.GetNumber())
-	if err := s.d.Attempts.check(ctx, counted, now); err != nil {
-		return nil, err
-	}
-	// An empty hash (none on file) is checked against a dummy and never matches.
-	if !secure.VerifyPassword(claimCode, claimCodeHash) {
-		s.d.Attempts.failed(ctx, counted, now)
-		return nil, fail(connect.CodePermissionDenied, reasonInvalidClaimCode)
-	}
-	s.d.Attempts.succeeded(counted)
-
+// registerUser gives an account a clinic created, which nobody has signed up for
+// yet, its username and password, and replaces its details with the ones the
+// person typed.
+func registerUser(ctx context.Context, tx pgx.Tx, id pgtype.UUID, a account) (*dentalv1.User, error) {
 	_, err := tx.Exec(ctx, `
 		UPDATE users SET username = $2, password_hash = $3, full_name = $4, phone = $5, email = $6,
-		                 must_change_password = false, claim_code_hash = NULL, updated_at = now()
+		                 must_change_password = false, updated_at = now()
 		WHERE id = $1`,
 		id, a.Username, a.PasswordHash, a.FullName, a.Phone, a.Email)
 	switch {
@@ -116,7 +99,7 @@ func (s *AuthService) claimUser(ctx context.Context, tx pgx.Tx, id pgtype.UUID, 
 // account is a new user account. Its fields are already checked.
 type account struct {
 	// Both empty for an account a clinic creates for someone (MemberService.CreateUser):
-	// it has no credentials until its person claims it (AuthService.SignUp).
+	// it has no credentials until its person signs up (AuthService.SignUp).
 	Username string
 	Password string
 	// The hash of Password, if the caller made it already (it is slow).
@@ -129,8 +112,8 @@ type account struct {
 	CreatedBy pgtype.UUID
 	// The person is a doctor (users.is_doctor).
 	IsDoctor bool
-	// The hash of the claim code of an account without credentials.
-	ClaimCodeHash string
+	// Gregorian "YYYY-MM-DD", or empty for none (users.birth_date).
+	BirthDate string
 }
 
 // insertUser creates an account. Fails with username_taken or identity_taken.
@@ -144,10 +127,10 @@ func insertUser(ctx context.Context, q querier, a account) (*dentalv1.User, pgty
 	}
 	var id pgtype.UUID
 	err := q.QueryRow(ctx, `
-		INSERT INTO users (username, password_hash, full_name, identity, phone, email, created_by, is_doctor, claim_code_hash)
-		VALUES (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, nullif($9, '')) RETURNING id`,
+		INSERT INTO users (username, password_hash, full_name, identity, phone, email, created_by, is_doctor, birth_date)
+		VALUES (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
 		a.Username, passwordHash, a.FullName, a.Identity.GetNumber(), a.Phone, a.Email,
-		a.CreatedBy, a.IsDoctor, a.ClaimCodeHash,
+		a.CreatedBy, a.IsDoctor, a.BirthDate,
 	).Scan(&id)
 	switch {
 	case uniqueViolation(err, "users_username_key"):

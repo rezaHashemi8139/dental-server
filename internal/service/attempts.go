@@ -49,9 +49,6 @@ func NewAttempts() *Attempts {
 func userAccount(username string) string  { return "user:" + strings.ToLower(username) }
 func adminAccount(username string) string { return "admin:" + strings.ToLower(username) }
 
-// claimAccount counts wrong claim codes (AuthService.SignUp) per identification code.
-func claimAccount(identity string) string { return "claim:" + identity }
-
 // check fails with "too_many_attempts" when the account (empty for none) or the
 // caller's address has had too many failures in its window. A nil Attempts never blocks.
 func (a *Attempts) check(ctx context.Context, account string, now time.Time) error {

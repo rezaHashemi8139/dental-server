@@ -89,12 +89,16 @@ func (s *AdminService) DeleteUser(ctx context.Context, req *dentalv1.DeleteUserR
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(syncWriteLock)); err != nil {
 		return nil, internal(err)
 	}
-	err = tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
+	// An account nobody has signed up for belongs to the clinics that created it.
+	var registered bool
+	err = tx.QueryRow(ctx, `SELECT username IS NOT NULL FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&registered)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
-	}
-	if err != nil {
+	case err != nil:
 		return nil, internal(err)
+	case !registered:
+		return nil, fail(connect.CodeFailedPrecondition, reasonUserNotRegistered)
 	}
 
 	// The patients of its clinics, to delete those that no other clinic has once the clinics are gone.

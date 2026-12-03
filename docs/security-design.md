@@ -40,14 +40,14 @@ on sale and its purchase limit allows; they can upgrade later.
 
 - An account belongs to a person, unique by identity across the whole system. Any clinic
   member can create one for someone (`MemberService.CreateUser`; if the person already has
-  an account, that one is returned). It has no username or password, so it cannot log in,
-  until its person signs up for it (`AuthService.SignUp`) with the one-time claim code the
-  clinic was given. Sign-up checks no proof of identity, so the identification code alone
-  never claims an account: the code does. Only its argon2id hash is kept, wrong codes are
-  rate-limited per identification code like passwords, and only the account's creator can
-  get a new one (the old one stops working). Claiming keeps the account's id, so its
-  memberships, doctor flag and birth date stay; the person's typed name, phone and email
-  replace the clinic's.
+  an account, that one is returned). It has no username or password, as if its person had
+  not signed up, so it cannot log in. Accounts get credentials only through sign-up
+  (`AuthService.SignUp`): signing up with the same identification code registers that
+  account, keeping its id, so its memberships, doctor flag and birth date stay; the
+  person's typed name, phone and email replace the clinic's. Sign-up checks no proof of
+  identity and asks for no code, so whoever first signs up with an identification code
+  gets the account a clinic created for it, with its memberships. Logging in still needs
+  an installation of the clinic (`AuthService.Login`).
 - Membership is per clinic: a member may log in on every installation of the clinic. Any
   member may add an account to the clinic; only an admin may make it an admin, remove a
   member or change one. The

@@ -59,21 +59,16 @@ type AuthServiceClient interface {
 	// Creates an account. Does not log in.
 	//
 	// If a clinic already created an account for this identification code
-	// (MemberService.CreateUser) and nobody has signed up for it yet, SignUp claims
-	// that account instead, proven with the claim code the clinic was given: it keeps
-	// the account's id (so its clinic memberships, is_doctor and birth date stay), sets
-	// the username and password and replaces the full name, phone and email with the
-	// ones sent. The claim code then no longer works. Wrong claim codes are counted
-	// like wrong passwords (see above), per identification code.
+	// (MemberService.CreateUser) and nobody has signed up for it yet, SignUp registers
+	// that account instead: it keeps the account's id (so its clinic memberships,
+	// is_doctor and birth date stay), sets the username and password and replaces the
+	// full name, phone and email with the ones sent. Nothing else is asked for: the
+	// identification code alone links the person to what clinics recorded for them.
 	//
 	// Besides the usual "invalid_argument" / "weak_password", fails with:
 	// - ALREADY_EXISTS "username_taken";
 	// - ALREADY_EXISTS "identity_taken": another account has this identification code
-	//   and has signed up;
-	// - FAILED_PRECONDITION "claim_code_required": a clinic created an account for this
-	//   identification code; ask that clinic for its claim code and send it;
-	// - PERMISSION_DENIED "invalid_claim_code": the claim code is wrong or no longer works;
-	// - RESOURCE_EXHAUSTED "too_many_attempts": too many wrong claim codes.
+	//   and has signed up.
 	SignUp(context.Context, *v1.SignUpRequest) (*v1.SignUpResponse, error)
 	// Logs in on an installation and returns the local-database keys.
 	//
@@ -294,21 +289,16 @@ type AuthServiceHandler interface {
 	// Creates an account. Does not log in.
 	//
 	// If a clinic already created an account for this identification code
-	// (MemberService.CreateUser) and nobody has signed up for it yet, SignUp claims
-	// that account instead, proven with the claim code the clinic was given: it keeps
-	// the account's id (so its clinic memberships, is_doctor and birth date stay), sets
-	// the username and password and replaces the full name, phone and email with the
-	// ones sent. The claim code then no longer works. Wrong claim codes are counted
-	// like wrong passwords (see above), per identification code.
+	// (MemberService.CreateUser) and nobody has signed up for it yet, SignUp registers
+	// that account instead: it keeps the account's id (so its clinic memberships,
+	// is_doctor and birth date stay), sets the username and password and replaces the
+	// full name, phone and email with the ones sent. Nothing else is asked for: the
+	// identification code alone links the person to what clinics recorded for them.
 	//
 	// Besides the usual "invalid_argument" / "weak_password", fails with:
 	// - ALREADY_EXISTS "username_taken";
 	// - ALREADY_EXISTS "identity_taken": another account has this identification code
-	//   and has signed up;
-	// - FAILED_PRECONDITION "claim_code_required": a clinic created an account for this
-	//   identification code; ask that clinic for its claim code and send it;
-	// - PERMISSION_DENIED "invalid_claim_code": the claim code is wrong or no longer works;
-	// - RESOURCE_EXHAUSTED "too_many_attempts": too many wrong claim codes.
+	//   and has signed up.
 	SignUp(context.Context, *v1.SignUpRequest) (*v1.SignUpResponse, error)
 	// Logs in on an installation and returns the local-database keys.
 	//

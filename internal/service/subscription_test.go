@@ -3,7 +3,6 @@ package service
 import (
 	"bytes"
 	"context"
-	"strings"
 	"testing"
 	"time"
 
@@ -228,24 +227,17 @@ func TestClinicCreatesAccounts(t *testing.T) {
 	clinicA, clinicB := e.members(loginA.res.GetSessionToken()), e.members(loginB.res.GetSessionToken())
 
 	// Clinic A creates an account for a hygienist, without credentials; clinic B asks
-	// for the same person and gets the same account, but no claim code.
+	// for the same person and gets the same account.
 	request := &dentalv1.CreateUserRequest{
 		Identity: personIdentity(personCode(500)), FullName: "Hygienist", Phone: "09121234567",
 	}
 	created, err := clinicA.CreateUser(ctx, request)
-	if err != nil || !created.GetCreated() || created.GetUser().GetUsername() != "" || len(created.GetClaimCode()) != 9 {
+	if err != nil || !created.GetCreated() || created.GetUser().GetUsername() != "" {
 		t.Fatalf("create user = %v, %v", created, err)
 	}
 	again, err := clinicB.CreateUser(ctx, request)
-	if err != nil || again.GetCreated() || !bytes.Equal(again.GetUser().GetId(), created.GetUser().GetId()) ||
-		again.GetClaimCode() != "" {
+	if err != nil || again.GetCreated() || !bytes.Equal(again.GetUser().GetId(), created.GetUser().GetId()) {
 		t.Fatalf("create the same person again = %v, %v", again, err)
-	}
-	// Its creator gets a new claim code; the first one stops working.
-	lost := created.GetClaimCode()
-	renewed, err := clinicA.CreateUser(ctx, request)
-	if err != nil || renewed.GetCreated() || renewed.GetClaimCode() == "" || renewed.GetClaimCode() == lost {
-		t.Fatalf("new claim code = %v, %v", renewed, err)
 	}
 	request.Identity = personIdentity("12")
 	_, err = clinicB.CreateUser(ctx, request)
@@ -255,25 +247,19 @@ func TestClinicCreatesAccounts(t *testing.T) {
 	if _, err := clinicA.AddMember(ctx, &dentalv1.AddMemberRequest{UserId: created.GetUser().GetId()}); err != nil {
 		t.Fatal(err)
 	}
-	signUp := func(claimCode string) (*dentalv1.SignUpResponse, error) {
+	signUp := func() (*dentalv1.SignUpResponse, error) {
 		return e.auth.SignUp(ctx, &dentalv1.SignUpRequest{
 			Username: "hygienist", Password: "Passw0rd-hygienist", FullName: "Neda Karimi",
 			Identity: personIdentity(personCode(500)), Phone: "09127654321", Email: "neda@example.com",
-			ClaimCode: claimCode,
 		})
 	}
-	_, err = signUp("")
-	wantCode(t, err, connect.CodeFailedPrecondition, reasonClaimCodeRequired)
-	_, err = signUp(lost)
-	wantCode(t, err, connect.CodePermissionDenied, reasonInvalidClaimCode)
-	// Typed in lower case, without the '-'.
-	claimed, err := signUp(strings.ToLower(strings.ReplaceAll(renewed.GetClaimCode(), "-", "")))
-	if err != nil || !bytes.Equal(claimed.GetUser().GetId(), created.GetUser().GetId()) ||
-		claimed.GetUser().GetFullName() != "Neda Karimi" {
-		t.Fatalf("claim = %v, %v", claimed, err)
+	registered, err := signUp()
+	if err != nil || !bytes.Equal(registered.GetUser().GetId(), created.GetUser().GetId()) ||
+		registered.GetUser().GetFullName() != "Neda Karimi" {
+		t.Fatalf("sign up = %v, %v", registered, err)
 	}
-	// Claimed once: the code is spent and the identity is taken.
-	_, err = signUp(renewed.GetClaimCode())
+	// Signed up once: the identity is taken.
+	_, err = signUp()
 	wantCode(t, err, connect.CodeAlreadyExists, reasonIdentityTaken)
 	change := func(current, next string) error {
 		_, err := e.auth.ChangePassword(ctx, &dentalv1.ChangePasswordRequest{

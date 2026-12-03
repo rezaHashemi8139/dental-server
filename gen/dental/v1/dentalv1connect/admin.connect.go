@@ -245,7 +245,12 @@ type AdminServiceClient interface {
 	// payments, and its clinics with their installations, memberships and treatments.
 	// Patients left in no clinic are deleted too; patients still in another clinic
 	// stay. Members of its clinics keep their accounts, without those clinics. It
-	// cannot be undone. Fails with NOT_FOUND "user_not_found".
+	// cannot be undone.
+	//
+	// Fails with NOT_FOUND "user_not_found" or FAILED_PRECONDITION
+	// "user_not_registered": nobody has signed up for the account yet (User.username
+	// is empty); it was created by a clinic (MemberService.CreateUser) and is not
+	// deleted here.
 	DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error)
 	// Marks an account as a doctor or not: only doctors are offered as who performed
 	// a treatment (Treatment.performed_by). Clinic admins can change it for their
@@ -920,7 +925,12 @@ type AdminServiceHandler interface {
 	// payments, and its clinics with their installations, memberships and treatments.
 	// Patients left in no clinic are deleted too; patients still in another clinic
 	// stay. Members of its clinics keep their accounts, without those clinics. It
-	// cannot be undone. Fails with NOT_FOUND "user_not_found".
+	// cannot be undone.
+	//
+	// Fails with NOT_FOUND "user_not_found" or FAILED_PRECONDITION
+	// "user_not_registered": nobody has signed up for the account yet (User.username
+	// is empty); it was created by a clinic (MemberService.CreateUser) and is not
+	// deleted here.
 	DeleteUser(context.Context, *v1.DeleteUserRequest) (*v1.DeleteUserResponse, error)
 	// Marks an account as a doctor or not: only doctors are offered as who performed
 	// a treatment (Treatment.performed_by). Clinic admins can change it for their

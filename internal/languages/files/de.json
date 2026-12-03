@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 74,
+    "version": 77,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -20,6 +20,7 @@
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
     "database": "Datenbank",
+    "roles": "Rollen und Berechtigungen",
     "subscription": "Abonnement"
   },
   "auth": {
@@ -53,13 +54,11 @@
       "password": "Passwort",
       "confirmPassword": "Passwort wiederholen",
       "newPassword": "Neues Passwort",
-      "confirmNewPassword": "Neues Passwort wiederholen",
-      "claimCode": "Aktivierungscode"
+      "confirmNewPassword": "Neues Passwort wiederholen"
     },
     "hints": {
       "username": "3–32 Zeichen: englische Buchstaben, Ziffern, Punkt, Bindestrich oder Unterstrich.",
-      "password": "Mindestens 8 Zeichen, mit einer Ziffer, einem Klein- und einem Großbuchstaben.",
-      "claimCode": "Die Praxis, die Sie hinzugefügt hat, gibt Ihnen diesen Code. Damit wird das Konto, das die Praxis für Sie angelegt hat, mit Ihrem eigenen Benutzernamen und Passwort aktiviert."
+      "password": "Mindestens 8 Zeichen, mit einer Ziffer, einem Klein- und einem Großbuchstaben."
     },
     "validation": {
       "required": "Bitte füllen Sie dieses Feld aus.",
@@ -68,8 +67,7 @@
       "passwordDigit": "Das Passwort muss mindestens eine Ziffer enthalten.",
       "passwordLower": "Das Passwort muss mindestens einen Kleinbuchstaben (a-z) enthalten.",
       "passwordUpper": "Das Passwort muss mindestens einen Großbuchstaben (A-Z) enthalten.",
-      "passwordMismatch": "Die Passwörter stimmen nicht überein.",
-      "claimCodeFormat": "Der Aktivierungscode enthält nur lateinische Buchstaben, Ziffern und Bindestriche."
+      "passwordMismatch": "Die Passwörter stimmen nicht überein."
     },
     "signUpSuccess": "Ihr Konto wurde erstellt. Sie können sich jetzt anmelden.",
     "lockoutTimer": "Verbleibende Zeit, bis die App entsperrt wird",
@@ -110,9 +108,7 @@
       "sessionRejected": "Ihre Sitzung wurde auf dem Server beendet (zum Beispiel wurde das Passwort geändert oder die Sitzung ist abgelaufen). Melden Sie sich erneut an.",
       "tooManyAttempts": "Zu viele falsche Passwörter. Versuchen Sie es in {{minutes}} Minuten erneut.",
       "lockWarning": "Falsches Passwort. Wenn Sie noch {{left}} Mal ein falsches Passwort eingeben, wird die App für {{minutes}} Minuten gesperrt.",
-      "locked": "Die App ist gesperrt. Entsperren Sie sie zuerst mit Ihrem Passwort.",
-      "claimCodeRequired": "Eine Praxis hat mit diesem Identifikationscode bereits ein Konto für Sie angelegt. Holen Sie sich den Aktivierungscode bei dieser Praxis und geben Sie ihn unten ein.",
-      "invalidClaimCode": "Der Aktivierungscode ist falsch oder nicht mehr gültig. Holen Sie sich einen neuen bei der Praxis."
+      "locked": "Die App ist gesperrt. Entsperren Sie sie zuerst mit Ihrem Passwort."
     }
   },
   "setup": {
@@ -677,7 +673,7 @@
       "invalidTime": "Die Uhrzeit ist ungültig.",
       "invalidReference": "Die Referenznummer darf nur lateinische Buchstaben, Ziffern, Bindestriche, / und Punkte enthalten, höchstens 64 Zeichen.",
       "notFound": "Dieser Eintrag wurde nicht gefunden.",
-      "notAllowed": "Nur wer diesen Eintrag erfasst hat oder Praxisinhaber können ihn ändern oder löschen."
+      "notAllowed": "Nur wer diesen Eintrag erfasst hat oder wer Zahlungen anderer bearbeiten darf, kann ihn ändern oder löschen."
     }
   },
   "debts": {
@@ -708,7 +704,7 @@
     "addToDay": "Kommen und Gehen dieses Tages",
     "addShort": "Hinzufügen",
     "typeExit": "Gehen eintragen",
-    "viewOnly": "Nur Ansicht: Nur Praxisinhaber können die Arbeitszeiten anderer ändern.",
+    "viewOnly": "Nur Ansicht: Ihre Rolle erlaubt es nicht, diese Arbeitszeiten zu ändern.",
     "loading": "Wird geladen...",
     "empty": "In diesem Monat wurden keine Arbeitszeiten erfasst.",
     "recent": {
@@ -777,7 +773,7 @@
       "overlap": "Diese Zeile überschneidet sich mit einer anderen."
     },
     "errors": {
-      "notAllowed": "Nur Praxisinhaber können die Arbeitszeiten anderer erfassen, bearbeiten oder löschen.",
+      "notAllowed": "Ihre Rolle erlaubt es nicht, Arbeitszeiten anderer zu erfassen, zu bearbeiten oder zu löschen.",
       "unknownUser": "Dieser Benutzer ist nicht auf diesem Computer.",
       "notFound": "Dieser Eintrag wurde nicht gefunden.",
       "invalidStart": "Die Zeit für das Kommen ist ungültig.",
@@ -790,17 +786,21 @@
       "notesTooLong": "Notizen dürfen höchstens {{max}} Zeichen lang sein.",
       "outsideDay": "Kommen und Gehen müssen am gewählten Tag liegen.",
       "notAtWork": "Es gibt kein offenes Kommen, zu dem ein Gehen erfasst werden könnte.",
-      "disabled": "Die Arbeitszeiterfassung ist ausgeschaltet. Praxisinhaber können sie in den Einstellungen einschalten."
+      "disabled": "Die Arbeitszeiterfassung ist ausgeschaltet. Wer die Praxiseinstellungen ändern darf, kann sie in den Einstellungen einschalten."
     }
   },
   "members": {
     "add": "Neuer Benutzer",
+    "fields": {
+      "phone": "Mobiltelefon (optional)",
+      "birthDate": "Geburtsdatum (optional)"
+    },
     "hints": {
       "identityCode": "Personalausweisnummer oder ein anderer amtlicher Code. Hat diese Person bereits ein Konto, wird es online auf dem Server gefunden."
     },
     "dialog": {
       "title": "Neuen Benutzer hinzufügen",
-      "description": "Geben Sie die Angaben der neuen Kollegin oder des neuen Kollegen ein, um Zugang zu dieser Praxis zu geben. Benutzername und Passwort wählt die Person selbst, wenn sie in der App ihr Konto erstellt – mit diesem Identifikationscode und dem Aktivierungscode, der nach dem Hinzufügen angezeigt wird. Nur die Angaben dieses Benutzers werden an den Server gesendet.",
+      "description": "Geben Sie die Angaben der neuen Kollegin oder des neuen Kollegen ein, um Zugang zu dieser Praxis zu geben. Die Person kann sich erst anmelden, wenn sie sich selbst in der App mit diesem Identifikationscode registriert hat. Nur die Angaben dieses Benutzers werden an den Server gesendet.",
       "submit": "Benutzer hinzufügen",
       "working": "Wird hinzugefügt...",
       "addFound": "Zur Praxis hinzufügen",
@@ -810,21 +810,19 @@
       "working": "Suche auf dem Server...",
       "found": "Diese Person hat bereits ein Konto",
       "foundHint": "{{name}} meldet sich mit dem eigenen Konto (Benutzername {{username}}) und dem eigenen Passwort in dieser Praxis an; weitere Angaben sind nicht nötig.",
-      "foundUnclaimedHint": "{{name}} hat das Konto noch nicht aktiviert. Nach dem Hinzufügen zu dieser Praxis braucht die Person dafür den Aktivierungscode der Praxis, die das Konto angelegt hat."
+      "foundNotRegisteredHint": "{{name}} wurde bereits hinzugefügt, hat sich aber noch nicht in der App registriert. Nach der Registrierung mit diesem Identifikationscode kann sich die Person in dieser Praxis anmelden."
     },
     "created": {
       "title": "Benutzer hinzugefügt",
-      "newAccount": "Konto angelegt",
       "existingAccount": "Diese Person hatte bereits ein Konto",
       "foundAccountHint": "Sie kann sich mit ihrem bestehenden Konto (Benutzername {{username}}) und ihrem eigenen Passwort in dieser Praxis anmelden.",
       "close": "Schließen",
-      "claimCodeHint": "Dieser Benutzer kann sich noch nicht anmelden. Geben Sie ihm den Aktivierungscode unten: Auf dem Anmeldebildschirm der App wählt er „Konto erstellen“ und legt mit diesem Identifikationscode und diesem Code Benutzernamen und Passwort fest. Notieren Sie den Code: Der Server zeigt ihn nicht noch einmal an.",
-      "unclaimedHint": "Diese Person hat ihr Konto noch nicht aktiviert. Dafür braucht sie den Aktivierungscode der Praxis, die das Konto angelegt hat."
+      "notRegisteredHint": "Dieser Benutzer kann sich noch nicht anmelden. Er wählt einfach auf dem Anmeldebildschirm der App „Konto erstellen“ und registriert sich mit diesem Identifikationscode; danach meldet er sich mit eigenem Benutzernamen und Passwort in dieser Praxis an."
     },
     "queued": {
       "title": "Benutzer gespeichert",
       "heading": "Wartet auf den Server",
-      "hint": "Dieser Benutzer ist auf diesem Computer gespeichert und wird an den Server gesendet, sobald er erreichbar ist. Danach wird sein Aktivierungscode dem Praxisinhaber in den Einstellungen unter „Benutzer der Praxis“ angezeigt. Hat diese Person bereits ein Konto, meldet sie sich damit und mit dem eigenen Passwort an."
+      "hint": "Dieser Benutzer ist auf diesem Computer gespeichert und wird an den Server gesendet, sobald er erreichbar ist. Danach kann er sich in dieser Praxis anmelden, indem er sich in der App mit diesem Identifikationscode registriert. Hat diese Person bereits ein Konto, meldet sie sich damit und mit dem eigenen Passwort an."
     },
     "errors": {
       "notAdmin": "Nur Praxisinhaber können das tun.",
@@ -857,9 +855,7 @@
         "needsServer": "Zum Festlegen, wer Behandler/in ist, ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
       }
     },
-    "claimCode": {
-      "waiting": "Konto noch nicht aktiviert · Aktivierungscode: {{code}}"
-    }
+    "notRegistered": "Noch nicht registriert"
   },
   "home": {
     "admin": "Administrator",
@@ -977,7 +973,7 @@
     "clear": {
       "title": "Daten löschen",
       "summary": "Alle Praxisdaten auf diesem Computer endgültig löschen.",
-      "description": "Alle Praxisdaten auf diesem Computer werden gelöscht, danach werden Sie abgemeldet. Nach der erneuten Anmeldung haben Sie weiterhin die Rolle Inhaber. Auf dem Server gespeicherte Patientendaten werden bei der nächsten Synchronisierung erneut geladen, Finanzdaten gibt es aber nur auf diesem Computer und sie werden endgültig gelöscht.",
+      "description": "Alle Praxisdaten auf diesem Computer werden gelöscht, danach werden Sie abgemeldet. Nach der erneuten Anmeldung behalten Sie Ihre Rolle. Auf dem Server gespeicherte Patientendaten werden bei der nächsten Synchronisierung erneut geladen, Finanzdaten gibt es aber nur auf diesem Computer und sie werden endgültig gelöscht.",
       "warning": "Das lässt sich nicht rückgängig machen. Ohne Sicherung sind die gelöschten Daten endgültig verloren. Erstellen Sie bei Bedarf zuerst eine Sicherung.",
       "confirmLabel": "Geben Sie zur Bestätigung Ihren Benutzernamen ein: {{username}}",
       "submit": "Alle Daten löschen",
@@ -1004,7 +1000,7 @@
       "confirmationMismatch": "Das ist nicht Ihr Benutzername."
     },
     "errors": {
-      "notAllowed": "Nur Praxisinhaber können die Praxisdaten sichern, wiederherstellen oder löschen."
+      "notAllowed": "Ihre Rolle erlaubt einige dieser Aktionen nicht, deshalb sind sie ausgeschaltet."
     }
   },
   "backup": {
@@ -1068,7 +1064,184 @@
   },
   "roles": {
     "manager": "Inhaber",
-    "staff": "Mitarbeiter"
+    "staff": "Mitarbeiter",
+    "page": {
+      "title": "Rollen und Berechtigungen",
+      "description": "Legen Sie fest, was jedes Teammitglied in der App tun darf.",
+      "localHint": "Rollen werden nur auf diesem Computer gespeichert und funktionieren auch offline. Eine geänderte Rolle gilt ab der nächsten Anmeldung der Person.",
+      "loading": "Wird geladen..."
+    },
+    "tabs": {
+      "roles": "Rollen ({{count}})",
+      "employees": "Mitarbeiter ({{count}})"
+    },
+    "list": {
+      "add": "Neue Rolle",
+      "managerHint": "Hat Zugriff auf alle Bereiche der App und kann nicht geändert werden.",
+      "staffHint": "Jede neue Kollegin und jeder neue Kollege erhält diese Rolle. Sie können ändern, was sie erlaubt.",
+      "fullAccess": "Vollzugriff",
+      "default": "Standard für neue Kollegen",
+      "yours": "Ihre Rolle",
+      "employees": "Mitarbeiter: {{names}}",
+      "noEmployees": "Noch niemand hat diese Rolle.",
+      "ownRole": "Ihre eigene Rolle können Sie nicht ändern.",
+      "beyondOwn": "Diese Rolle hat Berechtigungen, die Sie nicht haben, deshalb können Sie sie nicht ändern.",
+      "access": "Berechtigungen ansehen",
+      "edit": "Bearbeiten",
+      "copy": "Ähnliche Rolle erstellen",
+      "delete": "Löschen"
+    },
+    "employees": {
+      "hint": "Ändern Sie die Rolle einer Person in der Liste neben ihrem Namen, oder markieren Sie mehrere Personen und geben Sie allen auf einmal eine Rolle.",
+      "selected": "Ausgewählt: {{count}}",
+      "pickRole": "Rolle wählen",
+      "assign": "Rolle zuweisen",
+      "clearSelection": "Auswahl aufheben",
+      "selectAll": "Alle auswählen",
+      "name": "Name",
+      "role": "Rolle",
+      "select": "{{name}} auswählen",
+      "you": "Sie",
+      "roleOf": "Rolle von {{name}}",
+      "noRole": "Keine Rolle",
+      "access": "Berechtigungen dieser Person ansehen",
+      "accessThrough": "Was die Person über die Rolle „{{role}}“ tun darf.",
+      "noRoleAccess": "Diese Person hat keine Rolle und kann keinen Bereich der App nutzen."
+    },
+    "deleteDialog": {
+      "title": "Rolle löschen",
+      "description": "Die Rolle „{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.",
+      "confirm": "Löschen"
+    },
+    "editor": {
+      "addTitle": "Neue Rolle",
+      "editTitle": "Rolle bearbeiten",
+      "description": "Geben Sie der Rolle einen Namen und markieren Sie, was sie erlaubt. Vor dem Speichern sehen Sie eine Zusammenfassung ihrer Berechtigungen.",
+      "fromScratch": "Leer beginnen",
+      "fromTemplate": "Vorlage „{{name}}“",
+      "fromRole": "Wie die Rolle „{{name}}“",
+      "copyName": "{{name}} (Kopie)",
+      "search": "Berechtigungen suchen",
+      "selectAll": "Alle auswählen",
+      "clearAll": "Alle entfernen",
+      "noMatch": "Keine Berechtigung passt zu dieser Suche.",
+      "groupCount": "{{count}} von {{total}}",
+      "toggleGroup": "Alle Berechtigungen für {{group}}",
+      "notYours": "Sie haben diese Berechtigung selbst nicht und können sie daher nicht vergeben.",
+      "requires": "Braucht diese, die mitvergeben werden: {{names}}",
+      "listSeparator": ", ",
+      "cancel": "Abbrechen",
+      "review": "Prüfen und speichern",
+      "back": "Zurück",
+      "save": "Rolle speichern",
+      "saving": "Wird gespeichert...",
+      "reviewTitle": "Berechtigungen der Rolle „{{name}}“",
+      "reviewDescription": "Prüfen Sie diese Zusammenfassung: Wer diese Rolle hat, darf nur das Markierte tun."
+    },
+    "summary": {
+      "count": "{{count}} von {{total}} Berechtigungen",
+      "allowed": "Erlaubt",
+      "notAllowed": "Nicht erlaubt"
+    },
+    "fields": {
+      "name": "Name der Rolle",
+      "description": "Beschreibung",
+      "startFrom": "Beginnen mit",
+      "permissions": "Berechtigungen"
+    },
+    "hints": {
+      "description": "Optional; zum Beispiel, für wen diese Rolle gedacht ist."
+    },
+    "groups": {
+      "patients": "Patienten",
+      "treatments": "Behandlungen",
+      "appointments": "Termine",
+      "finance": "Finanzen",
+      "workHours": "Arbeitszeiten",
+      "employees": "Mitarbeiter",
+      "settings": "Praxiseinstellungen",
+      "database": "Datenbank"
+    },
+    "permissions": {
+      "patients": {
+        "view": "Patientenliste und Akten ansehen",
+        "create": "Neue Patienten aufnehmen",
+        "edit": "Patientendaten bearbeiten",
+        "alerts": "Medizinische Warnhinweise erfassen und entfernen",
+        "history": "Behandlungen eines Patienten in anderen Praxen ansehen"
+      },
+      "treatments": {
+        "view": "Behandlungen eines Patienten ansehen",
+        "create": "Behandlungen erfassen",
+        "edit": "Behandlungen bearbeiten",
+        "delete": "Behandlungen löschen"
+      },
+      "appointments": {
+        "view": "Termine ansehen",
+        "create": "Termine vergeben",
+        "edit": "Termine ändern",
+        "cancel": "Termine absagen"
+      },
+      "finance": {
+        "view": "Kosten, Zahlungen und offene Beträge ansehen",
+        "record": "Behandlungskosten und Zahlungen erfassen",
+        "manageAll": "Von anderen erfasste Zahlungen bearbeiten und löschen"
+      },
+      "workHours": {
+        "own": "Eigenes Kommen und Gehen erfassen",
+        "viewAll": "Arbeitszeiten und Berichte aller Mitarbeiter ansehen",
+        "manageAll": "Arbeitszeiten anderer erfassen, bearbeiten und löschen"
+      },
+      "employees": {
+        "add": "Kollegen zur Praxis hinzufügen",
+        "edit": "Arztstatus und Geburtsdatum von Kollegen festlegen",
+        "roles": "Rollen verwalten und Mitarbeitern zuweisen"
+      },
+      "settings": {
+        "clinic": "Praxiseinstellungen ändern, etwa die Währung und die genutzten Bereiche"
+      },
+      "database": {
+        "backup": "Sicherungen erstellen",
+        "restore": "Sicherungen wiederherstellen",
+        "clear": "Alle Daten auf diesem Computer löschen"
+      }
+    },
+    "templates": {
+      "doctor": {
+        "name": "Arzt",
+        "description": "Sieht und erfasst Akten, Behandlungen und Termine der Patienten und sieht die Finanzen."
+      },
+      "assistant": {
+        "name": "Assistenz",
+        "description": "Sieht Akten und Termine der Patienten und erfasst Behandlungen und medizinische Warnhinweise."
+      },
+      "receptionist": {
+        "name": "Empfang",
+        "description": "Nimmt Patienten auf, verwaltet Termine und erfasst Zahlungen."
+      },
+      "accountant": {
+        "name": "Buchhaltung",
+        "description": "Verwaltet alle Finanzen und sieht die Arbeitszeiten der Mitarbeiter."
+      },
+      "staff": {
+        "name": "Mitarbeiter",
+        "description": "Die Berechtigungen, mit denen die Standardrolle Mitarbeiter beginnt."
+      }
+    },
+    "errors": {
+      "denied": "Ihre Rolle erlaubt das nicht. Bitten Sie die Praxisinhaberin oder den Praxisinhaber, Ihrer Rolle diese Berechtigung zu geben.",
+      "nameRequired": "Geben Sie einen Namen für die Rolle ein.",
+      "nameTooLong": "Ein Rollenname darf höchstens {{max}} Zeichen haben.",
+      "descriptionTooLong": "Die Beschreibung darf höchstens {{max}} Zeichen haben.",
+      "duplicateName": "Eine Rolle mit diesem Namen gibt es bereits. Wählen Sie einen anderen Namen.",
+      "notFound": "Diese Rolle wurde nicht gefunden.",
+      "managerFixed": "Die Rolle Inhaber kann nicht geändert werden.",
+      "defaultRole": "Die Standardrolle Mitarbeiter kann nicht gelöscht werden.",
+      "inUse": "{{count}} Personen haben diese Rolle. Geben Sie ihnen zuerst eine andere Rolle und löschen Sie sie dann.",
+      "ownRole": "Ihre eigene Rolle können Sie nicht ändern.",
+      "beyondOwn": "Sie können keine Berechtigung vergeben, die Sie selbst nicht haben, und keine Rolle oder Person ändern, die mehr Berechtigungen hat als Sie.",
+      "unknownUser": "Diese Person ist auf diesem Computer nicht vorhanden."
+    }
   },
   "language": {
     "label": "Sprache",
@@ -1081,10 +1254,7 @@
     "clinic": {
       "title": "Praxisbereiche",
       "workHours": "Arbeitszeiten der Mitarbeitenden",
-      "workHoursHint": "Kommen und Gehen der Mitarbeitenden erfassen, mit Monatsbericht",
-      "errors": {
-        "notAllowed": "Nur Praxisinhaber können Praxisbereiche ein- oder ausschalten."
-      }
+      "workHoursHint": "Kommen und Gehen der Mitarbeitenden erfassen, mit Monatsbericht"
     },
     "users": {
       "title": "Benutzer der Praxis"

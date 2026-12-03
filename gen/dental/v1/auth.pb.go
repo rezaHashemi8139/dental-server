@@ -28,7 +28,7 @@ type User struct {
 	// 16 raw UUID bytes.
 	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Empty for an account that has not signed up yet: one a clinic created
-	// (MemberService.CreateUser) and its person has not claimed (SignUpRequest.claim_code).
+	// (MemberService.CreateUser) and its person has not registered (AuthService.SignUp).
 	// Such an account cannot log in.
 	Username      string `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
 	FullName      string `protobuf:"bytes,3,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
@@ -103,11 +103,7 @@ type SignUpRequest struct {
 	Phone string `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty"`
 	// Optional email address, at most 254 characters; empty for none. Contact
 	// information only: several accounts may share one, and it is not used to log in.
-	Email string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
-	// The claim code a clinic was given for this person (CreateUserResponse.claim_code),
-	// to sign up for the account the clinic created; empty otherwise. Not
-	// case-sensitive; spaces and '-' are ignored.
-	ClaimCode     string `protobuf:"bytes,7,opt,name=claim_code,json=claimCode,proto3" json:"claim_code,omitempty"`
+	Email         string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -180,13 +176,6 @@ func (x *SignUpRequest) GetPhone() string {
 func (x *SignUpRequest) GetEmail() string {
 	if x != nil {
 		return x.Email
-	}
-	return ""
-}
-
-func (x *SignUpRequest) GetClaimCode() string {
-	if x != nil {
-		return x.ClaimCode
 	}
 	return ""
 }
@@ -1110,7 +1099,7 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1b\n" +
-	"\tfull_name\x18\x03 \x01(\tR\bfullName\"\xb0\x04\n" +
+	"\tfull_name\x18\x03 \x01(\tR\bfullName\"\x85\x04\n" +
 	"\rSignUpRequest\x129\n" +
 	"\busername\x18\x01 \x01(\tB\x1d\xbaH\x1ar\x182\x16^[A-Za-z0-9._-]{3,32}$R\busername\x12\xeb\x01\n" +
 	"\bpassword\x18\x02 \x01(\tB\xce\x01\xbaH\xca\x01\xba\x01\xc1\x01\n" +
@@ -1119,9 +1108,8 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"\bidentity\x18\x04 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\x12-\n" +
 	"\x05phone\x18\x05 \x01(\tB\x17\xbaH\x14r\x122\x10^\\+?[0-9]{7,15}$R\x05phone\x12#\n" +
 	"\x05email\x18\x06 \x01(\tB\r\xbaH\n" +
-	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\x12;\n" +
-	"\n" +
-	"claim_code\x18\a \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9 -]{0,32}$R\tclaimCode\"5\n" +
+	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05emailJ\x04\b\a\x10\bR\n" +
+	"claim_code\"5\n" +
 	"\x0eSignUpResponse\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\"\xfc\x01\n" +
 	"\fLoginRequest\x120\n" +

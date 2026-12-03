@@ -62,13 +62,12 @@ type MemberServiceClient interface {
 	ListMembers(context.Context, *v1.ListMembersRequest) (*v1.ListMembersResponse, error)
 	// Finds the account with an identification code. Fails with NOT_FOUND "user_not_found".
 	FindUser(context.Context, *v1.FindUserRequest) (*v1.FindUserResponse, error)
-	// Creates an account for someone who has none, without a username or password:
-	// it cannot log in until its person signs up for it (AuthService.SignUp) with the
-	// claim code returned here, which the clinic gives them. Until then User.username
-	// is empty. If an account with this identity already exists, returns it instead
-	// (created = false) and changes nothing, except that the account's creator, while
-	// nobody has signed up for it, gets a new claim code (the old one stops working),
-	// e.g. when the first was lost.
+	// Creates an account for someone who has none, without a username or password,
+	// as if they had not signed up: it cannot log in until its person signs up
+	// (AuthService.SignUp) with the same identification code, which keeps this
+	// account and everything set on it. Until then User.username is empty. If an
+	// account with this identity already exists, returns it instead (created = false)
+	// and changes nothing.
 	//
 	// Fails with "invalid_argument".
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
@@ -241,13 +240,12 @@ type MemberServiceHandler interface {
 	ListMembers(context.Context, *v1.ListMembersRequest) (*v1.ListMembersResponse, error)
 	// Finds the account with an identification code. Fails with NOT_FOUND "user_not_found".
 	FindUser(context.Context, *v1.FindUserRequest) (*v1.FindUserResponse, error)
-	// Creates an account for someone who has none, without a username or password:
-	// it cannot log in until its person signs up for it (AuthService.SignUp) with the
-	// claim code returned here, which the clinic gives them. Until then User.username
-	// is empty. If an account with this identity already exists, returns it instead
-	// (created = false) and changes nothing, except that the account's creator, while
-	// nobody has signed up for it, gets a new claim code (the old one stops working),
-	// e.g. when the first was lost.
+	// Creates an account for someone who has none, without a username or password,
+	// as if they had not signed up: it cannot log in until its person signs up
+	// (AuthService.SignUp) with the same identification code, which keeps this
+	// account and everything set on it. Until then User.username is empty. If an
+	// account with this identity already exists, returns it instead (created = false)
+	// and changes nothing.
 	//
 	// Fails with "invalid_argument".
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)

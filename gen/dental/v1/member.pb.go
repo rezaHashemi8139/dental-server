@@ -295,12 +295,15 @@ type CreateUserRequest struct {
 	// replaces the full name, phone and email when signing up.
 	// 1–100 characters.
 	FullName string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
-	// Mobile number: 7–15 digits, optionally starting with '+'.
+	// Optional mobile number: 7–15 digits, optionally starting with '+'; empty for none.
 	Phone string `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty"`
 	// Same rules as SignUpRequest.email.
 	Email string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
 	// The person is a doctor (see Member.is_doctor).
-	IsDoctor      bool `protobuf:"varint,7,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	IsDoctor bool `protobuf:"varint,7,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	// Optional birth date (Member.birth_date): Gregorian "YYYY-MM-DD", or empty for
+	// none. An existing account keeps its own (see SetMemberBirthDate).
+	BirthDate     string `protobuf:"bytes,8,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -370,6 +373,13 @@ func (x *CreateUserRequest) GetIsDoctor() bool {
 	return false
 }
 
+func (x *CreateUserRequest) GetBirthDate() string {
+	if x != nil {
+		return x.BirthDate
+	}
+	return ""
+}
+
 type CreateUserResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	User  *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
@@ -377,11 +387,7 @@ type CreateUserResponse struct {
 	Created bool `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"`
 	// The account is a doctor: as asked for a new account; for an existing one, as
 	// it already was (CreateUser changes nothing; see SetMemberDoctor).
-	IsDoctor bool `protobuf:"varint,3,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
-	// The code the person needs to sign up for this account (SignUpRequest.claim_code),
-	// e.g. "K7QM-3XPA": give it to them. Shown only here, once; the server keeps only
-	// its hash. Empty when no new code was made (see CreateUser).
-	ClaimCode     string `protobuf:"bytes,4,opt,name=claim_code,json=claimCode,proto3" json:"claim_code,omitempty"`
+	IsDoctor      bool `protobuf:"varint,3,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -435,13 +441,6 @@ func (x *CreateUserResponse) GetIsDoctor() bool {
 		return x.IsDoctor
 	}
 	return false
-}
-
-func (x *CreateUserResponse) GetClaimCode() string {
-	if x != nil {
-		return x.ClaimCode
-	}
-	return ""
 }
 
 type AddMemberRequest struct {
@@ -934,20 +933,21 @@ const file_dental_v1_member_proto_rawDesc = "" +
 	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"T\n" +
 	"\x10FindUserResponse\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x12\x1b\n" +
-	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"\x95\x02\n" +
+	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"\xdf\x02\n" +
 	"\x11CreateUserRequest\x12=\n" +
 	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\x12&\n" +
-	"\tfull_name\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18dR\bfullName\x12-\n" +
-	"\x05phone\x18\x05 \x01(\tB\x17\xbaH\x14r\x122\x10^\\+?[0-9]{7,15}$R\x05phone\x12#\n" +
+	"\tfull_name\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18dR\bfullName\x120\n" +
+	"\x05phone\x18\x05 \x01(\tB\x1a\xbaH\x17\xd8\x01\x01r\x122\x10^\\+?[0-9]{7,15}$R\x05phone\x12#\n" +
 	"\x05email\x18\x06 \x01(\tB\r\xbaH\n" +
 	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\x12\x1b\n" +
-	"\tis_doctor\x18\a \x01(\bR\bisDoctorJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\busernameR\x12temporary_password\"\x8f\x01\n" +
+	"\tis_doctor\x18\a \x01(\bR\bisDoctor\x12E\n" +
+	"\n" +
+	"birth_date\x18\b \x01(\tB&\xbaH#r!2\x1f^([0-9]{4}-[0-9]{2}-[0-9]{2})?$R\tbirthDateJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\busernameR\x12temporary_password\"\x82\x01\n" +
 	"\x12CreateUserResponse\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x12\x18\n" +
 	"\acreated\x18\x02 \x01(\bR\acreated\x12\x1b\n" +
-	"\tis_doctor\x18\x03 \x01(\bR\bisDoctor\x12\x1d\n" +
-	"\n" +
-	"claim_code\x18\x04 \x01(\tR\tclaimCode\"_\n" +
+	"\tis_doctor\x18\x03 \x01(\bR\bisDoctorJ\x04\b\x04\x10\x05R\n" +
+	"claim_code\"_\n" +
 	"\x10AddMemberRequest\x12\x19\n" +
 	"\bis_admin\x18\x02 \x01(\bR\aisAdmin\x12 \n" +
 	"\auser_id\x18\x03 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userIdJ\x04\b\x01\x10\x02R\busername\">\n" +
