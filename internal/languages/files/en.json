@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 89,
+    "version": 90,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -991,6 +991,9 @@
     "resolve": "Review",
     "fix": "Edit",
     "noCity": "Not specified",
+    "sameCity": "Same city",
+    "sameProvince": "Same province",
+    "suggestions": "Similar registered suppliers",
     "kinds": {
       "individual": "Individual",
       "company": "Company",
@@ -1011,19 +1014,6 @@
       "addTitle": "New supplier",
       "editTitle": "Edit supplier",
       "description": "These details are shared with other clinics that use the same supplier."
-    },
-    "search": {
-      "title": "Add supplier",
-      "description": "Another clinic may have added this supplier already: find it and add it. The nearest come first.",
-      "placeholder": "Name or phone number",
-      "minChars": "Type at least {{min}} characters.",
-      "searching": "Searching...",
-      "noResults": "Not found. You can add it as new.",
-      "sameCity": "Same city",
-      "sameProvince": "Same province",
-      "add": "Add",
-      "more": "More results",
-      "create": "Add a new supplier"
     },
     "existing": {
       "title": "Duplicate supplier",

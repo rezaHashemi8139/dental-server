@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 89,
+    "version": 90,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -991,6 +991,9 @@
     "resolve": "Prüfen",
     "fix": "Bearbeiten",
     "noCity": "Nicht angegeben",
+    "sameCity": "Gleiche Stadt",
+    "sameProvince": "Gleiche Provinz",
+    "suggestions": "Ähnliche erfasste Lieferanten",
     "kinds": {
       "individual": "Person",
       "company": "Unternehmen",
@@ -1011,19 +1014,6 @@
       "addTitle": "Neuer Lieferant",
       "editTitle": "Lieferant bearbeiten",
       "description": "Diese Angaben werden mit anderen Praxen geteilt, die denselben Lieferanten nutzen."
-    },
-    "search": {
-      "title": "Lieferant hinzufügen",
-      "description": "Vielleicht hat eine andere Praxis diesen Lieferanten schon erfasst: Suchen und hinzufügen. Die nächstgelegenen zuerst.",
-      "placeholder": "Name oder Telefonnummer",
-      "minChars": "Geben Sie mindestens {{min}} Zeichen ein.",
-      "searching": "Suche läuft...",
-      "noResults": "Nicht gefunden. Sie können ihn neu erfassen.",
-      "sameCity": "Gleiche Stadt",
-      "sameProvince": "Gleiche Provinz",
-      "add": "Hinzufügen",
-      "more": "Weitere Ergebnisse",
-      "create": "Neuen Lieferanten erfassen"
     },
     "existing": {
       "title": "Doppelter Lieferant",
