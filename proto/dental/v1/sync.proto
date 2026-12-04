@@ -4,6 +4,7 @@ package dental.v1;
 
 import "buf/validate/validate.proto";
 import "dental/v1/patient.proto";
+import "dental/v1/supplier.proto";
 
 // Keeps the records of a clinic the same on all its installations. Every
 // installation works on its own local database, offline too, and marks what it
@@ -20,6 +21,8 @@ import "dental/v1/patient.proto";
 //   latest. Versions never change.
 // - Appointments belong to the clinic that booked them; only that clinic's
 //   installations receive or change them.
+// - Suppliers (Supplier) are shared by every clinic linked to them: a clinic gets
+//   the suppliers it has sent itself (see SupplierService for who may change them).
 // - The latest change wins (by `updated_at`), record by record.
 // - Financial data is never synced: these messages have no field for it.
 //
@@ -42,18 +45,21 @@ message PushRequest {
   // and left as it is: versions never change.
   repeated MedicalAlert medical_alerts = 3 [(buf.validate.field).repeated.max_items = 500];
   repeated Appointment appointments = 4 [(buf.validate.field).repeated.max_items = 500];
+  // New or changed suppliers, and suppliers found with SupplierService.SearchSuppliers
+  // that the clinic starts using (see SupplierService).
+  repeated Supplier suppliers = 5 [(buf.validate.field).repeated.max_items = 500];
 
   option (buf.validate.message).cel = {
     id: "push_size"
     message: "at most 500 records per request"
-    expression: "size(this.patients) + size(this.treatments) + size(this.medical_alerts) + size(this.appointments) <= 500"
+    expression: "size(this.patients) + size(this.treatments) + size(this.medical_alerts) + size(this.appointments) + size(this.suppliers) <= 500"
   };
 }
 
 // A record the server did not store and never will as it is: the client should
 // stop sending it until it is changed.
 message RejectedRecord {
-  // Patient.id, Treatment.id, MedicalAlert.id or Appointment.id.
+  // Patient.id, Treatment.id, MedicalAlert.id, Appointment.id or Supplier.id.
   bytes id = 1;
   // Why, as a stable code:
   // - "invalid_patient_id": Patient.id does not match its identity;
@@ -64,8 +70,19 @@ message RejectedRecord {
   // - "other_clinic": the treatment or appointment id belongs to another clinic's
   //   treatment or appointment;
   // - "entry_mismatch": MedicalAlert.entry_id is an alert of another patient, or
-  //   MedicalAlert.id is already a version of another alert.
+  //   MedicalAlert.id is already a version of another alert;
+  // - "unknown_city": Supplier.city_id is not a City.id;
+  // - "invalid_supplier_name": Supplier.name has nothing left as a name key (e.g.
+  //   only tatweels);
+  // - "supplier_mobile_taken", "supplier_landline_taken", "supplier_name_taken":
+  //   the supplier would be the same as another one (see SupplierService), by its
+  //   mobile, its landline or its name and city; existing_id names that one. When
+  //   several match, mobile comes before landline, and landline before name. A
+  //   rejected change of a supplier leaves the server's details as they are.
   string reason = 2;
+  // For the supplier_*_taken reasons: the Supplier.id of the existing supplier
+  // (16 bytes). Empty otherwise.
+  bytes existing_id = 3;
 }
 
 message PushResponse {
@@ -95,4 +112,6 @@ message PullResponse {
   repeated MedicalAlert medical_alerts = 5;
   // The session clinic's appointments, tombstones (deleted_at) included.
   repeated Appointment appointments = 6;
+  // Suppliers the clinic is linked to that changed, or that it was just linked to.
+  repeated Supplier suppliers = 7;
 }

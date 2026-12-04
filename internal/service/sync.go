@@ -15,7 +15,7 @@ import (
 	"dental-server/gen/dental/v1/dentalv1connect"
 )
 
-// SyncService keeps a clinic's patients, treatments and appointments the same on all its
+// SyncService keeps a clinic's patients, treatments, appointments and suppliers the same on all its
 // installations (see proto/dental/v1/sync.proto). Request fields are checked by
 // ValidateInterceptor; the handlers check what the rules there cannot.
 type SyncService struct {
@@ -163,6 +163,17 @@ func (s *SyncService) Push(ctx context.Context, req *dentalv1.PushRequest) (*den
 			return nil, internal(err)
 		case reason != "":
 			reject(a.GetId(), reason)
+		default:
+			res.Accepted++
+		}
+	}
+	for _, s := range req.GetSuppliers() {
+		reason, existing, err := pushSupplier(ctx, tx, session, s, now)
+		switch {
+		case err != nil:
+			return nil, internal(err)
+		case reason != "":
+			res.Rejected = append(res.Rejected, &dentalv1.RejectedRecord{Id: s.GetId(), Reason: reason, ExistingId: existing})
 		default:
 			res.Accepted++
 		}
@@ -414,12 +425,22 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
+	// Like patients: new to the clinic when its details changed or when it was just linked.
+	suppliers, supplierRevisions, err := querySuppliers(ctx, s.d.DB, `
+		SELECT `+supplierColumns+`, GREATEST(s.revision, cs.revision) AS changed
+		FROM clinic_suppliers cs JOIN suppliers s ON s.id = cs.supplier_id
+		WHERE cs.clinic_id = $1 AND GREATEST(s.revision, cs.revision) > $2
+		ORDER BY changed LIMIT $3`,
+		session.ClinicID, since, pullPageSize)
+	if err != nil {
+		return nil, internal(err)
+	}
 
 	// A full page may have more after it. Only what is below the end of every full
 	// page is complete, so the response stops there and the client asks again.
 	res := &dentalv1.PullResponse{Revision: since}
 	upTo := int64(math.MaxInt64)
-	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions, appointmentRevisions} {
+	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions, appointmentRevisions, supplierRevisions} {
 		if len(revisions) >= pullPageSize {
 			upTo = min(upTo, revisions[len(revisions)-1])
 			res.HasMore = true
@@ -447,6 +468,12 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 		if appointmentRevisions[i] <= upTo {
 			res.Appointments = append(res.Appointments, a)
 			res.Revision = max(res.Revision, appointmentRevisions[i])
+		}
+	}
+	for i, sup := range suppliers {
+		if supplierRevisions[i] <= upTo {
+			res.Suppliers = append(res.Suppliers, sup)
+			res.Revision = max(res.Revision, supplierRevisions[i])
 		}
 	}
 	return res, nil

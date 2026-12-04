@@ -32,6 +32,9 @@ type PushRequest struct {
 	// and left as it is: versions never change.
 	MedicalAlerts []*MedicalAlert `protobuf:"bytes,3,rep,name=medical_alerts,json=medicalAlerts,proto3" json:"medical_alerts,omitempty"`
 	Appointments  []*Appointment  `protobuf:"bytes,4,rep,name=appointments,proto3" json:"appointments,omitempty"`
+	// New or changed suppliers, and suppliers found with SupplierService.SearchSuppliers
+	// that the clinic starts using (see SupplierService).
+	Suppliers     []*Supplier `protobuf:"bytes,5,rep,name=suppliers,proto3" json:"suppliers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -94,11 +97,18 @@ func (x *PushRequest) GetAppointments() []*Appointment {
 	return nil
 }
 
+func (x *PushRequest) GetSuppliers() []*Supplier {
+	if x != nil {
+		return x.Suppliers
+	}
+	return nil
+}
+
 // A record the server did not store and never will as it is: the client should
 // stop sending it until it is changed.
 type RejectedRecord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Patient.id, Treatment.id, MedicalAlert.id or Appointment.id.
+	// Patient.id, Treatment.id, MedicalAlert.id, Appointment.id or Supplier.id.
 	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Why, as a stable code:
 	// - "invalid_patient_id": Patient.id does not match its identity;
@@ -109,8 +119,19 @@ type RejectedRecord struct {
 	// - "other_clinic": the treatment or appointment id belongs to another clinic's
 	//   treatment or appointment;
 	// - "entry_mismatch": MedicalAlert.entry_id is an alert of another patient, or
-	//   MedicalAlert.id is already a version of another alert.
-	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	//   MedicalAlert.id is already a version of another alert;
+	// - "unknown_city": Supplier.city_id is not a City.id;
+	// - "invalid_supplier_name": Supplier.name has nothing left as a name key (e.g.
+	//   only tatweels);
+	// - "supplier_mobile_taken", "supplier_landline_taken", "supplier_name_taken":
+	//   the supplier would be the same as another one (see SupplierService), by its
+	//   mobile, its landline or its name and city; existing_id names that one. When
+	//   several match, mobile comes before landline, and landline before name. A
+	//   rejected change of a supplier leaves the server's details as they are.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// For the supplier_*_taken reasons: the Supplier.id of the existing supplier
+	// (16 bytes). Empty otherwise.
+	ExistingId    []byte `protobuf:"bytes,3,opt,name=existing_id,json=existingId,proto3" json:"existing_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -157,6 +178,13 @@ func (x *RejectedRecord) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *RejectedRecord) GetExistingId() []byte {
+	if x != nil {
+		return x.ExistingId
+	}
+	return nil
 }
 
 type PushResponse struct {
@@ -273,7 +301,9 @@ type PullResponse struct {
 	// (recorded_by is empty): only the admin panel shows those.
 	MedicalAlerts []*MedicalAlert `protobuf:"bytes,5,rep,name=medical_alerts,json=medicalAlerts,proto3" json:"medical_alerts,omitempty"`
 	// The session clinic's appointments, tombstones (deleted_at) included.
-	Appointments  []*Appointment `protobuf:"bytes,6,rep,name=appointments,proto3" json:"appointments,omitempty"`
+	Appointments []*Appointment `protobuf:"bytes,6,rep,name=appointments,proto3" json:"appointments,omitempty"`
+	// Suppliers the clinic is linked to that changed, or that it was just linked to.
+	Suppliers     []*Supplier `protobuf:"bytes,7,rep,name=suppliers,proto3" json:"suppliers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -350,27 +380,37 @@ func (x *PullResponse) GetAppointments() []*Appointment {
 	return nil
 }
 
+func (x *PullResponse) GetSuppliers() []*Supplier {
+	if x != nil {
+		return x.Suppliers
+	}
+	return nil
+}
+
 var File_dental_v1_sync_proto protoreflect.FileDescriptor
 
 const file_dental_v1_sync_proto_rawDesc = "" +
 	"\n" +
-	"\x14dental/v1/sync.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17dental/v1/patient.proto\"\xbb\x03\n" +
+	"\x14dental/v1/sync.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17dental/v1/patient.proto\x1a\x18dental/v1/supplier.proto\"\x90\x04\n" +
 	"\vPushRequest\x129\n" +
 	"\bpatients\x18\x01 \x03(\v2\x12.dental.v1.PatientB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\bpatients\x12?\n" +
 	"\n" +
 	"treatments\x18\x02 \x03(\v2\x14.dental.v1.TreatmentB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\n" +
 	"treatments\x12I\n" +
 	"\x0emedical_alerts\x18\x03 \x03(\v2\x17.dental.v1.MedicalAlertB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\rmedicalAlerts\x12E\n" +
-	"\fappointments\x18\x04 \x03(\v2\x16.dental.v1.AppointmentB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\fappointments:\x9d\x01\xbaH\x99\x01\x1a\x96\x01\n" +
-	"\tpush_size\x12\x1fat most 500 records per request\x1ahsize(this.patients) + size(this.treatments) + size(this.medical_alerts) + size(this.appointments) <= 500\"8\n" +
+	"\fappointments\x18\x04 \x03(\v2\x16.dental.v1.AppointmentB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\fappointments\x12<\n" +
+	"\tsuppliers\x18\x05 \x03(\v2\x13.dental.v1.SupplierB\t\xbaH\x06\x92\x01\x03\x10\xf4\x03R\tsuppliers:\xb4\x01\xbaH\xb0\x01\x1a\xad\x01\n" +
+	"\tpush_size\x12\x1fat most 500 records per request\x1a\x7fsize(this.patients) + size(this.treatments) + size(this.medical_alerts) + size(this.appointments) + size(this.suppliers) <= 500\"Y\n" +
 	"\x0eRejectedRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"a\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x1f\n" +
+	"\vexisting_id\x18\x03 \x01(\fR\n" +
+	"existingId\"a\n" +
 	"\fPushResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\rR\baccepted\x125\n" +
 	"\brejected\x18\x02 \x03(\v2\x19.dental.v1.RejectedRecordR\brejected\"=\n" +
 	"\vPullRequest\x12.\n" +
-	"\x0esince_revision\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\rsinceRevision\"\xa7\x02\n" +
+	"\x0esince_revision\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\rsinceRevision\"\xda\x02\n" +
 	"\fPullResponse\x12.\n" +
 	"\bpatients\x18\x01 \x03(\v2\x12.dental.v1.PatientR\bpatients\x124\n" +
 	"\n" +
@@ -379,7 +419,8 @@ const file_dental_v1_sync_proto_rawDesc = "" +
 	"\brevision\x18\x03 \x01(\x03R\brevision\x12\x19\n" +
 	"\bhas_more\x18\x04 \x01(\bR\ahasMore\x12>\n" +
 	"\x0emedical_alerts\x18\x05 \x03(\v2\x17.dental.v1.MedicalAlertR\rmedicalAlerts\x12:\n" +
-	"\fappointments\x18\x06 \x03(\v2\x16.dental.v1.AppointmentR\fappointments2\x83\x01\n" +
+	"\fappointments\x18\x06 \x03(\v2\x16.dental.v1.AppointmentR\fappointments\x121\n" +
+	"\tsuppliers\x18\a \x03(\v2\x13.dental.v1.SupplierR\tsuppliers2\x83\x01\n" +
 	"\vSyncService\x129\n" +
 	"\x04Push\x12\x16.dental.v1.PushRequest\x1a\x17.dental.v1.PushResponse\"\x00\x129\n" +
 	"\x04Pull\x12\x16.dental.v1.PullRequest\x1a\x17.dental.v1.PullResponse\"\x00B\x85\x01\n" +
@@ -409,26 +450,29 @@ var file_dental_v1_sync_proto_goTypes = []any{
 	(*Treatment)(nil),      // 6: dental.v1.Treatment
 	(*MedicalAlert)(nil),   // 7: dental.v1.MedicalAlert
 	(*Appointment)(nil),    // 8: dental.v1.Appointment
+	(*Supplier)(nil),       // 9: dental.v1.Supplier
 }
 var file_dental_v1_sync_proto_depIdxs = []int32{
 	5,  // 0: dental.v1.PushRequest.patients:type_name -> dental.v1.Patient
 	6,  // 1: dental.v1.PushRequest.treatments:type_name -> dental.v1.Treatment
 	7,  // 2: dental.v1.PushRequest.medical_alerts:type_name -> dental.v1.MedicalAlert
 	8,  // 3: dental.v1.PushRequest.appointments:type_name -> dental.v1.Appointment
-	1,  // 4: dental.v1.PushResponse.rejected:type_name -> dental.v1.RejectedRecord
-	5,  // 5: dental.v1.PullResponse.patients:type_name -> dental.v1.Patient
-	6,  // 6: dental.v1.PullResponse.treatments:type_name -> dental.v1.Treatment
-	7,  // 7: dental.v1.PullResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
-	8,  // 8: dental.v1.PullResponse.appointments:type_name -> dental.v1.Appointment
-	0,  // 9: dental.v1.SyncService.Push:input_type -> dental.v1.PushRequest
-	3,  // 10: dental.v1.SyncService.Pull:input_type -> dental.v1.PullRequest
-	2,  // 11: dental.v1.SyncService.Push:output_type -> dental.v1.PushResponse
-	4,  // 12: dental.v1.SyncService.Pull:output_type -> dental.v1.PullResponse
-	11, // [11:13] is the sub-list for method output_type
-	9,  // [9:11] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	9,  // 4: dental.v1.PushRequest.suppliers:type_name -> dental.v1.Supplier
+	1,  // 5: dental.v1.PushResponse.rejected:type_name -> dental.v1.RejectedRecord
+	5,  // 6: dental.v1.PullResponse.patients:type_name -> dental.v1.Patient
+	6,  // 7: dental.v1.PullResponse.treatments:type_name -> dental.v1.Treatment
+	7,  // 8: dental.v1.PullResponse.medical_alerts:type_name -> dental.v1.MedicalAlert
+	8,  // 9: dental.v1.PullResponse.appointments:type_name -> dental.v1.Appointment
+	9,  // 10: dental.v1.PullResponse.suppliers:type_name -> dental.v1.Supplier
+	0,  // 11: dental.v1.SyncService.Push:input_type -> dental.v1.PushRequest
+	3,  // 12: dental.v1.SyncService.Pull:input_type -> dental.v1.PullRequest
+	2,  // 13: dental.v1.SyncService.Push:output_type -> dental.v1.PushResponse
+	4,  // 14: dental.v1.SyncService.Pull:output_type -> dental.v1.PullResponse
+	13, // [13:15] is the sub-list for method output_type
+	11, // [11:13] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_sync_proto_init() }
@@ -437,6 +481,7 @@ func file_dental_v1_sync_proto_init() {
 		return
 	}
 	file_dental_v1_patient_proto_init()
+	file_dental_v1_supplier_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
