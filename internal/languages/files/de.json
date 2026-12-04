@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 88,
+    "version": 89,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -19,6 +19,8 @@
     "patients": "Patienten",
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
+    "expenses": "Praxisausgaben",
+    "suppliers": "Lieferanten",
     "employees": "Kollegenverwaltung",
     "database": "Datenbank",
     "roles": "Rollen und Berechtigungen",
@@ -692,6 +694,367 @@
       "credit": "Guthaben des Patienten"
     }
   },
+  "expenses": {
+    "nav": {
+      "label": "Ausgabenbereiche",
+      "dashboard": "Übersicht",
+      "recurring": "Wiederkehrende Ausgaben",
+      "purchases": "Allgemeine Einkäufe",
+      "services": "Dienstleistungen und Reparaturen",
+      "supplies": "Medizinischer Bedarf",
+      "collaborations": "Externe Zusammenarbeit"
+    },
+    "dashboard": {
+      "title": "Praxisausgaben",
+      "description": "Was die Praxis in jedem Monat bezahlt hat und was sie ihren Lieferanten jetzt schuldet. Nur auf diesem Computer.",
+      "paid": "Bezahlt in diesem Monat",
+      "outstanding": "Aktuelle Schulden bei Lieferanten",
+      "bySection": "Zahlungen nach Bereich",
+      "owedSuppliers": "Schulden bei Lieferanten",
+      "owedDescription": "Offene Beträge nicht stornierter Rechnungen, die höchsten zuerst.",
+      "nothingOwed": "Sie schulden keinem Lieferanten etwas.",
+      "recent": "Letzte Zahlungen in diesem Monat",
+      "nothingPaid": "In diesem Monat wurde nichts bezahlt.",
+      "sections": {
+        "recurring": "Wiederkehrende Ausgaben",
+        "purchase": "Allgemeine Einkäufe",
+        "service": "Dienstleistungen und Reparaturen",
+        "supplies": "Medizinischer Bedarf",
+        "collaborations": "Externe Zusammenarbeit"
+      }
+    },
+    "sections": {
+      "recurring": {
+        "title": "Wiederkehrende Ausgaben",
+        "description": "Regelmäßig anfallende Ausgaben wie Miete, Gehälter oder Rechnungen, und jede ihrer Zahlungen."
+      },
+      "purchase": {
+        "title": "Allgemeine Einkäufe",
+        "description": "Nichtmedizinische Einkäufe der Praxis, etwa Büromaterial, Bewirtung oder Reinigungsmittel."
+      },
+      "service": {
+        "title": "Dienstleistungen und Reparaturen",
+        "description": "Bezahlte Dienstleistungen und Reparaturen, etwa Gerätewartung, Gebäudereparaturen oder Reinigung."
+      }
+    },
+    "add": {
+      "recurring": "Zahlung erfassen",
+      "purchase": "Einkauf erfassen",
+      "service": "Dienstleistung erfassen"
+    },
+    "dialog": {
+      "addTitle": {
+        "recurring": "Zahlung einer wiederkehrenden Ausgabe erfassen",
+        "purchase": "Einkauf erfassen",
+        "service": "Dienstleistung erfassen"
+      },
+      "editTitle": "Ausgabe bearbeiten"
+    },
+    "fields": {
+      "recurring": "Wiederkehrende Ausgabe",
+      "title": {
+        "purchase": "Was gekauft wurde",
+        "service": "Was gemacht wurde"
+      },
+      "category": "Kategorie",
+      "payee": "Empfänger",
+      "amount": "Gezahlter Betrag",
+      "paidOn": "Zahlungsdatum"
+    },
+    "placeholders": {
+      "recurring": "Wiederkehrende Ausgabe wählen"
+    },
+    "hints": {
+      "payee": {
+        "purchase": "Optional. Geschäft oder Verkäufer.",
+        "service": "Optional. Wer die Arbeit erledigt hat."
+      }
+    },
+    "noCategory": "Keine Kategorie",
+    "paidTo": "an {{name}}",
+    "list": {
+      "title": {
+        "recurring": "Zahlungen",
+        "purchase": "Einkäufe",
+        "service": "Dienstleistungen"
+      },
+      "search": "Titel, Empfänger oder Notizen durchsuchen",
+      "sum": "Summe",
+      "empty": "Noch nichts erfasst."
+    },
+    "deleteDialog": {
+      "title": "Ausgabe löschen",
+      "description": "„{{title}}“, {{amount}} am {{date}}, wird endgültig gelöscht."
+    },
+    "categories": {
+      "manage": "Kategorien",
+      "title": {
+        "purchase": "Einkaufskategorien",
+        "service": "Dienstleistungskategorien"
+      },
+      "description": "Eigene Kategorien der Praxis zum Ordnen ihrer Ausgaben. Eine Kategorie mit Ausgaben kann nicht gelöscht werden.",
+      "placeholder": "Name der Kategorie",
+      "add": "Hinzufügen",
+      "rename": "Umbenennen",
+      "empty": "Noch keine Kategorien."
+    },
+    "intervals": {
+      "day": "Tage",
+      "week": "Wochen",
+      "month": "Monate",
+      "year": "Jahre"
+    },
+    "every": {
+      "day": "Täglich",
+      "week": "Wöchentlich",
+      "month": "Monatlich",
+      "year": "Jährlich"
+    },
+    "everyN": {
+      "day": "Alle {{number}} Tage",
+      "week": "Alle {{number}} Wochen",
+      "month": "Alle {{number}} Monate",
+      "year": "Alle {{number}} Jahre"
+    },
+    "recurring": {
+      "title": "Wiederkehrende Ausgaben",
+      "add": "Neue wiederkehrende Ausgabe",
+      "addTitle": "Wiederkehrende Ausgabe hinzufügen",
+      "editTitle": "Wiederkehrende Ausgabe bearbeiten",
+      "dialogDescription": "Eine regelmäßig bezahlte Ausgabe. Jede Zahlung wird einzeln erfasst.",
+      "fields": {
+        "name": "Name",
+        "amount": "Üblicher Betrag",
+        "every": "Alle",
+        "unit": "Einheit"
+      },
+      "hints": {
+        "name": "Zum Beispiel Miete, das Gehalt der Rezeption oder die Stromrechnung.",
+        "amount": "Optional. Wird für jede Zahlung vorgeschlagen; leer lassen, wenn er schwankt."
+      },
+      "showArchived": "Archivierte anzeigen",
+      "empty": "Noch keine wiederkehrenden Ausgaben.",
+      "archived": "Archiviert",
+      "overdue": "Überfällig",
+      "neverPaid": "Noch keine Zahlung erfasst.",
+      "lastPaid": "Zuletzt bezahlt am {{date}} · nächste Zahlung um den {{due}}",
+      "paidTotal": "Zahlungen: {{number}} · Summe: {{amount}}",
+      "pay": "Bezahlen",
+      "archive": "Archivieren",
+      "restore": "Aus dem Archiv holen"
+    },
+    "errors": {
+      "nameRequired": "Geben Sie einen Namen ein.",
+      "recurringRequired": "Wählen Sie die wiederkehrende Ausgabe.",
+      "invalidSection": "Ungültiger Ausgabenbereich.",
+      "categoryNotFound": "Diese Kategorie wurde nicht gefunden.",
+      "duplicateCategory": "Eine Kategorie mit diesem Namen gibt es bereits.",
+      "categoryInUse": "Ausgaben in dieser Kategorie: {{count}}. Solange sie Ausgaben enthält, kann sie nicht gelöscht werden.",
+      "recurringNotFound": "Diese wiederkehrende Ausgabe wurde nicht gefunden.",
+      "invalidInterval": "Geben Sie eine ganze Zahl von 1 bis 999 ein.",
+      "notFound": "Diese Ausgabe wurde nicht gefunden.",
+      "notAllowed": "Nur wer dies erfasst hat oder wer die Ausgaben anderer bearbeiten darf, kann es ändern oder löschen."
+    }
+  },
+  "invoices": {
+    "sections": {
+      "supplies": {
+        "title": "Medizinischer Bedarf",
+        "description": "Lieferantenrechnungen für medizinischen Bedarf und Material, mit Zahlungen und offenem Betrag."
+      },
+      "collaborations": {
+        "title": "Externe Zusammenarbeit",
+        "description": "Rechnungen für Arbeiten außerhalb der Praxis, etwa von Laboren oder externen Fachleuten, mit Zahlungen und offenem Betrag."
+      }
+    },
+    "add": {
+      "supplies": "Einkaufsrechnung erfassen",
+      "collaborations": "Rechnung erfassen"
+    },
+    "search": "Lieferant, Notizen oder Rechnungsnummer durchsuchen",
+    "openOnly": "Nur Rechnungen mit offenem Betrag",
+    "empty": "Noch keine Rechnungen.",
+    "noSuppliers": "Fügen Sie zuerst auf der Lieferantenseite einen hinzu",
+    "columns": {
+      "number": "Nummer",
+      "supplier": "Lieferant",
+      "status": "Status"
+    },
+    "statuses": {
+      "canceled": "Storniert",
+      "unpaid": "Unbezahlt",
+      "partial": "Teilweise bezahlt",
+      "paid": "Bezahlt",
+      "overpaid": "Überzahlt"
+    },
+    "totals": {
+      "total": "Rechnungsbetrag",
+      "paid": "Bezahlt",
+      "remaining": "Offen",
+      "overpaid": "Überzahlt"
+    },
+    "fields": {
+      "supplier": {
+        "supplies": "Lieferant",
+        "collaborations": "Partner"
+      },
+      "issuedOn": "Rechnungsdatum",
+      "items": "Positionen"
+    },
+    "placeholders": {
+      "supplier": "Auswählen"
+    },
+    "items": {
+      "name": "Beschreibung",
+      "unit": "Einheit",
+      "unitPlaceholder": "Stück, Packung...",
+      "quantity": "Menge",
+      "unitPrice": "Einzelpreis",
+      "total": "Summe",
+      "add": "Zeile hinzufügen",
+      "remove": "Zeile entfernen"
+    },
+    "dialog": {
+      "addTitle": {
+        "supplies": "Rechnung für medizinischen Bedarf erfassen",
+        "collaborations": "Rechnung einer externen Zusammenarbeit erfassen"
+      },
+      "editTitle": "Rechnung {{number}} bearbeiten"
+    },
+    "details": {
+      "title": "Rechnung {{number}}"
+    },
+    "cancel": "Stornieren",
+    "cancelDialog": {
+      "title": "Rechnung {{number}} stornieren",
+      "description": "Die Rechnung zählt nicht mehr als offen und kann nicht mehr bearbeitet werden. Zahlungen und Verlauf bleiben erhalten.",
+      "confirm": "Stornieren"
+    },
+    "deleteDialog": {
+      "title": "Rechnung {{number}} löschen",
+      "description": "Die Rechnung und ihre Positionen werden endgültig gelöscht."
+    },
+    "payment": {
+      "title": "Zahlungen",
+      "add": "Zahlung erfassen",
+      "addTitle": "Rechnungszahlung erfassen",
+      "editTitle": "Rechnungszahlung bearbeiten",
+      "description": "Rechnung {{number}} · {{supplier}}",
+      "amount": "Gezahlter Betrag",
+      "paidOn": "Zahlungsdatum",
+      "empty": "Noch keine Zahlungen für diese Rechnung.",
+      "deleteTitle": "Zahlung löschen"
+    },
+    "log": {
+      "title": "Verlauf",
+      "invoice": {
+        "create": "Rechnung erfasst",
+        "update": "Rechnung bearbeitet",
+        "cancel": "Rechnung storniert",
+        "delete": "Rechnung gelöscht"
+      },
+      "payment": {
+        "create": "Zahlung erfasst",
+        "update": "Zahlung bearbeitet",
+        "cancel": "Zahlung storniert",
+        "delete": "Zahlung gelöscht"
+      }
+    },
+    "errors": {
+      "invalidSection": "Ungültiger Rechnungsbereich.",
+      "notFound": "Diese Rechnung wurde nicht gefunden.",
+      "notAllowed": "Nur wer dies erfasst hat oder wer die Ausgaben anderer bearbeiten darf, kann es ändern oder löschen.",
+      "canceled": "Diese Rechnung ist storniert und kann nicht mehr geändert werden.",
+      "hasPayments": "Eine Rechnung mit Zahlungen kann nicht gelöscht werden; Sie können sie stornieren.",
+      "noItems": "Geben Sie mindestens eine Zeile ein.",
+      "tooManyItems": "Eine Rechnung hat höchstens {{max}} Zeilen.",
+      "itemNameRequired": "Geben Sie für jede Zeile eine Beschreibung ein.",
+      "invalidQuantity": "Die Menge muss eine Zahl größer als null sein.",
+      "invalidUnitPrice": "Geben Sie den Einzelpreis ein (null für eine kostenlose Position).",
+      "invalidDate": "Ungültiges Rechnungsdatum.",
+      "paymentNotFound": "Diese Zahlung wurde nicht gefunden.",
+      "supplierRequired": "Wählen Sie den Lieferanten."
+    }
+  },
+  "suppliers": {
+    "title": "Lieferanten",
+    "description": "Lieferanten und Partner der Praxis. Ihre Angaben werden mit anderen Praxen geteilt, die denselben Lieferanten nutzen; Finanzdaten verlassen diesen Computer nie.",
+    "add": "Lieferant hinzufügen",
+    "filter": "Name oder Telefon durchsuchen",
+    "showArchived": "Archivierte anzeigen",
+    "empty": "Noch keine Lieferanten.",
+    "emptyArchived": "Keine archivierten Lieferanten.",
+    "archived": "Archiviert",
+    "archive": "Archivieren",
+    "restore": "Aus dem Archiv holen",
+    "owed": "Offen",
+    "resolve": "Prüfen",
+    "fix": "Bearbeiten",
+    "noCity": "Nicht angegeben",
+    "kinds": {
+      "individual": "Person",
+      "company": "Unternehmen",
+      "workshop": "Werkstatt oder Labor"
+    },
+    "fields": {
+      "kind": "Art",
+      "name": "Name",
+      "mobile": "Mobiltelefon",
+      "landline": "Festnetz",
+      "address": "Adresse"
+    },
+    "hints": {
+      "mobile": "Optional, z. B. 09121234567",
+      "landline": "Optional, mit Vorwahl, z. B. 02188001122"
+    },
+    "dialog": {
+      "addTitle": "Neuer Lieferant",
+      "editTitle": "Lieferant bearbeiten",
+      "description": "Diese Angaben werden mit anderen Praxen geteilt, die denselben Lieferanten nutzen."
+    },
+    "search": {
+      "title": "Lieferant hinzufügen",
+      "description": "Vielleicht hat eine andere Praxis diesen Lieferanten schon erfasst: Suchen und hinzufügen. Die nächstgelegenen zuerst.",
+      "placeholder": "Name oder Telefonnummer",
+      "minChars": "Geben Sie mindestens {{min}} Zeichen ein.",
+      "searching": "Suche läuft...",
+      "noResults": "Nicht gefunden. Sie können ihn neu erfassen.",
+      "sameCity": "Gleiche Stadt",
+      "sameProvince": "Gleiche Provinz",
+      "add": "Hinzufügen",
+      "more": "Weitere Ergebnisse",
+      "create": "Neuen Lieferanten erfassen"
+    },
+    "existing": {
+      "title": "Doppelter Lieferant",
+      "found": "Dieser Lieferant ist bereits erfasst:",
+      "useHint": "Wenn Sie ihn verwenden, werden die Rechnungen dieser Praxis zu ihm verschoben und Ihre Kopie entfernt.",
+      "loading": "Wird geladen...",
+      "use": "Diesen verwenden",
+      "editMine": "Meinen bearbeiten"
+    },
+    "rejected": {
+      "mobileTaken": "Der Server hat diesen Lieferanten nicht angenommen: Ein anderer Lieferant hat dieselbe Mobilnummer.",
+      "landlineTaken": "Der Server hat diesen Lieferanten nicht angenommen: Ein anderer Lieferant hat dieselbe Festnetznummer.",
+      "nameTaken": "Der Server hat diesen Lieferanten nicht angenommen: Ein anderer Lieferant hat denselben Namen in derselben Stadt."
+    },
+    "errors": {
+      "invalidKind": "Ungültige Lieferantenart.",
+      "invalidName": "Geben Sie einen Namen ein.",
+      "invalidMobile": "Eine Mobilnummer hat 11 Ziffern und beginnt mit 09.",
+      "invalidLandline": "Eine Festnetznummer hat 11 Ziffern, mit Vorwahl.",
+      "unknownCity": "Diese Stadt ist unbekannt; wählen Sie die Stadt erneut.",
+      "mobileTaken": "„{{name}}“ in Ihrer Liste hat dieselbe Mobilnummer.",
+      "landlineTaken": "„{{name}}“ in Ihrer Liste hat dieselbe Festnetznummer.",
+      "nameTaken": "„{{name}}“ steht mit demselben Namen in derselben Stadt bereits in Ihrer Liste.",
+      "takenByArchived": "„{{name}}“ hat dieselben Angaben und ist archiviert; holen Sie ihn aus dem Archiv, statt ihn neu zu erfassen.",
+      "notFound": "Dieser Lieferant wurde nicht gefunden.",
+      "alreadyAdded": "Dieser Lieferant ist bereits in Ihrer Liste.",
+      "existingNotFound": "Der erfasste Lieferant wurde nicht gefunden; bearbeiten Sie stattdessen Ihre eigenen Angaben.",
+      "needsServer": "Für die Lieferantensuche ist eine Verbindung zum Server nötig.",
+      "shortSearch": "Geben Sie mindestens {{min}} Zeichen ein."
+    }
+  },
   "workHours": {
     "title": "Arbeitszeiten erfassen",
     "description": "Kommen und Gehen erfassen, von Hand oder mit einem Klick. Nur auf diesem Computer gespeichert, nie an den Server gesendet.",
@@ -1266,6 +1629,8 @@
       "treatments": "Behandlungen",
       "appointments": "Termine",
       "finance": "Finanzen",
+      "expenses": "Praxisausgaben",
+      "suppliers": "Lieferanten",
       "workHours": "Arbeitszeiten",
       "employees": "Kollegen",
       "settings": "Praxiseinstellungen",
@@ -1295,6 +1660,15 @@
         "view": "Kosten, Zahlungen und offene Beträge ansehen",
         "record": "Behandlungskosten und Zahlungen erfassen",
         "manageAll": "Von anderen erfasste Zahlungen bearbeiten und löschen"
+      },
+      "expenses": {
+        "view": "Praxisausgaben, Rechnungen und Schulden bei Lieferanten sehen",
+        "record": "Ausgaben, Rechnungen und Rechnungszahlungen erfassen",
+        "manageAll": "Von anderen erfasste Ausgaben und Rechnungen bearbeiten und löschen"
+      },
+      "suppliers": {
+        "view": "Lieferanten sehen",
+        "manage": "Lieferanten hinzufügen, bearbeiten und archivieren"
       },
       "workHours": {
         "own": "Eigenes Kommen und Gehen erfassen",
