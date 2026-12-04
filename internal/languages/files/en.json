@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 90,
+    "version": 91,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -978,15 +978,10 @@
   },
   "suppliers": {
     "title": "Suppliers",
-    "description": "The clinic's suppliers and collaborators. Their details are shared with other clinics that use the same supplier; financial data never leaves this computer.",
+    "description": "The clinic's suppliers and collaborators.",
     "add": "Add supplier",
     "filter": "Search name or phone",
-    "showArchived": "Show archived",
     "empty": "No suppliers yet.",
-    "emptyArchived": "No archived suppliers.",
-    "archived": "Archived",
-    "archive": "Archive",
-    "restore": "Restore from archive",
     "owed": "Owed",
     "resolve": "Review",
     "fix": "Edit",
@@ -1012,8 +1007,11 @@
     },
     "dialog": {
       "addTitle": "New supplier",
-      "editTitle": "Edit supplier",
-      "description": "These details are shared with other clinics that use the same supplier."
+      "editTitle": "Edit supplier"
+    },
+    "deleteDialog": {
+      "title": "Delete supplier",
+      "description": "“{{name}}” will be removed from the clinic's suppliers."
     },
     "existing": {
       "title": "Duplicate supplier",
@@ -1037,12 +1035,12 @@
       "mobileTaken": "“{{name}}” in your list has the same mobile number.",
       "landlineTaken": "“{{name}}” in your list has the same landline number.",
       "nameTaken": "“{{name}}” is already in your list with the same name in the same city.",
-      "takenByArchived": "“{{name}}” has the same details and is archived; restore it instead of adding it again.",
       "notFound": "This supplier was not found.",
       "alreadyAdded": "This supplier is already in your list.",
       "existingNotFound": "The registered supplier was not found; edit your own details instead.",
       "needsServer": "Searching suppliers needs a connection to the server.",
-      "shortSearch": "Type at least {{min}} characters."
+      "shortSearch": "Type at least {{min}} characters.",
+      "hasInvoices": "This supplier has {{count}} invoice(s) and cannot be deleted."
     }
   },
   "workHours": {

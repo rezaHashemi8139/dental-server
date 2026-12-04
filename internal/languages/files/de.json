@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 90,
+    "version": 91,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -978,15 +978,10 @@
   },
   "suppliers": {
     "title": "Lieferanten",
-    "description": "Lieferanten und Partner der Praxis. Ihre Angaben werden mit anderen Praxen geteilt, die denselben Lieferanten nutzen; Finanzdaten verlassen diesen Computer nie.",
+    "description": "Lieferanten und Partner der Praxis.",
     "add": "Lieferant hinzufügen",
     "filter": "Name oder Telefon durchsuchen",
-    "showArchived": "Archivierte anzeigen",
     "empty": "Noch keine Lieferanten.",
-    "emptyArchived": "Keine archivierten Lieferanten.",
-    "archived": "Archiviert",
-    "archive": "Archivieren",
-    "restore": "Aus dem Archiv holen",
     "owed": "Offen",
     "resolve": "Prüfen",
     "fix": "Bearbeiten",
@@ -1012,8 +1007,11 @@
     },
     "dialog": {
       "addTitle": "Neuer Lieferant",
-      "editTitle": "Lieferant bearbeiten",
-      "description": "Diese Angaben werden mit anderen Praxen geteilt, die denselben Lieferanten nutzen."
+      "editTitle": "Lieferant bearbeiten"
+    },
+    "deleteDialog": {
+      "title": "Lieferant löschen",
+      "description": "„{{name}}“ wird aus den Lieferanten der Praxis entfernt."
     },
     "existing": {
       "title": "Doppelter Lieferant",
@@ -1037,12 +1035,12 @@
       "mobileTaken": "„{{name}}“ in Ihrer Liste hat dieselbe Mobilnummer.",
       "landlineTaken": "„{{name}}“ in Ihrer Liste hat dieselbe Festnetznummer.",
       "nameTaken": "„{{name}}“ steht mit demselben Namen in derselben Stadt bereits in Ihrer Liste.",
-      "takenByArchived": "„{{name}}“ hat dieselben Angaben und ist archiviert; holen Sie ihn aus dem Archiv, statt ihn neu zu erfassen.",
       "notFound": "Dieser Lieferant wurde nicht gefunden.",
       "alreadyAdded": "Dieser Lieferant ist bereits in Ihrer Liste.",
       "existingNotFound": "Der erfasste Lieferant wurde nicht gefunden; bearbeiten Sie stattdessen Ihre eigenen Angaben.",
       "needsServer": "Für die Lieferantensuche ist eine Verbindung zum Server nötig.",
-      "shortSearch": "Geben Sie mindestens {{min}} Zeichen ein."
+      "shortSearch": "Geben Sie mindestens {{min}} Zeichen ein.",
+      "hasInvoices": "Dieser Lieferant hat Rechnungen ({{count}}) und kann nicht gelöscht werden."
     }
   },
   "workHours": {
