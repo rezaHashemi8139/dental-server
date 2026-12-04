@@ -322,28 +322,35 @@ func (s *MemberService) SetMemberDoctor(ctx context.Context, req *dentalv1.SetMe
 	if isRegistered(member) && !session.IsOwner {
 		return nil, fail(connect.CodePermissionDenied, reasonNotClinicOwner)
 	}
-	// A clinic fills in a missing code but never replaces one on file: it is the
-	// account's, seen by its other clinics (administrators may correct it).
-	code, onFile := req.GetMedicalCode(), member.GetMedicalCode()
-	if code != "" && onFile != "" && !strings.EqualFold(code, onFile) {
-		return nil, fail(connect.CodeFailedPrecondition, reasonMedicalCodeMismatch)
-	}
-	if err := requireMedicalCode(req.GetIsDoctor(), code, onFile); err != nil {
+	member.MedicalCode, err = setDoctor(ctx, s.d.DB, userID, req.GetIsDoctor(), req.GetMedicalCode(), member.GetMedicalCode())
+	if err != nil {
 		return nil, err
-	}
-
-	err = s.d.DB.QueryRow(ctx, `
-		UPDATE users SET is_doctor = $2, medical_code = coalesce(medical_code, nullif($3, '')), updated_at = now()
-		WHERE id = $1 RETURNING coalesce(medical_code, '')`, userID, req.GetIsDoctor(), code,
-	).Scan(&member.MedicalCode)
-	switch {
-	case uniqueViolation(err, "users_medical_code_key"):
-		return nil, fail(connect.CodeAlreadyExists, reasonMedicalCodeTaken)
-	case err != nil:
-		return nil, internal(err)
 	}
 	member.IsDoctor = req.GetIsDoctor()
 	return &dentalv1.SetMemberDoctorResponse{Member: member}, nil
+}
+
+// setDoctor marks an account as a doctor or not and returns its medical council code.
+// A missing code is filled in from `code`, but one on file (`onFile`) is never
+// replaced: it is the account's, seen by all its clinics (administrators may correct it).
+func setDoctor(ctx context.Context, q querier, userID pgtype.UUID, isDoctor bool, code, onFile string) (string, error) {
+	if code != "" && onFile != "" && !strings.EqualFold(code, onFile) {
+		return "", fail(connect.CodeFailedPrecondition, reasonMedicalCodeMismatch)
+	}
+	if err := requireMedicalCode(isDoctor, code, onFile); err != nil {
+		return "", err
+	}
+	err := q.QueryRow(ctx, `
+		UPDATE users SET is_doctor = $2, medical_code = coalesce(medical_code, nullif($3, '')), updated_at = now()
+		WHERE id = $1 RETURNING coalesce(medical_code, '')`, userID, isDoctor, code,
+	).Scan(&onFile)
+	switch {
+	case uniqueViolation(err, "users_medical_code_key"):
+		return "", fail(connect.CodeAlreadyExists, reasonMedicalCodeTaken)
+	case err != nil:
+		return "", internal(err)
+	}
+	return onFile, nil
 }
 
 // requireMedicalCode fails with INVALID_ARGUMENT "medical_code_required" when an

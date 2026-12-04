@@ -91,6 +91,32 @@ func TestProfile(t *testing.T) {
 		t.Fatalf("stored email = %q, %v", email, err)
 	}
 
+	// The user marks themself as a doctor, as a clinic owner would (TestDoctorFlag).
+	setDoctor := func(isDoctor bool, code string) (*dentalv1.Profile, error) {
+		res, err := auth.UpdateProfile(ctx, &dentalv1.UpdateProfileRequest{
+			FullName: "Dr. New Name", Phone: "09121234567", IsDoctor: &isDoctor, MedicalCode: code,
+		})
+		return res.GetProfile(), err
+	}
+	_, err = setDoctor(true, "")
+	wantCode(t, err, connect.CodeInvalidArgument, reasonMedicalCodeRequired)
+	if p, err := setDoctor(true, "MC-9000"); err != nil || !p.GetIsDoctor() || p.GetMedicalCode() != "MC-9000" {
+		t.Fatalf("become a doctor: profile = %v, error = %v", p, err)
+	}
+	_, err = setDoctor(true, "MC-1")
+	wantCode(t, err, connect.CodeFailedPrecondition, reasonMedicalCodeMismatch)
+	// Turning it off keeps the code; a request without the flag keeps it as it is.
+	if p, err := setDoctor(false, ""); err != nil || p.GetIsDoctor() || p.GetMedicalCode() != "MC-9000" {
+		t.Fatalf("stop being a doctor: profile = %v, error = %v", p, err)
+	}
+	if _, err := setDoctor(true, ""); err != nil {
+		t.Fatal(err)
+	}
+	kept, err := auth.UpdateProfile(ctx, &dentalv1.UpdateProfileRequest{FullName: "Dr. New Name", Phone: "09121234567"})
+	if err != nil || !kept.GetProfile().GetIsDoctor() {
+		t.Fatalf("without the flag: profile = %v, error = %v", kept.GetProfile(), err)
+	}
+
 	// Needs a session.
 	_, err = e.auth.GetProfile(ctx, &dentalv1.GetProfileRequest{})
 	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)

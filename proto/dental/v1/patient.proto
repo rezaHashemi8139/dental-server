@@ -89,6 +89,10 @@ message Patient {
   // Optional: UNSPECIFIED if unknown. Changed together with the other details: the
   // latest change wins, so a client must send the blood type it has, not an empty one.
   BloodType blood_type = 12 [(buf.validate.field).enum.defined_only = true];
+  // Optional landline (fixed-line) phone: empty, or 7–15 digits optionally starting with '+'
+  // (the rule of phone). Changed together with the other details: the latest change
+  // wins, so a client must send the landline it has, not an empty one.
+  string landline = 13 [(buf.validate.field).string.pattern = "^(\\+?[0-9]{7,15})?$"];
 }
 
 // One treatment, recorded by a clinic. Text is sent trimmed.

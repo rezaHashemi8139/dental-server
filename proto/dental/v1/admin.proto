@@ -886,7 +886,7 @@ message UpdatePaymentAccountResponse {
 }
 
 message ListPatientsRequest {
-  // Only patients whose name ("first last"), identification code, phone or email
+  // Only patients whose name ("first last"), identification code, phone, landline or email
   // contains this text, ignoring case and surrounding spaces; empty for all.
   string query = 1 [(buf.validate.field).string.max_len = 100];
   // Which page, from 1; 0 means 1.
@@ -928,6 +928,8 @@ message PatientListItem {
   google.protobuf.Timestamp medical_alerts_updated_at = 14;
   // UNSPECIFIED if unknown.
   BloodType blood_type = 15;
+  // Landline (fixed-line) phone; empty when none was given.
+  string landline = 16;
 }
 
 message GetPatientRequest {

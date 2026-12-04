@@ -131,13 +131,15 @@ func TestSyncBetweenClinics(t *testing.T) {
 	newer := testPatient(personCode(5000), "Sarah", now.Add(-time.Minute))
 	newer.Phone, newer.Email = "09121234567", "sarah@example.com"
 	newer.BloodType = dentalv1.BloodType_BLOOD_TYPE_AB_NEGATIVE
+	newer.Landline = "+982188776655"
 	if _, err := bob.Push(ctx, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{newer}}); err != nil {
 		t.Fatal(err)
 	}
 	next := pullAll(t, alice, a.GetRevision())
 	if len(next.GetPatients()) != 1 || next.GetPatients()[0].GetFirstName() != "Sarah" ||
 		next.GetPatients()[0].GetEmail() != "sarah@example.com" || len(next.GetTreatments()) != 0 ||
-		next.GetPatients()[0].GetBloodType() != dentalv1.BloodType_BLOOD_TYPE_AB_NEGATIVE {
+		next.GetPatients()[0].GetBloodType() != dentalv1.BloodType_BLOOD_TYPE_AB_NEGATIVE ||
+		next.GetPatients()[0].GetLandline() != "+982188776655" {
 		t.Fatalf("A pulled after B's change: %v", next)
 	}
 	if again := pullAll(t, alice, next.GetRevision()); len(again.GetPatients())+len(again.GetTreatments()) != 0 {
@@ -229,6 +231,10 @@ func TestSyncRejections(t *testing.T) {
 	unknownBloodType := testPatient(personCode(5003), "Unknown blood type", now)
 	unknownBloodType.BloodType = 99
 	_, err = bob.Push(ctx, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{unknownBloodType}})
+	wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
+	badLandline := testPatient(personCode(5004), "Bad landline", now)
+	badLandline.Landline = "021-8877"
+	_, err = bob.Push(ctx, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{badLandline}})
 	wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
 }
 

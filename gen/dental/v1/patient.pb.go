@@ -284,7 +284,11 @@ type Patient struct {
 	Email string `protobuf:"bytes,11,opt,name=email,proto3" json:"email,omitempty"`
 	// Optional: UNSPECIFIED if unknown. Changed together with the other details: the
 	// latest change wins, so a client must send the blood type it has, not an empty one.
-	BloodType     BloodType `protobuf:"varint,12,opt,name=blood_type,json=bloodType,proto3,enum=dental.v1.BloodType" json:"blood_type,omitempty"`
+	BloodType BloodType `protobuf:"varint,12,opt,name=blood_type,json=bloodType,proto3,enum=dental.v1.BloodType" json:"blood_type,omitempty"`
+	// Optional landline (fixed-line) phone: empty, or 7–15 digits optionally starting with '+'
+	// (the rule of phone). Changed together with the other details: the latest change
+	// wins, so a client must send the landline it has, not an empty one.
+	Landline      string `protobuf:"bytes,13,opt,name=landline,proto3" json:"landline,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -401,6 +405,13 @@ func (x *Patient) GetBloodType() BloodType {
 		return x.BloodType
 	}
 	return BloodType_BLOOD_TYPE_UNSPECIFIED
+}
+
+func (x *Patient) GetLandline() string {
+	if x != nil {
+		return x.Landline
+	}
+	return ""
 }
 
 // One treatment, recorded by a clinic. Text is sent trimmed.
@@ -1395,7 +1406,7 @@ var File_dental_v1_patient_proto protoreflect.FileDescriptor
 
 const file_dental_v1_patient_proto_rawDesc = "" +
 	"\n" +
-	"\x17dental/v1/patient.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdb\x04\n" +
+	"\x17dental/v1/patient.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x93\x05\n" +
 	"\aPatient\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12=\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\x12(\n" +
@@ -1414,7 +1425,8 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"\x05email\x18\v \x01(\tB\r\xbaH\n" +
 	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05email\x12=\n" +
 	"\n" +
-	"blood_type\x18\f \x01(\x0e2\x14.dental.v1.BloodTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\tbloodType\"\xef\x05\n" +
+	"blood_type\x18\f \x01(\x0e2\x14.dental.v1.BloodTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\tbloodType\x126\n" +
+	"\blandline\x18\r \x01(\tB\x1a\xbaH\x17r\x152\x13^(\\+?[0-9]{7,15})?$R\blandline\"\xef\x05\n" +
 	"\tTreatment\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12&\n" +
 	"\n" +

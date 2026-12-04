@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 87,
+    "version": 88,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -411,6 +411,7 @@
       "gender": "Gender",
       "bloodType": "Blood type",
       "phone": "Phone",
+      "landline": "Landline",
       "email": "Email",
       "address": "Address",
       "medicalNotes": "Medical history"
@@ -516,6 +517,7 @@
       "invalidBloodType": "This blood type is not valid.",
       "invalidBirthDate": "This date of birth is not valid.",
       "invalidPhone": "The phone number must have 7 to 15 digits (optionally starting with +).",
+      "invalidLandline": "The landline number must have 7 to 15 digits (optionally starting with +).",
       "invalidEmail": "The email address is not valid. Enter it like name@example.com, in at most 254 characters.",
       "tooLong": "This text is too long. At most {{max}} characters are allowed.",
       "notFound": "This patient was not found.",

@@ -4048,7 +4048,7 @@ func (x *UpdatePaymentAccountResponse) GetAccount() *PaymentAccount {
 
 type ListPatientsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Only patients whose name ("first last"), identification code, phone or email
+	// Only patients whose name ("first last"), identification code, phone, landline or email
 	// contains this text, ignoring case and surrounding spaces; empty for all.
 	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	// Which page, from 1; 0 means 1.
@@ -4190,7 +4190,9 @@ type PatientListItem struct {
 	// removals included; unset if the patient has none.
 	MedicalAlertsUpdatedAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=medical_alerts_updated_at,json=medicalAlertsUpdatedAt,proto3" json:"medical_alerts_updated_at,omitempty"`
 	// UNSPECIFIED if unknown.
-	BloodType     BloodType `protobuf:"varint,15,opt,name=blood_type,json=bloodType,proto3,enum=dental.v1.BloodType" json:"blood_type,omitempty"`
+	BloodType BloodType `protobuf:"varint,15,opt,name=blood_type,json=bloodType,proto3,enum=dental.v1.BloodType" json:"blood_type,omitempty"`
+	// Landline (fixed-line) phone; empty when none was given.
+	Landline      string `protobuf:"bytes,16,opt,name=landline,proto3" json:"landline,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4328,6 +4330,13 @@ func (x *PatientListItem) GetBloodType() BloodType {
 		return x.BloodType
 	}
 	return BloodType_BLOOD_TYPE_UNSPECIFIED
+}
+
+func (x *PatientListItem) GetLandline() string {
+	if x != nil {
+		return x.Landline
+	}
+	return ""
 }
 
 type GetPatientRequest struct {
@@ -5517,7 +5526,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x14ListPatientsResponse\x126\n" +
 	"\bpatients\x18\x01 \x03(\v2\x1a.dental.v1.PatientListItemR\bpatients\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\rR\n" +
-	"totalCount\"\x88\x05\n" +
+	"totalCount\"\xa4\x05\n" +
 	"\x0fPatientListItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x1d\n" +
@@ -5539,7 +5548,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x13medical_alert_count\x18\r \x01(\rR\x11medicalAlertCount\x12U\n" +
 	"\x19medical_alerts_updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x16medicalAlertsUpdatedAt\x123\n" +
 	"\n" +
-	"blood_type\x18\x0f \x01(\x0e2\x14.dental.v1.BloodTypeR\tbloodType\",\n" +
+	"blood_type\x18\x0f \x01(\x0e2\x14.dental.v1.BloodTypeR\tbloodType\x12\x1a\n" +
+	"\blandline\x18\x10 \x01(\tR\blandline\",\n" +
 	"\x11GetPatientRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"\x90\x01\n" +
 	"\x12GetPatientResponse\x124\n" +

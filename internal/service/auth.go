@@ -675,21 +675,38 @@ func (s *AuthService) GetProfile(ctx context.Context, _ *dentalv1.GetProfileRequ
 	return &dentalv1.GetProfileResponse{Profile: profile}, nil
 }
 
-// UpdateProfile changes the full name, phone, email and birth date; the username and
-// identification code stay as they are (offline logins and patients are matched by them).
-// A request without a birth date (from an older app) keeps the one on file.
+// UpdateProfile changes the full name, phone, email, birth date and doctor flag; the
+// username and identification code stay as they are (offline logins and patients are
+// matched by them). A request without a birth date or doctor flag (from an older app)
+// keeps the one on file.
 func (s *AuthService) UpdateProfile(ctx context.Context, req *dentalv1.UpdateProfileRequest) (*dentalv1.UpdateProfileResponse, error) {
 	userID := sessionFrom(ctx).UserID
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
 	// nil (not sent) keeps the birth date on file.
-	if _, err := s.d.DB.Exec(ctx, `
+	if _, err := tx.Exec(ctx, `
 		UPDATE users SET full_name = $2, phone = $3, email = $4, birth_date = coalesce($5, birth_date), updated_at = now()
 		WHERE id = $1`,
 		userID, req.GetFullName(), req.GetPhone(), req.GetEmail(), req.BirthDate); err != nil {
 		return nil, internal(err)
 	}
-	profile, err := loadProfile(ctx, s.d.DB, userID)
+	profile, err := loadProfile(ctx, tx, userID)
 	if err != nil {
 		return nil, err
+	}
+	if req.IsDoctor != nil {
+		profile.MedicalCode, err = setDoctor(ctx, tx, userID, req.GetIsDoctor(), req.GetMedicalCode(), profile.GetMedicalCode())
+		if err != nil {
+			return nil, err
+		}
+		profile.IsDoctor = req.GetIsDoctor()
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
 	}
 	return &dentalv1.UpdateProfileResponse{Profile: profile}, nil
 }
@@ -698,10 +715,13 @@ func (s *AuthService) UpdateProfile(ctx context.Context, req *dentalv1.UpdatePro
 // member's (no username yet).
 func loadProfile(ctx context.Context, q querier, userID pgtype.UUID) (*dentalv1.Profile, error) {
 	user := &dentalv1.User{Id: uuidBytes(userID)}
-	var identity, phone, email, birthDate string
+	var identity, phone, email, birthDate, medicalCode string
+	var isDoctor bool
 	err := q.QueryRow(ctx, `
-		SELECT coalesce(username, ''), full_name, coalesce(identity, ''), phone, email, birth_date FROM users WHERE id = $1`, userID,
-	).Scan(&user.Username, &user.FullName, &identity, &phone, &email, &birthDate)
+		SELECT coalesce(username, ''), full_name, coalesce(identity, ''), phone, email, birth_date, is_doctor,
+		       coalesce(medical_code, '')
+		FROM users WHERE id = $1`, userID,
+	).Scan(&user.Username, &user.FullName, &identity, &phone, &email, &birthDate, &isDoctor, &medicalCode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The session interceptor checked the user a moment ago.
 		return nil, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
@@ -710,10 +730,12 @@ func loadProfile(ctx context.Context, q querier, userID pgtype.UUID) (*dentalv1.
 		return nil, internal(err)
 	}
 	return &dentalv1.Profile{
-		User:     user,
-		Identity: &dentalv1.PersonIdentity{Number: identity},
-		Phone:     phone,
-		Email:     email,
-		BirthDate: birthDate,
+		User:        user,
+		Identity:    &dentalv1.PersonIdentity{Number: identity},
+		Phone:       phone,
+		Email:       email,
+		BirthDate:   birthDate,
+		IsDoctor:    isDoctor,
+		MedicalCode: medicalCode,
 	}, nil
 }

@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 106,
+    "version": 107,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -411,6 +411,7 @@
       "gender": "جنسیت",
       "bloodType": "گروه خونی",
       "phone": "تلفن",
+      "landline": "تلفن ثابت",
       "email": "ایمیل",
       "address": "نشانی",
       "medicalNotes": "سوابق پزشکی"
@@ -516,6 +517,7 @@
       "invalidBloodType": "گروه خونی معتبر نیست.",
       "invalidBirthDate": "تاریخ تولد معتبر نیست.",
       "invalidPhone": "شماره تلفن باید ۷ تا ۱۵ رقم باشد (با + در ابتدا یا بدون آن).",
+      "invalidLandline": "شماره تلفن ثابت باید ۷ تا ۱۵ رقم باشد (با + در ابتدا یا بدون آن).",
       "invalidEmail": "ایمیل معتبر نیست. نشانی را مانند name@example.com و حداکثر با ۲۵۴ نویسه وارد کنید.",
       "tooLong": "این متن طولانی است. حداکثر {{max}} نویسه مجاز است.",
       "notFound": "این بیمار پیدا نشد.",

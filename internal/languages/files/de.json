@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 87,
+    "version": 88,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -411,6 +411,7 @@
       "gender": "Geschlecht",
       "bloodType": "Blutgruppe",
       "phone": "Telefon",
+      "landline": "Festnetz",
       "email": "E-Mail",
       "address": "Adresse",
       "medicalNotes": "Krankengeschichte"
@@ -516,6 +517,7 @@
       "invalidBloodType": "Diese Blutgruppe ist ungültig.",
       "invalidBirthDate": "Dieses Geburtsdatum ist ungültig.",
       "invalidPhone": "Die Telefonnummer muss 7 bis 15 Ziffern haben (optional mit + am Anfang).",
+      "invalidLandline": "Die Festnetznummer muss 7 bis 15 Ziffern haben (optional mit + am Anfang).",
       "invalidEmail": "Die E-Mail-Adresse ist ungültig. Geben Sie sie wie name@example.com ein, mit höchstens 254 Zeichen.",
       "tooLong": "Dieser Text ist zu lang. Höchstens {{max}} Zeichen sind erlaubt.",
       "notFound": "Dieser Patient wurde nicht gefunden.",

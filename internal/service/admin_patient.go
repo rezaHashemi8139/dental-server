@@ -18,7 +18,7 @@ import (
 // nor the notes of treatments.
 
 // patientListColumns are the columns of a PatientListItem, read by scanPatientListItem.
-const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date, p.gender, p.blood_type, p.phone, p.email,
+const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date, p.gender, p.blood_type, p.phone, p.email, p.landline,
 	(SELECT count(*) FROM clinic_patients cp WHERE cp.patient_id = p.id),
 	(SELECT count(*) FROM treatments t WHERE t.patient_id = p.id AND t.deleted_at IS NULL),
 	(SELECT count(*) FROM (
@@ -36,7 +36,7 @@ func scanPatientListItem(row pgx.Row) (*dentalv1.PatientListItem, error) {
 	var createdAt, updatedAt time.Time
 	item := &dentalv1.PatientListItem{Identity: &dentalv1.PersonIdentity{}}
 	if err := row.Scan(&id, &item.Identity.Number, &item.FirstName, &item.LastName, &item.BirthDate,
-		&gender, &bloodType, &item.Phone, &item.Email, &clinics, &treatments, &alerts, &alertsUpdatedAt,
+		&gender, &bloodType, &item.Phone, &item.Email, &item.Landline, &clinics, &treatments, &alerts, &alertsUpdatedAt,
 		&createdAt, &updatedAt); err != nil {
 		return nil, err
 	}
@@ -60,7 +60,8 @@ func (s *AdminService) ListPatients(ctx context.Context, req *dentalv1.ListPatie
 		FROM patients p
 		WHERE $1 = ''
 		   OR strpos(lower(p.first_name || ' ' || p.last_name), $1) > 0
-		   OR strpos(lower(p.identity), $1) > 0 OR strpos(p.phone, $1) > 0 OR strpos(lower(p.email), $1) > 0`
+		   OR strpos(lower(p.identity), $1) > 0 OR strpos(p.phone, $1) > 0 OR strpos(lower(p.email), $1) > 0
+		   OR strpos(p.landline, $1) > 0`
 
 	res := &dentalv1.ListPatientsResponse{}
 	var total int64

@@ -133,10 +133,12 @@ type AuthServiceClient interface {
 	// The logged-in user's own account details. Needs session; a billing-only
 	// session may call it too.
 	GetProfile(context.Context, *v1.GetProfileRequest) (*v1.GetProfileResponse, error)
-	// Changes the logged-in user's full name, mobile number, email and birth date. Needs session; a
-	// billing-only session may call it too. The username and the identification
-	// code cannot be changed. Offline grants already given keep the old name until
-	// the next login.
+	// Changes the logged-in user's full name, mobile number, email, birth date and
+	// whether they are a doctor. Needs session; a billing-only session may call it too.
+	// The username and the identification code cannot be changed. Offline grants
+	// already given keep the old name until the next login. Becoming a doctor follows
+	// MemberService.SetMemberDoctor: fails with INVALID_ARGUMENT "medical_code_required",
+	// FAILED_PRECONDITION "medical_code_mismatch" or ALREADY_EXISTS "medical_code_taken".
 	UpdateProfile(context.Context, *v1.UpdateProfileRequest) (*v1.UpdateProfileResponse, error)
 }
 
@@ -365,10 +367,12 @@ type AuthServiceHandler interface {
 	// The logged-in user's own account details. Needs session; a billing-only
 	// session may call it too.
 	GetProfile(context.Context, *v1.GetProfileRequest) (*v1.GetProfileResponse, error)
-	// Changes the logged-in user's full name, mobile number, email and birth date. Needs session; a
-	// billing-only session may call it too. The username and the identification
-	// code cannot be changed. Offline grants already given keep the old name until
-	// the next login.
+	// Changes the logged-in user's full name, mobile number, email, birth date and
+	// whether they are a doctor. Needs session; a billing-only session may call it too.
+	// The username and the identification code cannot be changed. Offline grants
+	// already given keep the old name until the next login. Becoming a doctor follows
+	// MemberService.SetMemberDoctor: fails with INVALID_ARGUMENT "medical_code_required",
+	// FAILED_PRECONDITION "medical_code_mismatch" or ALREADY_EXISTS "medical_code_taken".
 	UpdateProfile(context.Context, *v1.UpdateProfileRequest) (*v1.UpdateProfileResponse, error)
 }
 
