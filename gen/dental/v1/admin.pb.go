@@ -1495,7 +1495,9 @@ type GetUserResponse struct {
 	// Empty when none was given.
 	Email string `protobuf:"bytes,9,opt,name=email,proto3" json:"email,omitempty"`
 	// The account is a doctor (see SetUserDoctor).
-	IsDoctor      bool `protobuf:"varint,10,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	IsDoctor bool `protobuf:"varint,10,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	// Medical council code (SetUserDoctorRequest.medical_code); empty when none.
+	MedicalCode   string `protobuf:"bytes,11,opt,name=medical_code,json=medicalCode,proto3" json:"medical_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1598,6 +1600,13 @@ func (x *GetUserResponse) GetIsDoctor() bool {
 		return x.IsDoctor
 	}
 	return false
+}
+
+func (x *GetUserResponse) GetMedicalCode() string {
+	if x != nil {
+		return x.MedicalCode
+	}
+	return ""
 }
 
 type SellSubscriptionRequest struct {
@@ -2737,8 +2746,10 @@ type ClinicMemberDetail struct {
 	EmploymentStartedAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=employment_started_at,json=employmentStartedAt,proto3" json:"employment_started_at,omitempty"`
 	// When it ended; unset while active.
 	EmploymentEndedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=employment_ended_at,json=employmentEndedAt,proto3" json:"employment_ended_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Medical council code (SetUserDoctorRequest.medical_code); empty when none.
+	MedicalCode   string `protobuf:"bytes,16,opt,name=medical_code,json=medicalCode,proto3" json:"medical_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ClinicMemberDetail) Reset() {
@@ -2874,6 +2885,13 @@ func (x *ClinicMemberDetail) GetEmploymentEndedAt() *timestamppb.Timestamp {
 		return x.EmploymentEndedAt
 	}
 	return nil
+}
+
+func (x *ClinicMemberDetail) GetMedicalCode() string {
+	if x != nil {
+		return x.MedicalCode
+	}
+	return ""
 }
 
 // A clinic in full, as the admin panel shows it under a subscription.
@@ -4756,7 +4774,9 @@ type UserListItem struct {
 	// Gregorian "YYYY-MM-DD" (Profile.birth_date); empty when not given.
 	BirthDate string `protobuf:"bytes,13,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
 	// The account is a doctor (see AdminService.SetUserDoctor).
-	IsDoctor      bool `protobuf:"varint,14,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	IsDoctor bool `protobuf:"varint,14,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	// Medical council code (SetUserDoctorRequest.medical_code); empty when none.
+	MedicalCode   string `protobuf:"bytes,15,opt,name=medical_code,json=medicalCode,proto3" json:"medical_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4887,6 +4907,13 @@ func (x *UserListItem) GetIsDoctor() bool {
 		return x.IsDoctor
 	}
 	return false
+}
+
+func (x *UserListItem) GetMedicalCode() string {
+	if x != nil {
+		return x.MedicalCode
+	}
+	return ""
 }
 
 type DeleteUserRequest struct {
@@ -5063,8 +5090,14 @@ func (*ResetUserPasswordResponse) Descriptor() ([]byte, []int) {
 type SetUserDoctorRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 16 raw UUID bytes (UserListItem.user or GetUserResponse.user).
-	Id            []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	IsDoctor      bool   `protobuf:"varint,2,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	Id       []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	IsDoctor bool   `protobuf:"varint,2,opt,name=is_doctor,json=isDoctor,proto3" json:"is_doctor,omitempty"`
+	// The account's medical council code: sets or replaces the one on file; empty
+	// keeps it (turning is_doctor off never clears it). 3–32 characters: letters,
+	// digits, '.', '/' or '-'. Marking a doctor needs a code on file or sent here:
+	// INVALID_ARGUMENT "medical_code_required" otherwise. Unique among accounts,
+	// ignoring case: ALREADY_EXISTS "medical_code_taken".
+	MedicalCode   string `protobuf:"bytes,3,opt,name=medical_code,json=medicalCode,proto3" json:"medical_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5113,8 +5146,17 @@ func (x *SetUserDoctorRequest) GetIsDoctor() bool {
 	return false
 }
 
+func (x *SetUserDoctorRequest) GetMedicalCode() string {
+	if x != nil {
+		return x.MedicalCode
+	}
+	return ""
+}
+
 type SetUserDoctorResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The code now on file, as stored; empty when none.
+	MedicalCode   string `protobuf:"bytes,1,opt,name=medical_code,json=medicalCode,proto3" json:"medical_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5147,6 +5189,13 @@ func (x *SetUserDoctorResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use SetUserDoctorResponse.ProtoReflect.Descriptor instead.
 func (*SetUserDoctorResponse) Descriptor() ([]byte, []int) {
 	return file_dental_v1_admin_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *SetUserDoctorResponse) GetMedicalCode() string {
+	if x != nil {
+		return x.MedicalCode
+	}
+	return ""
 }
 
 var File_dental_v1_admin_proto protoreflect.FileDescriptor
@@ -5248,7 +5297,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x12UpdatePlanResponse\x12#\n" +
 	"\x04plan\x18\x01 \x01(\v2\x0f.dental.v1.PlanR\x04plan\"O\n" +
 	"\x0eGetUserRequest\x12=\n" +
-	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\xbb\x03\n" +
+	"\bidentity\x18\x01 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\"\xde\x03\n" +
 	"\x0fGetUserResponse\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
@@ -5261,7 +5310,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\bpayments\x18\b \x03(\v2\x12.dental.v1.PaymentR\bpayments\x12\x14\n" +
 	"\x05email\x18\t \x01(\tR\x05email\x12\x1b\n" +
 	"\tis_doctor\x18\n" +
-	" \x01(\bR\bisDoctor\"{\n" +
+	" \x01(\bR\bisDoctor\x12!\n" +
+	"\fmedical_code\x18\v \x01(\tR\vmedicalCode\"{\n" +
 	"\x17SellSubscriptionRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\x12 \n" +
 	"\aplan_id\x18\x02 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06planId\x12\x1c\n" +
@@ -5338,7 +5388,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"maxClinics\x123\n" +
 	"\x16max_devices_per_clinic\x18\t \x01(\rR\x13maxDevicesPerClinic\x127\n" +
 	"\amembers\x18\n" +
-	" \x03(\v2\x1d.dental.v1.ClinicMemberDetailR\amembers\"\xb9\x05\n" +
+	" \x03(\v2\x1d.dental.v1.ClinicMemberDetailR\amembers\"\xdc\x05\n" +
 	"\x12ClinicMemberDetail\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
@@ -5356,7 +5406,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\tis_doctor\x18\f \x01(\bR\bisDoctor\x12H\n" +
 	"\x11employment_status\x18\r \x01(\x0e2\x1b.dental.v1.EmploymentStatusR\x10employmentStatus\x12N\n" +
 	"\x15employment_started_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x13employmentStartedAt\x12J\n" +
-	"\x13employment_ended_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\x11employmentEndedAt\"\xbd\x04\n" +
+	"\x13employment_ended_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\x11employmentEndedAt\x12!\n" +
+	"\fmedical_code\x18\x10 \x01(\tR\vmedicalCode\"\xbd\x04\n" +
 	"\fClinicDetail\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
@@ -5513,7 +5564,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x11ListUsersResponse\x12-\n" +
 	"\x05users\x18\x01 \x03(\v2\x17.dental.v1.UserListItemR\x05users\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\rR\n" +
-	"totalCount\"\xce\x04\n" +
+	"totalCount\"\xf1\x04\n" +
 	"\fUserListItem\x12#\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\x125\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityR\bidentity\x12\x14\n" +
@@ -5532,7 +5583,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x12installation_count\x18\f \x01(\rR\x11installationCount\x12\x1d\n" +
 	"\n" +
 	"birth_date\x18\r \x01(\tR\tbirthDate\x12\x1b\n" +
-	"\tis_doctor\x18\x0e \x01(\bR\bisDoctor\",\n" +
+	"\tis_doctor\x18\x0e \x01(\bR\bisDoctor\x12!\n" +
+	"\fmedical_code\x18\x0f \x01(\tR\vmedicalCode\",\n" +
 	"\x11DeleteUserRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"\x14\n" +
 	"\x12DeleteUserResponse\"\xb4\x02\n" +
@@ -5540,11 +5592,13 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12\xfe\x01\n" +
 	"\x12temporary_password\x18\x02 \x01(\tB\xce\x01\xbaH\xca\x01\xba\x01\xc1\x01\n" +
 	"\rweak_password\x12Tmust have at least 8 characters, a lowercase letter, an uppercase letter and a digit\x1aZsize(this) >= 8 && this.matches('[a-z]') && this.matches('[A-Z]') && this.matches('[0-9]')r\x03\x18\x80\x02R\x11temporaryPassword\"\x1b\n" +
-	"\x19ResetUserPasswordResponse\"L\n" +
+	"\x19ResetUserPasswordResponse\"\x91\x01\n" +
 	"\x14SetUserDoctorRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12\x1b\n" +
-	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\"\x17\n" +
-	"\x15SetUserDoctorResponse*\xbc\x01\n" +
+	"\tis_doctor\x18\x02 \x01(\bR\bisDoctor\x12C\n" +
+	"\fmedical_code\x18\x03 \x01(\tB \xbaH\x1d\xd8\x01\x01r\x182\x16^[A-Za-z0-9./-]{3,32}$R\vmedicalCode\":\n" +
+	"\x15SetUserDoctorResponse\x12!\n" +
+	"\fmedical_code\x18\x01 \x01(\tR\vmedicalCode*\xbc\x01\n" +
 	"\x12SubscriptionStatus\x12#\n" +
 	"\x1fSUBSCRIPTION_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aSUBSCRIPTION_STATUS_ACTIVE\x10\x01\x12 \n" +

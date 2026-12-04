@@ -19,15 +19,22 @@ func TestDoctorFlag(t *testing.T) {
 	members := e.members(e.clinicToken(1, "alice"))
 	otherClinic := e.members(e.clinicToken(2, "bob"))
 
-	// A new account can be created as a doctor; asking again returns it as it is.
+	// A new account can be created as a doctor, with a medical council code;
+	// asking again returns it as it is.
 	request := &dentalv1.CreateUserRequest{
 		Identity: personIdentity(personCode(7000)), FullName: "Dr. Sara", Phone: "09121234567", IsDoctor: true,
 	}
+	_, err := members.CreateUser(ctx, request)
+	wantCode(t, err, connect.CodeInvalidArgument, reasonMedicalCodeRequired)
+	request.MedicalCode = "ab"
+	_, err = members.CreateUser(ctx, request)
+	wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
+	request.MedicalCode = "MC-7000"
 	created, err := members.CreateUser(ctx, request)
 	if err != nil || !created.GetCreated() || !created.GetIsDoctor() {
 		t.Fatalf("create: %v %v", created, err)
 	}
-	request.IsDoctor = false
+	request.IsDoctor, request.MedicalCode = false, ""
 	again, err := otherClinic.CreateUser(ctx, request)
 	if err != nil || again.GetCreated() || !again.GetIsDoctor() {
 		t.Fatalf("create again: %v %v", again, err)
@@ -53,21 +60,65 @@ func TestDoctorFlag(t *testing.T) {
 			t.Errorf("%s: is_doctor = %v", m.GetUser().GetUsername(), m.GetIsDoctor())
 		}
 	}
+	// Turning it off keeps the code; turning it on again uses the one on file.
 	set, err := members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{UserId: sara, IsDoctor: false})
-	if err != nil || set.GetMember().GetIsDoctor() {
+	if err != nil || set.GetMember().GetIsDoctor() || set.GetMember().GetMedicalCode() != "MC-7000" {
 		t.Fatalf("set: %v %v", set, err)
 	}
-
-	// The admin panel sees and changes the same flag.
-	if _, err := admin.SetUserDoctor(ctx, &dentalv1.SetUserDoctorRequest{Id: sara, IsDoctor: true}); err != nil {
+	if set, err := members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{UserId: sara, IsDoctor: true}); err != nil ||
+		!set.GetMember().GetIsDoctor() {
+		t.Fatalf("set again: %v %v", set, err)
+	}
+	// A clinic never replaces a code on file; the same one, in any case, is fine.
+	_, err = members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{UserId: sara, IsDoctor: true, MedicalCode: "MC-1"})
+	wantCode(t, err, connect.CodeFailedPrecondition, reasonMedicalCodeMismatch)
+	if _, err := members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{
+		UserId: sara, IsDoctor: false, MedicalCode: "mc-7000",
+	}); err != nil {
 		t.Fatal(err)
 	}
+
+	// A member without a code needs one to become a doctor, and it must be free.
+	e.signUp("reza")
+	reza := e.userID("reza")
+	if _, err := members.AddMember(ctx, &dentalv1.AddMemberRequest{UserId: reza}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{UserId: reza, IsDoctor: true})
+	wantCode(t, err, connect.CodeInvalidArgument, reasonMedicalCodeRequired)
+	_, err = members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{UserId: reza, IsDoctor: true, MedicalCode: "Mc-7000"})
+	wantCode(t, err, connect.CodeAlreadyExists, reasonMedicalCodeTaken)
+	if set, err := members.SetMemberDoctor(ctx, &dentalv1.SetMemberDoctorRequest{
+		UserId: reza, IsDoctor: true, MedicalCode: "MC-42",
+	}); err != nil || set.GetMember().GetMedicalCode() != "MC-42" {
+		t.Fatalf("set reza: %v %v", set, err)
+	}
+
+	// A doctor from before the rule keeps the flag, but is not marked again without a code.
+	if _, err := e.deps.DB.Exec(ctx, `UPDATE users SET is_doctor = true, medical_code = NULL WHERE username = 'alice'`); err != nil {
+		t.Fatal(err)
+	}
+	_, err = admin.SetUserDoctor(ctx, &dentalv1.SetUserDoctorRequest{Id: e.userID("alice"), IsDoctor: true})
+	wantCode(t, err, connect.CodeInvalidArgument, reasonMedicalCodeRequired)
+
+	// The admin panel sees and changes the same flag, and may correct the code.
+	if res, err := admin.SetUserDoctor(ctx, &dentalv1.SetUserDoctorRequest{Id: sara, IsDoctor: true}); err != nil ||
+		res.GetMedicalCode() != "MC-7000" {
+		t.Fatalf("admin set: %v %v", res, err)
+	}
+	if res, err := admin.SetUserDoctor(ctx, &dentalv1.SetUserDoctorRequest{Id: sara, IsDoctor: true, MedicalCode: "MC-7001"}); err != nil ||
+		res.GetMedicalCode() != "MC-7001" {
+		t.Fatalf("admin correct: %v %v", res, err)
+	}
+	_, err = admin.SetUserDoctor(ctx, &dentalv1.SetUserDoctorRequest{Id: sara, IsDoctor: true, MedicalCode: "mc-42"})
+	wantCode(t, err, connect.CodeAlreadyExists, reasonMedicalCodeTaken)
 	user, err := admin.GetUser(ctx, &dentalv1.GetUserRequest{Identity: request.GetIdentity()})
-	if err != nil || !user.GetIsDoctor() {
+	if err != nil || !user.GetIsDoctor() || user.GetMedicalCode() != "MC-7001" {
 		t.Fatalf("get user: %v %v", user, err)
 	}
 	users, err := admin.ListUsers(ctx, &dentalv1.ListUsersRequest{Query: "Dr. Sara"})
-	if err != nil || len(users.GetUsers()) != 1 || !users.GetUsers()[0].GetIsDoctor() {
+	if err != nil || len(users.GetUsers()) != 1 || !users.GetUsers()[0].GetIsDoctor() ||
+		users.GetUsers()[0].GetMedicalCode() != "MC-7001" {
 		t.Fatalf("list users: %v %v", users, err)
 	}
 	_, err = admin.SetUserDoctor(ctx, &dentalv1.SetUserDoctorRequest{Id: make([]byte, 16), IsDoctor: true})

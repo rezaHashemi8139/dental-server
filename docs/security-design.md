@@ -65,6 +65,10 @@ on sale and its purchase limit allows; they can upgrade later.
   server also keeps which accounts are doctors (`users.is_doctor`), set by a clinic admin for
   their members (`MemberService.SetMemberDoctor`) or from the admin panel
   (`AdminService.SetUserDoctor`); only doctors are offered as who performed a treatment.
+  An account becomes a doctor only with a medical council code on file
+  (`users.medical_code`, unique ignoring case); a clinic may fill in a missing one but
+  never replace it, since the code belongs to the account; only a system administrator
+  corrects it. Doctors from before this rule keep the flag without a code.
   Other roles (secretary...) stay in the local database.
 - Only the clinic owner buys a subscription: in the app (`BillingService`) or from the admin
   panel. It limits how many clinics the owner may have and how many active installations each

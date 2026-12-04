@@ -114,9 +114,13 @@ type account struct {
 	IsDoctor bool
 	// Gregorian "YYYY-MM-DD", or empty for none (users.birth_date).
 	BirthDate string
+	// Medical council code, or empty for none (users.medical_code). A doctor needs one:
+	// callers check it (requireMedicalCode).
+	MedicalCode string
 }
 
-// insertUser creates an account. Fails with username_taken or identity_taken.
+// insertUser creates an account. Fails with username_taken, identity_taken or
+// medical_code_taken.
 func insertUser(ctx context.Context, q querier, a account) (*dentalv1.User, pgtype.UUID, error) {
 	var passwordHash pgtype.Text
 	if a.Password != "" {
@@ -127,16 +131,19 @@ func insertUser(ctx context.Context, q querier, a account) (*dentalv1.User, pgty
 	}
 	var id pgtype.UUID
 	err := q.QueryRow(ctx, `
-		INSERT INTO users (username, password_hash, full_name, identity, phone, email, created_by, is_doctor, birth_date)
-		VALUES (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+		INSERT INTO users (username, password_hash, full_name, identity, phone, email, created_by, is_doctor, birth_date,
+		                   medical_code)
+		VALUES (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, $9, nullif($10, '')) RETURNING id`,
 		a.Username, passwordHash, a.FullName, a.Identity.GetNumber(), a.Phone, a.Email,
-		a.CreatedBy, a.IsDoctor, a.BirthDate,
+		a.CreatedBy, a.IsDoctor, a.BirthDate, a.MedicalCode,
 	).Scan(&id)
 	switch {
 	case uniqueViolation(err, "users_username_key"):
 		return nil, id, fail(connect.CodeAlreadyExists, reasonUsernameTaken)
 	case uniqueViolation(err, "users_identity_key"):
 		return nil, id, fail(connect.CodeAlreadyExists, reasonIdentityTaken)
+	case uniqueViolation(err, "users_medical_code_key"):
+		return nil, id, fail(connect.CodeAlreadyExists, reasonMedicalCodeTaken)
 	case err != nil:
 		return nil, id, internal(err)
 	}
@@ -687,12 +694,13 @@ func (s *AuthService) UpdateProfile(ctx context.Context, req *dentalv1.UpdatePro
 	return &dentalv1.UpdateProfileResponse{Profile: profile}, nil
 }
 
-// loadProfile reads a user's own account details.
+// loadProfile reads an account's details: the user's own, or an unregistered
+// member's (no username yet).
 func loadProfile(ctx context.Context, q querier, userID pgtype.UUID) (*dentalv1.Profile, error) {
 	user := &dentalv1.User{Id: uuidBytes(userID)}
 	var identity, phone, email, birthDate string
 	err := q.QueryRow(ctx, `
-		SELECT username, full_name, coalesce(identity, ''), phone, email, birth_date FROM users WHERE id = $1`, userID,
+		SELECT coalesce(username, ''), full_name, coalesce(identity, ''), phone, email, birth_date FROM users WHERE id = $1`, userID,
 	).Scan(&user.Username, &user.FullName, &identity, &phone, &email, &birthDate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The session interceptor checked the user a moment ago.

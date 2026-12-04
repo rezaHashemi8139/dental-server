@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 83,
+    "version": 87,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -555,7 +555,7 @@
     "hints": {
       "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth.",
       "fee": "Optional. Added to the patient's debts and stored on this computer only.",
-      "noDoctors": "No colleague is marked as a treating doctor yet. The clinic owner can mark treating doctors in Settings, under Clinic colleagues."
+      "noDoctors": "No colleague is marked as a treating doctor yet. On the Colleague Management page, colleagues who have not signed up yet can be marked as doctors; signed-up colleagues only by the clinic owner."
     },
     "dialog": {
       "addTitle": "New treatment",
@@ -829,12 +829,14 @@
     },
     "errors": {
       "notAdmin": "Only the clinic owner can do this.",
-      "needsServer": "Adding a colleague needs the server. Connect to the internet and try again.",
+      "needsServer": "This needs a connection to the server. Connect to the internet and try again.",
       "userNotFound": "This colleague was not found on the server.",
       "alreadyMember": "This colleague already has access to this clinic.",
+      "registered": "This colleague has signed up: only they can change their details.",
       "restartRequired": "This person's employment at the clinic has ended. Only the clinic owner can restart it, from Colleague Management."
     },
     "pending": {
+      "title": "Colleagues waiting to be sent to the server",
       "waiting": "Waiting to be sent to the server",
       "delete": "Delete waiting colleague",
       "errors": {
@@ -842,22 +844,34 @@
         "notFound": "This colleague is no longer waiting to be sent to the server."
       }
     },
-    "birthDate": {
-      "open": "Birth date",
-      "title": "Staff birth date",
-      "description": "{{name}}'s birth date is saved on their account, and their birthday shows on the home page calendar.",
-      "errors": {
-        "notAdmin": "Only the clinic owner can record staff birth dates.",
-        "needsServer": "Recording a birth date needs a connection to the server. Connect to the internet and try again."
-      }
-    },
     "doctor": {
-      "label": "Treating doctor",
+      "label": "Doctor",
       "hint": "Only treating doctors can be chosen as the treating doctor of a treatment.",
       "errors": {
-        "notAdmin": "Only the clinic owner can set which staff members are treating doctors.",
-        "needsServer": "Setting who is a treating doctor needs a connection to the server. Connect to the internet and try again."
+        "ownerOnly": "Only the clinic owner can set whether a signed-up colleague is a doctor."
       }
+    },
+    "medicalCode": {
+      "label": "Medical council code",
+      "hint": "Required for a doctor. Latin letters and digits, as shown on the medical council card.",
+      "dialog": {
+        "title": "Mark {{name}} as a doctor",
+        "description": "A doctor needs a medical council code. Enter this colleague's medical council code.",
+        "confirm": "Mark as doctor"
+      },
+      "errors": {
+        "required": "Enter the medical council code for a doctor.",
+        "format": "Use 3 to 32 Latin letters, digits, dots, dashes or /.",
+        "taken": "This medical council code is already registered for someone else.",
+        "mismatch": "A different medical council code is already on file for this colleague."
+      }
+    },
+    "edit": {
+      "open": "Edit",
+      "title": "Edit colleague",
+      "description": "{{name}} has not signed up yet, so you can change all of their details. Once they sign up, only they can change them.",
+      "loading": "Loading details...",
+      "identityHint": "If you change the identification code, this colleague must sign up with the new code."
     },
     "notRegistered": "Not signed up yet"
   },
@@ -1289,7 +1303,7 @@
         "view": "View colleagues and their employment history",
         "employment": "End and restart colleagues' employment (clinic owner only)",
         "add": "Add colleagues to the clinic",
-        "edit": "Set colleagues' doctor status and birth date",
+        "edit": "Edit colleagues who have not signed up yet (whether a signed-up colleague is a doctor: clinic owner only)",
         "roles": "Manage roles and assign them to colleagues"
       },
       "settings": {
@@ -1350,9 +1364,6 @@
       "title": "Clinic sections",
       "workHours": "Colleagues' working hours",
       "workHoursHint": "Record colleagues' check-ins and check-outs, with a monthly report"
-    },
-    "users": {
-      "title": "Clinic colleagues"
     },
     "device": {
       "title": "This computer"

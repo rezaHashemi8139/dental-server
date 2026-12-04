@@ -70,6 +70,12 @@ const (
 	// MemberServiceSetMemberDoctorProcedure is the fully-qualified name of the MemberService's
 	// SetMemberDoctor RPC.
 	MemberServiceSetMemberDoctorProcedure = "/dental.v1.MemberService/SetMemberDoctor"
+	// MemberServiceGetMemberProfileProcedure is the fully-qualified name of the MemberService's
+	// GetMemberProfile RPC.
+	MemberServiceGetMemberProfileProcedure = "/dental.v1.MemberService/GetMemberProfile"
+	// MemberServiceUpdateMemberProcedure is the fully-qualified name of the MemberService's
+	// UpdateMember RPC.
+	MemberServiceUpdateMemberProcedure = "/dental.v1.MemberService/UpdateMember"
 )
 
 // MemberServiceClient is a client for the dental.v1.MemberService service.
@@ -136,13 +142,31 @@ type MemberServiceClient interface {
 	SetMemberAdmin(context.Context, *v1.SetMemberAdminRequest) (*v1.SetMemberAdminResponse, error)
 	// Sets a member's birth date (also their own, as in AuthService.UpdateProfile),
 	// for birthdays on the clinic app's calendar. It belongs to the account, so the
-	// member's other clinics see it too. Fails with NOT_FOUND "user_not_found".
+	// member's other clinics see it too. Only the person changes a registered
+	// account's (User.username set) details, so another registered member's fails with
+	// FAILED_PRECONDITION "user_registered". Fails with NOT_FOUND "user_not_found".
 	SetMemberBirthDate(context.Context, *v1.SetMemberBirthDateRequest) (*v1.SetMemberBirthDateResponse, error)
 	// Marks a member as a doctor or not (also themself). It belongs to the account,
 	// like the birth date, so the member's other clinics see it too; system
 	// administrators can also change it (AdminService.SetUserDoctor). Treatments
-	// already recorded keep who performed them. Fails with NOT_FOUND "user_not_found".
+	// already recorded keep who performed them. A registered member's (User.username
+	// set) needs the owner: PERMISSION_DENIED "not_clinic_owner" otherwise. A doctor
+	// needs a medical council code (SetMemberDoctorRequest.medical_code). Fails with
+	// NOT_FOUND "user_not_found", INVALID_ARGUMENT "medical_code_required",
+	// FAILED_PRECONDITION "medical_code_mismatch" or ALREADY_EXISTS "medical_code_taken".
 	SetMemberDoctor(context.Context, *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error)
+	// The details of an active member who has not registered yet (User.username
+	// empty), to change them with UpdateMember. Fails with NOT_FOUND "user_not_found"
+	// or FAILED_PRECONDITION "user_registered": a registered account's details are
+	// its person's own (AuthService.UpdateProfile).
+	GetMemberProfile(context.Context, *v1.GetMemberProfileRequest) (*v1.GetMemberProfileResponse, error)
+	// Changes every detail of an active member who has not registered yet: full name,
+	// identification code, phone, email, birth date, doctor flag and medical council
+	// code. They sign up with the new identification code from then on. Fails like
+	// GetMemberProfile (also when the person registered meanwhile), or with
+	// ALREADY_EXISTS "identity_taken" / "medical_code_taken" or INVALID_ARGUMENT
+	// "medical_code_required" (a doctor without a code).
+	UpdateMember(context.Context, *v1.UpdateMemberRequest) (*v1.UpdateMemberResponse, error)
 }
 
 // NewMemberServiceClient constructs a client for the dental.v1.MemberService service. By default,
@@ -234,6 +258,18 @@ func NewMemberServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(memberServiceMethods.ByName("SetMemberDoctor")),
 			connect.WithClientOptions(opts...),
 		),
+		getMemberProfile: connect.NewClient[v1.GetMemberProfileRequest, v1.GetMemberProfileResponse](
+			httpClient,
+			baseURL+MemberServiceGetMemberProfileProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("GetMemberProfile")),
+			connect.WithClientOptions(opts...),
+		),
+		updateMember: connect.NewClient[v1.UpdateMemberRequest, v1.UpdateMemberResponse](
+			httpClient,
+			baseURL+MemberServiceUpdateMemberProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("UpdateMember")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -252,6 +288,8 @@ type memberServiceClient struct {
 	setMemberAdmin        *connect.Client[v1.SetMemberAdminRequest, v1.SetMemberAdminResponse]
 	setMemberBirthDate    *connect.Client[v1.SetMemberBirthDateRequest, v1.SetMemberBirthDateResponse]
 	setMemberDoctor       *connect.Client[v1.SetMemberDoctorRequest, v1.SetMemberDoctorResponse]
+	getMemberProfile      *connect.Client[v1.GetMemberProfileRequest, v1.GetMemberProfileResponse]
+	updateMember          *connect.Client[v1.UpdateMemberRequest, v1.UpdateMemberResponse]
 }
 
 // ListMembers calls dental.v1.MemberService.ListMembers.
@@ -371,6 +409,24 @@ func (c *memberServiceClient) SetMemberDoctor(ctx context.Context, req *v1.SetMe
 	return nil, err
 }
 
+// GetMemberProfile calls dental.v1.MemberService.GetMemberProfile.
+func (c *memberServiceClient) GetMemberProfile(ctx context.Context, req *v1.GetMemberProfileRequest) (*v1.GetMemberProfileResponse, error) {
+	response, err := c.getMemberProfile.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateMember calls dental.v1.MemberService.UpdateMember.
+func (c *memberServiceClient) UpdateMember(ctx context.Context, req *v1.UpdateMemberRequest) (*v1.UpdateMemberResponse, error) {
+	response, err := c.updateMember.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // MemberServiceHandler is an implementation of the dental.v1.MemberService service.
 type MemberServiceHandler interface {
 	ListMembers(context.Context, *v1.ListMembersRequest) (*v1.ListMembersResponse, error)
@@ -435,13 +491,31 @@ type MemberServiceHandler interface {
 	SetMemberAdmin(context.Context, *v1.SetMemberAdminRequest) (*v1.SetMemberAdminResponse, error)
 	// Sets a member's birth date (also their own, as in AuthService.UpdateProfile),
 	// for birthdays on the clinic app's calendar. It belongs to the account, so the
-	// member's other clinics see it too. Fails with NOT_FOUND "user_not_found".
+	// member's other clinics see it too. Only the person changes a registered
+	// account's (User.username set) details, so another registered member's fails with
+	// FAILED_PRECONDITION "user_registered". Fails with NOT_FOUND "user_not_found".
 	SetMemberBirthDate(context.Context, *v1.SetMemberBirthDateRequest) (*v1.SetMemberBirthDateResponse, error)
 	// Marks a member as a doctor or not (also themself). It belongs to the account,
 	// like the birth date, so the member's other clinics see it too; system
 	// administrators can also change it (AdminService.SetUserDoctor). Treatments
-	// already recorded keep who performed them. Fails with NOT_FOUND "user_not_found".
+	// already recorded keep who performed them. A registered member's (User.username
+	// set) needs the owner: PERMISSION_DENIED "not_clinic_owner" otherwise. A doctor
+	// needs a medical council code (SetMemberDoctorRequest.medical_code). Fails with
+	// NOT_FOUND "user_not_found", INVALID_ARGUMENT "medical_code_required",
+	// FAILED_PRECONDITION "medical_code_mismatch" or ALREADY_EXISTS "medical_code_taken".
 	SetMemberDoctor(context.Context, *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error)
+	// The details of an active member who has not registered yet (User.username
+	// empty), to change them with UpdateMember. Fails with NOT_FOUND "user_not_found"
+	// or FAILED_PRECONDITION "user_registered": a registered account's details are
+	// its person's own (AuthService.UpdateProfile).
+	GetMemberProfile(context.Context, *v1.GetMemberProfileRequest) (*v1.GetMemberProfileResponse, error)
+	// Changes every detail of an active member who has not registered yet: full name,
+	// identification code, phone, email, birth date, doctor flag and medical council
+	// code. They sign up with the new identification code from then on. Fails like
+	// GetMemberProfile (also when the person registered meanwhile), or with
+	// ALREADY_EXISTS "identity_taken" / "medical_code_taken" or INVALID_ARGUMENT
+	// "medical_code_required" (a doctor without a code).
+	UpdateMember(context.Context, *v1.UpdateMemberRequest) (*v1.UpdateMemberResponse, error)
 }
 
 // NewMemberServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -529,6 +603,18 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(memberServiceMethods.ByName("SetMemberDoctor")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memberServiceGetMemberProfileHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceGetMemberProfileProcedure,
+		svc.GetMemberProfile,
+		connect.WithSchema(memberServiceMethods.ByName("GetMemberProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memberServiceUpdateMemberHandler := connect.NewUnaryHandlerSimple(
+		MemberServiceUpdateMemberProcedure,
+		svc.UpdateMember,
+		connect.WithSchema(memberServiceMethods.ByName("UpdateMember")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.MemberService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MemberServiceListMembersProcedure:
@@ -557,6 +643,10 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 			memberServiceSetMemberBirthDateHandler.ServeHTTP(w, r)
 		case MemberServiceSetMemberDoctorProcedure:
 			memberServiceSetMemberDoctorHandler.ServeHTTP(w, r)
+		case MemberServiceGetMemberProfileProcedure:
+			memberServiceGetMemberProfileHandler.ServeHTTP(w, r)
+		case MemberServiceUpdateMemberProcedure:
+			memberServiceUpdateMemberHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -616,4 +706,12 @@ func (UnimplementedMemberServiceHandler) SetMemberBirthDate(context.Context, *v1
 
 func (UnimplementedMemberServiceHandler) SetMemberDoctor(context.Context, *v1.SetMemberDoctorRequest) (*v1.SetMemberDoctorResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.SetMemberDoctor is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) GetMemberProfile(context.Context, *v1.GetMemberProfileRequest) (*v1.GetMemberProfileResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.GetMemberProfile is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) UpdateMember(context.Context, *v1.UpdateMemberRequest) (*v1.UpdateMemberResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.MemberService.UpdateMember is not implemented"))
 }

@@ -50,6 +50,7 @@ func TestAccountSignUpAfterClinic(t *testing.T) {
 	// Any member may create an account and add it, but not as an admin.
 	created, err := staff.CreateUser(ctx, &dentalv1.CreateUserRequest{
 		Identity: personIdentity(personCode(801)), FullName: "Dr. Reza", Phone: "09121111111", IsDoctor: true,
+		MedicalCode: "MC-801",
 	})
 	if err != nil || !created.GetCreated() || created.GetUser().GetUsername() != "" {
 		t.Fatalf("create: %v %v", created, err)

@@ -63,14 +63,40 @@ func (s *AdminService) SetUserDoctor(ctx context.Context, req *dentalv1.SetUserD
 	if !ok {
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
-	tag, err := s.d.DB.Exec(ctx, `UPDATE users SET is_doctor = $2, updated_at = now() WHERE id = $1`, id, req.GetIsDoctor())
+	tx, err := s.d.DB.Begin(ctx)
 	if err != nil {
 		return nil, internal(err)
 	}
-	if tag.RowsAffected() == 0 {
+	defer tx.Rollback(ctx)
+
+	var onFile string
+	err = tx.QueryRow(ctx, `SELECT coalesce(medical_code, '') FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&onFile)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	case err != nil:
+		return nil, internal(err)
 	}
-	return &dentalv1.SetUserDoctorResponse{}, nil
+	if err := requireMedicalCode(req.GetIsDoctor(), req.GetMedicalCode(), onFile); err != nil {
+		return nil, err
+	}
+
+	// An administrator may replace the code on file; empty keeps it.
+	res := &dentalv1.SetUserDoctorResponse{}
+	err = tx.QueryRow(ctx, `
+		UPDATE users SET is_doctor = $2, medical_code = coalesce(nullif($3, ''), medical_code), updated_at = now()
+		WHERE id = $1 RETURNING coalesce(medical_code, '')`, id, req.GetIsDoctor(), req.GetMedicalCode(),
+	).Scan(&res.MedicalCode)
+	switch {
+	case uniqueViolation(err, "users_medical_code_key"):
+		return nil, fail(connect.CodeAlreadyExists, reasonMedicalCodeTaken)
+	case err != nil:
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
 }
 
 func (s *AdminService) DeleteUser(ctx context.Context, req *dentalv1.DeleteUserRequest) (*dentalv1.DeleteUserResponse, error) {
@@ -158,7 +184,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 	// The plan of the subscription in force at $4 (see subscriptionStatusSQL: active).
 	rows, err := s.d.DB.Query(ctx, `
 		SELECT u.id, coalesce(u.username, ''), u.full_name, coalesce(u.identity, ''), u.phone, u.email, u.birth_date,
-		       u.disabled_at IS NOT NULL, u.is_doctor, u.created_at,
+		       u.disabled_at IS NOT NULL, u.is_doctor, coalesce(u.medical_code, ''), u.created_at,
 		       (SELECT count(*) FROM clinics c WHERE c.owner_id = u.id),
 		       (SELECT count(*) FROM clinic_members m WHERE m.user_id = u.id AND m.ended_at IS NULL),
 		       (SELECT count(*) FROM installations i JOIN clinics c ON c.id = i.clinic_id
@@ -183,7 +209,7 @@ func (s *AdminService) ListUsers(ctx context.Context, req *dentalv1.ListUsersReq
 		var lastLogin pgtype.Timestamptz
 		item := &dentalv1.UserListItem{User: &dentalv1.User{}, Identity: &dentalv1.PersonIdentity{}}
 		if err := rows.Scan(&id, &item.User.Username, &item.User.FullName, &item.Identity.Number, &item.Phone,
-			&item.Email, &item.BirthDate, &item.Disabled, &item.IsDoctor, &createdAt, &owned, &member, &installations,
+			&item.Email, &item.BirthDate, &item.Disabled, &item.IsDoctor, &item.MedicalCode, &createdAt, &owned, &member, &installations,
 			&planName, &lastLogin); err != nil {
 			return nil, internal(err)
 		}

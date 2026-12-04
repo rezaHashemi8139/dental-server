@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 83,
+    "version": 87,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -555,7 +555,7 @@
     "hints": {
       "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft.",
       "fee": "Optional. Wird den Schulden des Patienten hinzugefügt und nur auf diesem Computer gespeichert.",
-      "noDoctors": "Noch ist kein Kollege als Behandler/in markiert. Praxisinhaber können das in den Einstellungen unter „Kollegen der Praxis“ festlegen."
+      "noDoctors": "Noch ist kein Kollege als Behandler/in markiert. Auf der Seite „Kollegenverwaltung“ können noch nicht registrierte Kollegen als Arzt/Ärztin markiert werden, registrierte nur vom Praxisinhaber."
     },
     "dialog": {
       "addTitle": "Neue Behandlung",
@@ -829,12 +829,14 @@
     },
     "errors": {
       "notAdmin": "Nur Praxisinhaber können das tun.",
-      "needsServer": "Zum Hinzufügen eines Kollegen wird der Server benötigt. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
+      "needsServer": "Dafür ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
       "userNotFound": "Dieser Kollege wurde auf dem Server nicht gefunden.",
       "alreadyMember": "Dieser Kollege hat bereits Zugriff auf diese Praxis.",
+      "registered": "Dieser Kollege hat sich registriert: Nur er selbst kann seine Angaben ändern.",
       "restartRequired": "Das Beschäftigungsverhältnis dieser Person mit der Praxis ist beendet. Nur der Praxisinhaber kann es in der Kollegenverwaltung wieder aufnehmen."
     },
     "pending": {
+      "title": "Kollegen, die auf die Übertragung an den Server warten",
       "waiting": "Wartet auf Übertragung an den Server",
       "delete": "Wartenden Kollegen löschen",
       "errors": {
@@ -842,22 +844,34 @@
         "notFound": "Dieser Kollege wartet nicht mehr auf die Übertragung an den Server."
       }
     },
-    "birthDate": {
-      "open": "Geburtsdatum",
-      "title": "Geburtsdatum der Mitarbeiterin / des Mitarbeiters",
-      "description": "Das Geburtsdatum von {{name}} wird im Benutzerkonto gespeichert, und der Geburtstag erscheint im Kalender der Startseite.",
-      "errors": {
-        "notAdmin": "Nur Praxisinhaber können Geburtsdaten von Mitarbeitenden erfassen.",
-        "needsServer": "Zum Erfassen eines Geburtsdatums ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
-      }
-    },
     "doctor": {
-      "label": "Behandler/in",
+      "label": "Arzt/Ärztin",
       "hint": "Nur Behandler/innen können bei einer Behandlung als Behandler/in gewählt werden.",
       "errors": {
-        "notAdmin": "Nur Praxisinhaber können festlegen, welche Mitarbeitenden Behandler/innen sind.",
-        "needsServer": "Zum Festlegen, wer Behandler/in ist, ist eine Verbindung zum Server nötig. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut."
+        "ownerOnly": "Nur der Praxisinhaber kann festlegen, ob ein registrierter Kollege Arzt/Ärztin ist."
       }
+    },
+    "medicalCode": {
+      "label": "Ärztekammer-Nummer",
+      "hint": "Für Ärzte/Ärztinnen erforderlich. Lateinische Buchstaben und Ziffern, wie auf dem Ärzteausweis angegeben.",
+      "dialog": {
+        "title": "{{name}} als Arzt/Ärztin festlegen",
+        "description": "Ärzte/Ärztinnen brauchen eine Ärztekammer-Nummer. Geben Sie die Ärztekammer-Nummer dieses Kollegen ein.",
+        "confirm": "Als Arzt/Ärztin festlegen"
+      },
+      "errors": {
+        "required": "Geben Sie für Ärzte/Ärztinnen die Ärztekammer-Nummer ein.",
+        "format": "Verwenden Sie 3 bis 32 lateinische Buchstaben, Ziffern, Punkte, Bindestriche oder /.",
+        "taken": "Diese Ärztekammer-Nummer ist bereits für eine andere Person registriert.",
+        "mismatch": "Für diesen Kollegen ist bereits eine andere Ärztekammer-Nummer hinterlegt."
+      }
+    },
+    "edit": {
+      "open": "Bearbeiten",
+      "title": "Kollegen bearbeiten",
+      "description": "{{name}} hat sich noch nicht registriert, daher können Sie alle Angaben ändern. Nach der Registrierung kann nur er selbst sie ändern.",
+      "loading": "Angaben werden geladen...",
+      "identityHint": "Wenn Sie den Identifikationscode ändern, muss sich dieser Kollege mit dem neuen Code registrieren."
     },
     "notRegistered": "Noch nicht registriert"
   },
@@ -1289,7 +1303,7 @@
         "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",
         "employment": "Beschäftigungsverhältnisse beenden und wieder aufnehmen (nur Praxisinhaber)",
         "add": "Kollegen zur Praxis hinzufügen",
-        "edit": "Arztstatus und Geburtsdatum von Kollegen festlegen",
+        "edit": "Kollegen bearbeiten, die sich noch nicht registriert haben (ob ein registrierter Kollege Arzt/Ärztin ist: nur Praxisinhaber)",
         "roles": "Rollen verwalten und Kollegen zuweisen"
       },
       "settings": {
@@ -1350,9 +1364,6 @@
       "title": "Praxisbereiche",
       "workHours": "Arbeitszeiten der Kollegen",
       "workHoursHint": "Kommen und Gehen der Kollegen erfassen, mit Monatsbericht"
-    },
-    "users": {
-      "title": "Kollegen der Praxis"
     },
     "device": {
       "title": "Dieser Computer"

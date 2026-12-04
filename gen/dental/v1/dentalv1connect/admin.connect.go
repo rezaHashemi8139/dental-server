@@ -272,7 +272,10 @@ type AdminServiceClient interface {
 	// Marks an account as a doctor or not: only doctors are offered as who performed
 	// a treatment (Treatment.performed_by). Clinic admins can change it for their
 	// members too (MemberService.SetMemberDoctor). Treatments already recorded keep
-	// who performed them. Fails with NOT_FOUND "user_not_found".
+	// who performed them. A doctor needs a medical council code, which an
+	// administrator may also correct here (SetUserDoctorRequest.medical_code). Fails
+	// with NOT_FOUND "user_not_found", INVALID_ARGUMENT "medical_code_required" or
+	// ALREADY_EXISTS "medical_code_taken".
 	SetUserDoctor(context.Context, *v1.SetUserDoctorRequest) (*v1.SetUserDoctorResponse, error)
 	// The server-wide settings.
 	GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error)
@@ -995,7 +998,10 @@ type AdminServiceHandler interface {
 	// Marks an account as a doctor or not: only doctors are offered as who performed
 	// a treatment (Treatment.performed_by). Clinic admins can change it for their
 	// members too (MemberService.SetMemberDoctor). Treatments already recorded keep
-	// who performed them. Fails with NOT_FOUND "user_not_found".
+	// who performed them. A doctor needs a medical council code, which an
+	// administrator may also correct here (SetUserDoctorRequest.medical_code). Fails
+	// with NOT_FOUND "user_not_found", INVALID_ARGUMENT "medical_code_required" or
+	// ALREADY_EXISTS "medical_code_taken".
 	SetUserDoctor(context.Context, *v1.SetUserDoctorRequest) (*v1.SetUserDoctorResponse, error)
 	// The server-wide settings.
 	GetServerSettings(context.Context, *v1.GetServerSettingsRequest) (*v1.GetServerSettingsResponse, error)

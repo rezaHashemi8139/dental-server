@@ -12,8 +12,8 @@ import "google/protobuf/timestamp.proto";
 // the session's installation, except that the owner may end or restart an
 // employment at several of their own clinics at once (EndEmployment,
 // RestartEmployment clinic_ids). ListMembers, FindUser, CreateUser, AddMember (except
-// with is_admin), EndMyEmployment and ListEmploymentHistory need a session of any
-// member of that clinic; ListEmployeeClinics, EndEmployment, RestartEmployment and
+// with is_admin), EndMyEmployment, ListEmploymentHistory, GetMemberProfile and
+// UpdateMember need a session of any member of that clinic; ListEmployeeClinics, EndEmployment, RestartEmployment and
 // RemoveMember need the owner's (PERMISSION_DENIED "not_clinic_owner" otherwise); the rest need a session
 // of an admin of that clinic, and fail otherwise with PERMISSION_DENIED "not_admin".
 //
@@ -112,14 +112,34 @@ service MemberService {
 
   // Sets a member's birth date (also their own, as in AuthService.UpdateProfile),
   // for birthdays on the clinic app's calendar. It belongs to the account, so the
-  // member's other clinics see it too. Fails with NOT_FOUND "user_not_found".
+  // member's other clinics see it too. Only the person changes a registered
+  // account's (User.username set) details, so another registered member's fails with
+  // FAILED_PRECONDITION "user_registered". Fails with NOT_FOUND "user_not_found".
   rpc SetMemberBirthDate(SetMemberBirthDateRequest) returns (SetMemberBirthDateResponse) {}
 
   // Marks a member as a doctor or not (also themself). It belongs to the account,
   // like the birth date, so the member's other clinics see it too; system
   // administrators can also change it (AdminService.SetUserDoctor). Treatments
-  // already recorded keep who performed them. Fails with NOT_FOUND "user_not_found".
+  // already recorded keep who performed them. A registered member's (User.username
+  // set) needs the owner: PERMISSION_DENIED "not_clinic_owner" otherwise. A doctor
+  // needs a medical council code (SetMemberDoctorRequest.medical_code). Fails with
+  // NOT_FOUND "user_not_found", INVALID_ARGUMENT "medical_code_required",
+  // FAILED_PRECONDITION "medical_code_mismatch" or ALREADY_EXISTS "medical_code_taken".
   rpc SetMemberDoctor(SetMemberDoctorRequest) returns (SetMemberDoctorResponse) {}
+
+  // The details of an active member who has not registered yet (User.username
+  // empty), to change them with UpdateMember. Fails with NOT_FOUND "user_not_found"
+  // or FAILED_PRECONDITION "user_registered": a registered account's details are
+  // its person's own (AuthService.UpdateProfile).
+  rpc GetMemberProfile(GetMemberProfileRequest) returns (GetMemberProfileResponse) {}
+
+  // Changes every detail of an active member who has not registered yet: full name,
+  // identification code, phone, email, birth date, doctor flag and medical council
+  // code. They sign up with the new identification code from then on. Fails like
+  // GetMemberProfile (also when the person registered meanwhile), or with
+  // ALREADY_EXISTS "identity_taken" / "medical_code_taken" or INVALID_ARGUMENT
+  // "medical_code_required" (a doctor without a code).
+  rpc UpdateMember(UpdateMemberRequest) returns (UpdateMemberResponse) {}
 }
 
 message Member {
@@ -139,6 +159,10 @@ message Member {
   google.protobuf.Timestamp employment_started_at = 8;
   // When it ended; unset while active.
   google.protobuf.Timestamp employment_ended_at = 9;
+  // The account's medical council code, as typed; empty when none is on file. An
+  // account may only become a doctor with one (doctors from before this rule may
+  // have none).
+  string medical_code = 10;
 }
 
 enum EmploymentStatus {
@@ -237,6 +261,14 @@ message CreateUserRequest {
   // Optional birth date (Member.birth_date): Gregorian "YYYY-MM-DD", or empty for
   // none. An existing account keeps its own (see SetMemberBirthDate).
   string birth_date = 8 [(buf.validate.field).string.pattern = "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$"];
+  // Medical council code (Member.medical_code), required when is_doctor is set:
+  // INVALID_ARGUMENT "medical_code_required" otherwise. 3–32 characters: letters,
+  // digits, '.', '/' or '-'; empty for none. Unique among accounts, ignoring case:
+  // ALREADY_EXISTS "medical_code_taken". An existing account keeps its own.
+  string medical_code = 9 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9./-]{3,32}$"
+  ];
 }
 
 message CreateUserResponse {
@@ -370,8 +402,67 @@ message SetMemberDoctorRequest {
   // 16 raw UUID bytes.
   bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
   bool is_doctor = 2;
+  // The member's medical council code (same rules as CreateUserRequest.medical_code),
+  // saved when the account has none on file yet; when it has one, send it empty or
+  // the same (ignoring case), else FAILED_PRECONDITION "medical_code_mismatch".
+  // Marking a doctor needs a code on file or sent here: INVALID_ARGUMENT
+  // "medical_code_required" otherwise.
+  string medical_code = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9./-]{3,32}$"
+  ];
 }
 
 message SetMemberDoctorResponse {
+  Member member = 1;
+}
+
+message GetMemberProfileRequest {
+  // 16 raw UUID bytes.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetMemberProfileResponse {
+  Profile profile = 1;
+  // The account is a doctor (Member.is_doctor).
+  bool is_doctor = 2;
+  // Member.medical_code.
+  string medical_code = 3;
+}
+
+message UpdateMemberRequest {
+  // 16 raw UUID bytes.
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+  PersonIdentity identity = 2 [(buf.validate.field).required = true];
+  // Same rules as CreateUserRequest.full_name.
+  string full_name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Same rules as CreateUserRequest.phone; empty removes it.
+  string phone = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^\\+?[0-9]{7,15}$"
+  ];
+  // Same rules as CreateUserRequest.email; empty removes it.
+  string email = 5 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      email: true
+      max_len: 254
+    }
+  ];
+  // Gregorian "YYYY-MM-DD"; empty removes it.
+  string birth_date = 6 [(buf.validate.field).string.pattern = "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$"];
+  // Needs medical_code: INVALID_ARGUMENT "medical_code_required" otherwise.
+  bool is_doctor = 7;
+  // Same rules as CreateUserRequest.medical_code; empty removes it.
+  string medical_code = 8 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9./-]{3,32}$"
+  ];
+}
+
+message UpdateMemberResponse {
   Member member = 1;
 }

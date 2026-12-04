@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -25,7 +26,7 @@ func NewMemberService(d *Deps) *MemberService {
 
 const memberColumns = `
 	u.id, coalesce(u.username, ''), u.full_name, c.owner_id = u.id, m.is_admin, m.created_at, u.birth_date, u.is_doctor,
-	m.employment_started_at, m.ended_at
+	m.employment_started_at, m.ended_at, coalesce(u.medical_code, '')
 	FROM clinic_members m
 	JOIN users u ON u.id = m.user_id
 	JOIN clinics c ON c.id = m.clinic_id`
@@ -35,7 +36,7 @@ func scanMember(row pgx.Row) (*dentalv1.Member, error) {
 	var addedAt, startedAt, endedAt pgtype.Timestamptz
 	m := &dentalv1.Member{User: &dentalv1.User{}}
 	if err := row.Scan(&id, &m.User.Username, &m.User.FullName, &m.IsOwner, &m.IsAdmin, &addedAt, &m.BirthDate, &m.IsDoctor,
-		&startedAt, &endedAt); err != nil {
+		&startedAt, &endedAt, &m.MedicalCode); err != nil {
 		return nil, err
 	}
 	m.User.Id = uuidBytes(id)
@@ -131,15 +132,19 @@ func (s *MemberService) CreateUser(ctx context.Context, req *dentalv1.CreateUser
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, internal(err)
 	}
+	if err := requireMedicalCode(req.GetIsDoctor(), req.GetMedicalCode(), ""); err != nil {
+		return nil, err
+	}
 
 	user, _, err := insertUser(ctx, s.d.DB, account{
-		FullName:  req.GetFullName(),
-		Identity:  req.GetIdentity(),
-		Phone:     req.GetPhone(),
-		Email:     req.GetEmail(),
-		CreatedBy: session.UserID,
-		IsDoctor:  req.GetIsDoctor(),
-		BirthDate: req.GetBirthDate(),
+		FullName:    req.GetFullName(),
+		Identity:    req.GetIdentity(),
+		Phone:       req.GetPhone(),
+		Email:       req.GetEmail(),
+		CreatedBy:   session.UserID,
+		IsDoctor:    req.GetIsDoctor(),
+		BirthDate:   req.GetBirthDate(),
+		MedicalCode: req.GetMedicalCode(),
 	})
 	if err != nil {
 		return nil, err
@@ -252,32 +257,56 @@ func (s *MemberService) SetMemberAdmin(ctx context.Context, req *dentalv1.SetMem
 	return &dentalv1.SetMemberAdminResponse{Member: member}, nil
 }
 
+// findActiveMember returns the active member of the session's clinic with the raw
+// id userID: INVALID_ARGUMENT or NOT_FOUND "user_not_found" otherwise.
+func findActiveMember(ctx context.Context, q querier, session Session, userID []byte) (*dentalv1.Member, pgtype.UUID, error) {
+	id, ok := toUUID(userID)
+	if !ok {
+		return nil, id, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	member, err := getActiveMember(ctx, q, session.ClinicID, id)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, id, fail(connect.CodeNotFound, reasonUserNotFound)
+	case err != nil:
+		return nil, id, internal(err)
+	}
+	return member, id, nil
+}
+
+// isRegistered reports whether a member's person signed up: their details are then their own.
+func isRegistered(member *dentalv1.Member) bool {
+	return member.GetUser().GetUsername() != ""
+}
+
+// findUnregisteredMember is findActiveMember for a member who has not registered
+// yet: FAILED_PRECONDITION "user_registered" otherwise.
+func findUnregisteredMember(ctx context.Context, q querier, session Session, userID []byte) (*dentalv1.Member, pgtype.UUID, error) {
+	member, id, err := findActiveMember(ctx, q, session, userID)
+	if err == nil && isRegistered(member) {
+		return nil, id, fail(connect.CodeFailedPrecondition, reasonUserRegistered)
+	}
+	return member, id, err
+}
+
 func (s *MemberService) SetMemberBirthDate(ctx context.Context, req *dentalv1.SetMemberBirthDateRequest) (*dentalv1.SetMemberBirthDateResponse, error) {
 	session, err := requireAdmin(ctx)
 	if err != nil {
 		return nil, err
 	}
-	userID, ok := toUUID(req.GetUserId())
-	if !ok {
-		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	member, userID, err := findActiveMember(ctx, s.d.DB, session, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	if isRegistered(member) && userID != session.UserID {
+		return nil, fail(connect.CodeFailedPrecondition, reasonUserRegistered)
 	}
 
-	// Only active members of the admin's own clinic.
-	tag, err := s.d.DB.Exec(ctx, `
-		UPDATE users SET birth_date = $3, updated_at = now()
-		WHERE id = $2 AND EXISTS (
-		    SELECT 1 FROM clinic_members WHERE clinic_id = $1 AND user_id = $2 AND ended_at IS NULL)`,
-		session.ClinicID, userID, req.GetBirthDate())
-	if err != nil {
+	if _, err := s.d.DB.Exec(ctx,
+		`UPDATE users SET birth_date = $2, updated_at = now() WHERE id = $1`, userID, req.GetBirthDate()); err != nil {
 		return nil, internal(err)
 	}
-	if tag.RowsAffected() == 0 {
-		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
-	}
-	member, err := getMember(ctx, s.d.DB, session.ClinicID, userID)
-	if err != nil {
-		return nil, internal(err)
-	}
+	member.BirthDate = req.GetBirthDate()
 	return &dentalv1.SetMemberBirthDateResponse{Member: member}, nil
 }
 
@@ -286,26 +315,91 @@ func (s *MemberService) SetMemberDoctor(ctx context.Context, req *dentalv1.SetMe
 	if err != nil {
 		return nil, err
 	}
-	userID, ok := toUUID(req.GetUserId())
-	if !ok {
-		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	member, userID, err := findActiveMember(ctx, s.d.DB, session, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	if isRegistered(member) && !session.IsOwner {
+		return nil, fail(connect.CodePermissionDenied, reasonNotClinicOwner)
+	}
+	// A clinic fills in a missing code but never replaces one on file: it is the
+	// account's, seen by its other clinics (administrators may correct it).
+	code, onFile := req.GetMedicalCode(), member.GetMedicalCode()
+	if code != "" && onFile != "" && !strings.EqualFold(code, onFile) {
+		return nil, fail(connect.CodeFailedPrecondition, reasonMedicalCodeMismatch)
+	}
+	if err := requireMedicalCode(req.GetIsDoctor(), code, onFile); err != nil {
+		return nil, err
 	}
 
-	// Only active members of the admin's own clinic.
-	tag, err := s.d.DB.Exec(ctx, `
-		UPDATE users SET is_doctor = $3, updated_at = now()
-		WHERE id = $2 AND EXISTS (
-		    SELECT 1 FROM clinic_members WHERE clinic_id = $1 AND user_id = $2 AND ended_at IS NULL)`,
-		session.ClinicID, userID, req.GetIsDoctor())
-	if err != nil {
+	err = s.d.DB.QueryRow(ctx, `
+		UPDATE users SET is_doctor = $2, medical_code = coalesce(medical_code, nullif($3, '')), updated_at = now()
+		WHERE id = $1 RETURNING coalesce(medical_code, '')`, userID, req.GetIsDoctor(), code,
+	).Scan(&member.MedicalCode)
+	switch {
+	case uniqueViolation(err, "users_medical_code_key"):
+		return nil, fail(connect.CodeAlreadyExists, reasonMedicalCodeTaken)
+	case err != nil:
 		return nil, internal(err)
 	}
-	if tag.RowsAffected() == 0 {
-		return nil, fail(connect.CodeNotFound, reasonUserNotFound)
+	member.IsDoctor = req.GetIsDoctor()
+	return &dentalv1.SetMemberDoctorResponse{Member: member}, nil
+}
+
+// requireMedicalCode fails with INVALID_ARGUMENT "medical_code_required" when an
+// account is to become a doctor with neither the code sent nor one on file.
+func requireMedicalCode(isDoctor bool, sent, onFile string) error {
+	if isDoctor && sent == "" && onFile == "" {
+		return fail(connect.CodeInvalidArgument, reasonMedicalCodeRequired)
+	}
+	return nil
+}
+
+func (s *MemberService) GetMemberProfile(ctx context.Context, req *dentalv1.GetMemberProfileRequest) (*dentalv1.GetMemberProfileResponse, error) {
+	member, userID, err := findUnregisteredMember(ctx, s.d.DB, sessionFrom(ctx), req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	profile, err := loadProfile(ctx, s.d.DB, userID)
+	if err != nil {
+		return nil, err
+	}
+	return &dentalv1.GetMemberProfileResponse{
+		Profile: profile, IsDoctor: member.GetIsDoctor(), MedicalCode: member.GetMedicalCode(),
+	}, nil
+}
+
+func (s *MemberService) UpdateMember(ctx context.Context, req *dentalv1.UpdateMemberRequest) (*dentalv1.UpdateMemberResponse, error) {
+	session := sessionFrom(ctx)
+	_, userID, err := findUnregisteredMember(ctx, s.d.DB, session, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	// Every detail is replaced, the code too: a doctor must be sent one.
+	if err := requireMedicalCode(req.GetIsDoctor(), req.GetMedicalCode(), ""); err != nil {
+		return nil, err
+	}
+
+	// Still unregistered: the person may have signed up since.
+	tag, err := s.d.DB.Exec(ctx, `
+		UPDATE users SET full_name = $2, identity = $3, phone = $4, email = $5, birth_date = $6, is_doctor = $7,
+		                 medical_code = nullif($8, ''), updated_at = now()
+		WHERE id = $1 AND username IS NULL`,
+		userID, req.GetFullName(), req.GetIdentity().GetNumber(), req.GetPhone(), req.GetEmail(), req.GetBirthDate(),
+		req.GetIsDoctor(), req.GetMedicalCode())
+	switch {
+	case uniqueViolation(err, "users_identity_key"):
+		return nil, fail(connect.CodeAlreadyExists, reasonIdentityTaken)
+	case uniqueViolation(err, "users_medical_code_key"):
+		return nil, fail(connect.CodeAlreadyExists, reasonMedicalCodeTaken)
+	case err != nil:
+		return nil, internal(err)
+	case tag.RowsAffected() == 0:
+		return nil, fail(connect.CodeFailedPrecondition, reasonUserRegistered)
 	}
 	member, err := getMember(ctx, s.d.DB, session.ClinicID, userID)
 	if err != nil {
 		return nil, internal(err)
 	}
-	return &dentalv1.SetMemberDoctorResponse{Member: member}, nil
+	return &dentalv1.UpdateMemberResponse{Member: member}, nil
 }

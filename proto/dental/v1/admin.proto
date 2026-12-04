@@ -206,7 +206,10 @@ service AdminService {
   // Marks an account as a doctor or not: only doctors are offered as who performed
   // a treatment (Treatment.performed_by). Clinic admins can change it for their
   // members too (MemberService.SetMemberDoctor). Treatments already recorded keep
-  // who performed them. Fails with NOT_FOUND "user_not_found".
+  // who performed them. A doctor needs a medical council code, which an
+  // administrator may also correct here (SetUserDoctorRequest.medical_code). Fails
+  // with NOT_FOUND "user_not_found", INVALID_ARGUMENT "medical_code_required" or
+  // ALREADY_EXISTS "medical_code_taken".
   rpc SetUserDoctor(SetUserDoctorRequest) returns (SetUserDoctorResponse) {}
 
   // The server-wide settings.
@@ -474,6 +477,8 @@ message GetUserResponse {
   string email = 9;
   // The account is a doctor (see SetUserDoctor).
   bool is_doctor = 10;
+  // Medical council code (SetUserDoctorRequest.medical_code); empty when none.
+  string medical_code = 11;
 }
 
 message SellSubscriptionRequest {
@@ -673,6 +678,8 @@ message ClinicMemberDetail {
   google.protobuf.Timestamp employment_started_at = 14;
   // When it ended; unset while active.
   google.protobuf.Timestamp employment_ended_at = 15;
+  // Medical council code (SetUserDoctorRequest.medical_code); empty when none.
+  string medical_code = 16;
 }
 
 // A clinic in full, as the admin panel shows it under a subscription.
@@ -1005,6 +1012,8 @@ message UserListItem {
   string birth_date = 13;
   // The account is a doctor (see AdminService.SetUserDoctor).
   bool is_doctor = 14;
+  // Medical council code (SetUserDoctorRequest.medical_code); empty when none.
+  string medical_code = 15;
 }
 
 message DeleteUserRequest {
@@ -1034,6 +1043,18 @@ message SetUserDoctorRequest {
   // 16 raw UUID bytes (UserListItem.user or GetUserResponse.user).
   bytes id = 1 [(buf.validate.field).bytes.len = 16];
   bool is_doctor = 2;
+  // The account's medical council code: sets or replaces the one on file; empty
+  // keeps it (turning is_doctor off never clears it). 3–32 characters: letters,
+  // digits, '.', '/' or '-'. Marking a doctor needs a code on file or sent here:
+  // INVALID_ARGUMENT "medical_code_required" otherwise. Unique among accounts,
+  // ignoring case: ALREADY_EXISTS "medical_code_taken".
+  string medical_code = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9./-]{3,32}$"
+  ];
 }
 
-message SetUserDoctorResponse {}
+message SetUserDoctorResponse {
+  // The code now on file, as stored; empty when none.
+  string medical_code = 1;
+}
