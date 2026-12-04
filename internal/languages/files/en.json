@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 91,
+    "version": 95,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -698,11 +698,8 @@
     "nav": {
       "label": "Expense sections",
       "dashboard": "Overview",
-      "recurring": "Recurring expenses",
-      "purchases": "General purchases",
-      "services": "Services and repairs",
-      "supplies": "Medical supplies",
-      "collaborations": "External collaborations"
+      "running": "Running costs",
+      "invoices": "Supplier invoices"
     },
     "dashboard": {
       "title": "Clinic expenses",
@@ -716,68 +713,33 @@
       "recent": "Latest payments this month",
       "nothingPaid": "Nothing was paid this month.",
       "sections": {
-        "recurring": "Recurring expenses",
-        "purchase": "General purchases",
-        "service": "Services and repairs",
-        "supplies": "Medical supplies",
-        "collaborations": "External collaborations"
+        "running": "Running costs",
+        "invoices": "Supplier invoices"
       }
     },
-    "sections": {
-      "recurring": {
-        "title": "Recurring expenses",
-        "description": "Expenses paid again and again, such as rent, salaries or bills, and each payment of them."
-      },
-      "purchase": {
-        "title": "General purchases",
-        "description": "Non-medical things bought for the clinic, such as office supplies, refreshments or cleaning products."
-      },
-      "service": {
-        "title": "Services and repairs",
-        "description": "Services and repairs paid for, such as equipment servicing, building repairs or cleaning."
-      }
+    "running": {
+      "title": "Clinic running costs",
+      "description": "The clinic's day-to-day costs, such as rent, bills, general purchases, repairs and services."
     },
-    "add": {
-      "recurring": "Record payment",
-      "purchase": "Record purchase",
-      "service": "Record service"
-    },
+    "add": "Record expense",
     "dialog": {
-      "addTitle": {
-        "recurring": "Record a recurring expense payment",
-        "purchase": "Record a purchase",
-        "service": "Record a service"
-      },
+      "addTitle": "Record a running cost",
       "editTitle": "Edit expense"
     },
     "fields": {
-      "recurring": "Recurring expense",
-      "title": {
-        "purchase": "What was bought",
-        "service": "What was done"
-      },
+      "title": "Description",
       "category": "Category",
       "payee": "Paid to",
       "amount": "Amount paid",
       "paidOn": "Payment date"
     },
-    "placeholders": {
-      "recurring": "Choose a recurring expense"
-    },
     "hints": {
-      "payee": {
-        "purchase": "Optional. The shop or seller.",
-        "service": "Optional. Who did the work."
-      }
+      "payee": "Optional. The person, shop or company that was paid."
     },
     "noCategory": "No category",
     "paidTo": "to {{name}}",
     "list": {
-      "title": {
-        "recurring": "Payments",
-        "purchase": "Purchases",
-        "service": "Services"
-      },
+      "title": "Expenses",
       "search": "Search title, payee or notes",
       "sum": "Total",
       "empty": "Nothing recorded yet."
@@ -788,89 +750,26 @@
     },
     "categories": {
       "manage": "Categories",
-      "title": {
-        "purchase": "Purchase categories",
-        "service": "Service categories"
-      },
+      "title": "Expense categories",
       "description": "The clinic's own categories for sorting its expenses. A category that still has expenses cannot be deleted.",
       "placeholder": "Category name",
       "add": "Add",
       "rename": "Rename",
       "empty": "No categories yet."
     },
-    "intervals": {
-      "day": "Days",
-      "week": "Weeks",
-      "month": "Months",
-      "year": "Years"
-    },
-    "every": {
-      "day": "Daily",
-      "week": "Weekly",
-      "month": "Monthly",
-      "year": "Yearly"
-    },
-    "everyN": {
-      "day": "Every {{number}} days",
-      "week": "Every {{number}} weeks",
-      "month": "Every {{number}} months",
-      "year": "Every {{number}} years"
-    },
-    "recurring": {
-      "title": "Recurring expenses",
-      "add": "New recurring expense",
-      "addTitle": "Add a recurring expense",
-      "editTitle": "Edit recurring expense",
-      "dialogDescription": "An expense paid regularly. Each payment of it is recorded separately.",
-      "fields": {
-        "name": "Name",
-        "amount": "Usual amount",
-        "every": "Every",
-        "unit": "Unit"
-      },
-      "hints": {
-        "name": "For example rent, the receptionist's salary or the electricity bill.",
-        "amount": "Optional. Suggested for each payment; leave it empty if it varies."
-      },
-      "showArchived": "Show archived",
-      "empty": "No recurring expenses yet.",
-      "archived": "Archived",
-      "overdue": "Overdue",
-      "neverPaid": "No payment recorded yet.",
-      "lastPaid": "Last paid {{date}} · next due around {{due}}",
-      "paidTotal": "Payments: {{number}} · Total: {{amount}}",
-      "pay": "Pay",
-      "archive": "Archive",
-      "restore": "Restore from archive"
-    },
     "errors": {
       "nameRequired": "Enter a name.",
-      "recurringRequired": "Choose the recurring expense.",
-      "invalidSection": "Invalid expense section.",
       "categoryNotFound": "This category was not found.",
       "duplicateCategory": "A category with this name already exists.",
       "categoryInUse": "Expenses in this category: {{count}}. It cannot be deleted while it has expenses.",
-      "recurringNotFound": "This recurring expense was not found.",
-      "invalidInterval": "Enter a whole number from 1 to 999.",
       "notFound": "This expense was not found.",
       "notAllowed": "Only whoever recorded this, or someone allowed to edit others' expenses, can change or delete it."
     }
   },
   "invoices": {
-    "sections": {
-      "supplies": {
-        "title": "Medical supplies",
-        "description": "Suppliers' invoices for medical supplies and materials, with each one's payments and balance."
-      },
-      "collaborations": {
-        "title": "External collaborations",
-        "description": "Invoices for work done for the clinic outside it, such as laboratories or outside specialists, with each one's payments and balance."
-      }
-    },
-    "add": {
-      "supplies": "Record purchase invoice",
-      "collaborations": "Record collaboration invoice"
-    },
+    "title": "Supplier invoices",
+    "description": "Invoices for medical supplies and for work done outside the clinic, such as by laboratories, with each one's payments and balance.",
+    "add": "Record invoice",
     "search": "Search supplier, notes or invoice number",
     "openOnly": "Only invoices with a balance",
     "empty": "No invoices yet.",
@@ -894,10 +793,7 @@
       "overpaid": "Overpaid"
     },
     "fields": {
-      "supplier": {
-        "supplies": "Supplier",
-        "collaborations": "Collaborator"
-      },
+      "supplier": "Supplier",
       "issuedOn": "Invoice date",
       "items": "Items"
     },
@@ -908,6 +804,8 @@
       "name": "Description",
       "unit": "Unit",
       "unitPlaceholder": "piece, box...",
+      "noUnit": "No unit",
+      "newUnit": "New unit…",
       "quantity": "Quantity",
       "unitPrice": "Unit price",
       "total": "Total",
@@ -915,10 +813,7 @@
       "remove": "Remove row"
     },
     "dialog": {
-      "addTitle": {
-        "supplies": "Record a medical supplies invoice",
-        "collaborations": "Record an external collaboration invoice"
-      },
+      "addTitle": "Record a supplier invoice",
       "editTitle": "Edit invoice {{number}}"
     },
     "details": {
@@ -932,7 +827,8 @@
     },
     "deleteDialog": {
       "title": "Delete invoice {{number}}",
-      "description": "The invoice and its items will be deleted for good."
+      "description": "The invoice and its items will be deleted for good.",
+      "withPayments": "The invoice, its items and all its payments will be deleted for good."
     },
     "payment": {
       "title": "Payments",
@@ -961,11 +857,9 @@
       }
     },
     "errors": {
-      "invalidSection": "Invalid invoice section.",
       "notFound": "This invoice was not found.",
       "notAllowed": "Only whoever recorded this, or someone allowed to edit others' expenses, can change or delete it.",
       "canceled": "This invoice is canceled and can no longer be changed.",
-      "hasPayments": "An invoice with payments cannot be deleted; you can cancel it instead.",
       "noItems": "Enter at least one row.",
       "tooManyItems": "An invoice has at most {{max}} rows.",
       "itemNameRequired": "Enter a description for each row.",
@@ -973,6 +867,8 @@
       "invalidUnitPrice": "Enter the unit price (zero for a free item).",
       "invalidDate": "Invalid invoice date.",
       "paymentNotFound": "This payment was not found.",
+      "overpaid": "The payments would add up to more than the invoice amount; at most what remains can be paid.",
+      "totalBelowPaid": "The invoice amount would be less than what was already paid on it; correct the payments first.",
       "supplierRequired": "Choose the supplier."
     }
   },

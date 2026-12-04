@@ -40,7 +40,8 @@ const (
 
 // SupplierServiceClient is a client for the dental.v1.SupplierService service.
 type SupplierServiceClient interface {
-	// Suppliers the session's clinic is not linked to yet whose name contains the
+	// Suppliers the session's clinic is not linked to (never was, or stopped using)
+	// whose name contains the
 	// query (compared as name keys), or whose mobile or landline contains it. Best
 	// matches first: the same mobile or landline as the query, then the same name,
 	// then suppliers in the clinic's city, then in its province, then elsewhere.
@@ -86,7 +87,8 @@ func (c *supplierServiceClient) SearchSuppliers(ctx context.Context, req *v1.Sea
 
 // SupplierServiceHandler is an implementation of the dental.v1.SupplierService service.
 type SupplierServiceHandler interface {
-	// Suppliers the session's clinic is not linked to yet whose name contains the
+	// Suppliers the session's clinic is not linked to (never was, or stopped using)
+	// whose name contains the
 	// query (compared as name keys), or whose mobile or landline contains it. Best
 	// matches first: the same mobile or landline as the query, then the same name,
 	// then suppliers in the clinic's city, then in its province, then elsewhere.

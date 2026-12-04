@@ -302,7 +302,8 @@ type PullResponse struct {
 	MedicalAlerts []*MedicalAlert `protobuf:"bytes,5,rep,name=medical_alerts,json=medicalAlerts,proto3" json:"medical_alerts,omitempty"`
 	// The session clinic's appointments, tombstones (deleted_at) included.
 	Appointments []*Appointment `protobuf:"bytes,6,rep,name=appointments,proto3" json:"appointments,omitempty"`
-	// Suppliers the clinic is linked to that changed, or that it was just linked to.
+	// Suppliers the clinic is linked to that changed, or that it was just linked to;
+	// and tombstones (deleted_at) of those it stopped using.
 	Suppliers     []*Supplier `protobuf:"bytes,7,rep,name=suppliers,proto3" json:"suppliers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

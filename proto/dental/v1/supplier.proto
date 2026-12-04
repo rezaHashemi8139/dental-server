@@ -15,6 +15,11 @@ import "google/protobuf/timestamp.proto";
 // clinic may change a supplier's details: the first push of a supplier by a clinic
 // that is not yet linked to it links it and leaves its details as they are.
 //
+// A clinic stops using a supplier by pushing it with deleted_at set: the clinic is
+// unlinked (on all its installations), and the supplier stays for the other
+// clinics. Pushing it again without deleted_at links the clinic again, as above.
+// Of a delete and a link of the same clinic, the one the server receives last wins.
+//
 // Suppliers are unique: two suppliers are the same when they have the same mobile,
 // the same landline, or the same name (compared as a name key, see Supplier.name)
 // in the same city while at least one of the two has neither a mobile nor a
@@ -23,7 +28,8 @@ import "google/protobuf/timestamp.proto";
 //
 // Needs a session; the clinic is the session's.
 service SupplierService {
-  // Suppliers the session's clinic is not linked to yet whose name contains the
+  // Suppliers the session's clinic is not linked to (never was, or stopped using)
+  // whose name contains the
   // query (compared as name keys), or whose mobile or landline contains it. Best
   // matches first: the same mobile or landline as the query, then the same name,
   // then suppliers in the clinic's city, then in its province, then elsewhere.
@@ -73,6 +79,14 @@ message Supplier {
   // When these details were last changed, on the client's clock. The latest change
   // wins; times in the future are taken as the server's current time.
   google.protobuf.Timestamp updated_at = 8 [(buf.validate.field).required = true];
+  // Unset while the clinic uses the supplier. In Push, set it (on the client's
+  // clock) when the clinic stops using it: the server unlinks the clinic and leaves
+  // the details as they are, without checking them for uniqueness; it accepts it as
+  // well when the clinic is not linked or the supplier is unknown. The other fields
+  // must still be valid: send the record as the installation has it. In Pull, set
+  // on a tombstone: the clinic stopped using the supplier, so the installation drops
+  // it. A pull from revision 0 sends no tombstones.
+  google.protobuf.Timestamp deleted_at = 9;
 }
 
 message SearchSuppliersRequest {

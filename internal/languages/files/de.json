@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 91,
+    "version": 95,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -698,11 +698,8 @@
     "nav": {
       "label": "Ausgabenbereiche",
       "dashboard": "Übersicht",
-      "recurring": "Wiederkehrende Ausgaben",
-      "purchases": "Allgemeine Einkäufe",
-      "services": "Dienstleistungen und Reparaturen",
-      "supplies": "Medizinischer Bedarf",
-      "collaborations": "Externe Zusammenarbeit"
+      "running": "Laufende Kosten",
+      "invoices": "Lieferantenrechnungen"
     },
     "dashboard": {
       "title": "Praxisausgaben",
@@ -716,68 +713,33 @@
       "recent": "Letzte Zahlungen in diesem Monat",
       "nothingPaid": "In diesem Monat wurde nichts bezahlt.",
       "sections": {
-        "recurring": "Wiederkehrende Ausgaben",
-        "purchase": "Allgemeine Einkäufe",
-        "service": "Dienstleistungen und Reparaturen",
-        "supplies": "Medizinischer Bedarf",
-        "collaborations": "Externe Zusammenarbeit"
+        "running": "Laufende Kosten",
+        "invoices": "Lieferantenrechnungen"
       }
     },
-    "sections": {
-      "recurring": {
-        "title": "Wiederkehrende Ausgaben",
-        "description": "Regelmäßig anfallende Ausgaben wie Miete, Gehälter oder Rechnungen, und jede ihrer Zahlungen."
-      },
-      "purchase": {
-        "title": "Allgemeine Einkäufe",
-        "description": "Nichtmedizinische Einkäufe der Praxis, etwa Büromaterial, Bewirtung oder Reinigungsmittel."
-      },
-      "service": {
-        "title": "Dienstleistungen und Reparaturen",
-        "description": "Bezahlte Dienstleistungen und Reparaturen, etwa Gerätewartung, Gebäudereparaturen oder Reinigung."
-      }
+    "running": {
+      "title": "Laufende Praxiskosten",
+      "description": "Die alltäglichen Kosten der Praxis, etwa Miete, Rechnungen, allgemeine Einkäufe, Reparaturen und Dienstleistungen."
     },
-    "add": {
-      "recurring": "Zahlung erfassen",
-      "purchase": "Einkauf erfassen",
-      "service": "Dienstleistung erfassen"
-    },
+    "add": "Ausgabe erfassen",
     "dialog": {
-      "addTitle": {
-        "recurring": "Zahlung einer wiederkehrenden Ausgabe erfassen",
-        "purchase": "Einkauf erfassen",
-        "service": "Dienstleistung erfassen"
-      },
+      "addTitle": "Laufende Kosten erfassen",
       "editTitle": "Ausgabe bearbeiten"
     },
     "fields": {
-      "recurring": "Wiederkehrende Ausgabe",
-      "title": {
-        "purchase": "Was gekauft wurde",
-        "service": "Was gemacht wurde"
-      },
+      "title": "Beschreibung",
       "category": "Kategorie",
       "payee": "Empfänger",
       "amount": "Gezahlter Betrag",
       "paidOn": "Zahlungsdatum"
     },
-    "placeholders": {
-      "recurring": "Wiederkehrende Ausgabe wählen"
-    },
     "hints": {
-      "payee": {
-        "purchase": "Optional. Geschäft oder Verkäufer.",
-        "service": "Optional. Wer die Arbeit erledigt hat."
-      }
+      "payee": "Optional. Person, Geschäft oder Firma, die bezahlt wurde."
     },
     "noCategory": "Keine Kategorie",
     "paidTo": "an {{name}}",
     "list": {
-      "title": {
-        "recurring": "Zahlungen",
-        "purchase": "Einkäufe",
-        "service": "Dienstleistungen"
-      },
+      "title": "Ausgaben",
       "search": "Titel, Empfänger oder Notizen durchsuchen",
       "sum": "Summe",
       "empty": "Noch nichts erfasst."
@@ -788,89 +750,26 @@
     },
     "categories": {
       "manage": "Kategorien",
-      "title": {
-        "purchase": "Einkaufskategorien",
-        "service": "Dienstleistungskategorien"
-      },
+      "title": "Ausgabenkategorien",
       "description": "Eigene Kategorien der Praxis zum Ordnen ihrer Ausgaben. Eine Kategorie mit Ausgaben kann nicht gelöscht werden.",
       "placeholder": "Name der Kategorie",
       "add": "Hinzufügen",
       "rename": "Umbenennen",
       "empty": "Noch keine Kategorien."
     },
-    "intervals": {
-      "day": "Tage",
-      "week": "Wochen",
-      "month": "Monate",
-      "year": "Jahre"
-    },
-    "every": {
-      "day": "Täglich",
-      "week": "Wöchentlich",
-      "month": "Monatlich",
-      "year": "Jährlich"
-    },
-    "everyN": {
-      "day": "Alle {{number}} Tage",
-      "week": "Alle {{number}} Wochen",
-      "month": "Alle {{number}} Monate",
-      "year": "Alle {{number}} Jahre"
-    },
-    "recurring": {
-      "title": "Wiederkehrende Ausgaben",
-      "add": "Neue wiederkehrende Ausgabe",
-      "addTitle": "Wiederkehrende Ausgabe hinzufügen",
-      "editTitle": "Wiederkehrende Ausgabe bearbeiten",
-      "dialogDescription": "Eine regelmäßig bezahlte Ausgabe. Jede Zahlung wird einzeln erfasst.",
-      "fields": {
-        "name": "Name",
-        "amount": "Üblicher Betrag",
-        "every": "Alle",
-        "unit": "Einheit"
-      },
-      "hints": {
-        "name": "Zum Beispiel Miete, das Gehalt der Rezeption oder die Stromrechnung.",
-        "amount": "Optional. Wird für jede Zahlung vorgeschlagen; leer lassen, wenn er schwankt."
-      },
-      "showArchived": "Archivierte anzeigen",
-      "empty": "Noch keine wiederkehrenden Ausgaben.",
-      "archived": "Archiviert",
-      "overdue": "Überfällig",
-      "neverPaid": "Noch keine Zahlung erfasst.",
-      "lastPaid": "Zuletzt bezahlt am {{date}} · nächste Zahlung um den {{due}}",
-      "paidTotal": "Zahlungen: {{number}} · Summe: {{amount}}",
-      "pay": "Bezahlen",
-      "archive": "Archivieren",
-      "restore": "Aus dem Archiv holen"
-    },
     "errors": {
       "nameRequired": "Geben Sie einen Namen ein.",
-      "recurringRequired": "Wählen Sie die wiederkehrende Ausgabe.",
-      "invalidSection": "Ungültiger Ausgabenbereich.",
       "categoryNotFound": "Diese Kategorie wurde nicht gefunden.",
       "duplicateCategory": "Eine Kategorie mit diesem Namen gibt es bereits.",
       "categoryInUse": "Ausgaben in dieser Kategorie: {{count}}. Solange sie Ausgaben enthält, kann sie nicht gelöscht werden.",
-      "recurringNotFound": "Diese wiederkehrende Ausgabe wurde nicht gefunden.",
-      "invalidInterval": "Geben Sie eine ganze Zahl von 1 bis 999 ein.",
       "notFound": "Diese Ausgabe wurde nicht gefunden.",
       "notAllowed": "Nur wer dies erfasst hat oder wer die Ausgaben anderer bearbeiten darf, kann es ändern oder löschen."
     }
   },
   "invoices": {
-    "sections": {
-      "supplies": {
-        "title": "Medizinischer Bedarf",
-        "description": "Lieferantenrechnungen für medizinischen Bedarf und Material, mit Zahlungen und offenem Betrag."
-      },
-      "collaborations": {
-        "title": "Externe Zusammenarbeit",
-        "description": "Rechnungen für Arbeiten außerhalb der Praxis, etwa von Laboren oder externen Fachleuten, mit Zahlungen und offenem Betrag."
-      }
-    },
-    "add": {
-      "supplies": "Einkaufsrechnung erfassen",
-      "collaborations": "Rechnung erfassen"
-    },
+    "title": "Lieferantenrechnungen",
+    "description": "Rechnungen für medizinischen Bedarf und für Arbeiten außerhalb der Praxis, etwa von Laboren, mit Zahlungen und offenem Betrag.",
+    "add": "Rechnung erfassen",
     "search": "Lieferant, Notizen oder Rechnungsnummer durchsuchen",
     "openOnly": "Nur Rechnungen mit offenem Betrag",
     "empty": "Noch keine Rechnungen.",
@@ -894,10 +793,7 @@
       "overpaid": "Überzahlt"
     },
     "fields": {
-      "supplier": {
-        "supplies": "Lieferant",
-        "collaborations": "Partner"
-      },
+      "supplier": "Lieferant",
       "issuedOn": "Rechnungsdatum",
       "items": "Positionen"
     },
@@ -908,6 +804,8 @@
       "name": "Beschreibung",
       "unit": "Einheit",
       "unitPlaceholder": "Stück, Packung...",
+      "noUnit": "Keine Einheit",
+      "newUnit": "Neue Einheit…",
       "quantity": "Menge",
       "unitPrice": "Einzelpreis",
       "total": "Summe",
@@ -915,10 +813,7 @@
       "remove": "Zeile entfernen"
     },
     "dialog": {
-      "addTitle": {
-        "supplies": "Rechnung für medizinischen Bedarf erfassen",
-        "collaborations": "Rechnung einer externen Zusammenarbeit erfassen"
-      },
+      "addTitle": "Lieferantenrechnung erfassen",
       "editTitle": "Rechnung {{number}} bearbeiten"
     },
     "details": {
@@ -932,7 +827,8 @@
     },
     "deleteDialog": {
       "title": "Rechnung {{number}} löschen",
-      "description": "Die Rechnung und ihre Positionen werden endgültig gelöscht."
+      "description": "Die Rechnung und ihre Positionen werden endgültig gelöscht.",
+      "withPayments": "Die Rechnung, ihre Positionen und alle ihre Zahlungen werden endgültig gelöscht."
     },
     "payment": {
       "title": "Zahlungen",
@@ -961,11 +857,9 @@
       }
     },
     "errors": {
-      "invalidSection": "Ungültiger Rechnungsbereich.",
       "notFound": "Diese Rechnung wurde nicht gefunden.",
       "notAllowed": "Nur wer dies erfasst hat oder wer die Ausgaben anderer bearbeiten darf, kann es ändern oder löschen.",
       "canceled": "Diese Rechnung ist storniert und kann nicht mehr geändert werden.",
-      "hasPayments": "Eine Rechnung mit Zahlungen kann nicht gelöscht werden; Sie können sie stornieren.",
       "noItems": "Geben Sie mindestens eine Zeile ein.",
       "tooManyItems": "Eine Rechnung hat höchstens {{max}} Zeilen.",
       "itemNameRequired": "Geben Sie für jede Zeile eine Beschreibung ein.",
@@ -973,6 +867,8 @@
       "invalidUnitPrice": "Geben Sie den Einzelpreis ein (null für eine kostenlose Position).",
       "invalidDate": "Ungültiges Rechnungsdatum.",
       "paymentNotFound": "Diese Zahlung wurde nicht gefunden.",
+      "overpaid": "Die Zahlungen würden den Rechnungsbetrag übersteigen; höchstens der Restbetrag kann bezahlt werden.",
+      "totalBelowPaid": "Der Rechnungsbetrag wäre kleiner als die bereits geleisteten Zahlungen; korrigieren Sie zuerst die Zahlungen.",
       "supplierRequired": "Wählen Sie den Lieferanten."
     }
   },

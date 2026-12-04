@@ -110,7 +110,8 @@ func supplierPhoneQuery(key string) string {
 
 // pushSupplier stores a supplier if it is new, or if it is a newer change from a
 // clinic linked to it, and links it to the session's clinic. A clinic that is not
-// linked yet only gets linked: its copy does not change the supplier's details.
+// linked (yet, or any more) only gets linked: its copy does not change the
+// supplier's details. A supplier with deleted_at unlinks the clinic instead.
 // Returns a reject reason and, for the supplier_*_taken reasons, the existing
 // supplier's id; or "".
 //
@@ -120,10 +121,21 @@ func pushSupplier(ctx context.Context, tx pgx.Tx, session Session, s *dentalv1.S
 	id := optionalUUID(s.GetId())
 	updatedAt := clientTime(s.GetUpdatedAt(), now)
 
+	if s.GetDeletedAt() != nil {
+		// The clinic stops using it. Its link stays as a tombstone, for the clinic's
+		// other installations (Pull).
+		_, err := tx.Exec(ctx, `
+			UPDATE clinic_suppliers SET deleted_at = $3, revision = nextval('sync_revision_seq')
+			WHERE clinic_id = $1 AND supplier_id = $2 AND deleted_at IS NULL`,
+			session.ClinicID, id, clientTime(s.GetDeletedAt(), now))
+		return "", nil, err
+	}
+
 	var storedAt time.Time
 	var linked bool
 	err := tx.QueryRow(ctx, `
-		SELECT s.updated_at, EXISTS (SELECT 1 FROM clinic_suppliers WHERE clinic_id = $2 AND supplier_id = s.id)
+		SELECT s.updated_at, EXISTS (SELECT 1 FROM clinic_suppliers
+		                             WHERE clinic_id = $2 AND supplier_id = s.id AND deleted_at IS NULL)
 		FROM suppliers s WHERE s.id = $1`,
 		id, session.ClinicID,
 	).Scan(&storedAt, &linked)
@@ -133,7 +145,8 @@ func pushSupplier(ctx context.Context, tx pgx.Tx, session Session, s *dentalv1.S
 	case err != nil:
 		return "", nil, err
 	case !linked:
-		// Found with SearchSuppliers: the clinic starts using it as it is.
+		// Found with SearchSuppliers, or used again after a delete: the clinic
+		// starts using it as it is.
 		return "", nil, linkSupplier(ctx, tx, session.ClinicID, id)
 	case !storedAt.Before(updatedAt):
 		// The server's copy is newer: the next Pull returns it.
@@ -205,11 +218,13 @@ func pushSupplier(ctx context.Context, tx pgx.Tx, session Session, s *dentalv1.S
 	return "", nil, linkSupplier(ctx, tx, session.ClinicID, id)
 }
 
-// linkSupplier makes sure the clinic receives the supplier's record, and may change it, from now on.
+// linkSupplier makes sure the clinic receives the supplier's record, and may change
+// it, from now on; also when the clinic had stopped using it.
 func linkSupplier(ctx context.Context, tx pgx.Tx, clinicID, supplierID pgtype.UUID) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO clinic_suppliers (clinic_id, supplier_id) VALUES ($1, $2)
-		ON CONFLICT (clinic_id, supplier_id) DO NOTHING`, clinicID, supplierID)
+		ON CONFLICT (clinic_id, supplier_id) DO UPDATE SET deleted_at = NULL, revision = nextval('sync_revision_seq')
+		WHERE clinic_suppliers.deleted_at IS NOT NULL`, clinicID, supplierID)
 	return err
 }
 
@@ -228,7 +243,8 @@ func (s *SupplierService) SearchSuppliers(ctx context.Context, req *dentalv1.Sea
 		SELECT `+supplierColumns+`,
 		       coalesce(s.city_id = here.city_id, false), coalesce(s.province_id = here.province_id, false)
 		FROM suppliers s LEFT JOIN here ON true
-		WHERE NOT EXISTS (SELECT 1 FROM clinic_suppliers cs WHERE cs.clinic_id = $1 AND cs.supplier_id = s.id)
+		WHERE NOT EXISTS (SELECT 1 FROM clinic_suppliers cs
+		                  WHERE cs.clinic_id = $1 AND cs.supplier_id = s.id AND cs.deleted_at IS NULL)
 		  AND (strpos(s.name_key, $2) > 0
 		       OR ($3 <> '' AND (strpos(s.mobile, $3) > 0 OR strpos(s.landline, $3) > 0)))
 		ORDER BY ($3 <> '' AND (s.mobile = $3 OR s.landline = $3)) DESC, s.name_key = $2 DESC,
@@ -259,7 +275,8 @@ func (s *SupplierService) SearchSuppliers(ctx context.Context, req *dentalv1.Sea
 
 const supplierColumns = `s.id, s.kind, s.name, s.mobile, s.landline, s.address, s.city_id, s.updated_at`
 
-// querySuppliers runs a query selecting supplierColumns plus one bigint (a revision).
+// querySuppliers runs a query selecting supplierColumns plus a timestamptz (when
+// the clinic stopped using it, or NULL) and a bigint (a revision).
 func querySuppliers(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Supplier, []int64, error) {
 	rows, err := q.Query(ctx, sql, args...)
 	if err != nil {
@@ -269,10 +286,14 @@ func querySuppliers(ctx context.Context, q querier, sql string, args ...any) ([]
 	var revisions []int64
 	for rows.Next() {
 		var revision int64
-		s, err := scanSupplier(rows, &revision)
+		var deletedAt pgtype.Timestamptz
+		s, err := scanSupplier(rows, &deletedAt, &revision)
 		if err != nil {
 			rows.Close()
 			return nil, nil, err
+		}
+		if deletedAt.Valid {
+			s.DeletedAt = timestamppb.New(deletedAt.Time)
 		}
 		suppliers = append(suppliers, s)
 		revisions = append(revisions, revision)

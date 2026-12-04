@@ -102,7 +102,15 @@ type Supplier struct {
 	CityId uint32 `protobuf:"varint,7,opt,name=city_id,json=cityId,proto3" json:"city_id,omitempty"`
 	// When these details were last changed, on the client's clock. The latest change
 	// wins; times in the future are taken as the server's current time.
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Unset while the clinic uses the supplier. In Push, set it (on the client's
+	// clock) when the clinic stops using it: the server unlinks the clinic and leaves
+	// the details as they are, without checking them for uniqueness; it accepts it as
+	// well when the clinic is not linked or the supplier is unknown. The other fields
+	// must still be valid: send the record as the installation has it. In Pull, set
+	// on a tombstone: the clinic stopped using the supplier, so the installation drops
+	// it. A pull from revision 0 sends no tombstones.
+	DeletedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -189,6 +197,13 @@ func (x *Supplier) GetCityId() uint32 {
 func (x *Supplier) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *Supplier) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
 	}
 	return nil
 }
@@ -375,7 +390,7 @@ var File_dental_v1_supplier_proto protoreflect.FileDescriptor
 
 const file_dental_v1_supplier_proto_rawDesc = "" +
 	"\n" +
-	"\x18dental/v1/supplier.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xef\x02\n" +
+	"\x18dental/v1/supplier.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaa\x03\n" +
 	"\bSupplier\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x127\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.dental.v1.SupplierKindB\n" +
@@ -386,7 +401,9 @@ const file_dental_v1_supplier_proto_rawDesc = "" +
 	"\aaddress\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\aaddress\x12\x17\n" +
 	"\acity_id\x18\a \x01(\rR\x06cityId\x12A\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\tupdatedAt\"|\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\tupdatedAt\x129\n" +
+	"\n" +
+	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\"|\n" +
 	"\x16SearchSuppliersRequest\x12\x1d\n" +
 	"\x05query\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x18dR\x05query\x12\x1d\n" +
 	"\x04page\x18\x02 \x01(\rB\t\xbaH\x06*\x04\x18\xa0\x8d\x06R\x04page\x12$\n" +
@@ -433,15 +450,16 @@ var file_dental_v1_supplier_proto_goTypes = []any{
 var file_dental_v1_supplier_proto_depIdxs = []int32{
 	0, // 0: dental.v1.Supplier.kind:type_name -> dental.v1.SupplierKind
 	5, // 1: dental.v1.Supplier.updated_at:type_name -> google.protobuf.Timestamp
-	1, // 2: dental.v1.SupplierSearchResult.supplier:type_name -> dental.v1.Supplier
-	3, // 3: dental.v1.SearchSuppliersResponse.results:type_name -> dental.v1.SupplierSearchResult
-	2, // 4: dental.v1.SupplierService.SearchSuppliers:input_type -> dental.v1.SearchSuppliersRequest
-	4, // 5: dental.v1.SupplierService.SearchSuppliers:output_type -> dental.v1.SearchSuppliersResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 2: dental.v1.Supplier.deleted_at:type_name -> google.protobuf.Timestamp
+	1, // 3: dental.v1.SupplierSearchResult.supplier:type_name -> dental.v1.Supplier
+	3, // 4: dental.v1.SearchSuppliersResponse.results:type_name -> dental.v1.SupplierSearchResult
+	2, // 5: dental.v1.SupplierService.SearchSuppliers:input_type -> dental.v1.SearchSuppliersRequest
+	4, // 6: dental.v1.SupplierService.SearchSuppliers:output_type -> dental.v1.SearchSuppliersResponse
+	6, // [6:7] is the sub-list for method output_type
+	5, // [5:6] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_supplier_proto_init() }

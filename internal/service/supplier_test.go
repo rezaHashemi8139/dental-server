@@ -261,3 +261,65 @@ func TestSupplierSearchOrder(t *testing.T) {
 		t.Fatalf("by phone: %v %v", res, err)
 	}
 }
+
+func TestSupplierDelete(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	aliceToken := e.clinicToken(1, "alice")
+	alice, bob := e.sync(aliceToken), e.sync(e.clinicToken(2, "bob"))
+	now := time.Now()
+
+	lab := testSupplier(1, "Lab A", "09121112233", "", 1, now.Add(-time.Hour))
+	if rejected := pushSuppliers(t, alice, lab); len(rejected) != 0 {
+		t.Fatalf("rejected: %v", rejected)
+	}
+	if rejected := pushSuppliers(t, bob, lab); len(rejected) != 0 {
+		t.Fatalf("rejected: %v", rejected)
+	}
+	before := pullAll(t, alice, 0) // What another installation of Alice's clinic has.
+
+	// Alice's clinic stops using it: her other installations get a tombstone, a new
+	// one gets nothing, and Bob keeps it. A delete is accepted again, and for an
+	// unknown supplier too.
+	deleted := testSupplier(1, "Lab A", "09121112233", "", 1, now.Add(-time.Hour))
+	deleted.DeletedAt = timestamppb.New(now)
+	unknown := testSupplier(9, "Nobody", "", "", 0, now)
+	unknown.DeletedAt = timestamppb.New(now)
+	if rejected := pushSuppliers(t, alice, deleted, deleted, unknown); len(rejected) != 0 {
+		t.Fatalf("rejected: %v", rejected)
+	}
+	got := pullAll(t, alice, before.GetRevision())
+	if len(got.GetSuppliers()) != 1 || got.GetSuppliers()[0].GetDeletedAt() == nil {
+		t.Fatalf("alice pulled %v", got.GetSuppliers())
+	}
+	afterDelete := got.GetRevision()
+	if got := pullAll(t, alice, 0); len(got.GetSuppliers()) != 0 {
+		t.Fatalf("alice pulled from 0: %v", got.GetSuppliers())
+	}
+	if got := pullAll(t, bob, 0); len(got.GetSuppliers()) != 1 || got.GetSuppliers()[0].GetDeletedAt() != nil {
+		t.Fatalf("bob pulled %v", got.GetSuppliers())
+	}
+
+	// Bob's changes no longer reach Alice, not even as another tombstone.
+	edited := testSupplier(1, "Lab A2", "09121112233", "", 1, now)
+	if rejected := pushSuppliers(t, bob, edited); len(rejected) != 0 {
+		t.Fatalf("rejected: %v", rejected)
+	}
+	if got := pullAll(t, alice, afterDelete); len(got.GetSuppliers()) != 0 {
+		t.Fatalf("alice pulled %v", got.GetSuppliers())
+	}
+
+	// Alice finds it again and uses it again: linked, as it is on the server.
+	res, err := e.suppliers(aliceToken).SearchSuppliers(ctx, &dentalv1.SearchSuppliersRequest{Query: "lab a"})
+	if err != nil || len(res.GetResults()) != 1 {
+		t.Fatalf("alice search: %v %v", res, err)
+	}
+	mine := testSupplier(1, "Alice's name", "09121112233", "", 1, now.Add(time.Minute))
+	if rejected := pushSuppliers(t, alice, mine); len(rejected) != 0 {
+		t.Fatalf("rejected: %v", rejected)
+	}
+	got = pullAll(t, alice, afterDelete)
+	if len(got.GetSuppliers()) != 1 || got.GetSuppliers()[0].GetDeletedAt() != nil || got.GetSuppliers()[0].GetName() != "Lab A2" {
+		t.Fatalf("alice pulled %v", got.GetSuppliers())
+	}
+}

@@ -22,7 +22,7 @@ import "dental/v1/supplier.proto";
 // - Appointments belong to the clinic that booked them; only that clinic's
 //   installations receive or change them.
 // - Suppliers (Supplier) are shared by every clinic linked to them: a clinic gets
-//   the suppliers it has sent itself (see SupplierService for who may change them).
+//   the suppliers it has sent itself, until it stops using them (see SupplierService).
 // - The latest change wins (by `updated_at`), record by record.
 // - Financial data is never synced: these messages have no field for it.
 //
@@ -112,6 +112,7 @@ message PullResponse {
   repeated MedicalAlert medical_alerts = 5;
   // The session clinic's appointments, tombstones (deleted_at) included.
   repeated Appointment appointments = 6;
-  // Suppliers the clinic is linked to that changed, or that it was just linked to.
+  // Suppliers the clinic is linked to that changed, or that it was just linked to;
+  // and tombstones (deleted_at) of those it stopped using.
   repeated Supplier suppliers = 7;
 }

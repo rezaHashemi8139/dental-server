@@ -425,11 +425,16 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
-	// Like patients: new to the clinic when its details changed or when it was just linked.
+	// Like patients: new to the clinic when its details changed or when it was just
+	// linked. Once the clinic stopped using one, only that (its tombstone) is news,
+	// and only to installations that may still have it: not to a pull from 0.
 	suppliers, supplierRevisions, err := querySuppliers(ctx, s.d.DB, `
-		SELECT `+supplierColumns+`, GREATEST(s.revision, cs.revision) AS changed
-		FROM clinic_suppliers cs JOIN suppliers s ON s.id = cs.supplier_id
-		WHERE cs.clinic_id = $1 AND GREATEST(s.revision, cs.revision) > $2
+		SELECT * FROM (
+			SELECT `+supplierColumns+`, cs.deleted_at,
+			       CASE WHEN cs.deleted_at IS NULL THEN GREATEST(s.revision, cs.revision) ELSE cs.revision END AS changed
+			FROM clinic_suppliers cs JOIN suppliers s ON s.id = cs.supplier_id
+			WHERE cs.clinic_id = $1 AND (cs.deleted_at IS NULL OR $2::bigint > 0)) changes
+		WHERE changed > $2::bigint
 		ORDER BY changed LIMIT $3`,
 		session.ClinicID, since, pullPageSize)
 	if err != nil {
