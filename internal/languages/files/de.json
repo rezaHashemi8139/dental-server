@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 95,
+    "version": 97,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -19,6 +19,7 @@
     "patients": "Patienten",
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
+    "reports": "Finanzübersicht",
     "expenses": "Praxisausgaben",
     "suppliers": "Lieferanten",
     "employees": "Kollegenverwaltung",
@@ -692,6 +693,53 @@
       "fees": "Kosten gesamt",
       "remaining": "Restschuld",
       "credit": "Guthaben des Patienten"
+    }
+  },
+  "reports": {
+    "title": "Finanzübersicht",
+    "description": "Einnahmen, Ausgaben und Gewinn der Praxis, offene Forderungen an Patienten sowie Behandlungen und Termine, pro Monat oder Jahr. Nur auf diesem Computer.",
+    "periods": {
+      "month": "Monatlich",
+      "year": "Jährlich"
+    },
+    "previous": {
+      "month": "Vorheriger Monat",
+      "year": "Vorheriges Jahr"
+    },
+    "next": {
+      "month": "Nächster Monat",
+      "year": "Nächstes Jahr"
+    },
+    "comparedTo": {
+      "month": "ggü. Vormonat",
+      "year": "ggü. Vorjahr"
+    },
+    "split": {
+      "month": "Nach Tagen",
+      "year": "Nach Monaten"
+    },
+    "income": "Einnahmen",
+    "incomeHint": "Zahlungen von Patienten abzüglich Erstattungen",
+    "expenses": "Ausgaben",
+    "profit": "Nettogewinn",
+    "receivable": "Forderungen an Patienten",
+    "receivableHint": "Offene Beträge aller Patienten bis heute",
+    "treatments": "Behandlungen",
+    "appointments": "Termine",
+    "newPatients": "Neue Patienten",
+    "billed": "Behandlungskosten",
+    "billedHint": "Bezahlt oder offen",
+    "cashFlow": "Einnahmen und Ausgaben",
+    "activity": "Behandlungen und Termine",
+    "procedures": {
+      "title": "Häufigste Behandlungen",
+      "description": "Wie oft jede in diesem Zeitraum durchgeführt wurde und die dafür erfassten Kosten.",
+      "none": "In diesem Zeitraum wurden keine Behandlungen erfasst."
+    },
+    "methods": {
+      "title": "Einnahmen nach Zahlungsart",
+      "description": "Zahlungen von Patienten in diesem Zeitraum, ohne Erstattungen.",
+      "none": "In diesem Zeitraum wurden keine Zahlungen erfasst."
     }
   },
   "expenses": {
@@ -1515,6 +1563,7 @@
       "finance": "Finanzen",
       "expenses": "Praxisausgaben",
       "suppliers": "Lieferanten",
+      "reports": "Berichte",
       "workHours": "Arbeitszeiten",
       "employees": "Kollegen",
       "settings": "Praxiseinstellungen",
@@ -1553,6 +1602,9 @@
       "suppliers": {
         "view": "Lieferanten sehen",
         "manage": "Lieferanten hinzufügen, bearbeiten und archivieren"
+      },
+      "reports": {
+        "view": "Finanzübersicht sehen: Einnahmen, Ausgaben, Gewinn, Forderungen an Patienten sowie Statistiken zu Behandlungen und Terminen"
       },
       "workHours": {
         "own": "Eigenes Kommen und Gehen erfassen",
@@ -1620,6 +1672,7 @@
     "label": "Einstellungen",
     "title": "Einstellungen",
     "region": "Sprache und Region",
+    "appearance": "Darstellung",
     "clinic": {
       "title": "Praxisbereiche",
       "workHours": "Arbeitszeiten der Kollegen",
@@ -1647,6 +1700,12 @@
     "persian": "Persisch (Sonnenkalender)",
     "gregory": "Gregorianisch",
     "islamic": "Islamisch (Mondkalender)"
+  },
+  "font": {
+    "label": "Schriftart",
+    "vazirmatn": "Vazirmatn",
+    "estedad": "Estedad",
+    "shabnam": "Shabnam"
   },
   "dateField": {
     "day": "Tag",

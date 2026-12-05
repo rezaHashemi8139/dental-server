@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 95,
+    "version": 97,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -19,6 +19,7 @@
     "patients": "Patients",
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
+    "reports": "Financial summary",
     "expenses": "Clinic expenses",
     "suppliers": "Suppliers",
     "employees": "Colleague Management",
@@ -692,6 +693,53 @@
       "fees": "Total fees",
       "remaining": "Remaining debt",
       "credit": "Patient credit"
+    }
+  },
+  "reports": {
+    "title": "Financial summary",
+    "description": "The clinic's income, expenses and profit, what patients owe, and its treatments and appointments, by month or year. On this computer only.",
+    "periods": {
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "previous": {
+      "month": "Previous month",
+      "year": "Previous year"
+    },
+    "next": {
+      "month": "Next month",
+      "year": "Next year"
+    },
+    "comparedTo": {
+      "month": "vs. previous month",
+      "year": "vs. previous year"
+    },
+    "split": {
+      "month": "By day",
+      "year": "By month"
+    },
+    "income": "Income",
+    "incomeHint": "Received from patients, less refunds",
+    "expenses": "Expenses",
+    "profit": "Net profit",
+    "receivable": "Owed by patients",
+    "receivableHint": "All patients' unpaid balances to date",
+    "treatments": "Treatments",
+    "appointments": "Appointments",
+    "newPatients": "New patients",
+    "billed": "Treatment fees",
+    "billedHint": "Paid or not",
+    "cashFlow": "Income and expenses",
+    "activity": "Treatments and appointments",
+    "procedures": {
+      "title": "Most common treatments",
+      "description": "How often each was performed in this period, and the fees recorded for it.",
+      "none": "No treatments recorded in this period."
+    },
+    "methods": {
+      "title": "Received by payment method",
+      "description": "Patients' payments in this period, excluding refunds.",
+      "none": "No payments recorded in this period."
     }
   },
   "expenses": {
@@ -1515,6 +1563,7 @@
       "finance": "Finance",
       "expenses": "Clinic expenses",
       "suppliers": "Suppliers",
+      "reports": "Reports",
       "workHours": "Working hours",
       "employees": "Colleagues",
       "settings": "Clinic settings",
@@ -1553,6 +1602,9 @@
       "suppliers": {
         "view": "See suppliers",
         "manage": "Add, edit and archive suppliers"
+      },
+      "reports": {
+        "view": "See the financial summary: income, expenses, profit, what patients owe, and treatment and appointment statistics"
       },
       "workHours": {
         "own": "Record their own arrivals and departures",
@@ -1620,6 +1672,7 @@
     "label": "Settings",
     "title": "Settings",
     "region": "Language and region",
+    "appearance": "Appearance",
     "clinic": {
       "title": "Clinic sections",
       "workHours": "Colleagues' working hours",
@@ -1647,6 +1700,12 @@
     "persian": "Solar Hijri",
     "gregory": "Gregorian",
     "islamic": "Lunar Hijri"
+  },
+  "font": {
+    "label": "Font",
+    "vazirmatn": "Vazirmatn",
+    "estedad": "Estedad",
+    "shabnam": "Shabnam"
   },
   "dateField": {
     "day": "Day",
