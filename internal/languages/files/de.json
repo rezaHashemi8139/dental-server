@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 98,
+    "version": 100,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -411,6 +411,7 @@
       "identityCode": "Identifikationscode",
       "firstName": "Vorname",
       "lastName": "Nachname",
+      "fatherName": "Name des Vaters",
       "birthDate": "Geburtsdatum",
       "gender": "Geschlecht",
       "bloodType": "Blutgruppe",
@@ -550,8 +551,13 @@
     "recordedBy": "Erfasst von: {{name}}",
     "computer": "Computer: {{name}}",
     "unknown": "Unbekannt",
+    "typePlaceholder": "Behandlungsart auswählen",
+    "typeInactive": "{{name}} (inaktiv)",
+    "typeMissing": "Behandlungsart (noch nicht empfangen)",
+    "needsType": "Keine Behandlungsart",
     "fields": {
       "performedOn": "Datum",
+      "type": "Behandlungsart",
       "procedure": "Behandlung",
       "tooth": "Zahn",
       "performedBy": "Behandler/in",
@@ -559,6 +565,8 @@
       "fee": "Kosten"
     },
     "hints": {
+      "procedure": "Optional. Details über die Behandlungsart hinaus, etwa die Methode oder die verwendeten Materialien.",
+      "noTypes": "Vom Server wurden noch keine aktiven Behandlungsarten empfangen. Die Liste der Behandlungsarten legen die Systemadministratoren fest; sie erscheint hier nach der Synchronisierung.",
       "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft.",
       "fee": "Optional. Wird den Schulden des Patienten hinzugefügt und nur auf diesem Computer gespeichert.",
       "noDoctors": "Noch ist kein Kollege als Behandler/in markiert. Auf der Seite „Kollegenverwaltung“ können noch nicht registrierte Kollegen als Arzt/Ärztin markiert werden, registrierte nur vom Praxisinhaber."
@@ -573,8 +581,14 @@
       "confirm": "Löschen",
       "working": "Wird gelöscht..."
     },
+    "rejected": {
+      "typeRequired": "Der Server nimmt keine Behandlung ohne Behandlungsart an. Bearbeiten Sie die Behandlung und wählen Sie ihre Art aus.",
+      "unknownType": "Die Art dieser Behandlung gibt es auf dem Server nicht. Bearbeiten Sie die Behandlung und wählen Sie eine andere Art aus."
+    },
     "errors": {
-      "procedureRequired": "Beschreiben Sie die Behandlung.",
+      "typeRequired": "Wählen Sie eine Behandlungsart aus.",
+      "unknownType": "Diese Behandlungsart ist unbekannt. Wählen Sie nach der Synchronisierung erneut aus.",
+      "inactiveType": "Diese Behandlungsart ist nicht mehr aktiv. Wählen Sie eine andere Art aus.",
       "performerRequired": "Wählen Sie den/die Behandler/in aus.",
       "invalidPerformer": "Der/die angegebene Behandler/in ist ungültig.",
       "invalidDate": "Das Behandlungsdatum ist ungültig.",

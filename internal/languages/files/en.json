@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 98,
+    "version": 100,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -411,6 +411,7 @@
       "identityCode": "Identification code",
       "firstName": "First name",
       "lastName": "Last name",
+      "fatherName": "Father's name",
       "birthDate": "Date of birth",
       "gender": "Gender",
       "bloodType": "Blood type",
@@ -550,8 +551,13 @@
     "recordedBy": "Recorded by: {{name}}",
     "computer": "Computer: {{name}}",
     "unknown": "Unknown",
+    "typePlaceholder": "Choose a treatment type",
+    "typeInactive": "{{name}} (inactive)",
+    "typeMissing": "Treatment type (not received yet)",
+    "needsType": "No treatment type",
     "fields": {
       "performedOn": "Date",
+      "type": "Treatment type",
       "procedure": "Procedure",
       "tooth": "Tooth",
       "performedBy": "Treating doctor",
@@ -559,6 +565,8 @@
       "fee": "Fee"
     },
     "hints": {
+      "procedure": "Optional. Details beyond the treatment type, such as the technique or materials used.",
+      "noTypes": "No active treatment types have been received from the server yet. The system administrators set the list of treatment types; it appears here after syncing.",
       "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth.",
       "fee": "Optional. Added to the patient's debts and stored on this computer only.",
       "noDoctors": "No colleague is marked as a treating doctor yet. On the Colleague Management page, colleagues who have not signed up yet can be marked as doctors; signed-up colleagues only by the clinic owner."
@@ -573,8 +581,14 @@
       "confirm": "Delete",
       "working": "Deleting..."
     },
+    "rejected": {
+      "typeRequired": "The server does not accept a treatment without a treatment type. Edit the treatment and choose its type.",
+      "unknownType": "This treatment's type does not exist on the server. Edit the treatment and choose another type."
+    },
     "errors": {
-      "procedureRequired": "Describe the treatment.",
+      "typeRequired": "Choose a treatment type.",
+      "unknownType": "This treatment type is not known. Choose again after syncing.",
+      "inactiveType": "This treatment type is no longer active. Choose another type.",
       "performerRequired": "Choose the treating doctor.",
       "invalidPerformer": "The treating doctor is not valid.",
       "invalidDate": "The treatment date is not valid.",
