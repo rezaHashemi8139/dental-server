@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 100,
+    "version": 104,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -19,6 +19,7 @@
     "patients": "Patienten",
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
+    "messages": "Nachrichten",
     "reports": "Finanzübersicht",
     "expenses": "Praxisausgaben",
     "suppliers": "Lieferanten",
@@ -432,7 +433,7 @@
     },
     "dialog": {
       "addTitle": "Neuer Patient",
-      "addDescription": "Geben Sie zuerst den Identifikationscode (Personalausweisnummer) des Patienten ein und suchen Sie. Ist der Patient bereits erfasst, werden seine Angaben eingetragen.",
+      "addDescription": "Geben Sie den Identifikationscode (Personalausweisnummer) des Patienten ein. Ist der Patient bereits erfasst, werden seine Angaben automatisch eingetragen.",
       "editTitle": "Patientenangaben bearbeiten",
       "editDescription": "Diese Angaben teilen sich alle Praxen, die diesen Patienten behandeln.",
       "save": "Speichern",
@@ -442,11 +443,7 @@
     "lookup": {
       "working": "Wird gesucht...",
       "found": "Die Angaben dieses Patienten wurden vom Server gelesen. Prüfen Sie sie und speichern Sie dann.",
-      "foundLocal": "Dieser Patient ist auf diesem Computer bereits erfasst. Seine Angaben wurden eingetragen; beim Speichern wird derselbe Eintrag aktualisiert.",
-      "search": "Suchen",
-      "changeCode": "Code ändern",
-      "notFound": "Keine Praxis hat einen Patienten mit diesem Code. Geben Sie die Angaben des neuen Patienten ein.",
-      "offline": "Der Server ist nicht erreichbar, daher wurde dieser Code nur auf diesem Computer gesucht. Geben Sie die Angaben des Patienten ein; sie werden nach dem Verbinden synchronisiert."
+      "foundLocal": "Dieser Patient ist auf diesem Computer bereits erfasst. Seine Angaben wurden eingetragen; beim Speichern wird derselbe Eintrag aktualisiert."
     },
     "sync": {
       "waiting": "Wartet auf Synchronisierung",
@@ -762,7 +759,8 @@
       "label": "Ausgabenbereiche",
       "dashboard": "Übersicht",
       "running": "Laufende Kosten",
-      "invoices": "Lieferantenrechnungen"
+      "invoices": "Lieferantenrechnungen",
+      "colleagues": "Zahlungen an Kollegen"
     },
     "dashboard": {
       "title": "Praxisausgaben",
@@ -777,7 +775,8 @@
       "nothingPaid": "In diesem Monat wurde nichts bezahlt.",
       "sections": {
         "running": "Laufende Kosten",
-        "invoices": "Lieferantenrechnungen"
+        "invoices": "Lieferantenrechnungen",
+        "colleagues": "Zahlungen an Kollegen"
       }
     },
     "running": {
@@ -827,6 +826,43 @@
       "categoryInUse": "Ausgaben in dieser Kategorie: {{count}}. Solange sie Ausgaben enthält, kann sie nicht gelöscht werden.",
       "notFound": "Diese Ausgabe wurde nicht gefunden.",
       "notAllowed": "Nur wer dies erfasst hat oder wer die Ausgaben anderer bearbeiten darf, kann es ändern oder löschen."
+    }
+  },
+  "colleaguePayments": {
+    "title": "Zahlungen an Kollegen",
+    "description": "Gehälter, Vorschüsse, Prämien, Arztanteile und andere Zahlungen der Praxis an ihre Kollegen in jedem Monat. Nur auf diesem Computer.",
+    "ownDescription": "Was die Praxis Ihnen in jedem Monat bezahlt hat. Nur auf diesem Computer.",
+    "add": "Zahlung erfassen",
+    "allColleagues": "Alle Kollegen",
+    "paid": "Bezahlt in diesem Monat",
+    "byColleague": "Nach Kollegen",
+    "count": "Zahlungen: {{number}}",
+    "list": "Zahlungen",
+    "kinds": {
+      "salary": "Gehalt",
+      "advance": "Vorschuss",
+      "bonus": "Prämie",
+      "share": "Arztanteil",
+      "other": "Sonstiges"
+    },
+    "dialog": {
+      "addTitle": "Zahlung an einen Kollegen erfassen",
+      "editTitle": "Zahlung bearbeiten"
+    },
+    "fields": {
+      "colleague": "Kollege",
+      "pickColleague": "Kollegen auswählen",
+      "kind": "Zahlungsgrund"
+    },
+    "deleteDialog": {
+      "title": "Zahlung löschen",
+      "description": "Die Zahlung von {{amount}} an {{name}} am {{date}} wird endgültig gelöscht."
+    },
+    "errors": {
+      "colleagueRequired": "Wählen Sie einen Kollegen aus.",
+      "colleagueNotFound": "Dieser Kollege wurde auf diesem Computer nicht gefunden.",
+      "invalidKind": "Diese Zahlungsart ist ungültig.",
+      "notFound": "Diese Zahlung wurde nicht gefunden."
     }
   },
   "invoices": {
@@ -1100,8 +1136,17 @@
       "exitFirst": "Erfassen Sie zuerst das Gehen des vorherigen Eintrags, dann ein neues Kommen.",
       "notesTooLong": "Notizen dürfen höchstens {{max}} Zeichen lang sein.",
       "outsideDay": "Kommen und Gehen müssen am gewählten Tag liegen.",
-      "notAtWork": "Es gibt kein offenes Kommen, zu dem ein Gehen erfasst werden könnte.",
-      "disabled": "Die Arbeitszeiterfassung ist ausgeschaltet. Wer die Praxiseinstellungen ändern darf, kann sie in den Einstellungen einschalten."
+      "notAtWork": "Es gibt kein offenes Kommen, zu dem ein Gehen erfasst werden könnte."
+    }
+  },
+  "messages": {
+    "title": "Nachrichten",
+    "description": "Kollegen, die gerade im lokalen Netzwerk der Praxis online sind.",
+    "empty": "Im lokalen Netzwerk sind keine Kollegen online.",
+    "emptyHint": "Kollegen erscheinen hier, wenn sie im selben Netzwerk und in der App angemeldet sind.",
+    "status": {
+      "online": "Online",
+      "locked": "Bildschirm gesperrt"
     }
   },
   "members": {
@@ -1577,9 +1622,11 @@
       "appointments": "Termine",
       "finance": "Finanzen",
       "expenses": "Praxisausgaben",
+      "colleaguePayments": "Zahlungen an Kollegen",
       "suppliers": "Lieferanten",
       "reports": "Berichte",
       "workHours": "Arbeitszeiten",
+      "messages": "Nachrichten",
       "employees": "Kollegen",
       "settings": "Praxiseinstellungen",
       "database": "Datenbank"
@@ -1614,6 +1661,11 @@
         "record": "Ausgaben, Rechnungen und Rechnungszahlungen erfassen",
         "manageAll": "Von anderen erfasste Ausgaben und Rechnungen bearbeiten und löschen"
       },
+      "colleaguePayments": {
+        "own": "Sehen, was die Praxis ihnen bezahlt hat",
+        "viewAll": "Zahlungen an alle Kollegen sehen (Gehälter, Vorschüsse, Prämien...)",
+        "record": "Zahlungen an Kollegen erfassen, bearbeiten und löschen"
+      },
       "suppliers": {
         "view": "Lieferanten sehen",
         "manage": "Lieferanten hinzufügen, bearbeiten und archivieren"
@@ -1626,6 +1678,9 @@
         "viewAll": "Arbeitszeiten und Berichte aller Kollegen ansehen",
         "manageAll": "Arbeitszeiten anderer erfassen, bearbeiten und löschen"
       },
+      "messages": {
+        "use": "Online-Kollegen im Netzwerk sehen und ihnen Nachrichten senden"
+      },
       "employees": {
         "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",
         "employment": "Beschäftigungsverhältnisse beenden und wieder aufnehmen (nur Praxisinhaber)",
@@ -1634,7 +1689,7 @@
         "roles": "Rollen verwalten und Kollegen zuweisen"
       },
       "settings": {
-        "clinic": "Praxiseinstellungen ändern, etwa die Währung und die genutzten Bereiche"
+        "clinic": "Praxiseinstellungen ändern, etwa die Währung"
       },
       "database": {
         "backup": "Sicherungen erstellen",
@@ -1688,11 +1743,6 @@
     "title": "Einstellungen",
     "region": "Sprache und Region",
     "appearance": "Darstellung",
-    "clinic": {
-      "title": "Praxisbereiche",
-      "workHours": "Arbeitszeiten der Kollegen",
-      "workHoursHint": "Kommen und Gehen der Kollegen erfassen, mit Monatsbericht"
-    },
     "device": {
       "title": "Dieser Computer"
     },

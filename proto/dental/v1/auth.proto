@@ -186,6 +186,12 @@ message LoginRequest {
   // A new X25519 public key (32 bytes) made for this login only.
   // The database keys are sealed to it (see SealedBox).
   bytes client_public_key = 5 [(buf.validate.field).bytes.len = 32];
+  // The X25519 public key (32 bytes) of the key pair the app keeps for this user on
+  // this installation; empty for none. LoginResponse.peer_certificate binds it.
+  bytes peer_public_key = 6 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).bytes.len = 32
+  ];
 }
 
 message LoginResponse {
@@ -218,6 +224,10 @@ message LoginResponse {
   // Why, when billing_only: "subscription_inactive", "clinic_limit_exceeded" or
   // "device_limit_exceeded" (the reasons Login fails with otherwise).
   string billing_reason = 11;
+  // For LoginRequest.peer_public_key, when one was sent: who the user is, for other
+  // installations of the clinic on the local network. Expires with offline_grant;
+  // unset when billing_only.
+  SignedPeerCertificate peer_certificate = 12;
 }
 
 message ChangePasswordRequest {
@@ -248,7 +258,13 @@ message ConfirmKeyRotationResponse {
   uint32 current_version = 1;
 }
 
-message RenewAccessRequest {}
+message RenewAccessRequest {
+  // As LoginRequest.peer_public_key: the session's key pair, certified again with the new grant.
+  bytes peer_public_key = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).bytes.len = 32
+  ];
+}
 
 message RenewAccessResponse {
   // Replaces the grant the session was opened with: same user and installation;
@@ -260,6 +276,8 @@ message RenewAccessResponse {
   google.protobuf.Timestamp server_time = 3;
   // When the clinic owner's paid time ends (renewals already bought included).
   google.protobuf.Timestamp subscription_ends_at = 4;
+  // For RenewAccessRequest.peer_public_key, when one was sent; expires with offline_grant.
+  SignedPeerCertificate peer_certificate = 5;
 }
 
 message LogoutRequest {}

@@ -84,3 +84,32 @@ message SignedOfflineGrant {
   // Ed25519 signature of `grant` (64 bytes).
   bytes signature = 2;
 }
+
+// Proves to other installations of the same clinic on the local network who a
+// logged-in user is (the desktop app's LAN messaging). Issued with every offline
+// grant, for the X25519 key pair the app made for that login; only the holder of
+// its private key can complete the handshake with it, so a copied certificate is
+// useless.
+message PeerCertificate {
+  // 16 raw UUID bytes.
+  bytes clinic_id = 1;
+  // 16 raw UUID bytes.
+  bytes installation_id = 2;
+  // 16 raw UUID bytes.
+  bytes user_id = 3;
+  string full_name = 4;
+  // The user's X25519 public key on this installation (32 bytes).
+  bytes public_key = 5;
+  google.protobuf.Timestamp issued_at = 6;
+  // The same as the offline grant issued with it.
+  google.protobuf.Timestamp expires_at = 7;
+}
+
+message SignedPeerCertificate {
+  // A serialized PeerCertificate. Kept as bytes so the signature covers exactly what was signed.
+  bytes certificate = 1;
+  // Ed25519 signature (64 bytes), with the same server key as SignedOfflineGrant, over
+  //   "dental/peer-certificate/v1" || certificate
+  // so it can never pass for the signature of an offline grant or a sealed box.
+  bytes signature = 2;
+}

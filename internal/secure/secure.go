@@ -310,6 +310,21 @@ func VerifySealedBox(serverKey ed25519.PublicKey, box *dentalv1.SealedBox, clien
 		ed25519.Verify(serverKey, sealedBoxSigningInput(box, clientPublicKey, aad), box.GetSignature())
 }
 
+// peerCertificateSignatureContext separates peer certificate signatures from every
+// other message the same key signs (offline grants, sealed boxes).
+const peerCertificateSignatureContext = "dental/peer-certificate/v1"
+
+// SignPeerCertificate signs a serialized PeerCertificate (see crypto.proto).
+func (s *Signer) SignPeerCertificate(certificate []byte) []byte {
+	return s.Sign(append([]byte(peerCertificateSignatureContext), certificate...))
+}
+
+// VerifyPeerCertificate is the client side of SignPeerCertificate. The server never needs it; it exists for tests.
+func VerifyPeerCertificate(serverKey ed25519.PublicKey, signed *dentalv1.SignedPeerCertificate) bool {
+	return len(signed.GetSignature()) == ed25519.SignatureSize &&
+		ed25519.Verify(serverKey, append([]byte(peerCertificateSignatureContext), signed.GetCertificate()...), signed.GetSignature())
+}
+
 // ---------------------------------------------------------------------------
 // Offline grants: Ed25519.
 

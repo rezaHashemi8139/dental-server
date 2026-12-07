@@ -352,6 +352,164 @@ func (x *SignedOfflineGrant) GetSignature() []byte {
 	return nil
 }
 
+// Proves to other installations of the same clinic on the local network who a
+// logged-in user is (the desktop app's LAN messaging). Issued with every offline
+// grant, for the X25519 key pair the app made for that login; only the holder of
+// its private key can complete the handshake with it, so a copied certificate is
+// useless.
+type PeerCertificate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes.
+	ClinicId []byte `protobuf:"bytes,1,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	// 16 raw UUID bytes.
+	InstallationId []byte `protobuf:"bytes,2,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	// 16 raw UUID bytes.
+	UserId   []byte `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	FullName string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	// The user's X25519 public key on this installation (32 bytes).
+	PublicKey []byte                 `protobuf:"bytes,5,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	IssuedAt  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=issued_at,json=issuedAt,proto3" json:"issued_at,omitempty"`
+	// The same as the offline grant issued with it.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PeerCertificate) Reset() {
+	*x = PeerCertificate{}
+	mi := &file_dental_v1_crypto_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PeerCertificate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PeerCertificate) ProtoMessage() {}
+
+func (x *PeerCertificate) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_crypto_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PeerCertificate.ProtoReflect.Descriptor instead.
+func (*PeerCertificate) Descriptor() ([]byte, []int) {
+	return file_dental_v1_crypto_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *PeerCertificate) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *PeerCertificate) GetInstallationId() []byte {
+	if x != nil {
+		return x.InstallationId
+	}
+	return nil
+}
+
+func (x *PeerCertificate) GetUserId() []byte {
+	if x != nil {
+		return x.UserId
+	}
+	return nil
+}
+
+func (x *PeerCertificate) GetFullName() string {
+	if x != nil {
+		return x.FullName
+	}
+	return ""
+}
+
+func (x *PeerCertificate) GetPublicKey() []byte {
+	if x != nil {
+		return x.PublicKey
+	}
+	return nil
+}
+
+func (x *PeerCertificate) GetIssuedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.IssuedAt
+	}
+	return nil
+}
+
+func (x *PeerCertificate) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type SignedPeerCertificate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A serialized PeerCertificate. Kept as bytes so the signature covers exactly what was signed.
+	Certificate []byte `protobuf:"bytes,1,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	// Ed25519 signature (64 bytes), with the same server key as SignedOfflineGrant, over
+	//   "dental/peer-certificate/v1" || certificate
+	// so it can never pass for the signature of an offline grant or a sealed box.
+	Signature     []byte `protobuf:"bytes,2,opt,name=signature,proto3" json:"signature,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignedPeerCertificate) Reset() {
+	*x = SignedPeerCertificate{}
+	mi := &file_dental_v1_crypto_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignedPeerCertificate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignedPeerCertificate) ProtoMessage() {}
+
+func (x *SignedPeerCertificate) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_crypto_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignedPeerCertificate.ProtoReflect.Descriptor instead.
+func (*SignedPeerCertificate) Descriptor() ([]byte, []int) {
+	return file_dental_v1_crypto_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SignedPeerCertificate) GetCertificate() []byte {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
+func (x *SignedPeerCertificate) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
 var File_dental_v1_crypto_proto protoreflect.FileDescriptor
 
 const file_dental_v1_crypto_proto_rawDesc = "" +
@@ -380,6 +538,19 @@ const file_dental_v1_crypto_proto_rawDesc = "" +
 	"expires_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"H\n" +
 	"\x12SignedOfflineGrant\x12\x14\n" +
 	"\x05grant\x18\x01 \x01(\fR\x05grant\x12\x1c\n" +
+	"\tsignature\x18\x02 \x01(\fR\tsignature\"\xa0\x02\n" +
+	"\x0fPeerCertificate\x12\x1b\n" +
+	"\tclinic_id\x18\x01 \x01(\fR\bclinicId\x12'\n" +
+	"\x0finstallation_id\x18\x02 \x01(\fR\x0einstallationId\x12\x17\n" +
+	"\auser_id\x18\x03 \x01(\fR\x06userId\x12\x1b\n" +
+	"\tfull_name\x18\x04 \x01(\tR\bfullName\x12\x1d\n" +
+	"\n" +
+	"public_key\x18\x05 \x01(\fR\tpublicKey\x127\n" +
+	"\tissued_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bissuedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"W\n" +
+	"\x15SignedPeerCertificate\x12 \n" +
+	"\vcertificate\x18\x01 \x01(\fR\vcertificate\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignatureB\x87\x01\n" +
 	"\rcom.dental.v1B\vCryptoProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
 	"Dental::V1b\x06proto3"
@@ -396,22 +567,26 @@ func file_dental_v1_crypto_proto_rawDescGZIP() []byte {
 	return file_dental_v1_crypto_proto_rawDescData
 }
 
-var file_dental_v1_crypto_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_dental_v1_crypto_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_dental_v1_crypto_proto_goTypes = []any{
 	(*SealedBox)(nil),             // 0: dental.v1.SealedBox
 	(*DatabaseKeys)(nil),          // 1: dental.v1.DatabaseKeys
 	(*OfflineGrant)(nil),          // 2: dental.v1.OfflineGrant
 	(*SignedOfflineGrant)(nil),    // 3: dental.v1.SignedOfflineGrant
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(*PeerCertificate)(nil),       // 4: dental.v1.PeerCertificate
+	(*SignedPeerCertificate)(nil), // 5: dental.v1.SignedPeerCertificate
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_dental_v1_crypto_proto_depIdxs = []int32{
-	4, // 0: dental.v1.OfflineGrant.issued_at:type_name -> google.protobuf.Timestamp
-	4, // 1: dental.v1.OfflineGrant.expires_at:type_name -> google.protobuf.Timestamp
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	6, // 0: dental.v1.OfflineGrant.issued_at:type_name -> google.protobuf.Timestamp
+	6, // 1: dental.v1.OfflineGrant.expires_at:type_name -> google.protobuf.Timestamp
+	6, // 2: dental.v1.PeerCertificate.issued_at:type_name -> google.protobuf.Timestamp
+	6, // 3: dental.v1.PeerCertificate.expires_at:type_name -> google.protobuf.Timestamp
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_crypto_proto_init() }
@@ -425,7 +600,7 @@ func file_dental_v1_crypto_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_crypto_proto_rawDesc), len(file_dental_v1_crypto_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 100,
+    "version": 104,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -19,6 +19,7 @@
     "patients": "Patients",
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
+    "messages": "Messages",
     "reports": "Financial summary",
     "expenses": "Clinic expenses",
     "suppliers": "Suppliers",
@@ -432,7 +433,7 @@
     },
     "dialog": {
       "addTitle": "New patient",
-      "addDescription": "Enter the patient's identification code (national ID) and search first. If the patient is already recorded, their details are filled in.",
+      "addDescription": "Enter the patient's identification code (national ID). If the patient is already recorded, their details are filled in automatically.",
       "editTitle": "Edit patient details",
       "editDescription": "These details are shared by every clinic that treats this patient.",
       "save": "Save",
@@ -442,11 +443,7 @@
     "lookup": {
       "working": "Searching...",
       "found": "This patient's details were read from the server. Check them, then save.",
-      "foundLocal": "This patient is already registered on this computer. Their details were filled in; saving updates the same record.",
-      "search": "Search",
-      "changeCode": "Change code",
-      "notFound": "No clinic has a patient with this code. Enter the new patient's details.",
-      "offline": "The server is unreachable, so this code was only searched on this computer. Enter the patient's details; they are synced once connected."
+      "foundLocal": "This patient is already registered on this computer. Their details were filled in; saving updates the same record."
     },
     "sync": {
       "waiting": "Waiting to sync",
@@ -762,7 +759,8 @@
       "label": "Expense sections",
       "dashboard": "Overview",
       "running": "Running costs",
-      "invoices": "Supplier invoices"
+      "invoices": "Supplier invoices",
+      "colleagues": "Payments to colleagues"
     },
     "dashboard": {
       "title": "Clinic expenses",
@@ -777,7 +775,8 @@
       "nothingPaid": "Nothing was paid this month.",
       "sections": {
         "running": "Running costs",
-        "invoices": "Supplier invoices"
+        "invoices": "Supplier invoices",
+        "colleagues": "Payments to colleagues"
       }
     },
     "running": {
@@ -827,6 +826,43 @@
       "categoryInUse": "Expenses in this category: {{count}}. It cannot be deleted while it has expenses.",
       "notFound": "This expense was not found.",
       "notAllowed": "Only whoever recorded this, or someone allowed to edit others' expenses, can change or delete it."
+    }
+  },
+  "colleaguePayments": {
+    "title": "Payments to colleagues",
+    "description": "Salaries, advances, bonuses, doctors' shares and other payments the clinic made to its colleagues each month. This computer only.",
+    "ownDescription": "What the clinic paid you each month. This computer only.",
+    "add": "Record payment",
+    "allColleagues": "All colleagues",
+    "paid": "Paid this month",
+    "byColleague": "By colleague",
+    "count": "Payments: {{number}}",
+    "list": "Payments",
+    "kinds": {
+      "salary": "Salary",
+      "advance": "Advance",
+      "bonus": "Bonus",
+      "share": "Doctor's share",
+      "other": "Other"
+    },
+    "dialog": {
+      "addTitle": "Record a payment to a colleague",
+      "editTitle": "Edit payment"
+    },
+    "fields": {
+      "colleague": "Colleague",
+      "pickColleague": "Choose a colleague",
+      "kind": "Paid for"
+    },
+    "deleteDialog": {
+      "title": "Delete payment",
+      "description": "The payment of {{amount}} to {{name}} on {{date}} will be deleted for good."
+    },
+    "errors": {
+      "colleagueRequired": "Choose a colleague.",
+      "colleagueNotFound": "This colleague was not found on this computer.",
+      "invalidKind": "This payment type is not valid.",
+      "notFound": "This payment was not found."
     }
   },
   "invoices": {
@@ -1100,8 +1136,17 @@
       "exitFirst": "Record the exit of the previous entry first, then a new entry.",
       "notesTooLong": "Notes can be at most {{max}} characters.",
       "outsideDay": "Entries and exits must be on the chosen day.",
-      "notAtWork": "There is no open entry to record an exit for.",
-      "disabled": "Staff working hours are turned off. Someone allowed to change the clinic settings can turn them on in Settings."
+      "notAtWork": "There is no open entry to record an exit for."
+    }
+  },
+  "messages": {
+    "title": "Messages",
+    "description": "Colleagues online now on the clinic's local network.",
+    "empty": "No colleagues are online on the local network.",
+    "emptyHint": "Colleagues appear here when they are on the same network and logged in to the app.",
+    "status": {
+      "online": "Online",
+      "locked": "Screen locked"
     }
   },
   "members": {
@@ -1577,9 +1622,11 @@
       "appointments": "Appointments",
       "finance": "Finance",
       "expenses": "Clinic expenses",
+      "colleaguePayments": "Payments to colleagues",
       "suppliers": "Suppliers",
       "reports": "Reports",
       "workHours": "Working hours",
+      "messages": "Messages",
       "employees": "Colleagues",
       "settings": "Clinic settings",
       "database": "Database"
@@ -1614,6 +1661,11 @@
         "record": "Record expenses, invoices and invoice payments",
         "manageAll": "Edit and delete expenses and invoices recorded by others"
       },
+      "colleaguePayments": {
+        "own": "See what the clinic paid them",
+        "viewAll": "See payments to all colleagues (salaries, advances, bonuses...)",
+        "record": "Record, edit and delete payments to colleagues"
+      },
       "suppliers": {
         "view": "See suppliers",
         "manage": "Add, edit and archive suppliers"
@@ -1626,6 +1678,9 @@
         "viewAll": "See all colleagues' working hours and reports",
         "manageAll": "Record, edit and delete other people's working hours"
       },
+      "messages": {
+        "use": "See colleagues online on the network and message them"
+      },
       "employees": {
         "view": "View colleagues and their employment history",
         "employment": "End and restart colleagues' employment (clinic owner only)",
@@ -1634,7 +1689,7 @@
         "roles": "Manage roles and assign them to colleagues"
       },
       "settings": {
-        "clinic": "Change clinic settings, such as the currency and the sections in use"
+        "clinic": "Change clinic settings, such as the currency"
       },
       "database": {
         "backup": "Make backups",
@@ -1688,11 +1743,6 @@
     "title": "Settings",
     "region": "Language and region",
     "appearance": "Appearance",
-    "clinic": {
-      "title": "Clinic sections",
-      "workHours": "Colleagues' working hours",
-      "workHoursHint": "Record colleagues' check-ins and check-outs, with a monthly report"
-    },
     "device": {
       "title": "This computer"
     },

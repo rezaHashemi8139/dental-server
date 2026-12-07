@@ -235,8 +235,11 @@ type LoginRequest struct {
 	// A new X25519 public key (32 bytes) made for this login only.
 	// The database keys are sealed to it (see SealedBox).
 	ClientPublicKey []byte `protobuf:"bytes,5,opt,name=client_public_key,json=clientPublicKey,proto3" json:"client_public_key,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The X25519 public key (32 bytes) of the key pair the app keeps for this user on
+	// this installation; empty for none. LoginResponse.peer_certificate binds it.
+	PeerPublicKey []byte `protobuf:"bytes,6,opt,name=peer_public_key,json=peerPublicKey,proto3" json:"peer_public_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LoginRequest) Reset() {
@@ -304,6 +307,13 @@ func (x *LoginRequest) GetClientPublicKey() []byte {
 	return nil
 }
 
+func (x *LoginRequest) GetPeerPublicKey() []byte {
+	if x != nil {
+		return x.PeerPublicKey
+	}
+	return nil
+}
+
 type LoginResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Session token for calls that need a session. Kept in memory only.
@@ -335,8 +345,12 @@ type LoginResponse struct {
 	// Why, when billing_only: "subscription_inactive", "clinic_limit_exceeded" or
 	// "device_limit_exceeded" (the reasons Login fails with otherwise).
 	BillingReason string `protobuf:"bytes,11,opt,name=billing_reason,json=billingReason,proto3" json:"billing_reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// For LoginRequest.peer_public_key, when one was sent: who the user is, for other
+	// installations of the clinic on the local network. Expires with offline_grant;
+	// unset when billing_only.
+	PeerCertificate *SignedPeerCertificate `protobuf:"bytes,12,opt,name=peer_certificate,json=peerCertificate,proto3" json:"peer_certificate,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *LoginResponse) Reset() {
@@ -444,6 +458,13 @@ func (x *LoginResponse) GetBillingReason() string {
 		return x.BillingReason
 	}
 	return ""
+}
+
+func (x *LoginResponse) GetPeerCertificate() *SignedPeerCertificate {
+	if x != nil {
+		return x.PeerCertificate
+	}
+	return nil
 }
 
 type ChangePasswordRequest struct {
@@ -633,7 +654,9 @@ func (x *ConfirmKeyRotationResponse) GetCurrentVersion() uint32 {
 }
 
 type RenewAccessRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// As LoginRequest.peer_public_key: the session's key pair, certified again with the new grant.
+	PeerPublicKey []byte `protobuf:"bytes,1,opt,name=peer_public_key,json=peerPublicKey,proto3" json:"peer_public_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -668,6 +691,13 @@ func (*RenewAccessRequest) Descriptor() ([]byte, []int) {
 	return file_dental_v1_auth_proto_rawDescGZIP(), []int{9}
 }
 
+func (x *RenewAccessRequest) GetPeerPublicKey() []byte {
+	if x != nil {
+		return x.PeerPublicKey
+	}
+	return nil
+}
+
 type RenewAccessResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Replaces the grant the session was opened with: same user and installation;
@@ -679,8 +709,10 @@ type RenewAccessResponse struct {
 	ServerTime       *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
 	// When the clinic owner's paid time ends (renewals already bought included).
 	SubscriptionEndsAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=subscription_ends_at,json=subscriptionEndsAt,proto3" json:"subscription_ends_at,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// For RenewAccessRequest.peer_public_key, when one was sent; expires with offline_grant.
+	PeerCertificate *SignedPeerCertificate `protobuf:"bytes,5,opt,name=peer_certificate,json=peerCertificate,proto3" json:"peer_certificate,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RenewAccessResponse) Reset() {
@@ -737,6 +769,13 @@ func (x *RenewAccessResponse) GetServerTime() *timestamppb.Timestamp {
 func (x *RenewAccessResponse) GetSubscriptionEndsAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.SubscriptionEndsAt
+	}
+	return nil
+}
+
+func (x *RenewAccessResponse) GetPeerCertificate() *SignedPeerCertificate {
+	if x != nil {
+		return x.PeerCertificate
 	}
 	return nil
 }
@@ -1148,13 +1187,15 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"\xd8\x01\x01r\x05\x18\xfe\x01`\x01R\x05emailJ\x04\b\a\x10\bR\n" +
 	"claim_code\"5\n" +
 	"\x0eSignUpResponse\x12#\n" +
-	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\"\xfc\x01\n" +
+	"\x04user\x18\x01 \x01(\v2\x0f.dental.v1.UserR\x04user\"\xb0\x02\n" +
 	"\fLoginRequest\x120\n" +
 	"\x0finstallation_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x0einstallationId\x128\n" +
 	"\x13installation_secret\x18\x02 \x01(\fB\a\xbaH\x04z\x02h R\x12installationSecret\x12%\n" +
 	"\busername\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\busername\x12$\n" +
 	"\bpassword\x18\x04 \x01(\tB\b\xbaH\x05r\x03(\x80\bR\bpassword\x123\n" +
-	"\x11client_public_key\x18\x05 \x01(\fB\a\xbaH\x04z\x02h R\x0fclientPublicKey\"\xad\x04\n" +
+	"\x11client_public_key\x18\x05 \x01(\fB\a\xbaH\x04z\x02h R\x0fclientPublicKey\x122\n" +
+	"\x0fpeer_public_key\x18\x06 \x01(\fB\n" +
+	"\xbaH\a\xd8\x01\x01z\x02h R\rpeerPublicKey\"\xfa\x04\n" +
 	"\rLoginResponse\x12#\n" +
 	"\rsession_token\x18\x01 \x01(\tR\fsessionToken\x12H\n" +
 	"\x12session_expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x10sessionExpiresAt\x12#\n" +
@@ -1168,7 +1209,8 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"\x14subscription_ends_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x12subscriptionEndsAt\x12!\n" +
 	"\fbilling_only\x18\n" +
 	" \x01(\bR\vbillingOnly\x12%\n" +
-	"\x0ebilling_reason\x18\v \x01(\tR\rbillingReason\"\xe8\x02\n" +
+	"\x0ebilling_reason\x18\v \x01(\tR\rbillingReason\x12K\n" +
+	"\x10peer_certificate\x18\f \x01(\v2 .dental.v1.SignedPeerCertificateR\x0fpeerCertificate\"\xe8\x02\n" +
 	"\x15ChangePasswordRequest\x12%\n" +
 	"\busername\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\busername\x123\n" +
 	"\x10current_password\x18\x02 \x01(\tB\b\xbaH\x05r\x03(\x80\bR\x0fcurrentPassword\x12\xf2\x01\n" +
@@ -1179,14 +1221,17 @@ const file_dental_v1_auth_proto_rawDesc = "" +
 	"\vnew_version\x18\x01 \x01(\rR\n" +
 	"newVersion\"E\n" +
 	"\x1aConfirmKeyRotationResponse\x12'\n" +
-	"\x0fcurrent_version\x18\x01 \x01(\rR\x0ecurrentVersion\"\x14\n" +
-	"\x12RenewAccessRequest\"\xae\x02\n" +
+	"\x0fcurrent_version\x18\x01 \x01(\rR\x0ecurrentVersion\"H\n" +
+	"\x12RenewAccessRequest\x122\n" +
+	"\x0fpeer_public_key\x18\x01 \x01(\fB\n" +
+	"\xbaH\a\xd8\x01\x01z\x02h R\rpeerPublicKey\"\xfb\x02\n" +
 	"\x13RenewAccessResponse\x12B\n" +
 	"\roffline_grant\x18\x01 \x01(\v2\x1d.dental.v1.SignedOfflineGrantR\fofflineGrant\x12H\n" +
 	"\x12session_expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x10sessionExpiresAt\x12;\n" +
 	"\vserver_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"serverTime\x12L\n" +
-	"\x14subscription_ends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12subscriptionEndsAt\"\x0f\n" +
+	"\x14subscription_ends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12subscriptionEndsAt\x12K\n" +
+	"\x10peer_certificate\x18\x05 \x01(\v2 .dental.v1.SignedPeerCertificateR\x0fpeerCertificate\"\x0f\n" +
 	"\rLogoutRequest\"\x10\n" +
 	"\x0eLogoutResponse\"\xf0\x01\n" +
 	"\aProfile\x12#\n" +
@@ -1264,6 +1309,7 @@ var file_dental_v1_auth_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),      // 19: google.protobuf.Timestamp
 	(*SealedBox)(nil),                  // 20: dental.v1.SealedBox
 	(*SignedOfflineGrant)(nil),         // 21: dental.v1.SignedOfflineGrant
+	(*SignedPeerCertificate)(nil),      // 22: dental.v1.SignedPeerCertificate
 }
 var file_dental_v1_auth_proto_depIdxs = []int32{
 	18, // 0: dental.v1.SignUpRequest.identity:type_name -> dental.v1.PersonIdentity
@@ -1274,35 +1320,37 @@ var file_dental_v1_auth_proto_depIdxs = []int32{
 	21, // 5: dental.v1.LoginResponse.offline_grant:type_name -> dental.v1.SignedOfflineGrant
 	19, // 6: dental.v1.LoginResponse.server_time:type_name -> google.protobuf.Timestamp
 	19, // 7: dental.v1.LoginResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
-	21, // 8: dental.v1.RenewAccessResponse.offline_grant:type_name -> dental.v1.SignedOfflineGrant
-	19, // 9: dental.v1.RenewAccessResponse.session_expires_at:type_name -> google.protobuf.Timestamp
-	19, // 10: dental.v1.RenewAccessResponse.server_time:type_name -> google.protobuf.Timestamp
-	19, // 11: dental.v1.RenewAccessResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
-	0,  // 12: dental.v1.Profile.user:type_name -> dental.v1.User
-	18, // 13: dental.v1.Profile.identity:type_name -> dental.v1.PersonIdentity
-	13, // 14: dental.v1.GetProfileResponse.profile:type_name -> dental.v1.Profile
-	13, // 15: dental.v1.UpdateProfileResponse.profile:type_name -> dental.v1.Profile
-	1,  // 16: dental.v1.AuthService.SignUp:input_type -> dental.v1.SignUpRequest
-	3,  // 17: dental.v1.AuthService.Login:input_type -> dental.v1.LoginRequest
-	5,  // 18: dental.v1.AuthService.ChangePassword:input_type -> dental.v1.ChangePasswordRequest
-	7,  // 19: dental.v1.AuthService.ConfirmKeyRotation:input_type -> dental.v1.ConfirmKeyRotationRequest
-	9,  // 20: dental.v1.AuthService.RenewAccess:input_type -> dental.v1.RenewAccessRequest
-	11, // 21: dental.v1.AuthService.Logout:input_type -> dental.v1.LogoutRequest
-	14, // 22: dental.v1.AuthService.GetProfile:input_type -> dental.v1.GetProfileRequest
-	16, // 23: dental.v1.AuthService.UpdateProfile:input_type -> dental.v1.UpdateProfileRequest
-	2,  // 24: dental.v1.AuthService.SignUp:output_type -> dental.v1.SignUpResponse
-	4,  // 25: dental.v1.AuthService.Login:output_type -> dental.v1.LoginResponse
-	6,  // 26: dental.v1.AuthService.ChangePassword:output_type -> dental.v1.ChangePasswordResponse
-	8,  // 27: dental.v1.AuthService.ConfirmKeyRotation:output_type -> dental.v1.ConfirmKeyRotationResponse
-	10, // 28: dental.v1.AuthService.RenewAccess:output_type -> dental.v1.RenewAccessResponse
-	12, // 29: dental.v1.AuthService.Logout:output_type -> dental.v1.LogoutResponse
-	15, // 30: dental.v1.AuthService.GetProfile:output_type -> dental.v1.GetProfileResponse
-	17, // 31: dental.v1.AuthService.UpdateProfile:output_type -> dental.v1.UpdateProfileResponse
-	24, // [24:32] is the sub-list for method output_type
-	16, // [16:24] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	22, // 8: dental.v1.LoginResponse.peer_certificate:type_name -> dental.v1.SignedPeerCertificate
+	21, // 9: dental.v1.RenewAccessResponse.offline_grant:type_name -> dental.v1.SignedOfflineGrant
+	19, // 10: dental.v1.RenewAccessResponse.session_expires_at:type_name -> google.protobuf.Timestamp
+	19, // 11: dental.v1.RenewAccessResponse.server_time:type_name -> google.protobuf.Timestamp
+	19, // 12: dental.v1.RenewAccessResponse.subscription_ends_at:type_name -> google.protobuf.Timestamp
+	22, // 13: dental.v1.RenewAccessResponse.peer_certificate:type_name -> dental.v1.SignedPeerCertificate
+	0,  // 14: dental.v1.Profile.user:type_name -> dental.v1.User
+	18, // 15: dental.v1.Profile.identity:type_name -> dental.v1.PersonIdentity
+	13, // 16: dental.v1.GetProfileResponse.profile:type_name -> dental.v1.Profile
+	13, // 17: dental.v1.UpdateProfileResponse.profile:type_name -> dental.v1.Profile
+	1,  // 18: dental.v1.AuthService.SignUp:input_type -> dental.v1.SignUpRequest
+	3,  // 19: dental.v1.AuthService.Login:input_type -> dental.v1.LoginRequest
+	5,  // 20: dental.v1.AuthService.ChangePassword:input_type -> dental.v1.ChangePasswordRequest
+	7,  // 21: dental.v1.AuthService.ConfirmKeyRotation:input_type -> dental.v1.ConfirmKeyRotationRequest
+	9,  // 22: dental.v1.AuthService.RenewAccess:input_type -> dental.v1.RenewAccessRequest
+	11, // 23: dental.v1.AuthService.Logout:input_type -> dental.v1.LogoutRequest
+	14, // 24: dental.v1.AuthService.GetProfile:input_type -> dental.v1.GetProfileRequest
+	16, // 25: dental.v1.AuthService.UpdateProfile:input_type -> dental.v1.UpdateProfileRequest
+	2,  // 26: dental.v1.AuthService.SignUp:output_type -> dental.v1.SignUpResponse
+	4,  // 27: dental.v1.AuthService.Login:output_type -> dental.v1.LoginResponse
+	6,  // 28: dental.v1.AuthService.ChangePassword:output_type -> dental.v1.ChangePasswordResponse
+	8,  // 29: dental.v1.AuthService.ConfirmKeyRotation:output_type -> dental.v1.ConfirmKeyRotationResponse
+	10, // 30: dental.v1.AuthService.RenewAccess:output_type -> dental.v1.RenewAccessResponse
+	12, // 31: dental.v1.AuthService.Logout:output_type -> dental.v1.LogoutResponse
+	15, // 32: dental.v1.AuthService.GetProfile:output_type -> dental.v1.GetProfileResponse
+	17, // 33: dental.v1.AuthService.UpdateProfile:output_type -> dental.v1.UpdateProfileResponse
+	26, // [26:34] is the sub-list for method output_type
+	18, // [18:26] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_auth_proto_init() }

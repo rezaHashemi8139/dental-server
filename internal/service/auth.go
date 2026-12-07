@@ -287,6 +287,10 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 	if err != nil {
 		return nil, err
 	}
+	peerCertificate, err := s.signPeerCertificate(clinicID, installationID, &user, req.GetPeerPublicKey(), now, grantExpires)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, internal(err)
@@ -302,6 +306,7 @@ func (s *AuthService) Login(ctx context.Context, req *dentalv1.LoginRequest) (*d
 		OfflineGrant:       grant,
 		ServerTime:         timestamppb.New(now),
 		SubscriptionEndsAt: timestamppb.New(paid.EndsAt),
+		PeerCertificate:    peerCertificate,
 	}, nil
 }
 
@@ -547,10 +552,33 @@ func (s *AuthService) signGrant(
 	return &dentalv1.SignedOfflineGrant{Grant: grantBytes, Signature: s.d.Signer.Sign(grantBytes)}, nil
 }
 
+// signPeerCertificate certifies peerPublicKey as the user's on this installation, until
+// the grant issued with it expires. Nil when the app sent no key.
+func (s *AuthService) signPeerCertificate(
+	clinicID, installationID pgtype.UUID, user *dentalv1.User, peerPublicKey []byte, now, grantExpires time.Time,
+) (*dentalv1.SignedPeerCertificate, error) {
+	if len(peerPublicKey) == 0 {
+		return nil, nil
+	}
+	certificate, err := proto.Marshal(&dentalv1.PeerCertificate{
+		ClinicId:       uuidBytes(clinicID),
+		InstallationId: uuidBytes(installationID),
+		UserId:         user.GetId(),
+		FullName:       user.GetFullName(),
+		PublicKey:      peerPublicKey,
+		IssuedAt:       timestamppb.New(now),
+		ExpiresAt:      timestamppb.New(grantExpires),
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.SignedPeerCertificate{Certificate: certificate, Signature: s.d.Signer.SignPeerCertificate(certificate)}, nil
+}
+
 // RenewAccess gives an online session a new offline grant without the password.
 // SessionInterceptor already checked the session, user, installation, membership and
 // that a subscription is in force; the subscription's limits are checked here as in Login.
-func (s *AuthService) RenewAccess(ctx context.Context, _ *dentalv1.RenewAccessRequest) (*dentalv1.RenewAccessResponse, error) {
+func (s *AuthService) RenewAccess(ctx context.Context, req *dentalv1.RenewAccessRequest) (*dentalv1.RenewAccessResponse, error) {
 	session := sessionFrom(ctx)
 	now := s.d.Now()
 
@@ -605,6 +633,10 @@ func (s *AuthService) RenewAccess(ctx context.Context, _ *dentalv1.RenewAccessRe
 	if err != nil {
 		return nil, err
 	}
+	peerCertificate, err := s.signPeerCertificate(session.ClinicID, session.InstallationID, user, req.GetPeerPublicKey(), now, grantExpires)
+	if err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, internal(err)
 	}
@@ -613,6 +645,7 @@ func (s *AuthService) RenewAccess(ctx context.Context, _ *dentalv1.RenewAccessRe
 		SessionExpiresAt:   timestamppb.New(sessionExpires),
 		ServerTime:         timestamppb.New(now),
 		SubscriptionEndsAt: timestamppb.New(paid.EndsAt),
+		PeerCertificate:    peerCertificate,
 	}, nil
 }
 

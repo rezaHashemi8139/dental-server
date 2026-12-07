@@ -200,6 +200,21 @@ on the server stops working offline too, without waiting for those users to try.
   refuses offline login if the clock is earlier than either, or earlier than the
   newest modification time of some Windows system files.
 
+## Colleagues on the local network
+
+Installations of one clinic find each other on the local network and talk directly
+(the desktop app's `lan.rs`), without the server. To prove who is logged in where, every
+Login and RenewAccess that sends `peer_public_key` (the X25519 key pair the app keeps
+in the vault for that user) gets a `SignedPeerCertificate`: clinic, installation, user,
+full name and that key, expiring with the offline grant, signed with the grant key over
+`"dental/peer-certificate/v1" || certificate` so it can never pass for another signature.
+
+Two installations accept each other only with valid certificates of the same clinic,
+and derive the channel keys from X25519 with both certified keys, so a copied
+certificate is useless without its private key. Announcements on the network carry
+only the clinic and installation ids; names travel inside the encrypted channel. The
+app stops all of it at logout.
+
 ## Logout
 
 The database is closed and the key is wiped from memory. The next person needs
