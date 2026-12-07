@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 97,
+    "version": 98,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -394,7 +394,7 @@
   "patients": {
     "title": "Patients",
     "description": "This clinic's patient records. Changes are saved on this computer first and synced whenever you are connected to the server.",
-    "search": "Search by name, identification code or phone",
+    "search": "Search by name, file number, identification code or phone",
     "add": "New patient",
     "loading": "Loading...",
     "empty": "No patients yet.",
@@ -407,6 +407,7 @@
       "mobile": "Mobile number"
     },
     "fields": {
+      "fileNumber": "File number",
       "identityCode": "Identification code",
       "firstName": "First name",
       "lastName": "Last name",

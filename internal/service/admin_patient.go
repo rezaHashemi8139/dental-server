@@ -19,6 +19,7 @@ import (
 
 // patientListColumns are the columns of a PatientListItem, read by scanPatientListItem.
 const patientListColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date, p.gender, p.blood_type, p.phone, p.email, p.landline,
+	p.father_name,
 	(SELECT count(*) FROM clinic_patients cp WHERE cp.patient_id = p.id),
 	(SELECT count(*) FROM treatments t WHERE t.patient_id = p.id AND t.deleted_at IS NULL),
 	(SELECT count(*) FROM (
@@ -36,7 +37,7 @@ func scanPatientListItem(row pgx.Row) (*dentalv1.PatientListItem, error) {
 	var createdAt, updatedAt time.Time
 	item := &dentalv1.PatientListItem{Identity: &dentalv1.PersonIdentity{}}
 	if err := row.Scan(&id, &item.Identity.Number, &item.FirstName, &item.LastName, &item.BirthDate,
-		&gender, &bloodType, &item.Phone, &item.Email, &item.Landline, &clinics, &treatments, &alerts, &alertsUpdatedAt,
+		&gender, &bloodType, &item.Phone, &item.Email, &item.Landline, &item.FatherName, &clinics, &treatments, &alerts, &alertsUpdatedAt,
 		&createdAt, &updatedAt); err != nil {
 		return nil, err
 	}
@@ -154,11 +155,13 @@ func (s *AdminService) ListPatientTreatments(ctx context.Context, req *dentalv1.
 
 	rows, err := tx.Query(ctx, `
 		SELECT `+treatmentColumns+`, c.id, c.name, c.city,
-		       coalesce(p.full_name, ''), coalesce(p.username, ''), coalesce(r.full_name, ''), coalesce(r.username, '')
+		       coalesce(p.full_name, ''), coalesce(p.username, ''), coalesce(r.full_name, ''), coalesce(r.username, ''),
+		       coalesce(tt.name, '')
 		FROM treatments t
 		JOIN clinics c ON c.id = t.clinic_id
 		LEFT JOIN users p ON p.id = t.performed_by
 		LEFT JOIN users r ON r.id = t.recorded_by
+		LEFT JOIN treatment_types tt ON tt.id = t.treatment_type_id
 		WHERE t.patient_id = $1
 		ORDER BY t.performed_at DESC, t.id`, id)
 	if err != nil {
@@ -169,7 +172,7 @@ func (s *AdminService) ListPatientTreatments(ctx context.Context, req *dentalv1.
 		var clinic pgtype.UUID
 		r := &dentalv1.TreatmentRecord{}
 		r.Treatment, err = scanTreatment(rows, &clinic, &r.ClinicName, &r.ClinicCity,
-			&r.PerformedByName, &r.PerformedByUsername, &r.RecordedByName, &r.RecordedByUsername)
+			&r.PerformedByName, &r.PerformedByUsername, &r.RecordedByName, &r.RecordedByUsername, &r.TreatmentTypeName)
 		if err != nil {
 			rows.Close()
 			return nil, internal(err)

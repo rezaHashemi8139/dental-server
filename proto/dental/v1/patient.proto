@@ -93,6 +93,31 @@ message Patient {
   // (the rule of phone). Changed together with the other details: the latest change
   // wins, so a client must send the landline it has, not an empty one.
   string landline = 13 [(buf.validate.field).string.pattern = "^(\\+?[0-9]{7,15})?$"];
+  // Optional father's name: empty, or at most 100 characters. Changed together with
+  // the other details: the latest change wins, so a client must send the father's
+  // name it has, not an empty one.
+  string father_name = 14 [(buf.validate.field).string.max_len = 100];
+}
+
+// A kind of treatment (e.g. "Root canal therapy"), from the list the administrators
+// keep in the admin panel (AdminService.CreateTreatmentType). The list is the same
+// for every clinic. Every treatment names one (Treatment.treatment_type_id).
+//
+// Installations keep a copy of the whole list in their local database: SyncService.Pull
+// sends every type created or changed after since_revision (PullResponse.treatment_types),
+// inactive ones included. A type is never deleted; administrators deactivate it
+// instead. Clients offer only active types when recording or changing a treatment,
+// and still show inactive ones on the treatments that have them.
+message TreatmentType {
+  // 16 bytes, chosen by the server.
+  bytes id = 1;
+  // 1–200 characters on one line. Unique, compared as supplier names are (see
+  // Supplier.name).
+  string name = 2;
+  // Offered when recording a treatment. An inactive type stays on the treatments
+  // that have it, and the server still accepts treatments with it (recorded offline,
+  // or before it was deactivated).
+  bool active = 3;
 }
 
 // One treatment, recorded by a clinic. Text is sent trimmed.
@@ -114,11 +139,9 @@ message Treatment {
   google.protobuf.Timestamp performed_at = 4 [(buf.validate.field).required = true];
   // The tooth, e.g. FDI "36". Empty if not about one tooth. At most 20 characters.
   string tooth = 5 [(buf.validate.field).string.max_len = 20];
-  // What was done. 1–200 characters.
-  string procedure = 6 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 200
-  }];
+  // What was done, in more detail than treatment_type_id says: optional, at most 200
+  // characters. Treatments recorded before treatment types existed have only this.
+  string procedure = 6 [(buf.validate.field).string.max_len = 200];
   // At most 5000 characters.
   string notes = 7 [(buf.validate.field).string.max_len = 5000];
   // Same rule as Patient.updated_at.
@@ -146,6 +169,17 @@ message Treatment {
   // installation is deleted (the name stays).
   bytes recorded_installation_id = 11;
   string recorded_installation_name = 12;
+  // The kind of treatment (TreatmentType.id, 16 bytes). Required: Push rejects a
+  // treatment without one ("treatment_type_required") and one naming a type the
+  // server does not have ("unknown_treatment_type"). Inactive types are accepted.
+  // Empty only on treatments recorded before treatment types existed: a change to
+  // such a treatment may keep it empty, as may a deletion (deleted_at). Once set,
+  // it cannot be cleared: a deletion without it keeps the server's.
+  bytes treatment_type_id = 13 [(buf.validate.field).cel = {
+    id: "treatment_type_id_length"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
 }
 
 // One appointment, booked by a clinic for one of its patients. Belongs to the
@@ -317,6 +351,8 @@ message TreatmentRecord {
   // Full name and username of Treatment.recorded_by; empty if unknown.
   string recorded_by_name = 7;
   string recorded_by_username = 8;
+  // Current name of Treatment.treatment_type_id; empty if the treatment has none.
+  string treatment_type_name = 9;
 }
 
 // An appointment as the admin panel sees it (AdminService.ListPatientAppointments):
@@ -359,6 +395,8 @@ message TreatmentHistoryEntry {
   string clinic_city = 3;
   // Full name of Treatment.performed_by; empty if not given.
   string performed_by_name = 4;
+  // Current name of Treatment.treatment_type_id; empty if the treatment has none.
+  string treatment_type_name = 5;
 }
 
 message GetPatientHistoryResponse {

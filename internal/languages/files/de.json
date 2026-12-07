@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 97,
+    "version": 98,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -394,7 +394,7 @@
   "patients": {
     "title": "Patienten",
     "description": "Die Patientenakten dieser Praxis. Änderungen werden zuerst auf diesem Computer gespeichert und synchronisiert, sobald eine Verbindung zum Server besteht.",
-    "search": "Nach Name, Identifikationscode oder Telefon suchen",
+    "search": "Nach Name, Aktennummer, Identifikationscode oder Telefon suchen",
     "add": "Neuer Patient",
     "loading": "Wird geladen...",
     "empty": "Noch keine Patienten.",
@@ -407,6 +407,7 @@
       "mobile": "Mobilnummer"
     },
     "fields": {
+      "fileNumber": "Aktennummer",
       "identityCode": "Identifikationscode",
       "firstName": "Vorname",
       "lastName": "Nachname",

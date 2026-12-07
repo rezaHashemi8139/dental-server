@@ -52,6 +52,15 @@ const (
 	AdminServiceCreatePlanProcedure = "/dental.v1.AdminService/CreatePlan"
 	// AdminServiceUpdatePlanProcedure is the fully-qualified name of the AdminService's UpdatePlan RPC.
 	AdminServiceUpdatePlanProcedure = "/dental.v1.AdminService/UpdatePlan"
+	// AdminServiceListTreatmentTypesProcedure is the fully-qualified name of the AdminService's
+	// ListTreatmentTypes RPC.
+	AdminServiceListTreatmentTypesProcedure = "/dental.v1.AdminService/ListTreatmentTypes"
+	// AdminServiceCreateTreatmentTypeProcedure is the fully-qualified name of the AdminService's
+	// CreateTreatmentType RPC.
+	AdminServiceCreateTreatmentTypeProcedure = "/dental.v1.AdminService/CreateTreatmentType"
+	// AdminServiceUpdateTreatmentTypeProcedure is the fully-qualified name of the AdminService's
+	// UpdateTreatmentType RPC.
+	AdminServiceUpdateTreatmentTypeProcedure = "/dental.v1.AdminService/UpdateTreatmentType"
 	// AdminServiceGetUserProcedure is the fully-qualified name of the AdminService's GetUser RPC.
 	AdminServiceGetUserProcedure = "/dental.v1.AdminService/GetUser"
 	// AdminServiceSellSubscriptionProcedure is the fully-qualified name of the AdminService's
@@ -154,6 +163,17 @@ type AdminServiceClient interface {
 	// Changes a plan. Subscriptions already sold keep the limits and price they
 	// were sold with. Fails with NOT_FOUND "plan_not_found".
 	UpdatePlan(context.Context, *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error)
+	// Every treatment type (see TreatmentType), active ones first, then by name.
+	ListTreatmentTypes(context.Context, *v1.ListTreatmentTypesRequest) (*v1.ListTreatmentTypesResponse, error)
+	// Adds a treatment type, active. Installations get it with their next
+	// SyncService.Pull. Fails with INVALID_ARGUMENT "invalid_treatment_type_name" (the
+	// name has nothing left when compared, e.g. only tatweels) or ALREADY_EXISTS
+	// "treatment_type_name_taken".
+	CreateTreatmentType(context.Context, *v1.CreateTreatmentTypeRequest) (*v1.CreateTreatmentTypeResponse, error)
+	// Renames, deactivates or reactivates a treatment type. Installations get the
+	// change with their next SyncService.Pull; treatments keep the type. Fails with
+	// NOT_FOUND "treatment_type_not_found", and as CreateTreatmentType.
+	UpdateTreatmentType(context.Context, *v1.UpdateTreatmentTypeRequest) (*v1.UpdateTreatmentTypeResponse, error)
 	// An account by identification code, with the clinics it owns and its subscriptions.
 	// Fails with NOT_FOUND "user_not_found".
 	GetUser(context.Context, *v1.GetUserRequest) (*v1.GetUserResponse, error)
@@ -350,6 +370,24 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("UpdatePlan")),
 			connect.WithClientOptions(opts...),
 		),
+		listTreatmentTypes: connect.NewClient[v1.ListTreatmentTypesRequest, v1.ListTreatmentTypesResponse](
+			httpClient,
+			baseURL+AdminServiceListTreatmentTypesProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListTreatmentTypes")),
+			connect.WithClientOptions(opts...),
+		),
+		createTreatmentType: connect.NewClient[v1.CreateTreatmentTypeRequest, v1.CreateTreatmentTypeResponse](
+			httpClient,
+			baseURL+AdminServiceCreateTreatmentTypeProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CreateTreatmentType")),
+			connect.WithClientOptions(opts...),
+		),
+		updateTreatmentType: connect.NewClient[v1.UpdateTreatmentTypeRequest, v1.UpdateTreatmentTypeResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateTreatmentTypeProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateTreatmentType")),
+			connect.WithClientOptions(opts...),
+		),
 		getUser: connect.NewClient[v1.GetUserRequest, v1.GetUserResponse](
 			httpClient,
 			baseURL+AdminServiceGetUserProcedure,
@@ -519,6 +557,9 @@ type adminServiceClient struct {
 	listPlans                    *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
 	createPlan                   *connect.Client[v1.CreatePlanRequest, v1.CreatePlanResponse]
 	updatePlan                   *connect.Client[v1.UpdatePlanRequest, v1.UpdatePlanResponse]
+	listTreatmentTypes           *connect.Client[v1.ListTreatmentTypesRequest, v1.ListTreatmentTypesResponse]
+	createTreatmentType          *connect.Client[v1.CreateTreatmentTypeRequest, v1.CreateTreatmentTypeResponse]
+	updateTreatmentType          *connect.Client[v1.UpdateTreatmentTypeRequest, v1.UpdateTreatmentTypeResponse]
 	getUser                      *connect.Client[v1.GetUserRequest, v1.GetUserResponse]
 	sellSubscription             *connect.Client[v1.SellSubscriptionRequest, v1.SellSubscriptionResponse]
 	cancelSubscription           *connect.Client[v1.CancelSubscriptionRequest, v1.CancelSubscriptionResponse]
@@ -613,6 +654,33 @@ func (c *adminServiceClient) CreatePlan(ctx context.Context, req *v1.CreatePlanR
 // UpdatePlan calls dental.v1.AdminService.UpdatePlan.
 func (c *adminServiceClient) UpdatePlan(ctx context.Context, req *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error) {
 	response, err := c.updatePlan.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListTreatmentTypes calls dental.v1.AdminService.ListTreatmentTypes.
+func (c *adminServiceClient) ListTreatmentTypes(ctx context.Context, req *v1.ListTreatmentTypesRequest) (*v1.ListTreatmentTypesResponse, error) {
+	response, err := c.listTreatmentTypes.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// CreateTreatmentType calls dental.v1.AdminService.CreateTreatmentType.
+func (c *adminServiceClient) CreateTreatmentType(ctx context.Context, req *v1.CreateTreatmentTypeRequest) (*v1.CreateTreatmentTypeResponse, error) {
+	response, err := c.createTreatmentType.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateTreatmentType calls dental.v1.AdminService.UpdateTreatmentType.
+func (c *adminServiceClient) UpdateTreatmentType(ctx context.Context, req *v1.UpdateTreatmentTypeRequest) (*v1.UpdateTreatmentTypeResponse, error) {
+	response, err := c.updateTreatmentType.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -880,6 +948,17 @@ type AdminServiceHandler interface {
 	// Changes a plan. Subscriptions already sold keep the limits and price they
 	// were sold with. Fails with NOT_FOUND "plan_not_found".
 	UpdatePlan(context.Context, *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error)
+	// Every treatment type (see TreatmentType), active ones first, then by name.
+	ListTreatmentTypes(context.Context, *v1.ListTreatmentTypesRequest) (*v1.ListTreatmentTypesResponse, error)
+	// Adds a treatment type, active. Installations get it with their next
+	// SyncService.Pull. Fails with INVALID_ARGUMENT "invalid_treatment_type_name" (the
+	// name has nothing left when compared, e.g. only tatweels) or ALREADY_EXISTS
+	// "treatment_type_name_taken".
+	CreateTreatmentType(context.Context, *v1.CreateTreatmentTypeRequest) (*v1.CreateTreatmentTypeResponse, error)
+	// Renames, deactivates or reactivates a treatment type. Installations get the
+	// change with their next SyncService.Pull; treatments keep the type. Fails with
+	// NOT_FOUND "treatment_type_not_found", and as CreateTreatmentType.
+	UpdateTreatmentType(context.Context, *v1.UpdateTreatmentTypeRequest) (*v1.UpdateTreatmentTypeResponse, error)
 	// An account by identification code, with the clinics it owns and its subscriptions.
 	// Fails with NOT_FOUND "user_not_found".
 	GetUser(context.Context, *v1.GetUserRequest) (*v1.GetUserResponse, error)
@@ -1072,6 +1151,24 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("UpdatePlan")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListTreatmentTypesHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListTreatmentTypesProcedure,
+		svc.ListTreatmentTypes,
+		connect.WithSchema(adminServiceMethods.ByName("ListTreatmentTypes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceCreateTreatmentTypeHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceCreateTreatmentTypeProcedure,
+		svc.CreateTreatmentType,
+		connect.WithSchema(adminServiceMethods.ByName("CreateTreatmentType")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateTreatmentTypeHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateTreatmentTypeProcedure,
+		svc.UpdateTreatmentType,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateTreatmentType")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceGetUserHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceGetUserProcedure,
 		svc.GetUser,
@@ -1246,6 +1343,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceCreatePlanHandler.ServeHTTP(w, r)
 		case AdminServiceUpdatePlanProcedure:
 			adminServiceUpdatePlanHandler.ServeHTTP(w, r)
+		case AdminServiceListTreatmentTypesProcedure:
+			adminServiceListTreatmentTypesHandler.ServeHTTP(w, r)
+		case AdminServiceCreateTreatmentTypeProcedure:
+			adminServiceCreateTreatmentTypeHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateTreatmentTypeProcedure:
+			adminServiceUpdateTreatmentTypeHandler.ServeHTTP(w, r)
 		case AdminServiceGetUserProcedure:
 			adminServiceGetUserHandler.ServeHTTP(w, r)
 		case AdminServiceSellSubscriptionProcedure:
@@ -1337,6 +1440,18 @@ func (UnimplementedAdminServiceHandler) CreatePlan(context.Context, *v1.CreatePl
 
 func (UnimplementedAdminServiceHandler) UpdatePlan(context.Context, *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdatePlan is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListTreatmentTypes(context.Context, *v1.ListTreatmentTypesRequest) (*v1.ListTreatmentTypesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListTreatmentTypes is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CreateTreatmentType(context.Context, *v1.CreateTreatmentTypeRequest) (*v1.CreateTreatmentTypeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.CreateTreatmentType is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateTreatmentType(context.Context, *v1.UpdateTreatmentTypeRequest) (*v1.UpdateTreatmentTypeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateTreatmentType is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) GetUser(context.Context, *v1.GetUserRequest) (*v1.GetUserResponse, error) {

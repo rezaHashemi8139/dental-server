@@ -93,6 +93,10 @@ const (
 	reasonEmploymentAlreadyEnded = "employment_already_ended"
 	reasonEmploymentActive       = "employment_active"
 	reasonRestartRequired        = "employment_restart_required"
+
+	reasonTreatmentTypeNotFound    = "treatment_type_not_found"
+	reasonTreatmentTypeNameTaken   = "treatment_type_name_taken"
+	reasonInvalidTreatmentTypeName = "invalid_treatment_type_name"
 )
 
 // querier is what both a connection pool and a transaction offer, for helpers

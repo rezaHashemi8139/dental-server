@@ -60,14 +60,18 @@ func testPatient(code, firstName string, updatedAt time.Time) *dentalv1.Patient 
 	}
 }
 
+// testTreatmentTypeID is the treatment type newTestEnv creates for testTreatment.
+var testTreatmentTypeID = []byte{0x7e, 0x57, 2, 3, 4, 5, 0x70, 7, 0x80, 9, 10, 11, 12, 13, 14, 15}
+
 func testTreatment(id byte, patient *dentalv1.Patient, procedure string, updatedAt time.Time) *dentalv1.Treatment {
 	return &dentalv1.Treatment{
-		Id:          []byte{id, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
-		PatientId:   patient.GetId(),
-		PerformedAt: timestamppb.New(updatedAt.Add(-time.Hour)),
-		Tooth:       "36",
-		Procedure:   procedure,
-		UpdatedAt:   timestamppb.New(updatedAt),
+		Id:              []byte{id, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+		PatientId:       patient.GetId(),
+		PerformedAt:     timestamppb.New(updatedAt.Add(-time.Hour)),
+		Tooth:           "36",
+		Procedure:       procedure,
+		UpdatedAt:       timestamppb.New(updatedAt),
+		TreatmentTypeId: testTreatmentTypeID,
 	}
 }
 
@@ -84,6 +88,7 @@ func pullAll(t *testing.T, client dentalv1connect.SyncServiceClient, since int64
 		all.MedicalAlerts = append(all.MedicalAlerts, res.GetMedicalAlerts()...)
 		all.Appointments = append(all.Appointments, res.GetAppointments()...)
 		all.Suppliers = append(all.Suppliers, res.GetSuppliers()...)
+		all.TreatmentTypes = append(all.TreatmentTypes, res.GetTreatmentTypes()...)
 		all.Revision = res.GetRevision()
 		if !res.GetHasMore() {
 			return all

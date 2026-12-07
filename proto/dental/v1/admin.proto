@@ -13,7 +13,7 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 // The admin panel: system administrators, subscription plans, selling
-// subscriptions and looking up patients. Administrators are separate from user accounts, with their own
+// subscriptions, looking up patients and the list of treatment types. Administrators are separate from user accounts, with their own
 // logins and sessions; a user session never works here and an admin session
 // never works anywhere else.
 //
@@ -65,6 +65,20 @@ service AdminService {
   // Changes a plan. Subscriptions already sold keep the limits and price they
   // were sold with. Fails with NOT_FOUND "plan_not_found".
   rpc UpdatePlan(UpdatePlanRequest) returns (UpdatePlanResponse) {}
+
+  // Every treatment type (see TreatmentType), active ones first, then by name.
+  rpc ListTreatmentTypes(ListTreatmentTypesRequest) returns (ListTreatmentTypesResponse) {}
+
+  // Adds a treatment type, active. Installations get it with their next
+  // SyncService.Pull. Fails with INVALID_ARGUMENT "invalid_treatment_type_name" (the
+  // name has nothing left when compared, e.g. only tatweels) or ALREADY_EXISTS
+  // "treatment_type_name_taken".
+  rpc CreateTreatmentType(CreateTreatmentTypeRequest) returns (CreateTreatmentTypeResponse) {}
+
+  // Renames, deactivates or reactivates a treatment type. Installations get the
+  // change with their next SyncService.Pull; treatments keep the type. Fails with
+  // NOT_FOUND "treatment_type_not_found", and as CreateTreatmentType.
+  rpc UpdateTreatmentType(UpdateTreatmentTypeRequest) returns (UpdateTreatmentTypeResponse) {}
 
   // An account by identification code, with the clinics it owns and its subscriptions.
   // Fails with NOT_FOUND "user_not_found".
@@ -455,6 +469,48 @@ message UpdatePlanRequest {
 
 message UpdatePlanResponse {
   Plan plan = 1;
+}
+
+message ListTreatmentTypesRequest {}
+
+message ListTreatmentTypesResponse {
+  repeated TreatmentTypeListItem treatment_types = 1;
+}
+
+message TreatmentTypeListItem {
+  TreatmentType treatment_type = 1;
+  // Treatments with this type in every clinic, deleted ones left out.
+  uint32 treatment_count = 2;
+  google.protobuf.Timestamp created_at = 3;
+  // When it was last created, renamed or (de)activated.
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+message CreateTreatmentTypeRequest {
+  // 1–200 characters on one line, without leading or trailing spaces.
+  string name = 1 [(buf.validate.field).string = {
+    max_len: 200
+    pattern: "^\\S(.*\\S)?$"
+  }];
+}
+
+message CreateTreatmentTypeResponse {
+  TreatmentType treatment_type = 1;
+}
+
+message UpdateTreatmentTypeRequest {
+  // 16 bytes (TreatmentType.id).
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  // Replaces the name; same rules as CreateTreatmentTypeRequest.name.
+  string name = 2 [(buf.validate.field).string = {
+    max_len: 200
+    pattern: "^\\S(.*\\S)?$"
+  }];
+  bool active = 3;
+}
+
+message UpdateTreatmentTypeResponse {
+  TreatmentType treatment_type = 1;
 }
 
 message GetUserRequest {
@@ -930,6 +986,8 @@ message PatientListItem {
   BloodType blood_type = 15;
   // Landline (fixed-line) phone; empty when none was given.
   string landline = 16;
+  // Father's name; empty when none was given.
+  string father_name = 17;
 }
 
 message GetPatientRequest {

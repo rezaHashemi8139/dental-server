@@ -23,6 +23,9 @@ import "dental/v1/supplier.proto";
 //   installations receive or change them.
 // - Suppliers (Supplier) are shared by every clinic linked to them: a clinic gets
 //   the suppliers it has sent itself, until it stops using them (see SupplierService).
+// - Treatment types (TreatmentType) are kept by the administrators and are the same
+//   for every clinic: every installation gets all of them, and is never sent them
+//   in Push.
 // - The latest change wins (by `updated_at`), record by record.
 // - Financial data is never synced: these messages have no field for it.
 //
@@ -69,6 +72,9 @@ message RejectedRecord {
   //   account (an unknown recorded_by is not rejected: the record is stored without it);
   // - "other_clinic": the treatment or appointment id belongs to another clinic's
   //   treatment or appointment;
+  // - "treatment_type_required": the treatment has no treatment_type_id, and may
+  //   not be without one (see Treatment.treatment_type_id);
+  // - "unknown_treatment_type": Treatment.treatment_type_id is not a TreatmentType.id;
   // - "entry_mismatch": MedicalAlert.entry_id is an alert of another patient, or
   //   MedicalAlert.id is already a version of another alert;
   // - "unknown_city": Supplier.city_id is not a City.id;
@@ -115,4 +121,11 @@ message PullResponse {
   // Suppliers the clinic is linked to that changed, or that it was just linked to;
   // and tombstones (deleted_at) of those it stopped using.
   repeated Supplier suppliers = 7;
+  // Treatment types created or changed by the administrators, inactive ones
+  // included: each replaces what the installation had for its id. A pull from
+  // revision 0 sends the whole list. Store them before the treatments of the same
+  // response. A treatment can still arrive in an earlier page than its type (when
+  // the type changed after the treatment was recorded), so do not require the type
+  // to be there until has_more is false.
+  repeated TreatmentType treatment_types = 8;
 }

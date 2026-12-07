@@ -53,8 +53,13 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 	t.Cleanup(db.Close)
 	if _, err := db.Exec(ctx, `TRUNCATE users, clinics, installations, clinic_members, installation_keys, sessions,
-		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, admin_patient_views, admin_treatment_views, appointments, admin_appointment_views, suppliers, clinic_suppliers
+		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, admin_patient_views, admin_treatment_views, appointments, admin_appointment_views, suppliers, clinic_suppliers, treatment_types
 		CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	// The treatment type of testTreatment: every new treatment needs one.
+	if _, err := db.Exec(ctx, `INSERT INTO treatment_types (id, name, name_key) VALUES ($1, 'Test treatment', 'test treatment')`,
+		optionalUUID(testTreatmentTypeID)); err != nil {
 		t.Fatal(err)
 	}
 	// The single settings row is kept: back to its default.

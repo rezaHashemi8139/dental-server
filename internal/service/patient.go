@@ -51,10 +51,11 @@ func (s *PatientService) GetPatientHistory(ctx context.Context, req *dentalv1.Ge
 	}
 
 	rows, err := tx.Query(ctx, `
-		SELECT `+treatmentColumns+`, c.name, c.city, coalesce(u.full_name, '')
+		SELECT `+treatmentColumns+`, c.name, c.city, coalesce(u.full_name, ''), coalesce(tt.name, '')
 		FROM treatments t
 		JOIN clinics c ON c.id = t.clinic_id
 		LEFT JOIN users u ON u.id = t.performed_by
+		LEFT JOIN treatment_types tt ON tt.id = t.treatment_type_id
 		WHERE t.patient_id = $1 AND t.deleted_at IS NULL
 		ORDER BY t.performed_at DESC, t.id`, patientID)
 	if err != nil {
@@ -63,7 +64,8 @@ func (s *PatientService) GetPatientHistory(ctx context.Context, req *dentalv1.Ge
 	res := &dentalv1.GetPatientHistoryResponse{Patient: patient}
 	for rows.Next() {
 		entry := &dentalv1.TreatmentHistoryEntry{}
-		entry.Treatment, err = scanTreatment(rows, &entry.ClinicName, &entry.ClinicCity, &entry.PerformedByName)
+		entry.Treatment, err = scanTreatment(rows, &entry.ClinicName, &entry.ClinicCity, &entry.PerformedByName,
+			&entry.TreatmentTypeName)
 		if err != nil {
 			rows.Close()
 			return nil, internal(err)

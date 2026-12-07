@@ -16,7 +16,7 @@ import (
 )
 
 // SyncService keeps a clinic's patients, treatments, appointments and suppliers the same on all its
-// installations (see proto/dental/v1/sync.proto). Request fields are checked by
+// installations, and gives them the treatment types (see proto/dental/v1/sync.proto). Request fields are checked by
 // ValidateInterceptor; the handlers check what the rules there cannot.
 type SyncService struct {
 	d *Deps
@@ -44,6 +44,9 @@ const (
 	rejectUnknownPatient   = "unknown_patient"
 	rejectUnknownUser      = "unknown_user"
 	rejectOtherClinic      = "other_clinic"
+
+	rejectTreatmentTypeRequired = "treatment_type_required"
+	rejectUnknownTreatmentType  = "unknown_treatment_type"
 )
 
 // patientID derives a patient's id from their identification code (see Patient.id
@@ -197,19 +200,20 @@ func pushPatient(ctx context.Context, tx pgx.Tx, session Session, p *dentalv1.Pa
 	// The identification code never changes: it is what the id is made from.
 	_, err := tx.Exec(ctx, `
 		INSERT INTO patients (id, identity, first_name, last_name, birth_date,
-		                      gender, phone, email, address, medical_notes, blood_type, landline, updated_at, updated_by, updated_in)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+		                      gender, phone, email, address, medical_notes, blood_type, landline, father_name,
+		                      updated_at, updated_by, updated_in)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 		ON CONFLICT (id) DO UPDATE SET
 			first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
 			birth_date = EXCLUDED.birth_date, gender = EXCLUDED.gender, phone = EXCLUDED.phone, email = EXCLUDED.email,
 			address = EXCLUDED.address, medical_notes = EXCLUDED.medical_notes, blood_type = EXCLUDED.blood_type,
-			landline = EXCLUDED.landline,
+			landline = EXCLUDED.landline, father_name = EXCLUDED.father_name,
 			updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by, updated_in = EXCLUDED.updated_in,
 			revision = nextval('sync_revision_seq')
 		WHERE patients.updated_at < EXCLUDED.updated_at`,
 		id, number, p.GetFirstName(), p.GetLastName(),
 		p.GetBirthDate(), genderNames[p.GetGender()], p.GetPhone(), p.GetEmail(), p.GetAddress(), p.GetMedicalNotes(),
-		bloodTypeNames[p.GetBloodType()], p.GetLandline(),
+		bloodTypeNames[p.GetBloodType()], p.GetLandline(), p.GetFatherName(),
 		clientTime(p.GetUpdatedAt(), now), session.UserID, session.ClinicID,
 	)
 	if err != nil {
@@ -234,22 +238,31 @@ func linkPatient(ctx context.Context, tx pgx.Tx, clinicID, patientID pgtype.UUID
 // recorded on, as no other installation has it before the server does. An unknown
 // recorder (e.g. an account deleted since it was recorded offline) is left empty
 // rather than rejected, so the treatment is not lost for want of a name.
+//
+// The treatment type is required, except on a treatment the server already has
+// without one (recorded before treatment types existed) and on a deletion; once
+// set, it is never cleared (see Treatment.treatment_type_id). Inactive types are
+// accepted, like doctors who stopped being doctors: the treatment may have been
+// recorded offline before.
 func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.Treatment, now time.Time) (string, error) {
 	id := optionalUUID(t.GetId())
 	patient := optionalUUID(t.GetPatientId())
 	performedBy := optionalUUID(t.GetPerformedBy())
+	treatmentType := optionalUUID(t.GetTreatmentTypeId())
 	recordedBy := optionalUUID(t.GetRecordedBy())
 	if !recordedBy.Valid {
 		// A client older than Treatment.recorded_by.
 		recordedBy = session.UserID
 	}
 
-	var patientKnown, userKnown bool
+	var patientKnown, userKnown, typeKnown, storedWithoutType bool
 	err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM patients WHERE id = $1),
-		       $2::uuid IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = $2)`,
-		patient, performedBy,
-	).Scan(&patientKnown, &userKnown)
+		       $2::uuid IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = $2),
+		       $3::uuid IS NULL OR EXISTS (SELECT 1 FROM treatment_types WHERE id = $3),
+		       EXISTS (SELECT 1 FROM treatments WHERE id = $4 AND treatment_type_id IS NULL)`,
+		patient, performedBy, treatmentType, id,
+	).Scan(&patientKnown, &userKnown, &typeKnown, &storedWithoutType)
 	switch {
 	case err != nil:
 		return "", err
@@ -257,6 +270,10 @@ func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.
 		return rejectUnknownPatient, nil
 	case !userKnown:
 		return rejectUnknownUser, nil
+	case !typeKnown:
+		return rejectUnknownTreatmentType, nil
+	case !treatmentType.Valid && t.GetDeletedAt() == nil && !storedWithoutType:
+		return rejectTreatmentTypeRequired, nil
 	}
 
 	var deletedAt pgtype.Timestamptz
@@ -267,20 +284,22 @@ func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.
 	err = tx.QueryRow(ctx, `
 		INSERT INTO treatments (id, patient_id, clinic_id, performed_by, performed_at, tooth, procedure,
 		                        notes, updated_at, deleted_at, updated_by,
-		                        recorded_by, recorded_installation_id, recorded_installation_name)
+		                        recorded_by, recorded_installation_id, recorded_installation_name, treatment_type_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
 		        (SELECT id FROM users WHERE id = $12),
-		        $13, coalesce((SELECT hostname FROM installations WHERE id = $13), ''))
+		        $13, coalesce((SELECT hostname FROM installations WHERE id = $13), ''), $14)
 		ON CONFLICT (id) DO UPDATE SET
 			patient_id = EXCLUDED.patient_id, performed_by = EXCLUDED.performed_by,
 			performed_at = EXCLUDED.performed_at, tooth = EXCLUDED.tooth, procedure = EXCLUDED.procedure,
 			notes = EXCLUDED.notes, updated_at = EXCLUDED.updated_at, deleted_at = EXCLUDED.deleted_at,
-			updated_by = EXCLUDED.updated_by, revision = nextval('sync_revision_seq')
+			updated_by = EXCLUDED.updated_by,
+			treatment_type_id = coalesce(EXCLUDED.treatment_type_id, treatments.treatment_type_id),
+			revision = nextval('sync_revision_seq')
 		WHERE treatments.clinic_id = EXCLUDED.clinic_id AND treatments.updated_at < EXCLUDED.updated_at
 		RETURNING true`,
 		id, patient, session.ClinicID, performedBy, t.GetPerformedAt().AsTime(), t.GetTooth(), t.GetProcedure(),
 		t.GetNotes(), clientTime(t.GetUpdatedAt(), now), deletedAt, session.UserID,
-		recordedBy, session.InstallationID,
+		recordedBy, session.InstallationID, treatmentType,
 	).Scan(&stored)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not stored: the server's copy is newer, or it is another clinic's treatment.
@@ -440,12 +459,23 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
+	// The same list for every clinic, inactive types included: treatments refer to them.
+	treatmentTypes, treatmentTypeRevisions, err := queryTreatmentTypes(ctx, s.d.DB, `
+		SELECT `+treatmentTypeColumns+`, tt.revision
+		FROM treatment_types tt
+		WHERE tt.revision > $1
+		ORDER BY tt.revision LIMIT $2`,
+		since, pullPageSize)
+	if err != nil {
+		return nil, internal(err)
+	}
 
 	// A full page may have more after it. Only what is below the end of every full
 	// page is complete, so the response stops there and the client asks again.
 	res := &dentalv1.PullResponse{Revision: since}
 	upTo := int64(math.MaxInt64)
-	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions, appointmentRevisions, supplierRevisions} {
+	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions, appointmentRevisions,
+		supplierRevisions, treatmentTypeRevisions} {
 		if len(revisions) >= pullPageSize {
 			upTo = min(upTo, revisions[len(revisions)-1])
 			res.HasMore = true
@@ -481,11 +511,17 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 			res.Revision = max(res.Revision, supplierRevisions[i])
 		}
 	}
+	for i, tt := range treatmentTypes {
+		if treatmentTypeRevisions[i] <= upTo {
+			res.TreatmentTypes = append(res.TreatmentTypes, tt)
+			res.Revision = max(res.Revision, treatmentTypeRevisions[i])
+		}
+	}
 	return res, nil
 }
 
 const patientColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date,
-	p.gender, p.phone, p.email, p.address, p.medical_notes, p.blood_type, p.landline, p.updated_at`
+	p.gender, p.phone, p.email, p.address, p.medical_notes, p.blood_type, p.landline, p.father_name, p.updated_at`
 
 // queryPatients runs a query selecting patientColumns plus one bigint (a revision).
 func queryPatients(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Patient, []int64, error) {
@@ -515,7 +551,7 @@ func scanPatient(row pgx.Row, extra ...any) (*dentalv1.Patient, error) {
 	var updatedAt time.Time
 	p := &dentalv1.Patient{Identity: &dentalv1.PersonIdentity{}}
 	dest := append([]any{&id, &p.Identity.Number, &p.FirstName, &p.LastName, &p.BirthDate,
-		&gender, &p.Phone, &p.Email, &p.Address, &p.MedicalNotes, &bloodType, &p.Landline, &updatedAt}, extra...)
+		&gender, &p.Phone, &p.Email, &p.Address, &p.MedicalNotes, &bloodType, &p.Landline, &p.FatherName, &updatedAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
@@ -527,7 +563,8 @@ func scanPatient(row pgx.Row, extra ...any) (*dentalv1.Patient, error) {
 }
 
 const treatmentColumns = `t.id, t.patient_id, t.performed_by, t.performed_at, t.tooth, t.procedure,
-	t.notes, t.updated_at, t.deleted_at, t.recorded_by, t.recorded_installation_id, t.recorded_installation_name`
+	t.notes, t.updated_at, t.deleted_at, t.recorded_by, t.recorded_installation_id, t.recorded_installation_name,
+	t.treatment_type_id`
 
 // queryTreatments runs a query selecting treatmentColumns plus one bigint (a revision).
 func queryTreatments(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Treatment, []int64, error) {
@@ -552,12 +589,13 @@ func queryTreatments(ctx context.Context, q querier, sql string, args ...any) ([
 
 // scanTreatment reads treatmentColumns, then `extra`.
 func scanTreatment(row pgx.Row, extra ...any) (*dentalv1.Treatment, error) {
-	var id, patient, performedBy, recordedBy, recordedInstallation pgtype.UUID
+	var id, patient, performedBy, recordedBy, recordedInstallation, treatmentType pgtype.UUID
 	var performedAt, updatedAt time.Time
 	var deletedAt pgtype.Timestamptz
 	t := &dentalv1.Treatment{}
 	dest := append([]any{&id, &patient, &performedBy, &performedAt, &t.Tooth, &t.Procedure,
-		&t.Notes, &updatedAt, &deletedAt, &recordedBy, &recordedInstallation, &t.RecordedInstallationName}, extra...)
+		&t.Notes, &updatedAt, &deletedAt, &recordedBy, &recordedInstallation, &t.RecordedInstallationName,
+		&treatmentType}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
@@ -565,6 +603,9 @@ func scanTreatment(row pgx.Row, extra ...any) (*dentalv1.Treatment, error) {
 	t.PatientId = uuidBytes(patient)
 	if performedBy.Valid {
 		t.PerformedBy = uuidBytes(performedBy)
+	}
+	if treatmentType.Valid {
+		t.TreatmentTypeId = uuidBytes(treatmentType)
 	}
 	if recordedBy.Valid {
 		t.RecordedBy = uuidBytes(recordedBy)
