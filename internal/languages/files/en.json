@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 104,
+    "version": 108,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -197,6 +197,39 @@
       "clinicNotFound": "This clinic was not found.",
       "cityNotFound": "This city was not found. Choose the province and city again.",
       "notClinicOwner": "Only the clinic's owner can connect a computer to it."
+    }
+  },
+  "intro": {
+    "skip": "Skip",
+    "previous": "Previous",
+    "next": "Next",
+    "start": "Get started",
+    "progress": "Step {{step}} of {{total}}",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to {{app}}",
+        "description": "Everything your clinic does, in one place: patient records, appointments, finances and colleagues. Get to know its features in a few short steps."
+      },
+      "patients": {
+        "title": "Patients and treatments",
+        "description": "Create a record for each patient, note their medical alerts, and see their treatment history, even at other clinics. Each patient's fees, discounts, payments and debts are kept in their record too."
+      },
+      "schedule": {
+        "title": "Appointments and work hours",
+        "description": "Arrange appointments on the calendar, set reminders for important tasks, and record colleagues' work hours with a monthly report."
+      },
+      "finance": {
+        "title": "Finances",
+        "description": "Record running costs, supplier invoices and payments to colleagues, and follow the clinic's income, expenses and profit month by month in the financial reports."
+      },
+      "team": {
+        "title": "Colleagues and access",
+        "description": "Add colleagues to the clinic and decide, for each role, which sections it can use. Colleagues online on the clinic's network can message each other, send files and call."
+      },
+      "offline": {
+        "title": "Works without internet too",
+        "description": "The clinic's data is kept encrypted on this computer and stays available without internet; it syncs by itself once you are connected again. You can make backups from the Database page. To begin, log in or sign up, then choose your clinic."
+      }
     }
   },
   "billing": {
@@ -559,14 +592,27 @@
       "tooth": "Tooth",
       "performedBy": "Treating doctor",
       "notes": "Notes",
-      "fee": "Fee"
+      "fee": "Fee",
+      "discount": "Discount"
     },
     "hints": {
       "procedure": "Optional. Details beyond the treatment type, such as the technique or materials used.",
       "noTypes": "No active treatment types have been received from the server yet. The system administrators set the list of treatment types; it appears here after syncing.",
-      "tooth": "FDI tooth number, e.g. 36. Leave empty if the treatment is not about one tooth.",
+      "tooth": "Optional. Tap the treated teeth in the picture; you can pick several. The patient's right is on the left of the picture. Tap a tooth again to take it off.",
       "fee": "Optional. Added to the patient's debts and stored on this computer only.",
+      "discount": "Optional. Taken off the fee; the patient owes what remains.",
+      "payable": "After discount: {{amount}}",
       "noDoctors": "No colleague is marked as a treating doctor yet. On the Colleague Management page, colleagues who have not signed up yet can be marked as doctors; signed-up colleagues only by the clinic owner."
+    },
+    "teeth": {
+      "right": "Right",
+      "left": "Left",
+      "upperRight": "upper right",
+      "upperLeft": "upper left",
+      "lowerLeft": "lower left",
+      "lowerRight": "lower right",
+      "name": "Tooth {{number}}, {{quadrant}}",
+      "clear": "Clear all"
     },
     "dialog": {
       "addTitle": "New treatment",
@@ -590,7 +636,8 @@
       "invalidPerformer": "The treating doctor is not valid.",
       "invalidDate": "The treatment date is not valid.",
       "notFound": "This treatment was not found.",
-      "invalidFee": "The fee must be greater than zero; leave it empty if there is none."
+      "invalidFee": "The fee must be greater than zero; leave it empty if there is none.",
+      "invalidDiscount": "The discount must be above zero and no more than the fee; it cannot be given without a fee."
     }
   },
   "appointments": {
@@ -698,7 +745,7 @@
   },
   "debts": {
     "title": "Debts",
-    "description": "The patient's treatment fees. Enter a fee when adding or editing a treatment; it is stored on this computer only.",
+    "description": "The patient's treatment fees. Enter a fee and its discount when adding or editing a treatment; they are stored on this computer only.",
     "empty": "No fees have been recorded for this patient's treatments yet.",
     "edit": "Edit fee",
     "totals": {
@@ -886,6 +933,8 @@
       "overpaid": "Overpaid"
     },
     "totals": {
+      "subtotal": "Items total",
+      "discount": "Discount",
       "total": "Invoice total",
       "paid": "Paid",
       "remaining": "Balance",
@@ -968,7 +1017,8 @@
       "paymentNotFound": "This payment was not found.",
       "overpaid": "The payments would add up to more than the invoice amount; at most what remains can be paid.",
       "totalBelowPaid": "The invoice amount would be less than what was already paid on it; correct the payments first.",
-      "supplierRequired": "Choose the supplier."
+      "supplierRequired": "Choose the supplier.",
+      "invalidDiscount": "The discount must be above zero and no more than the items' total."
     }
   },
   "suppliers": {
@@ -1147,6 +1197,9 @@
     "status": {
       "online": "Online",
       "locked": "Screen locked"
+    },
+    "errors": {
+      "turnedOff": "Messaging on the local network is turned off for you. You can turn it on in settings."
     }
   },
   "members": {
@@ -1743,6 +1796,11 @@
     "title": "Settings",
     "region": "Language and region",
     "appearance": "Appearance",
+    "lan": {
+      "title": "Local network",
+      "enabled": "Messaging on the local network",
+      "hint": "When off, this computer is not visible on the network and receives no messages while you are logged in."
+    },
     "device": {
       "title": "This computer"
     },
@@ -1799,6 +1857,7 @@
     "label": "Currency",
     "auto": "Follow language",
     "amount": "{{amount}} {{unit}}",
+    "discountOf": "Discount {{amount}}",
     "IRR": "Rial",
     "IRT": "Toman"
   },

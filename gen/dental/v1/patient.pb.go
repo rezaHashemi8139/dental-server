@@ -514,7 +514,8 @@ type Treatment struct {
 	// stopped being a doctor, still sync.
 	PerformedBy []byte                 `protobuf:"bytes,3,opt,name=performed_by,json=performedBy,proto3" json:"performed_by,omitempty"`
 	PerformedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=performed_at,json=performedAt,proto3" json:"performed_at,omitempty"`
-	// The tooth, e.g. FDI "36". Empty if not about one tooth. At most 20 characters.
+	// The teeth as comma-separated FDI codes, e.g. "36" or "11,12,21". Empty if not about
+	// particular teeth. At most 95 characters: room for all 32 teeth.
 	Tooth string `protobuf:"bytes,5,opt,name=tooth,proto3" json:"tooth,omitempty"`
 	// What was done, in more detail than treatment_type_id says: optional, at most 200
 	// characters. Treatments recorded before treatment types existed have only this.
@@ -1559,7 +1560,7 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"\fperformed_by\x18\x03 \x01(\fB[\xbaHX\xba\x01U\n" +
 	"\x13performed_by_length\x12\x19must be empty or 16 bytes\x1a#size(this) == 0 || size(this) == 16R\vperformedBy\x12E\n" +
 	"\fperformed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\vperformedAt\x12\x1d\n" +
-	"\x05tooth\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x18\x14R\x05tooth\x12&\n" +
+	"\x05tooth\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x18_R\x05tooth\x12&\n" +
 	"\tprocedure\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\tprocedure\x12\x1e\n" +
 	"\x05notes\x18\a \x01(\tB\b\xbaH\x05r\x03\x18\x88'R\x05notes\x12A\n" +
 	"\n" +

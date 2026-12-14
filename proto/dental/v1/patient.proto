@@ -137,8 +137,9 @@ message Treatment {
     expression: "size(this) == 0 || size(this) == 16"
   }];
   google.protobuf.Timestamp performed_at = 4 [(buf.validate.field).required = true];
-  // The tooth, e.g. FDI "36". Empty if not about one tooth. At most 20 characters.
-  string tooth = 5 [(buf.validate.field).string.max_len = 20];
+  // The teeth as comma-separated FDI codes, e.g. "36" or "11,12,21". Empty if not about
+  // particular teeth. At most 95 characters: room for all 32 teeth.
+  string tooth = 5 [(buf.validate.field).string.max_len = 95];
   // What was done, in more detail than treatment_type_id says: optional, at most 200
   // characters. Treatments recorded before treatment types existed have only this.
   string procedure = 6 [(buf.validate.field).string.max_len = 200];

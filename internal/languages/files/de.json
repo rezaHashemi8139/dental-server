@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 104,
+    "version": 108,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -197,6 +197,39 @@
       "clinicNotFound": "Diese Praxis wurde nicht gefunden.",
       "cityNotFound": "Dieser Ort wurde nicht gefunden. Wählen Sie Provinz und Ort erneut.",
       "notClinicOwner": "Nur der Inhaber der Praxis kann einen Computer mit ihr verbinden."
+    }
+  },
+  "intro": {
+    "skip": "Überspringen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "start": "Los geht's",
+    "progress": "Schritt {{step}} von {{total}}",
+    "steps": {
+      "welcome": {
+        "title": "Willkommen bei {{app}}",
+        "description": "Alles, was Ihre Praxis braucht, an einem Ort: Patientenakten, Termine, Finanzen und Kollegen. Lernen Sie die Funktionen in wenigen kurzen Schritten kennen."
+      },
+      "patients": {
+        "title": "Patienten und Behandlungen",
+        "description": "Legen Sie für jeden Patienten eine Akte an, erfassen Sie seine medizinischen Warnhinweise und sehen Sie seine Behandlungsgeschichte, auch aus anderen Praxen. Gebühren, Rabatte, Zahlungen und Schulden jedes Patienten stehen ebenfalls in seiner Akte."
+      },
+      "schedule": {
+        "title": "Termine und Arbeitszeiten",
+        "description": "Planen Sie Termine im Kalender, setzen Sie Erinnerungen für wichtige Aufgaben und erfassen Sie die Arbeitszeiten der Kollegen mit einem Monatsbericht."
+      },
+      "finance": {
+        "title": "Finanzen",
+        "description": "Erfassen Sie laufende Kosten, Lieferantenrechnungen und Zahlungen an Kollegen und verfolgen Sie Einnahmen, Ausgaben und Gewinn der Praxis Monat für Monat in den Finanzberichten."
+      },
+      "team": {
+        "title": "Kollegen und Zugriffsrechte",
+        "description": "Fügen Sie Kollegen zur Praxis hinzu und legen Sie für jede Rolle fest, welche Bereiche sie nutzen darf. Kollegen, die im Netzwerk der Praxis online sind, können einander Nachrichten und Dateien schicken und sich anrufen."
+      },
+      "offline": {
+        "title": "Funktioniert auch ohne Internet",
+        "description": "Die Daten der Praxis werden verschlüsselt auf diesem Computer gespeichert und sind auch ohne Internet verfügbar; sobald wieder eine Verbindung besteht, werden sie automatisch abgeglichen. Über die Seite „Datenbank“ können Sie Sicherungen erstellen. Melden Sie sich zum Start an oder registrieren Sie sich und wählen Sie dann Ihre Praxis."
+      }
     }
   },
   "billing": {
@@ -559,14 +592,27 @@
       "tooth": "Zahn",
       "performedBy": "Behandler/in",
       "notes": "Notizen",
-      "fee": "Kosten"
+      "fee": "Kosten",
+      "discount": "Rabatt"
     },
     "hints": {
       "procedure": "Optional. Details über die Behandlungsart hinaus, etwa die Methode oder die verwendeten Materialien.",
       "noTypes": "Vom Server wurden noch keine aktiven Behandlungsarten empfangen. Die Liste der Behandlungsarten legen die Systemadministratoren fest; sie erscheint hier nach der Synchronisierung.",
-      "tooth": "Zahnnummer nach FDI, z. B. 36. Leer lassen, wenn die Behandlung keinen einzelnen Zahn betrifft.",
+      "tooth": "Optional. Tippen Sie im Bild auf die behandelten Zähne; mehrere sind möglich. Die rechte Seite des Patienten ist links im Bild. Tippen Sie erneut auf einen Zahn, um ihn abzuwählen.",
       "fee": "Optional. Wird den Schulden des Patienten hinzugefügt und nur auf diesem Computer gespeichert.",
+      "discount": "Optional. Wird von den Kosten abgezogen; der Patient schuldet den Rest.",
+      "payable": "Nach Rabatt: {{amount}}",
       "noDoctors": "Noch ist kein Kollege als Behandler/in markiert. Auf der Seite „Kollegenverwaltung“ können noch nicht registrierte Kollegen als Arzt/Ärztin markiert werden, registrierte nur vom Praxisinhaber."
+    },
+    "teeth": {
+      "right": "Rechts",
+      "left": "Links",
+      "upperRight": "oben rechts",
+      "upperLeft": "oben links",
+      "lowerLeft": "unten links",
+      "lowerRight": "unten rechts",
+      "name": "Zahn {{number}}, {{quadrant}}",
+      "clear": "Alle abwählen"
     },
     "dialog": {
       "addTitle": "Neue Behandlung",
@@ -590,7 +636,8 @@
       "invalidPerformer": "Der/die angegebene Behandler/in ist ungültig.",
       "invalidDate": "Das Behandlungsdatum ist ungültig.",
       "notFound": "Diese Behandlung wurde nicht gefunden.",
-      "invalidFee": "Die Kosten müssen größer als null sein; leer lassen, wenn keine anfallen."
+      "invalidFee": "Die Kosten müssen größer als null sein; leer lassen, wenn keine anfallen.",
+      "invalidDiscount": "Der Rabatt muss über null liegen und darf die Kosten nicht übersteigen; ohne Kosten gibt es keinen Rabatt."
     }
   },
   "appointments": {
@@ -698,7 +745,7 @@
   },
   "debts": {
     "title": "Schulden",
-    "description": "Die Behandlungskosten des Patienten. Kosten beim Erfassen oder Bearbeiten einer Behandlung eingeben; sie werden nur auf diesem Computer gespeichert.",
+    "description": "Die Behandlungskosten des Patienten. Kosten und Rabatt beim Erfassen oder Bearbeiten einer Behandlung eingeben; sie werden nur auf diesem Computer gespeichert.",
     "empty": "Für die Behandlungen dieses Patienten wurden noch keine Kosten erfasst.",
     "edit": "Kosten bearbeiten",
     "totals": {
@@ -886,6 +933,8 @@
       "overpaid": "Überzahlt"
     },
     "totals": {
+      "subtotal": "Summe der Positionen",
+      "discount": "Rabatt",
       "total": "Rechnungsbetrag",
       "paid": "Bezahlt",
       "remaining": "Offen",
@@ -968,7 +1017,8 @@
       "paymentNotFound": "Diese Zahlung wurde nicht gefunden.",
       "overpaid": "Die Zahlungen würden den Rechnungsbetrag übersteigen; höchstens der Restbetrag kann bezahlt werden.",
       "totalBelowPaid": "Der Rechnungsbetrag wäre kleiner als die bereits geleisteten Zahlungen; korrigieren Sie zuerst die Zahlungen.",
-      "supplierRequired": "Wählen Sie den Lieferanten."
+      "supplierRequired": "Wählen Sie den Lieferanten.",
+      "invalidDiscount": "Der Rabatt muss über null liegen und darf die Summe der Positionen nicht übersteigen."
     }
   },
   "suppliers": {
@@ -1147,6 +1197,9 @@
     "status": {
       "online": "Online",
       "locked": "Bildschirm gesperrt"
+    },
+    "errors": {
+      "turnedOff": "Nachrichten im lokalen Netzwerk sind für Sie ausgeschaltet. Sie können sie in den Einstellungen einschalten."
     }
   },
   "members": {
@@ -1743,6 +1796,11 @@
     "title": "Einstellungen",
     "region": "Sprache und Region",
     "appearance": "Darstellung",
+    "lan": {
+      "title": "Lokales Netzwerk",
+      "enabled": "Nachrichten im lokalen Netzwerk",
+      "hint": "Wenn ausgeschaltet, ist dieser Computer im Netzwerk nicht sichtbar und empfängt keine Nachrichten, solange Sie angemeldet sind."
+    },
     "device": {
       "title": "Dieser Computer"
     },
@@ -1799,6 +1857,7 @@
     "label": "Währung",
     "auto": "Wie die Sprache",
     "amount": "{{amount}} {{unit}}",
+    "discountOf": "Rabatt {{amount}}",
     "IRR": "Rial",
     "IRT": "Toman"
   },
