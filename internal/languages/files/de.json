@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 108,
+    "version": 109,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -21,6 +21,7 @@
     "workHoursReport": "Arbeitszeitbericht",
     "messages": "Nachrichten",
     "reports": "Finanzübersicht",
+    "treatmentsReport": "Behandlungsbericht",
     "expenses": "Praxisausgaben",
     "suppliers": "Lieferanten",
     "employees": "Kollegenverwaltung",
@@ -703,11 +704,13 @@
     "totals": {
       "received": "Erhalten gesamt",
       "refunded": "Erstattet gesamt",
-      "balance": "Netto erhalten"
+      "balance": "Netto erhalten",
+      "discounted": "Rabatte bei Zahlungen"
     },
     "fields": {
       "amount": "Erhaltener Betrag",
       "refundAmount": "Erstatteter Betrag",
+      "discount": "Rabatt",
       "paidOn": "Zahlungsdatum",
       "refundedOn": "Erstattungsdatum",
       "time": "Uhrzeit",
@@ -717,7 +720,9 @@
     },
     "hints": {
       "reference": "Optional. Referenznummer, Transaktionsnummer oder Schecknummer.",
-      "refund": "Dieser Betrag wird von den Zahlungen des Patienten abgezogen."
+      "refund": "Dieser Betrag wird von den Zahlungen des Patienten abgezogen.",
+      "discount": "Optional. Der Patient schuldet {{debt}}; Zahlung und Rabatt dürfen zusammen nicht höher sein.",
+      "remaining": "Restschuld nach dieser Zahlung und dem Rabatt: {{amount}}"
     },
     "dialog": {
       "addTitle": "Zahlung erfassen",
@@ -735,6 +740,7 @@
     "errors": {
       "invalidKind": "Die Art der Buchung ist ungültig.",
       "invalidAmount": "Geben Sie einen Betrag größer als null ein.",
+      "invalidDiscount": "Mit Rabatt dürfen Zahlung und Rabatt zusammen die Schuld des Patienten nicht übersteigen.",
       "invalidMethod": "Die Zahlungsart ist ungültig.",
       "invalidDate": "Das Datum ist ungültig.",
       "invalidTime": "Die Uhrzeit ist ungültig.",
@@ -800,6 +806,23 @@
       "description": "Zahlungen von Patienten in diesem Zeitraum, ohne Erstattungen.",
       "none": "In diesem Zeitraum wurden keine Zahlungen erfasst."
     }
+  },
+  "treatmentsReport": {
+    "title": "Behandlungsbericht",
+    "description": "Die Behandlungen eines Zeitraums: welche Patienten sie erhielten, was jede kostete und wie viel davon bezahlt wurde. Nur auf diesem Computer.",
+    "from": "Von",
+    "to": "Bis",
+    "invalidPeriod": "Geben Sie beide Daten vollständig ein. Der Zeitraum darf nicht vor seinem Beginn enden.",
+    "allTypes": "Alle Behandlungsarten",
+    "allDoctors": "Alle Ärzte",
+    "count": "Behandlungen: {{treatments}} · Patienten: {{patients}}",
+    "empty": "In diesem Zeitraum wurden keine passenden Behandlungen erfasst.",
+    "patient": "Patient",
+    "noFee": "Ohne Kosten",
+    "total": "Nach Rabatt",
+    "received": "Erhalten",
+    "remaining": "Offen",
+    "receivedHint": "Zahlungen werden für einen Patienten erfasst, nicht für eine Behandlung. Der erhaltene Betrag je Behandlung wird berechnet: Alle bisherigen Zahlungen des Patienten abzüglich Erstattungen begleichen seine Behandlungen von der ältesten zur neuesten. Bei Zahlungen gewährte Rabatte begleichen danach in derselben Reihenfolge den Rest und werden als Rabatt ausgewiesen."
   },
   "expenses": {
     "nav": {
@@ -1706,7 +1729,7 @@
       },
       "finance": {
         "view": "Kosten, Zahlungen und offene Beträge ansehen",
-        "record": "Behandlungskosten und Zahlungen erfassen",
+        "record": "Behandlungskosten, Zahlungen und Rabatte erfassen",
         "manageAll": "Von anderen erfasste Zahlungen bearbeiten und löschen"
       },
       "expenses": {
@@ -1724,7 +1747,8 @@
         "manage": "Lieferanten hinzufügen, bearbeiten und archivieren"
       },
       "reports": {
-        "view": "Finanzübersicht sehen: Einnahmen, Ausgaben, Gewinn, Forderungen an Patienten sowie Statistiken zu Behandlungen und Terminen"
+        "view": "Finanzübersicht sehen: Einnahmen, Ausgaben, Gewinn, Forderungen an Patienten sowie Statistiken zu Behandlungen und Terminen",
+        "treatments": "Behandlungsbericht für beliebige Zeiträume sehen: Patient, Kosten, erhaltener und offener Betrag jeder Behandlung"
       },
       "workHours": {
         "own": "Eigenes Kommen und Gehen erfassen",

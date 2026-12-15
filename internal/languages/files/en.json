@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 108,
+    "version": 109,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -21,6 +21,7 @@
     "workHoursReport": "Hours report",
     "messages": "Messages",
     "reports": "Financial summary",
+    "treatmentsReport": "Treatments report",
     "expenses": "Clinic expenses",
     "suppliers": "Suppliers",
     "employees": "Colleague Management",
@@ -703,11 +704,13 @@
     "totals": {
       "received": "Total received",
       "refunded": "Total refunded",
-      "balance": "Net received"
+      "balance": "Net received",
+      "discounted": "Discounts with payments"
     },
     "fields": {
       "amount": "Amount received",
       "refundAmount": "Amount refunded",
+      "discount": "Discount",
       "paidOn": "Date received",
       "refundedOn": "Refund date",
       "time": "Time",
@@ -717,7 +720,9 @@
     },
     "hints": {
       "reference": "Optional. Tracking code, transaction reference or cheque number.",
-      "refund": "This amount is subtracted from the patient's total received."
+      "refund": "This amount is subtracted from the patient's total received.",
+      "discount": "Optional. The patient owes {{debt}}; the payment and the discount together cannot be more than that.",
+      "remaining": "Debt left after this payment and discount: {{amount}}"
     },
     "dialog": {
       "addTitle": "Record payment",
@@ -735,6 +740,7 @@
     "errors": {
       "invalidKind": "The transaction type is not valid.",
       "invalidAmount": "Enter an amount greater than zero.",
+      "invalidDiscount": "With a discount, the payment and the discount together cannot be more than the patient owes.",
       "invalidMethod": "The payment method is not valid.",
       "invalidDate": "The date is not valid.",
       "invalidTime": "The time is not valid.",
@@ -800,6 +806,23 @@
       "description": "Patients' payments in this period, excluding refunds.",
       "none": "No payments recorded in this period."
     }
+  },
+  "treatmentsReport": {
+    "title": "Treatments report",
+    "description": "The treatments of a period: which patients had them, what each cost and how much of it was received. On this computer only.",
+    "from": "From",
+    "to": "To",
+    "invalidPeriod": "Enter both dates in full. The period cannot end before it starts.",
+    "allTypes": "All treatment types",
+    "allDoctors": "All doctors",
+    "count": "Treatments: {{treatments}} · Patients: {{patients}}",
+    "empty": "No treatments matching these filters were recorded in this period.",
+    "patient": "Patient",
+    "noFee": "No fee",
+    "total": "After discount",
+    "received": "Received",
+    "remaining": "Balance",
+    "receivedHint": "Payments are recorded for a patient, not for a treatment. The amount received for each treatment is worked out: everything the patient has paid to date, less refunds, settles their treatments from the oldest to the newest. Discounts given with payments then settle what is left in the same order, and are shown as discounts."
   },
   "expenses": {
     "nav": {
@@ -1706,7 +1729,7 @@
       },
       "finance": {
         "view": "See fees, payments and debts",
-        "record": "Record treatment fees and payments",
+        "record": "Record treatment fees, payments and discounts",
         "manageAll": "Edit and delete payments recorded by others"
       },
       "expenses": {
@@ -1724,7 +1747,8 @@
         "manage": "Add, edit and archive suppliers"
       },
       "reports": {
-        "view": "See the financial summary: income, expenses, profit, what patients owe, and treatment and appointment statistics"
+        "view": "See the financial summary: income, expenses, profit, what patients owe, and treatment and appointment statistics",
+        "treatments": "See the treatments report for any period: the patient, fee, amount received and balance of each treatment"
       },
       "workHours": {
         "own": "Record their own arrivals and departures",
