@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -270,6 +271,51 @@ func TestPullPages(t *testing.T) {
 	all := pullAll(t, alice, 0)
 	if len(all.GetPatients()) != 5 || len(all.GetTreatments()) != 5 {
 		t.Fatalf("paged pull returned %d patients, %d treatments", len(all.GetPatients()), len(all.GetTreatments()))
+	}
+}
+
+// A push that commits while a pull is under way must not make the pull return a
+// revision above records it lacks: the installation continues from that revision
+// and would never get them.
+func TestPullDuringPush(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	alice := e.sync(e.clinicToken(1, "alice"))
+
+	now := time.Now()
+	sara := testPatient(personCode(5000), "Sara", now)
+	filling := testTreatment(1, sara, "Filling", now)
+	var once sync.Once
+	pushed := make(chan struct{})
+	defer func() { afterPullPatients = nil }()
+	afterPullPatients = func() {
+		once.Do(func() {
+			defer close(pushed)
+			// The patient gets lower revisions than the treatment: the pull has already
+			// read patients, and reads treatments next.
+			if _, err := alice.Push(ctx, &dentalv1.PushRequest{
+				Patients: []*dentalv1.Patient{sara}, Treatments: []*dentalv1.Treatment{filling},
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+
+	during, err := alice.Pull(ctx, &dentalv1.PullRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-pushed:
+	default:
+		t.Fatal("the push did not run during the pull")
+	}
+	after := pullAll(t, alice, during.GetRevision())
+	patients := append(during.GetPatients(), after.GetPatients()...)
+	treatments := append(during.GetTreatments(), after.GetTreatments()...)
+	if len(patients) != 1 || len(treatments) != 1 {
+		t.Fatalf("pulled %d patients and %d treatments in all, want 1 and 1 (first pull: revision %d, %d treatments)",
+			len(patients), len(treatments), during.GetRevision(), len(during.GetTreatments()))
 	}
 }
 

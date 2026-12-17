@@ -31,10 +31,14 @@ func NewSyncService(d *Deps) *SyncService {
 // Records per kind in one PullResponse. A variable so tests can page with small numbers.
 var pullPageSize = 500
 
+// afterPullPatients is set only by tests: it runs between the first query of a
+// Pull and the others, to commit a push while the pull is under way.
+var afterPullPatients func()
+
 // syncWriteLock is the advisory lock every synced write holds until it commits.
 // Revisions are taken inside it, so they become visible in the order they were
-// taken: a Pull that saw revision N has also seen every revision below N, and an
-// installation can safely continue from N next time. Patients are shared by
+// taken: a Pull, which reads one snapshot, that saw revision N has also seen every
+// revision below N, and an installation can safely continue from N next time. Patients are shared by
 // clinics, so the lock is global rather than per clinic; pushes are small and short.
 const syncWriteLock = 0x64656e74616c // "dental"
 
@@ -389,9 +393,19 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	session := sessionFrom(ctx)
 	since := req.GetSinceRevision()
 
+	// Every query reads the same snapshot. In separate ones a push could commit
+	// between two of them: the response would then carry a revision above records it
+	// lacks, and the installation, continuing from that revision, would never get
+	// them. A read-only REPEATABLE READ transaction never fails to serialize.
+	tx, err := s.d.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
 	// A patient is new to the clinic when its details changed, or when it was just
 	// linked to the clinic (its details may be older than what the clinic pulled).
-	patients, patientRevisions, err := queryPatients(ctx, s.d.DB, `
+	patients, patientRevisions, err := queryPatients(ctx, tx, `
 		SELECT `+patientColumns+`, GREATEST(p.revision, cp.revision) AS changed
 		FROM clinic_patients cp JOIN patients p ON p.id = cp.patient_id
 		WHERE cp.clinic_id = $1 AND GREATEST(p.revision, cp.revision) > $2
@@ -400,7 +414,10 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
-	treatments, treatmentRevisions, err := queryTreatments(ctx, s.d.DB, `
+	if afterPullPatients != nil {
+		afterPullPatients()
+	}
+	treatments, treatmentRevisions, err := queryTreatments(ctx, tx, `
 		SELECT `+treatmentColumns+`, t.revision
 		FROM treatments t
 		WHERE t.clinic_id = $1 AND t.revision > $2
@@ -415,7 +432,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	// All entries of a patient linked at once share that link's revision, so a page
 	// never ends inside such a group: it takes every entry up to the last revision
 	// of the first pullPageSize entries.
-	alerts, alertRevisions, err := queryMedicalAlerts(ctx, s.d.DB, `
+	alerts, alertRevisions, err := queryMedicalAlerts(ctx, tx, `
 		WITH changes AS (
 			SELECT a.entry_id, GREATEST(max(a.revision), max(cp.revision)) AS changed
 			FROM clinic_patients cp JOIN medical_alerts a ON a.patient_id = cp.patient_id
@@ -435,7 +452,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
-	appointments, appointmentRevisions, err := queryAppointments(ctx, s.d.DB, `
+	appointments, appointmentRevisions, err := queryAppointments(ctx, tx, `
 		SELECT `+appointmentColumns+`, a.revision
 		FROM appointments a
 		WHERE a.clinic_id = $1 AND a.revision > $2
@@ -447,7 +464,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	// Like patients: new to the clinic when its details changed or when it was just
 	// linked. Once the clinic stopped using one, only that (its tombstone) is news,
 	// and only to installations that may still have it: not to a pull from 0.
-	suppliers, supplierRevisions, err := querySuppliers(ctx, s.d.DB, `
+	suppliers, supplierRevisions, err := querySuppliers(ctx, tx, `
 		SELECT * FROM (
 			SELECT `+supplierColumns+`, cs.deleted_at,
 			       CASE WHEN cs.deleted_at IS NULL THEN GREATEST(s.revision, cs.revision) ELSE cs.revision END AS changed
@@ -460,7 +477,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 		return nil, internal(err)
 	}
 	// The same list for every clinic, inactive types included: treatments refer to them.
-	treatmentTypes, treatmentTypeRevisions, err := queryTreatmentTypes(ctx, s.d.DB, `
+	treatmentTypes, treatmentTypeRevisions, err := queryTreatmentTypes(ctx, tx, `
 		SELECT `+treatmentTypeColumns+`, tt.revision
 		FROM treatment_types tt
 		WHERE tt.revision > $1
