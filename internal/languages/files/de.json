@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 109,
+    "version": 110,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -647,6 +647,7 @@
     "edit": "Termin bearbeiten",
     "cancel": "Termin absagen",
     "today": "Termine heute",
+    "todayAt": "Termin heute {{time}}",
     "onDay": "Termine am {{date}}",
     "homeDescription": "Die Termine dieser Praxis an dem im Kalender gewählten Tag.",
     "patientDescription": "Die Termine des Patienten in dieser Praxis, ab heute.",

@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 129,
+    "version": 130,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -647,6 +647,7 @@
     "edit": "ویرایش نوبت",
     "cancel": "لغو نوبت",
     "today": "نوبت‌های امروز",
+    "todayAt": "نوبت امروز {{time}}",
     "onDay": "نوبت‌های {{date}}",
     "homeDescription": "نوبت‌های این مطب در روزی که در تقویم انتخاب شده است.",
     "patientDescription": "نوبت‌های بیمار در این مطب، از امروز به بعد.",

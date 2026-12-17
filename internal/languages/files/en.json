@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 109,
+    "version": 110,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -647,6 +647,7 @@
     "edit": "Edit appointment",
     "cancel": "Cancel appointment",
     "today": "Today's appointments",
+    "todayAt": "Appointment today {{time}}",
     "onDay": "Appointments on {{date}}",
     "homeDescription": "This clinic's appointments on the day picked in the calendar.",
     "patientDescription": "The patient's appointments at this clinic, from today on.",
