@@ -1,0 +1,266 @@
+{
+  "comment": "Invented test data for tools/seed. No real people, clinics or numbers. Persian text is product content (the apps' language). Design: company/qa/docs/seed-data.md (outside this repository).",
+  "clinic": {
+    "name": "کلینیک دندانپزشکی آزمایشی مهرگان",
+    "phone": "03100000100",
+    "provinceName": "اصفهان",
+    "cityName": "اصفهان",
+    "address": "اصفهان، خیابان نمونه، کوچه\u200cی آزمون، پلاک ۷، طبقه\u200cی اول",
+    "postalCode": "8100000007",
+    "latitude": 32.6539,
+    "longitude": 51.666
+  },
+  "accounts": [
+    {"key": "owner", "fullName": "فرهاد توانگر", "phone": "090000000101", "email": "farhad.tavangar@example.com", "birthDate": "1975-03-14", "isDoctor": true, "isAdmin": true, "member": true, "signUp": true, "desktopRole": "manager (built in; the owner gets it at every login)"},
+    {"key": "manager", "fullName": "شیرین افشار", "phone": "090000000102", "email": "shirin.afshar@example.com", "birthDate": "1982-11-20", "isAdmin": true, "member": true, "signUp": true, "desktopRole": "manager"},
+    {"key": "dr1", "fullName": "آرش کمالی", "phone": "090000000103", "email": "arash.kamali@example.com", "birthDate": "1980-06-02", "isDoctor": true, "member": true, "signUp": true, "desktopRole": "role from the doctor template"},
+    {"key": "dr2", "fullName": "نسترن میرزاده\u200cطباطبایی", "phone": "090000000104", "birthdaySoon": true, "isDoctor": true, "member": true, "signUp": true, "desktopRole": "role from the doctor template"},
+    {"key": "reception", "fullName": "نگار صالحی", "phone": "090000000105", "birthDate": "1996-01-08", "member": true, "signUp": true, "desktopRole": "role from the receptionist template"},
+    {"key": "accountant", "fullName": "بهروز قنبری", "phone": "090000000106", "email": "behrouz.ghanbari@example.com", "birthDate": "1978-09-15", "member": true, "signUp": true, "desktopRole": "role from the accountant template"},
+    {"key": "assistant", "fullName": "زهرا موسوی", "phone": "090000000107", "birthDate": "1999-04-30", "member": true, "signUp": true, "desktopRole": "role from the assistant template"},
+    {"key": "visiting", "fullName": "کیوان رستگار", "phone": "090000000108", "birthDate": "1970-12-03", "isDoctor": true, "member": false, "signUp": false, "desktopRole": "none: an account the clinic knows, not a member"}
+  ],
+  "fillers": {
+    "alertDetails": "بیمار در سال ۱۳۹۹ پس از تزریق بی\u200cحسی موضعی دچار تپش قلب، تنگی نفس و کهیر در ناحیه\u200cی گردن شد و به اورژانس منتقل شد. پزشک معالج احتمال واکنش آلرژیک به ماده\u200cی بی\u200cحسی یا نگهدارنده\u200cی آن را مطرح کرده است. تا روشن شدن نتیجه\u200cی آزمایش پوستی از ماده\u200cی جایگزین استفاده شود و داروهای اورژانس در دسترس باشد.",
+    "medicalNotes": "بیمار سابقه\u200cی چند بار بستری به دلیل عفونت ریه دارد و داروهای استنشاقی مصرف می\u200cکند. در جلسات طولانی استراحت کوتاه لازم است. فشار خون پیش از هر جلسه اندازه\u200cگیری شود و در صورت بالا بودن، درمان به جلسه\u200cی بعد موکول شود.",
+    "treatmentNote": "درمان در دو مرحله انجام شد. پس از بی\u200cحسی موضعی، پوسیدگی کامل برداشته شد و کانال\u200cها با فایل دستی و چرخشی آماده شدند. شست\u200cوشو با هیپوکلریت سدیم انجام شد و پانسمان موقت گذاشته شد. به بیمار توصیه شد تا جلسه\u200cی بعد با آن سمت نجود."
+  },
+  "treatmentNotes": [
+    "",
+    "بی\u200cحسی موضعی؛ بدون عارضه.",
+    "بیمار درد خفیف داشت؛ مسکن تجویز شد.",
+    "",
+    "جلسه\u200cی بعد برای ادامه\u200cی درمان هماهنگ شود.",
+    "رادیوگرافی پیش از درمان گرفته شد.",
+    "حساسیت دندان به سرما گزارش شد.",
+    "",
+    "قالب\u200cگیری انجام شد؛ ارسال به لابراتوار.",
+    "بیمار راضی بود. کنترل شش ماه بعد."
+  ],
+  "toothRules": [
+    {"pattern": "none", "keywords": ["معاینه", "ویزیت", "مشاوره", "رادیو", "عکس", "جرم", "بروساژ", "exam", "consult", "check", "x-ray", "radiograph", "scaling", "cleaning", "polish"]},
+    {"pattern": "fullMouth", "keywords": ["ارتودنسی", "orthodont"]},
+    {"pattern": "upperArch", "keywords": ["پروتز", "دندان مصنوعی", "denture"]},
+    {"pattern": "anterior", "keywords": ["بلیچ", "سفید", "لمینت", "ونیر", "whitening", "bleach", "veneer", "laminate"]},
+    {"pattern": "molars", "keywords": ["فیشور", "سیلانت", "فلوراید", "sealant", "fluoride"]},
+    {"pattern": "bridge", "keywords": ["بریج", "bridge"]},
+    {"pattern": "quadrant", "keywords": ["لثه", "پریو", "gum", "periodont"]},
+    {"pattern": "posterior", "keywords": ["عصب", "ریشه", "root canal", "endodont"]},
+    {"pattern": "oneOrTwo", "keywords": ["ترمیم", "پرکردن", "کامپوزیت", "آمالگام", "filling", "composite", "amalgam"]},
+    {"pattern": "single", "keywords": ["کشیدن", "جراحی", "روکش", "ایمپلنت", "extraction", "surgery", "crown", "implant"]}
+  ],
+  "patients": [
+    {
+      "key": "P01", "purpose": "The mockup patient (technical-inventory.md section 8): 1 critical, 1 warning, 1 info alert; notes; two future appointments, one without a doctor.",
+      "firstName": "مهسا", "lastName": "رضوانی\u200cنیا", "fatherName": "بهرام", "birthDate": "1991-04-23", "gender": "female", "bloodType": "O-",
+      "phone": "090000001001", "landline": "03100008776", "email": "mahsa.example@example.com",
+      "address": "اصفهان، خیابان نمونه، کوچه\u200cی سوم، پلاک ۱۲\nطبقه\u200cی دوم، واحد ۴",
+      "medicalNotes": "سابقه\u200cی جراحی قلب در سال ۱۳۹۸.\nدر طول درمان فشار خون کنترل شود.",
+      "alerts": [
+        {"category": "allergy", "severity": "critical", "title": "حساسیت به پنی\u200cسیلین", "details": "واکنش شدید پوستی در سال ۱۴۰۰."},
+        {"category": "medication", "severity": "warning", "title": "مصرف وارفارین", "details": "پیش از جراحی با پزشک معالج هماهنگ شود."},
+        {"category": "note", "severity": "info", "title": "اضطراب از تزریق", "details": ""}
+      ],
+      "treatments": 6, "pastAppointments": 1, "futureAppointments": 2
+    },
+    {
+      "key": "P02", "purpose": "Sparse patient: only name and identity code. No alerts, notes, treatments or appointments.",
+      "firstName": "سینا", "lastName": "اکبری"
+    },
+    {
+      "key": "P03", "purpose": "Many alerts: 9 current (3 critical, 3 warning, 3 info, every category), one with 2000-character details, one edited (two versions), one removed.",
+      "firstName": "فاطمه\u200cزهرا", "lastName": "نوروزی", "fatherName": "غلامرضا", "birthDate": "1958-11-02", "gender": "female", "bloodType": "A+",
+      "phone": "090000001003", "landline": "03100001003",
+      "address": "اصفهان، خیابان چهارباغ نمونه، بن\u200cبست یاس، پلاک ۳",
+      "medicalNotes": "سابقه\u200cی سرطان پستان، شیمی\u200cدرمانی در سال ۱۴۰۱.\nداروی بیس\u200cفسفونات تزریقی دریافت کرده است.",
+      "alerts": [
+        {"category": "allergy", "severity": "critical", "title": "حساسیت به لیدوکائین", "detailsFill": 2000},
+        {"category": "condition", "severity": "critical", "title": "هموفیلی نوع A", "details": "پیش از هر جراحی یا کشیدن دندان با هماتولوژیست هماهنگ شود."},
+        {"category": "medication", "severity": "critical", "title": "مصرف آلندرونات (بیس\u200cفسفونات)", "details": "خطر استئونکروز فک؛ از کشیدن دندان پرهیز شود.",
+          "previous": {"severity": "warning", "title": "مصرف آلندرونات", "details": ""}},
+        {"category": "condition", "severity": "warning", "title": "دیابت نوع ۲", "details": "قند ناشتا معمولاً بالای ۱۸۰؛ نوبت صبح ترجیح داده شود."},
+        {"category": "medication", "severity": "warning", "title": "مصرف آسپرین روزانه", "details": "۸۰ میلی\u200cگرم در روز."},
+        {"category": "allergy", "severity": "warning", "title": "حساسیت به لاتکس", "details": "از دستکش نیتریل استفاده شود."},
+        {"category": "note", "severity": "info", "title": "رفلکس تهوع شدید", "details": "قالب\u200cگیری فک بالا با احتیاط."},
+        {"category": "condition", "severity": "info", "title": "فشار خون کنترل\u200cشده", "details": ""},
+        {"category": "note", "severity": "info", "title": "ترجیح نوبت عصر", "details": "بیمار شاغل است و فقط بعد از ساعت ۱۶ می\u200cآید."},
+        {"category": "allergy", "severity": "warning", "title": "حساسیت به ایبوپروفن", "details": "گزارش بیمار؛ پس از بررسی رد شد.", "removed": true}
+      ],
+      "treatments": 10, "pastAppointments": 1, "futureAppointments": 1
+    },
+    {
+      "key": "P04", "purpose": "Six critical alerts (AC-38), one critical title over 100 characters, plus one warning; an appointment today.",
+      "firstName": "رضا", "lastName": "قاسمی\u200cپور", "fatherName": "حسینعلی", "birthDate": "1949-06-30", "gender": "male", "bloodType": "B-",
+      "phone": "090000001004", "landline": "03100001004",
+      "address": "اصفهان، خیابان نمونه\u200cی شمالی، پلاک ۴۴",
+      "alerts": [
+        {"category": "condition", "severity": "critical", "title": "دریچه\u200cی مصنوعی میترال؛ پیش از هر درمان تهاجمی پروفیلاکسی آنتی\u200cبیوتیک لازم است و باید با متخصص قلب بیمار هماهنگی شود", "details": ""},
+        {"category": "medication", "severity": "critical", "title": "مصرف وارفارین با INR ناپایدار", "details": "INR هفته\u200cی گذشته ۳٫۸ بوده است."},
+        {"category": "allergy", "severity": "critical", "title": "حساسیت شدید به پنی\u200cسیلین (آنافیلاکسی)", "details": ""},
+        {"category": "condition", "severity": "critical", "title": "سابقه\u200cی سکته\u200cی قلبی در شش ماه گذشته", "details": "درمان غیراورژانسی به تعویق بیفتد."},
+        {"category": "allergy", "severity": "critical", "title": "حساسیت به کلرهگزیدین", "details": ""},
+        {"category": "condition", "severity": "critical", "title": "نارسایی کلیه؛ دیالیز سه\u200cشنبه\u200cها", "details": "در روز دیالیز درمان انجام نشود."},
+        {"category": "medication", "severity": "warning", "title": "مصرف کلوپیدوگرل", "details": ""}
+      ],
+      "treatments": 5, "todayAppointments": 1, "futureAppointments": 1
+    },
+    {
+      "key": "P05", "purpose": "Alerts but none critical (AC-3).",
+      "firstName": "الهام", "lastName": "شریفی", "fatherName": "ناصر", "birthDate": "1985-02-14", "gender": "female", "bloodType": "AB+",
+      "phone": "090000001005", "email": "elham.sharifi@example.com",
+      "address": "اصفهان، خیابان نمونه، پلاک ۵",
+      "alerts": [
+        {"category": "condition", "severity": "warning", "title": "بارداری (سه\u200cماهه\u200cی دوم)", "details": "از رادیوگرافی غیرضروری پرهیز شود."},
+        {"category": "note", "severity": "info", "title": "حساسیت دندان\u200cها به سرما", "details": ""}
+      ],
+      "treatments": 3, "futureAppointments": 1
+    },
+    {
+      "key": "P06", "purpose": "Long content (AC-31): 80-character email, long three-line address, 15 upcoming appointments, 25 treatments, one on all 32 teeth, one with a 1000-character note.",
+      "firstName": "کامران", "lastName": "حیدری", "fatherName": "جمشید", "birthDate": "1979-08-08", "gender": "male", "bloodType": "O+",
+      "phone": "090000001006", "landline": "03100001006", "email": "kamran.heydari.layout.check.mailbox.2026.k@mail.patients-long-domain.example.com",
+      "address": "اصفهان، بزرگراه نمونه\u200cی شرقی، بعد از تقاطع آزمون، خیابان شهید نمونه\u200cزاده، کوچه\u200cی شماره\u200cی ۱۸ (بن\u200cبست اقاقیا)، مجتمع مسکونی آزمایشی پردیس، بلوک ب، ورودی دوم\nطبقه\u200cی نهم، واحد ۹۰۳، زنگ دوم از سمت راست؛ نگهبانی مجتمع در طبقه\u200cی همکف است و برای ورود باید کارت شناسایی ارائه شود\nنشانی محل کار: اصفهان، شهرک صنعتی نمونه، خیابان یکم، کارخانه\u200cی آزمون، ساختمان اداری، اتاق ۲۱۴",
+      "alerts": [
+        {"category": "condition", "severity": "info", "title": "دیابت نوع ۱ (انسولین)", "details": "پیش از جلسه صبحانه خورده باشد."}
+      ],
+      "treatments": 25, "allTeethTreatment": true, "longTreatmentNote": true, "pastAppointments": 1, "futureAppointments": 15
+    },
+    {
+      "key": "P07", "purpose": "Child (born 30 Esfand 1395, a Jalali leap day), parent's phone.",
+      "firstName": "آیلین", "lastName": "کرمانی", "fatherName": "مجید", "birthDate": "2017-03-20", "gender": "female", "bloodType": "A-",
+      "phone": "090000001007",
+      "address": "اصفهان، خیابان نمونه، کوچه\u200cی ۷، پلاک ۲",
+      "alerts": [
+        {"category": "note", "severity": "info", "title": "ترس از دندانپزشکی", "details": "با حوصله و توضیح پیش برود؛ حضور مادر لازم است."}
+      ],
+      "treatments": 3, "futureAppointments": 1
+    },
+    {
+      "key": "P08", "purpose": "Elderly (92), landline only, three alerts of three severities.",
+      "firstName": "عباسعلی", "lastName": "یزدان\u200cپناه", "fatherName": "محمدتقی", "birthDate": "1934-01-05", "gender": "male", "bloodType": "O-",
+      "landline": "03100001008",
+      "address": "اصفهان، محله\u200cی نمونه، کوچه\u200cی قدیمی، پلاک ۸",
+      "medicalNotes": "پروتز کامل فک بالا از سال ۱۳۹۵.",
+      "alerts": [
+        {"category": "condition", "severity": "critical", "title": "دریچه\u200cی مصنوعی آئورت", "details": "پروفیلاکسی آنتی\u200cبیوتیک پیش از درمان."},
+        {"category": "medication", "severity": "warning", "title": "مصرف آسپرین", "details": ""},
+        {"category": "note", "severity": "info", "title": "کم\u200cشنوایی", "details": "آهسته و رو\u200cبه\u200cرو صحبت شود."}
+      ],
+      "treatments": 8, "todayAppointments": 1, "futureAppointments": 1
+    },
+    {
+      "key": "P09", "purpose": "Foreign patient: Latin name, passport-style code with a letter, Latin address and alert (mixed direction).",
+      "identityKind": "foreign",
+      "firstName": "Lena", "lastName": "Hoffmann", "birthDate": "1993-07-11", "gender": "female", "bloodType": "B+",
+      "phone": "+490000001009", "email": "lena.hoffmann@example.org",
+      "address": "Hotel Example, Room 12\nIsfahan",
+      "alerts": [
+        {"category": "allergy", "severity": "warning", "title": "Latex allergy", "details": "Reported by the patient; use nitrile gloves."}
+      ],
+      "treatments": 2, "futureAppointments": 1
+    },
+    {
+      "key": "P10", "purpose": "Name typed with Arabic yeh and kaf (U+064A, U+0643): search must still find it.",
+      "firstName": "عل\u064a", "lastName": "\u0643اظم\u064a", "fatherName": "رض\u064a", "birthDate": "1988-09-21", "gender": "male", "bloodType": "AB-",
+      "phone": "090000001010",
+      "address": "اصفهان، خیابان نمونه، پلاک ۱۰",
+      "alerts": [
+        {"category": "condition", "severity": "warning", "title": "صرع", "details": "آخرین تشنج سه سال پیش."}
+      ],
+      "treatments": 4, "pastAppointments": 1, "todayAppointments": 1
+    },
+    {
+      "key": "P11", "purpose": "Long compound names with half-spaces.",
+      "firstName": "سیدمحمدرضا", "lastName": "میرزاحسینی\u200cنژاد شریف\u200cآبادی طباطبایی اصفهانی", "fatherName": "سیدابوالفضل", "birthDate": "1964-05-19", "gender": "male", "bloodType": "A+",
+      "phone": "090000001011", "landline": "03100001011",
+      "address": "اصفهان، خیابان نمونه، پلاک ۱۱",
+      "treatments": 3, "futureAppointments": 2
+    },
+    {
+      "key": "P12", "purpose": "1500-character medical notes; one critical alert.",
+      "firstName": "منیژه", "lastName": "اسدی\u200cپور", "fatherName": "اکبر", "birthDate": "1959-07-23", "gender": "female", "bloodType": "B-",
+      "phone": "090000001012",
+      "address": "اصفهان، خیابان نمونه، کوچه\u200cی ۱۲، پلاک ۱۲",
+      "medicalNotesFill": 1500,
+      "alerts": [
+        {"category": "condition", "severity": "critical", "title": "هپاتیت B", "details": ""}
+      ],
+      "treatments": 6, "pastAppointments": 1
+    },
+    {
+      "key": "P13", "purpose": "A deleted treatment and two cancelled appointments (tombstones must not show).",
+      "firstName": "حسین", "lastName": "رستمی", "fatherName": "عباس", "birthDate": "1980-03-15", "gender": "male", "bloodType": "O+",
+      "phone": "090000001013",
+      "address": "اصفهان، خیابان نمونه، پلاک ۱۳",
+      "treatments": 5, "deletedTreatments": 1, "cancelledAppointments": 2, "futureAppointments": 1
+    },
+    {
+      "key": "P14", "purpose": "Born on 29 February (Gregorian leap day).",
+      "firstName": "هانیه", "lastName": "قربانی", "fatherName": "رسول", "birthDate": "2000-02-29", "gender": "female", "bloodType": "A+",
+      "phone": "090000001014", "email": "hanieh.ghorbani@example.com",
+      "address": "اصفهان، خیابان نمونه، پلاک ۱۴",
+      "treatments": 3, "todayAppointments": 1
+    },
+    {
+      "key": "P15", "purpose": "Born on Nowruz (1 Farvardin 1389).",
+      "firstName": "آرین", "lastName": "شهابی", "fatherName": "کوروش", "birthDate": "2010-03-21", "gender": "male", "bloodType": "O+",
+      "phone": "090000001015",
+      "address": "اصفهان، خیابان نمونه، پلاک ۱۵",
+      "treatments": 2, "futureAppointments": 1
+    },
+    {"key": "P16", "firstName": "محمد", "lastName": "احمدی", "fatherName": "علی", "birthDate": "1990-05-12", "gender": "male", "bloodType": "A+", "phone": "090000001016", "address": "اصفهان، خیابان نمونه، پلاک ۱۶",
+      "alerts": [{"category": "condition", "severity": "warning", "title": "فشار خون بالا", "details": ""}], "treatments": 4, "pastAppointments": 1, "futureAppointments": 1},
+    {"key": "P17", "firstName": "زهرا", "lastName": "حسینی", "fatherName": "حسن", "birthDate": "1995-10-03", "gender": "female", "bloodType": "O+", "phone": "090000001017", "email": "zahra.hosseini@example.com", "address": "اصفهان، خیابان نمونه، پلاک ۱۷",
+      "treatments": 3, "todayAppointments": 1},
+    {"key": "P18", "firstName": "امیرحسین", "lastName": "رحیمی", "fatherName": "مهدی", "birthDate": "2012-12-25", "gender": "male", "bloodType": "B+", "phone": "090000001018", "address": "اصفهان، خیابان نمونه، پلاک ۱۸",
+      "treatments": 2, "futureAppointments": 1},
+    {"key": "P19", "firstName": "نرگس", "lastName": "جعفری\u200cفرد", "fatherName": "یدالله", "birthDate": "1972-04-18", "gender": "female", "bloodType": "A-", "phone": "090000001019", "landline": "03100001019", "address": "اصفهان، خیابان نمونه، پلاک ۱۹",
+      "alerts": [{"category": "allergy", "severity": "critical", "title": "حساسیت به آموکسی\u200cسیلین", "details": "کهیر و تورم لب."}], "treatments": 5, "futureAppointments": 1},
+    {"key": "P20", "firstName": "حمیدرضا", "lastName": "صادقی", "fatherName": "محمود", "birthDate": "1966-01-30", "gender": "male", "bloodType": "AB-", "phone": "090000001020", "address": "اصفهان، خیابان نمونه، پلاک ۲۰",
+      "alerts": [{"category": "medication", "severity": "warning", "title": "مصرف متفورمین", "details": ""}], "treatments": 6, "pastAppointments": 1},
+    {"key": "P21", "firstName": "مریم", "lastName": "کریمی", "fatherName": "جعفر", "birthDate": "1983-07-07", "gender": "female", "bloodType": "O+", "phone": "090000001021", "email": "maryam.karimi@example.com", "address": "اصفهان، خیابان نمونه، پلاک ۲۱",
+      "alerts": [{"category": "allergy", "severity": "info", "title": "حساسیت فصلی به گرده", "details": "در بهار عطسه و آبریزش بینی دارد."}],
+      "treatments": 4, "futureAppointments": 1},
+    {"key": "P22", "firstName": "سعید", "lastName": "مرادی", "fatherName": "کریم", "birthDate": "1999-11-11", "gender": "male", "bloodType": "B+", "phone": "090000001022", "address": "اصفهان، خیابان نمونه، پلاک ۲۲",
+      "treatments": 2},
+    {"key": "P23", "firstName": "پریسا", "lastName": "عسگری", "fatherName": "منصور", "birthDate": "2001-06-21", "gender": "female", "bloodType": "A+", "phone": "090000001023", "address": "اصفهان، خیابان نمونه، پلاک ۲۳",
+      "treatments": 3, "pastAppointments": 1, "futureAppointments": 1},
+    {"key": "P24", "firstName": "یوسف", "lastName": "ابراهیمی", "fatherName": "اسماعیل", "birthDate": "1955-09-09", "gender": "male", "bloodType": "O-", "landline": "03100001024", "address": "اصفهان، خیابان نمونه، پلاک ۲۴",
+      "alerts": [{"category": "medication", "severity": "critical", "title": "مصرف ریواروکسابان", "details": "خطر خونریزی؛ پیش از کشیدن دندان با پزشک هماهنگ شود."}], "treatments": 7, "futureAppointments": 1},
+    {"key": "P25", "firstName": "سارا", "lastName": "طاهری\u200cمقدم", "fatherName": "فرامرز", "birthDate": "1987-12-01", "gender": "female", "bloodType": "B-", "phone": "090000001025", "email": "sara.taheri@example.com", "address": "اصفهان، خیابان نمونه، پلاک ۲۵",
+      "treatments": 3, "todayAppointments": 1},
+    {"key": "P26", "firstName": "ابوالفضل", "lastName": "نجفی", "fatherName": "محسن", "birthDate": "2019-08-15", "gender": "male", "bloodType": "O+", "phone": "090000001026", "address": "اصفهان، خیابان نمونه، پلاک ۲۶",
+      "treatments": 1, "futureAppointments": 1},
+    {"key": "P27", "firstName": "شیما", "lastName": "زارعی", "fatherName": "احمد", "birthDate": "1993-03-03", "gender": "female", "bloodType": "AB+", "phone": "090000001027", "address": "اصفهان، خیابان نمونه، پلاک ۲۷",
+      "alerts": [{"category": "medication", "severity": "info", "title": "مصرف لووتیروکسین", "details": ""}],
+      "treatments": 2},
+    {"key": "P28", "firstName": "مجتبی", "lastName": "فلاحی", "fatherName": "رحمان", "birthDate": "1977-10-27", "gender": "male", "bloodType": "A+", "phone": "090000001028", "address": "اصفهان، خیابان نمونه، پلاک ۲۸",
+      "treatments": 5, "pastAppointments": 1},
+    {"key": "P29", "firstName": "لیلا", "lastName": "بهرامی", "fatherName": "داوود", "birthDate": "1968-02-02", "gender": "female", "bloodType": "O+", "phone": "090000001029", "landline": "03100001029", "address": "اصفهان، خیابان نمونه، پلاک ۲۹",
+      "alerts": [{"category": "note", "severity": "info", "title": "ترجیح درمان با پزشک خانم", "details": ""}], "treatments": 4, "futureAppointments": 1},
+    {"key": "P30", "firstName": "بهزاد", "lastName": "سلطانی", "birthDate": "2004-04-04", "gender": "male", "phone": "090000001030", "address": "اصفهان، خیابان نمونه، پلاک ۳۰",
+      "treatments": 1},
+    {"key": "P31", "firstName": "کیمیا", "lastName": "امینی", "fatherName": "حمید", "birthDate": "2015-11-30", "gender": "female", "bloodType": "A+", "phone": "090000001031", "address": "اصفهان، خیابان نمونه، پلاک ۳۱",
+      "treatments": 2, "futureAppointments": 1},
+    {"key": "P32", "firstName": "جواد", "lastName": "نوری", "fatherName": "صادق", "birthDate": "1961-05-05", "gender": "male", "bloodType": "B+", "phone": "090000001032", "address": "اصفهان، خیابان نمونه، پلاک ۳۲",
+      "alerts": [{"category": "note", "severity": "warning", "title": "سابقه\u200cی غش هنگام تزریق", "details": "در حالت درازکش تزریق شود."}],
+      "treatments": 6, "pastAppointments": 1},
+    {"key": "P33", "firstName": "طاهره", "lastName": "اصفهانی", "fatherName": "علی\u200cاکبر", "birthDate": "1942-12-12", "gender": "female", "bloodType": "A+", "landline": "03100001033", "address": "اصفهان، خیابان نمونه، پلاک ۳۳",
+      "alerts": [{"category": "condition", "severity": "warning", "title": "پوکی استخوان", "details": ""}], "treatments": 4, "futureAppointments": 1},
+    {"key": "P34", "firstName": "آرمان", "lastName": "فرهادی", "fatherName": "بیژن", "birthDate": "1997-01-17", "gender": "male", "bloodType": "O-", "phone": "090000001034", "email": "arman.farhadi@example.com", "address": "اصفهان، خیابان نمونه، پلاک ۳۴",
+      "treatments": 2, "todayAppointments": 1},
+    {"key": "P35", "firstName": "نیلوفر", "lastName": "شجاعی", "fatherName": "فریدون", "birthDate": "1989-09-29", "gender": "female", "bloodType": "AB-", "phone": "090000001035", "address": "اصفهان، خیابان نمونه، پلاک ۳۵",
+      "treatments": 3, "futureAppointments": 1},
+    {"key": "P36", "firstName": "علیرضا", "lastName": "باقری", "fatherName": "قاسم", "birthDate": "1984-06-06", "gender": "male", "bloodType": "O+", "phone": "090000001036", "address": "اصفهان، خیابان نمونه، پلاک ۳۶",
+      "alerts": [{"category": "note", "severity": "info", "title": "سیگاری (روزی ۱۰ نخ)", "details": ""}], "treatments": 5, "pastAppointments": 1},
+    {"key": "P37", "firstName": "سمیرا", "lastName": "یوسفی\u200cراد", "fatherName": "ایرج", "birthDate": "1979-03-21", "gender": "female", "bloodType": "B+", "phone": "090000001037", "address": "اصفهان، خیابان نمونه، پلاک ۳۷",
+      "treatments": 3, "futureAppointments": 1},
+    {"key": "P38", "firstName": "مهدی", "lastName": "کاظمی", "fatherName": "رضا", "birthDate": "1971-08-31", "gender": "male", "bloodType": "A-", "phone": "090000001038", "address": "اصفهان، خیابان نمونه، پلاک ۳۸",
+      "alerts": [{"category": "note", "severity": "critical", "title": "درمان فقط با حضور متخصص بیهوشی", "details": "طبق نامه\u200cی پزشک معالج."}],
+      "treatments": 4},
+    {"key": "P39", "firstName": "رویا", "lastName": "نیک\u200cنام", "fatherName": "منوچهر", "birthDate": "1963-10-10", "gender": "female", "bloodType": "O+", "phone": "090000001039", "landline": "03100001039", "email": "roya.niknam@example.com", "address": "اصفهان، خیابان نمونه، پلاک ۳۹",
+      "treatments": 3, "futureAppointments": 1},
+    {"key": "P40", "firstName": "پارسا", "lastName": "دلاوری", "fatherName": "سهراب", "birthDate": "2008-02-29", "gender": "male", "bloodType": "AB+", "phone": "090000001040", "address": "اصفهان، خیابان نمونه، پلاک ۴۰",
+      "treatments": 2, "pastAppointments": 1}
+  ]
+}
