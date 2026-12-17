@@ -21,12 +21,17 @@ const seedHostname = "qa-seed-tool"
 
 // machineInfo describes the seed as an installation. The machine id is derived
 // from the license, so every run counts as the same computer.
+//
+// It sends one invented MAC address: the server stores the list in a NOT NULL
+// column and fails with an internal error when none is sent. The first octet 02
+// marks a locally administered address, which no network card is made with.
 func machineInfo(license, appVersion string) *dentalv1.MachineInfo {
 	sum := sha256.Sum256([]byte(idNamespace + "/machine/" + strings.ToUpper(license)))
 	return &dentalv1.MachineInfo{
 		MachineIdHash: sum[:],
 		Hostname:      seedHostname,
 		OsName:        "dental-server tools/seed",
+		MacAddresses:  []string{fmt.Sprintf("02:00:00:%02X:%02X:%02X", sum[0], sum[1], sum[2])},
 		AppVersion:    appVersion,
 	}
 }

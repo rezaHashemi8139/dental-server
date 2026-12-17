@@ -454,3 +454,16 @@ func TestRedirectsAreNotFollowed(t *testing.T) {
 		t.Errorf("protocol %s, want HTTP/2 cleartext", res.Proto)
 	}
 }
+
+// The server stores the MAC addresses in a NOT NULL column and fails with an
+// internal error when none is sent (found in the first run against the dev server).
+func TestMachineInfoHasALocallyAdministeredMAC(t *testing.T) {
+	info := machineInfo(testLicense, defaultAppVersion)
+	if err := protovalidate.Validate(info); err != nil {
+		t.Fatal(err)
+	}
+	macs := info.GetMacAddresses()
+	if len(macs) != 1 || !strings.HasPrefix(macs[0], "02:00:00:") || len(macs[0]) != 17 {
+		t.Errorf("MAC addresses = %q, want one locally administered address", macs)
+	}
+}
