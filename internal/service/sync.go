@@ -389,6 +389,65 @@ func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv
 	return "", linkPatient(ctx, tx, session.ClinicID, patient)
 }
 
+// pullPatientsQuery is the first pullPageSize patients ($3) new to a clinic ($1)
+// since a revision ($2), each with its revision. A patient is new to the clinic
+// when its details changed, or when it was just linked to the clinic (its details
+// may be older than what the clinic pulled).
+//
+// Each condition has its own index-driven branch, so an incremental pull reads
+// what changed rather than every patient of the clinic: the links made since
+// (clinic_patients_revision_idx), and the patients changed since
+// (patients_revision_idx) that the clinic has.
+const pullPatientsQuery = `
+	WITH candidates AS (
+		SELECT cp.patient_id FROM clinic_patients cp
+		WHERE cp.clinic_id = $1 AND cp.revision > $2
+		UNION
+		SELECT p.id FROM patients p
+		WHERE p.revision > $2
+		  AND EXISTS (SELECT 1 FROM clinic_patients cp WHERE cp.clinic_id = $1 AND cp.patient_id = p.id))
+	SELECT ` + patientColumns + `, GREATEST(p.revision, cp.revision) AS changed
+	FROM candidates c
+	JOIN patients p ON p.id = c.patient_id
+	JOIN clinic_patients cp ON cp.clinic_id = $1 AND cp.patient_id = c.patient_id
+	ORDER BY changed LIMIT $3`
+
+// pullMedicalAlertsQuery is the current version of the medical alerts (entries)
+// new to a clinic ($1) since a revision ($2), each with its revision, a page of
+// about pullPageSize ($3). Like patients, an entry is new to the clinic when one of
+// its versions was received or when its patient was just linked to the clinic; its
+// revision is the latest of those. All entries of a patient linked at once share
+// that link's revision, so a page never ends inside such a group: it takes every
+// entry up to the last revision of the first pullPageSize entries.
+//
+// As for patients, each condition has its own index-driven branch: the alerts of
+// the patients linked since (medical_alerts_patient_id_idx), and the versions
+// received since (medical_alerts_revision_idx) for patients the clinic has. Every
+// version of an entry has the same patient (pushMedicalAlert).
+const pullMedicalAlertsQuery = `
+	WITH entries AS (
+		SELECT a.entry_id FROM clinic_patients cp JOIN medical_alerts a ON a.patient_id = cp.patient_id
+		WHERE cp.clinic_id = $1 AND cp.revision > $2
+		UNION
+		SELECT a.entry_id FROM medical_alerts a
+		WHERE a.revision > $2
+		  AND EXISTS (SELECT 1 FROM clinic_patients cp WHERE cp.clinic_id = $1 AND cp.patient_id = a.patient_id)),
+	changes AS (
+		SELECT a.entry_id, GREATEST(max(a.revision), max(cp.revision)) AS changed
+		FROM entries e
+		JOIN medical_alerts a ON a.entry_id = e.entry_id
+		JOIN clinic_patients cp ON cp.clinic_id = $1 AND cp.patient_id = a.patient_id
+		GROUP BY a.entry_id),
+	page AS (
+		SELECT * FROM changes
+		WHERE changed <= (SELECT max(changed) FROM (SELECT changed FROM changes ORDER BY changed LIMIT $3) first))
+	SELECT ` + medicalAlertColumns + `, a.changed
+	FROM (SELECT DISTINCT ON (a.entry_id) a.*, page.changed
+	      FROM page JOIN medical_alerts a ON a.entry_id = page.entry_id
+	      WHERE ` + isCurrentAlertVersion + `
+	      ORDER BY ` + currentAlertOrder + `) a
+	ORDER BY a.changed, a.entry_id`
+
 func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*dentalv1.PullResponse, error) {
 	session := sessionFrom(ctx)
 	since := req.GetSinceRevision()
@@ -403,14 +462,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	}
 	defer tx.Rollback(ctx)
 
-	// A patient is new to the clinic when its details changed, or when it was just
-	// linked to the clinic (its details may be older than what the clinic pulled).
-	patients, patientRevisions, err := queryPatients(ctx, tx, `
-		SELECT `+patientColumns+`, GREATEST(p.revision, cp.revision) AS changed
-		FROM clinic_patients cp JOIN patients p ON p.id = cp.patient_id
-		WHERE cp.clinic_id = $1 AND GREATEST(p.revision, cp.revision) > $2
-		ORDER BY changed LIMIT $3`,
-		session.ClinicID, since, pullPageSize)
+	patients, patientRevisions, err := queryPatients(ctx, tx, pullPatientsQuery, session.ClinicID, since, pullPageSize)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -426,29 +478,7 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
-	// Clinics get only the current version of each alert (entry). Like patients, an
-	// entry is new to the clinic when one of its versions was received or when its
-	// patient was just linked to the clinic; its revision is the latest of those.
-	// All entries of a patient linked at once share that link's revision, so a page
-	// never ends inside such a group: it takes every entry up to the last revision
-	// of the first pullPageSize entries.
-	alerts, alertRevisions, err := queryMedicalAlerts(ctx, tx, `
-		WITH changes AS (
-			SELECT a.entry_id, GREATEST(max(a.revision), max(cp.revision)) AS changed
-			FROM clinic_patients cp JOIN medical_alerts a ON a.patient_id = cp.patient_id
-			WHERE cp.clinic_id = $1
-			  AND (cp.revision > $2 OR a.entry_id IN (SELECT entry_id FROM medical_alerts WHERE revision > $2))
-			GROUP BY a.entry_id),
-		page AS (
-			SELECT * FROM changes
-			WHERE changed <= (SELECT max(changed) FROM (SELECT changed FROM changes ORDER BY changed LIMIT $3) first))
-		SELECT `+medicalAlertColumns+`, a.changed
-		FROM (SELECT DISTINCT ON (a.entry_id) a.*, page.changed
-		      FROM page JOIN medical_alerts a ON a.entry_id = page.entry_id
-		      WHERE `+isCurrentAlertVersion+`
-		      ORDER BY `+currentAlertOrder+`) a
-		ORDER BY a.changed, a.entry_id`,
-		session.ClinicID, since, pullPageSize)
+	alerts, alertRevisions, err := queryMedicalAlerts(ctx, tx, pullMedicalAlertsQuery, session.ClinicID, since, pullPageSize)
 	if err != nil {
 		return nil, internal(err)
 	}

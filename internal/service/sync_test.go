@@ -8,11 +8,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
@@ -316,6 +320,168 @@ func TestPullDuringPush(t *testing.T) {
 	if len(patients) != 1 || len(treatments) != 1 {
 		t.Fatalf("pulled %d patients and %d treatments in all, want 1 and 1 (first pull: revision %d, %d treatments)",
 			len(patients), len(treatments), during.GetRevision(), len(during.GetTreatments()))
+	}
+}
+
+// The pull queries before they were made index-driven: they read every patient of
+// the clinic on each pull. Kept to check that the new ones return the same.
+const (
+	scanAllPullPatientsQuery = `
+		SELECT ` + patientColumns + `, GREATEST(p.revision, cp.revision) AS changed
+		FROM clinic_patients cp JOIN patients p ON p.id = cp.patient_id
+		WHERE cp.clinic_id = $1 AND GREATEST(p.revision, cp.revision) > $2
+		ORDER BY changed LIMIT $3`
+	scanAllPullMedicalAlertsQuery = `
+		WITH changes AS (
+			SELECT a.entry_id, GREATEST(max(a.revision), max(cp.revision)) AS changed
+			FROM clinic_patients cp JOIN medical_alerts a ON a.patient_id = cp.patient_id
+			WHERE cp.clinic_id = $1
+			  AND (cp.revision > $2 OR a.entry_id IN (SELECT entry_id FROM medical_alerts WHERE revision > $2))
+			GROUP BY a.entry_id),
+		page AS (
+			SELECT * FROM changes
+			WHERE changed <= (SELECT max(changed) FROM (SELECT changed FROM changes ORDER BY changed LIMIT $3) first))
+		SELECT ` + medicalAlertColumns + `, a.changed
+		FROM (SELECT DISTINCT ON (a.entry_id) a.*, page.changed
+		      FROM page JOIN medical_alerts a ON a.entry_id = page.entry_id
+		      WHERE ` + isCurrentAlertVersion + `
+		      ORDER BY ` + currentAlertOrder + `) a
+		ORDER BY a.changed, a.entry_id`
+)
+
+// The pull queries return the same records, in the same order and with the same
+// revisions, as the queries that read every patient of the clinic, from every
+// revision and for any page size.
+func TestPullQueriesMatchFullScan(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	alice := e.sync(e.clinicToken(1, "alice"))
+	bob := e.sync(e.clinicToken(2, "bob"))
+	carol := e.sync(e.clinicToken(3, "carol"))
+	aliceID, bobID, carolID := e.userID("alice"), e.userID("bob"), e.userID("carol")
+	now := time.Now().Add(-time.Hour)
+	at := func(minutes int) time.Time { return now.Add(time.Duration(minutes) * time.Minute) }
+	push := func(client dentalv1connect.SyncServiceClient, req *dentalv1.PushRequest) {
+		t.Helper()
+		res, err := client.Push(ctx, req)
+		if err != nil || len(res.GetRejected()) != 0 {
+			t.Fatalf("push: %v %v", res, err)
+		}
+	}
+
+	sara := testPatient(personCode(7000), "Sara", at(0))
+	reza := testPatient(personCode(7001), "Reza", at(0))
+	mina := testPatient(personCode(7002), "Mina", at(0))
+	// Each clinic records its patients and their alerts.
+	push(alice, &dentalv1.PushRequest{
+		Patients:      []*dentalv1.Patient{sara, mina},
+		MedicalAlerts: []*dentalv1.MedicalAlert{testAlert(1, 1, 0, sara, aliceID, "Penicillin", at(1)), testAlert(2, 2, 0, mina, aliceID, "Latex", at(1))},
+	})
+	push(bob, &dentalv1.PushRequest{
+		Patients:      []*dentalv1.Patient{reza},
+		MedicalAlerts: []*dentalv1.MedicalAlert{testAlert(3, 3, 0, reza, bobID, "Aspirin", at(1))},
+	})
+	// Bob links a patient of Alice's with an older copy, then changes her details and alerts.
+	push(bob, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{testPatient(personCode(7000), "S.", at(-10))}})
+	push(bob, &dentalv1.PushRequest{
+		Patients:      []*dentalv1.Patient{testPatient(personCode(7000), "Sarah", at(2))},
+		MedicalAlerts: []*dentalv1.MedicalAlert{testAlert(4, 1, 1, sara, bobID, "Penicillin and amoxicillin", at(2)), testAlert(5, 5, 0, sara, bobID, "Diabetes", at(2))},
+	})
+	// Carol links a patient that already has alerts, through an alert of her own.
+	push(carol, &dentalv1.PushRequest{MedicalAlerts: []*dentalv1.MedicalAlert{testAlert(6, 6, 0, reza, carolID, "Heart condition", at(3))}})
+	// Changes only Alice's clinic sees, then a removal.
+	push(alice, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{testPatient(personCode(7002), "Mina", at(4))}})
+	removed := testAlert(7, 2, 2, mina, aliceID, "Latex", at(5))
+	removed.Removed = true
+	push(alice, &dentalv1.PushRequest{MedicalAlerts: []*dentalv1.MedicalAlert{removed}})
+
+	// Results change only at a revision: pulling from each one and from just below
+	// it covers every cursor.
+	rows, err := e.deps.DB.Query(ctx, `
+		SELECT r - d FROM (SELECT revision FROM patients UNION SELECT revision FROM clinic_patients
+		                   UNION SELECT revision FROM medical_alerts) revisions (r), (VALUES (0), (1)) offsets (d)
+		UNION SELECT 0 ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cursors, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err = e.deps.DB.Query(ctx, `SELECT id FROM clinics`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clinics, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+	if err != nil || len(clinics) < 3 {
+		t.Fatalf("clinics: %v %v", clinics, err)
+	}
+
+	compared := 0
+	for _, clinic := range clinics {
+		for _, since := range cursors {
+			for _, size := range []int{1, 2, 500} {
+				gotPatients, gotRevisions, err := queryPatients(ctx, e.deps.DB, pullPatientsQuery, clinic, since, size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantPatients, wantRevisions, err := queryPatients(ctx, e.deps.DB, scanAllPullPatientsQuery, clinic, since, size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Equal(gotRevisions, wantRevisions) || !slices.EqualFunc(gotPatients, wantPatients, equalMessages) {
+					t.Fatalf("patients from %d, page %d: %v %v, want %v %v", since, size, gotRevisions, gotPatients, wantRevisions, wantPatients)
+				}
+				gotAlerts, gotRevisions, err := queryMedicalAlerts(ctx, e.deps.DB, pullMedicalAlertsQuery, clinic, since, size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantAlerts, wantRevisions, err := queryMedicalAlerts(ctx, e.deps.DB, scanAllPullMedicalAlertsQuery, clinic, since, size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Equal(gotRevisions, wantRevisions) || !slices.EqualFunc(gotAlerts, wantAlerts, equalMessages) {
+					t.Fatalf("alerts from %d, page %d: %v %v, want %v %v", since, size, gotRevisions, gotAlerts, wantRevisions, wantAlerts)
+				}
+				compared += len(wantPatients) + len(wantAlerts)
+			}
+		}
+	}
+	if compared == 0 {
+		t.Fatal("no record compared")
+	}
+}
+
+func equalMessages[M proto.Message](a, b M) bool {
+	return proto.Equal(a, b)
+}
+
+// Patients and alerts changed in other clinics only are not news to a clinic.
+func TestPullIgnoresOtherClinicsPatients(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	alice := e.sync(e.clinicToken(1, "alice"))
+	bob := e.sync(e.clinicToken(2, "bob"))
+	now := time.Now()
+
+	sara := testPatient(personCode(7000), "Sara", now)
+	if _, err := alice.Push(ctx, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{sara}}); err != nil {
+		t.Fatal(err)
+	}
+	pulled := pullAll(t, alice, 0)
+	if len(pulled.GetPatients()) != 1 {
+		t.Fatalf("pulled %d patients, want 1", len(pulled.GetPatients()))
+	}
+
+	reza := testPatient(personCode(7001), "Reza", now)
+	if _, err := bob.Push(ctx, &dentalv1.PushRequest{
+		Patients:      []*dentalv1.Patient{reza, testPatient(personCode(7002), "Mina", now)},
+		MedicalAlerts: []*dentalv1.MedicalAlert{testAlert(1, 1, 0, reza, e.userID("bob"), "Penicillin", now)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if next := pullAll(t, alice, pulled.GetRevision()); len(next.GetPatients())+len(next.GetMedicalAlerts()) != 0 {
+		t.Fatalf("pulled another clinic's patients: %v", next)
 	}
 }
 
