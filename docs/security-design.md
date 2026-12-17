@@ -295,8 +295,9 @@ and their treatments and appointments are also synced with this server (`SyncSer
 - The latest change wins, record by record (`updated_at`, the client's clock, capped at
   the server's time so a clock running ahead cannot win forever).
 - Pull returns changes after a revision (`sync_revision_seq`). Every synced write takes
-  its revision inside one global advisory lock, so revisions become visible in order
-  and an installation never skips a change.
+  its revision inside one global advisory lock, so revisions become visible in order,
+  and each Pull reads all its queries in one snapshot (a read-only REPEATABLE READ
+  transaction): an installation never skips a change.
 - Any member of any clinic can see a patient's history across clinics by identity
   (`PatientService.GetPatientHistory`). Every view is logged in
   `patient_history_views` (who, which clinic and installation, when), in the same
