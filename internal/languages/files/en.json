@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 109,
+    "version": 110,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -27,7 +27,12 @@
     "employees": "Colleague Management",
     "database": "Database",
     "roles": "Roles and permissions",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "groups": {
+      "finance": "Finance",
+      "colleagues": "Colleagues",
+      "system": "System"
+    }
   },
   "auth": {
     "tabs": {
