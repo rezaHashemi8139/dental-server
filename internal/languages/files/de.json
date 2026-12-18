@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 109,
+    "version": 110,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -27,7 +27,12 @@
     "employees": "Kollegenverwaltung",
     "database": "Datenbank",
     "roles": "Rollen und Berechtigungen",
-    "subscription": "Abonnement"
+    "subscription": "Abonnement",
+    "groups": {
+      "finance": "Finanzen",
+      "colleagues": "Kollegen",
+      "system": "System"
+    }
   },
   "auth": {
     "tabs": {

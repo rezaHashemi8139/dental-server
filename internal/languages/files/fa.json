@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 129,
+    "version": 130,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -27,7 +27,12 @@
     "employees": "مدیریت همکاران",
     "database": "پایگاه داده",
     "roles": "نقش‌ها و دسترسی‌ها",
-    "subscription": "اشتراک"
+    "subscription": "اشتراک",
+    "groups": {
+      "finance": "امور مالی",
+      "colleagues": "همکاران",
+      "system": "سیستم"
+    }
   },
   "auth": {
     "tabs": {
