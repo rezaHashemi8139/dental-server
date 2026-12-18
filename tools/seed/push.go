@@ -19,6 +19,8 @@ type onServer struct {
 	// The current version id of each alert, by entry id.
 	alerts map[string][]byte
 	types  []*dentalv1.TreatmentType
+	// The server's latest copy of each appointment, by id (for moving them).
+	appointmentRecords map[string]*dentalv1.Appointment
 
 	// Counts of what is live (not deleted or removed), for the summary.
 	liveTreatments, liveAlerts, liveAppointments int
@@ -30,7 +32,7 @@ func key(id []byte) string { return hex.EncodeToString(id) }
 func (s *seeder) pullAll(ctx context.Context) (*onServer, error) {
 	have := &onServer{
 		patients: map[string]bool{}, treatments: map[string]bool{}, appointments: map[string]bool{},
-		alerts: map[string][]byte{},
+		alerts: map[string][]byte{}, appointmentRecords: map[string]*dentalv1.Appointment{},
 	}
 	deletedTreatments := map[string]bool{}
 	deletedAppointments := map[string]bool{}
@@ -52,6 +54,7 @@ func (s *seeder) pullAll(ctx context.Context) (*onServer, error) {
 		}
 		for _, a := range res.GetAppointments() {
 			have.appointments[key(a.GetId())] = true
+			have.appointmentRecords[key(a.GetId())] = a
 			deletedAppointments[key(a.GetId())] = a.GetDeletedAt() != nil
 		}
 		for _, a := range res.GetMedicalAlerts() {

@@ -78,7 +78,7 @@ func TestGeneratedCodesAreClearlyFake(t *testing.T) {
 
 // Mobile numbers have 12 digits: no Iranian mobile number does (SEC-F-014).
 func TestMobileNumbersCannotExist(t *testing.T) {
-	ds, err := loadDataset()
+	ds, err := loadDataset("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestDerivedValuesAreStablePerLicense(t *testing.T) {
 
 func testPlan(t *testing.T, now time.Time) (*seeder, *records) {
 	t.Helper()
-	ds, err := loadDataset()
+	ds, err := loadDataset("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ func TestLocalServerURL(t *testing.T) {
 }
 
 func TestPasswords(t *testing.T) {
-	value, err := generatePassword()
+	value, err := generatePassword(generatedPasswordLength)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -458,7 +458,7 @@ func TestRedirectsAreNotFollowed(t *testing.T) {
 // The server stores the MAC addresses in a NOT NULL column and fails with an
 // internal error when none is sent (found in the first run against the dev server).
 func TestMachineInfoHasALocallyAdministeredMAC(t *testing.T) {
-	info := machineInfo(testLicense, defaultAppVersion)
+	info := machineInfo(testLicense, seedHostname, defaultAppVersion)
 	if err := protovalidate.Validate(info); err != nil {
 		t.Fatal(err)
 	}

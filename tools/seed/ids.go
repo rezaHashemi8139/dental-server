@@ -102,10 +102,27 @@ func passportCode(license, key string) string {
 
 // medicalCode is an invented medical council code in a clearly fake shape ("QA-" and
 // 6 digits; SEC-F-013). Codes are unique among accounts on the server, so it is
-// derived from the license too.
+// derived from the license too. For a demo license it is a plain 6-digit number
+// without the prefix (SEC D4, demo-content.md section 3).
 func medicalCode(license, key string) string {
 	sum := digest(license, "medical-code", key)
-	return fmt.Sprintf("%s%06d", fakeMedicalCodePrefix, binary.BigEndian.Uint32(sum[:4])%1_000_000)
+	n := binary.BigEndian.Uint32(sum[:4])
+	if isDemoLicense(license) {
+		return fmt.Sprintf("%06d", demoMedicalCodeMin+n%(1_000_000-demoMedicalCodeMin))
+	}
+	return fmt.Sprintf("%s%06d", fakeMedicalCodePrefix, n%1_000_000)
+}
+
+// demoLicensePrefix marks a demo clinic's license (SEC D7: the hidden marker the
+// demo records are found by). Only such a license gets plain medical codes and a
+// dataset's computer name.
+const demoLicensePrefix = "DEMO-"
+
+// Demo medical codes have 6 digits with no leading zero.
+const demoMedicalCodeMin = 100_000
+
+func isDemoLicense(license string) bool {
+	return strings.HasPrefix(strings.ToUpper(license), demoLicensePrefix)
 }
 
 // accountUsername is the login name of a seeded account, e.g. "qa-seed-001.dr1".

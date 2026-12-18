@@ -12,6 +12,14 @@
 //
 // Running it again creates only what is missing: ids are derived from the clinic
 // license. The dataset and its purpose are described in dataset.json.
+//
+// A demo clinic is built from a demo dataset file kept outside every repository,
+// with a DEMO- license, per-account passwords in an accounts file, and a check
+// that nothing it would create is already on the server:
+//
+//	go run ./tools/seed -dataset <demo file> -clinic-license DEMO-0001 -taken-list <file> -dry-run
+//	go run ./tools/seed -dataset <demo file> -clinic-license DEMO-0001 -taken-list <file> -accounts-file <file>
+//	go run ./tools/seed -dataset <demo file> -clinic-license DEMO-0001 -accounts-file <file> -move-appointments
 package main
 
 import (
@@ -22,7 +30,9 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	"buf.build/go/protovalidate"
@@ -56,7 +66,8 @@ func main() {
 
 type options struct {
 	server, license, passwordFile, passwordDir, appVersion string
-	dryRun                                                 bool
+	dataset, accountsFile, takenList                       string
+	dryRun, moveAppointments                               bool
 }
 
 func parseOptions(args []string) (options, error) {
@@ -68,6 +79,10 @@ func parseOptions(args []string) (options, error) {
 	flags.StringVar(&o.passwordFile, "password-file", "", "file with the test password of an earlier run (first line)")
 	flags.StringVar(&o.passwordDir, "password-dir", "", "folder outside every Git repository where a new test password is written")
 	flags.StringVar(&o.appVersion, "app-version", defaultAppVersion, "desktop app version to present (the server refuses versions it requires updated)")
+	flags.StringVar(&o.dataset, "dataset", "", "dataset file (kept outside every Git repository); empty for the built-in QA dataset")
+	flags.StringVar(&o.accountsFile, "accounts-file", "", "demo datasets: the file outside every Git repository that holds each account's password (written and read only by this tool)")
+	flags.StringVar(&o.takenList, "taken-list", "", "demo datasets: file of the usernames, medical codes and identity codes already on the server, one per line; any match stops the run")
+	flags.BoolVar(&o.moveAppointments, "move-appointments", false, "demo datasets: move the clinic's listed appointments so that day 0 is today; creates nothing")
 	if err := flags.Parse(args); err != nil {
 		return o, err
 	}
@@ -76,6 +91,9 @@ func parseOptions(args []string) (options, error) {
 	}
 	if !licensePattern.MatchString(o.license) || len(o.license) > maxLicenseLength {
 		return o, fmt.Errorf("-clinic-license must be 3-%d letters, digits, '.', '/' or '-'", maxLicenseLength)
+	}
+	if o.dryRun && o.moveAppointments {
+		return o, errors.New("-move-appointments changes the server; it has no dry run")
 	}
 	return o, nil
 }
@@ -91,7 +109,7 @@ type seeder struct {
 	appVersion string
 	now        time.Time
 	c          *client
-	password   *testPassword
+	creds      credentials
 	people     people
 	summary    summary
 	out        io.Writer
@@ -106,25 +124,92 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	ds, err := loadDataset()
+	ds, err := loadDataset(o.dataset)
 	if err != nil {
+		return err
+	}
+	if err := checkLicenseFitsDataset(ds, o.license); err != nil {
 		return err
 	}
 	s := &seeder{
 		ds: ds, license: o.license, appVersion: o.appVersion, now: time.Now(),
 		c: newClient(baseURL, o.appVersion), people: people{}, out: out,
 	}
-	if o.dryRun {
-		return s.dryRun(ctx)
+	if ds.isDemo() {
+		err = s.runDemo(ctx, o)
+	} else {
+		err = s.runQA(ctx, o)
 	}
-	if s.password, err = preparePassword(o.passwordFile, o.passwordDir, o.license, s.now); err != nil {
-		return err
-	}
-	err = s.seed(ctx)
 	if isReason(err, connect.CodeFailedPrecondition, "update_required") {
 		return fmt.Errorf("%w: the server requires a newer desktop app version; pass it with -app-version", err)
 	}
 	return err
+}
+
+// runQA is the QA dataset's run, as it always was.
+func (s *seeder) runQA(ctx context.Context, o options) error {
+	if o.accountsFile != "" || o.takenList != "" || o.moveAppointments {
+		return errors.New("-accounts-file, -taken-list and -move-appointments are for demo datasets only")
+	}
+	if o.dryRun {
+		return s.dryRun(ctx)
+	}
+	password, err := preparePassword(o.passwordFile, o.passwordDir, o.license, s.now)
+	if err != nil {
+		return err
+	}
+	s.creds = password
+	return s.seed(ctx)
+}
+
+// runDemo checks a demo run before anything is sent: the dataset file is outside
+// every repository (SEC D8), the generated codes are sound and none is a QA
+// clinic's (D1, D2, D4), and nothing is already on the server (N-3); a first run
+// needs -taken-list for that.
+func (s *seeder) runDemo(ctx context.Context, o options) error {
+	if o.passwordFile != "" || o.passwordDir != "" {
+		return errors.New("a demo dataset uses -accounts-file, not -password-file or -password-dir")
+	}
+	if dir, err := filepath.Abs(filepath.Dir(o.dataset)); err != nil {
+		return err
+	} else if repo := gitWorkTree(dir); repo != "" {
+		return fmt.Errorf("the demo dataset is inside the Git repository %s: keep it outside every repository (SEC D8)", repo)
+	}
+	if err := s.checkDemoCodes(); err != nil {
+		return err
+	}
+	var taken map[string]bool
+	if o.takenList != "" {
+		var err error
+		if taken, err = readTakenList(o.takenList); err != nil {
+			return err
+		}
+		if err := s.checkTaken(taken); err != nil {
+			return err
+		}
+		fmt.Fprintf(s.out, "None of the run's usernames, medical codes or identity codes is in -taken-list (%d entries).\n", len(taken))
+	}
+	if o.dryRun {
+		if taken == nil {
+			return errors.New("a demo dry run needs -taken-list, to stop on a username or medical-code conflict (SEC N-3)")
+		}
+		return s.dryRun(ctx)
+	}
+	if o.accountsFile == "" {
+		return errors.New("a demo dataset needs -accounts-file (D-051)")
+	}
+	accounts, err := openAccountsFile(o.accountsFile, s.ds, s.username)
+	if err != nil {
+		return err
+	}
+	s.creds = accounts
+	if o.moveAppointments {
+		return s.moveAppointments(ctx)
+	}
+	if !accounts.exists() && taken == nil {
+		return errors.New("the first demo run (no accounts file yet) needs -taken-list, to stop on a conflict before anything is created (SEC N-3)")
+	}
+	return s.seed(ctx)
 }
 
 func (s *seeder) seed(ctx context.Context) (err error) {
@@ -132,7 +217,7 @@ func (s *seeder) seed(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	installation, err := s.register(ctx, clinicInfo(s.ds, s.license, cityID))
+	installation, err := s.register(ctx, clinicInfo(s.ds, s.license, cityID), false)
 	if err != nil {
 		return err
 	}
@@ -158,7 +243,12 @@ func (s *seeder) seed(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	if len(have.types) == 0 {
+	if s.ds.isDemo() {
+		if missing := missingTypeNames(s.ds, have.types); len(missing) > 0 {
+			return fmt.Errorf("the server has no active treatment type named: %s. Add them in the admin panel "+
+				"(demo-content.md section 5) and run again; no patient record was sent yet", strings.Join(missing, ", "))
+		}
+	} else if len(have.types) == 0 {
 		fmt.Fprintln(s.out, "Note: the server has no treatment types, so no treatments are sent. "+
 			"Add some in the admin panel and run again.")
 	}
@@ -215,17 +305,13 @@ func (s *seeder) report(final *onServer) {
 		"(not counting deleted ones), and %d treatment types are on offer.\n",
 		s.license, len(final.patients), final.liveAlerts, final.liveTreatments, final.liveAppointments, len(final.types))
 	s.printAccounts()
-	if s.password.path != "" && s.password.written {
-		fmt.Fprintf(s.out, "The test password of these accounts was written to %s (it is not printed).\n", s.password.path)
-	} else {
-		fmt.Fprintln(s.out, "The accounts use the password from -password-file.")
-	}
+	fmt.Fprintln(s.out, s.creds.reportLine())
 }
 
 func (s *seeder) printAccounts() {
 	fmt.Fprintln(s.out, "Accounts (username: role to give on the desktop app):")
 	for _, a := range s.ds.Accounts {
-		username := accountUsername(s.license, a.Key)
+		username := s.username(a.Key)
 		if !a.SignUp {
 			username = "(no username: cannot log in)"
 		}
@@ -258,28 +344,42 @@ func (s *seeder) dryRun(ctx context.Context) error {
 		"%d treatments (with the server's treatment types), %d appointments, in %d push requests.\n",
 		len(planned.patients), len(planned.alerts), countVersions(planned.alerts), len(planned.treatments),
 		len(planned.appointments), len(pushRequests(planned)))
+	if s.ds.isDemo() {
+		fmt.Fprintf(s.out, "Computer name of the seed installation: %s.\n", s.hostname())
+		fmt.Fprintf(s.out, "No identity, medical code or username equals one of the QA clinics %s and %s.\n", defaultLicense, qaSecondLicense)
+		fmt.Fprintln(s.out, "The server must have these active treatment types (a real run stops if one is missing):")
+		for _, name := range treatmentTypeNames(s.ds) {
+			fmt.Fprintf(s.out, "  %s\n", name)
+		}
+	}
 	s.printAccounts()
 	return nil
 }
 
-// placeholderPlan is the plan with placeholder accounts and one placeholder
-// treatment type, and every request message it leads to.
+// placeholderPlan is the plan with placeholder accounts and placeholder treatment
+// types (one, or one per name a demo dataset uses), and every request message it leads to.
 func (s *seeder) placeholderPlan(cityID uint32) (*records, []proto.Message) {
 	for _, a := range s.ds.Accounts {
 		s.people[a.Key] = stableID(s.license, "placeholder-account", a.Key)
 	}
-	placeholderType := &dentalv1.TreatmentType{Id: stableID(s.license, "placeholder-type", "1"), Name: "placeholder", Active: true}
-	planned := newPlanner(s.ds, s.license, s.now, s.people, []*dentalv1.TreatmentType{placeholderType}).build()
+	types := []*dentalv1.TreatmentType{{Id: stableID(s.license, "placeholder-type", "1"), Name: "placeholder", Active: true}}
+	if s.ds.isDemo() {
+		types = nil
+		for _, name := range treatmentTypeNames(s.ds) {
+			types = append(types, &dentalv1.TreatmentType{Id: stableID(s.license, "placeholder-type", name), Name: name, Active: true})
+		}
+	}
+	planned := newPlanner(s.ds, s.license, s.now, s.people, types).build()
 
 	examplePassword := "Placeholder1"
 	clinic := clinicInfo(s.ds, s.license, cityID)
 	owner := s.ds.account(ownerKey)
 	messages := []proto.Message{
 		&dentalv1.RegisterRequest{
-			Machine: machineInfo(s.license, s.appVersion),
+			Machine: machineInfo(s.license, s.hostname(), s.appVersion),
 			Target:  &dentalv1.RegisterRequest_Clinic{Clinic: clinic},
 			Owner: &dentalv1.RegisterRequest_NewOwner{NewOwner: &dentalv1.NewOwner{
-				Username: accountUsername(s.license, ownerKey), Password: examplePassword, FullName: owner.FullName,
+				Username: s.username(ownerKey), Password: examplePassword, FullName: owner.FullName,
 				Phone: owner.Phone, Identity: s.ownerIdentity(), Email: owner.Email,
 			}},
 		},
@@ -295,7 +395,7 @@ func (s *seeder) placeholderPlan(cityID uint32) (*records, []proto.Message) {
 		messages = append(messages, create)
 		if a.SignUp {
 			messages = append(messages, &dentalv1.SignUpRequest{
-				Username: accountUsername(s.license, a.Key), Password: examplePassword, FullName: a.FullName,
+				Username: s.username(a.Key), Password: examplePassword, FullName: a.FullName,
 				Identity: s.accountIdentity(a.Key), Phone: a.Phone, Email: a.Email,
 			})
 		}
@@ -304,6 +404,81 @@ func (s *seeder) placeholderPlan(cityID uint32) (*records, []proto.Message) {
 		messages = append(messages, request)
 	}
 	return planned, messages
+}
+
+// moveAppointments moves the demo clinic's listed appointments so that day 0 of
+// the dataset is today (D-052): it logs in as the owner from the accounts file,
+// finds the accounts without creating any, and sends again only the listed
+// appointments that are not where today's plan puts them. Nothing else is created
+// or changed; treatments keep their dates.
+func (s *seeder) moveAppointments(ctx context.Context) (err error) {
+	cityID, err := s.cityID(ctx)
+	if err != nil {
+		return err
+	}
+	installation, err := s.register(ctx, clinicInfo(s.ds, s.license, cityID), true)
+	if err != nil {
+		return err
+	}
+	login, err := s.login(ctx, installation)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+		defer cancel()
+		if deactivateErr := s.deactivate(cleanupCtx); deactivateErr != nil {
+			err = errors.Join(err, fmt.Errorf("deactivate the seed installation: %w", deactivateErr))
+			return
+		}
+		fmt.Fprintln(s.out, "Deactivated the seed installation (its device slot is free again).")
+	}()
+
+	if err := s.findAccounts(ctx, login.GetUser().GetId()); err != nil {
+		return err
+	}
+	have, err := s.pullAll(ctx)
+	if err != nil {
+		return err
+	}
+	planned := newPlanner(s.ds, s.license, s.now, s.people, have.types).build()
+	moves, inPlace, absent := appointmentsToMove(planned.appointments, have.appointmentRecords, s.now)
+	if err := s.push(ctx, pushRequests(&records{appointments: moves})); err != nil {
+		return err
+	}
+	today := s.now.In(clinicTime).Format(time.DateOnly)
+	fmt.Fprintf(s.out, "Appointments of clinic %s for %s: %d moved, %d already in place, %d not on the server "+
+		"(run the seed without -move-appointments to create them); %d rejected.\n",
+		s.license, today, len(moves)-s.summary.rejected, inPlace, absent, s.summary.rejected)
+	return nil
+}
+
+// findAccounts looks up every account of the dataset by its identity code; each
+// must exist and be a member of the clinic. It creates and changes nothing.
+func (s *seeder) findAccounts(ctx context.Context, ownerID []byte) error {
+	s.people[ownerKey] = ownerID
+	listed, err := s.c.member.ListMembers(ctx, &dentalv1.ListMembersRequest{IncludeEnded: true})
+	if err != nil {
+		return fmt.Errorf("list members: %w", err)
+	}
+	members := map[string]bool{}
+	for _, m := range listed.GetMembers() {
+		members[key(m.GetUser().GetId())] = true
+	}
+	for _, a := range s.ds.Accounts {
+		if a.Key == ownerKey {
+			continue
+		}
+		found, err := s.c.member.FindUser(ctx, &dentalv1.FindUserRequest{Identity: s.accountIdentity(a.Key)})
+		if err != nil {
+			return fmt.Errorf("find the account %s (run the seed without -move-appointments first): %w", a.Key, err)
+		}
+		if !members[key(found.GetUser().GetId())] {
+			return fmt.Errorf("the account %s is not a member of clinic %s: stopped", a.Key, s.license)
+		}
+		s.people[a.Key] = found.GetUser().GetId()
+	}
+	return nil
 }
 
 func countVersions(chains []alertChain) int {

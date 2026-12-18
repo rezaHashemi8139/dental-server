@@ -17,9 +17,27 @@ const (
 	minPasswordLength       = 8
 )
 
-// testPassword is the password of every seeded account that can log in. It is
-// never printed or logged; a generated one is written to a file outside any Git
-// repository, so it cannot be committed by accident.
+// credentials hold the passwords of the seeded accounts. No implementation ever
+// prints or logs a password, or puts one in an error message.
+type credentials interface {
+	// known is the account's password when this run knows it.
+	known(key string) string
+	// issue gives the account a password for its sign-up, saved before it is used.
+	issue(key string) (string, error)
+	// withdraw forgets the password issue gave the account in this run, when the
+	// server refused the account.
+	withdraw(key string) error
+	// strict: stop on any account conflict instead of noting it (demo, SEC N-3).
+	strict() bool
+	// file is where the passwords are written, or "".
+	file() string
+	// reportLine says where the passwords are, never what they are.
+	reportLine() string
+}
+
+// testPassword is the password of every seeded account that can log in (the QA
+// dataset). It is never printed or logged; a generated one is written to a file
+// outside any Git repository, so it cannot be committed by accident.
 type testPassword struct {
 	value string
 	// Where a generated password is written; empty when it was read from a file.
@@ -49,12 +67,42 @@ func preparePassword(passwordFile, passwordDir, license string, now time.Time) (
 	if repo := gitWorkTree(dir); repo != "" {
 		return nil, fmt.Errorf("-password-dir %s is inside the Git repository %s: choose a folder outside every repository", dir, repo)
 	}
-	value, err := generatePassword()
+	value, err := generatePassword(generatedPasswordLength)
 	if err != nil {
 		return nil, err
 	}
 	name := fmt.Sprintf("%s-%s.password", accountUsername(license, "seed"), now.Format("20060102-150405"))
 	return &testPassword{value: value, path: filepath.Join(dir, name)}, nil
+}
+
+// The one password is every account's.
+func (p *testPassword) known(string) string { return p.value }
+
+func (p *testPassword) issue(string) (string, error) {
+	if err := p.save(); err != nil {
+		return "", err
+	}
+	return p.value, nil
+}
+
+// withdraw removes the password file when the owner was refused: no account has
+// the password then (later accounts are only noted, never withdrawn).
+func (p *testPassword) withdraw(key string) error {
+	if key != ownerKey {
+		return nil
+	}
+	return p.discard()
+}
+
+func (p *testPassword) strict() bool { return false }
+
+func (p *testPassword) file() string { return p.path }
+
+func (p *testPassword) reportLine() string {
+	if p.path != "" && p.written {
+		return fmt.Sprintf("The test password of these accounts was written to %s (it is not printed).", p.path)
+	}
+	return "The accounts use the password from -password-file."
 }
 
 // save writes a generated password to its file, once, never overwriting a file.
@@ -110,9 +158,9 @@ func readPassword(path string) (string, error) {
 	return value, nil
 }
 
-func generatePassword() (string, error) {
+func generatePassword(length int) (string, error) {
 	for {
-		b := make([]byte, generatedPasswordLength)
+		b := make([]byte, length)
 		if _, err := rand.Read(b); err != nil {
 			return "", fmt.Errorf("generate a password: %w", err)
 		}

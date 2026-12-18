@@ -4,8 +4,8 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"os"
 
 	dentalv1 "dental-server/gen/dental/v1"
 )
@@ -19,15 +19,32 @@ var datasetJSON []byte
 // ownerKey is the account that registers the clinic and owns it.
 const ownerKey = "owner"
 
+// Dataset kinds. The QA dataset (embedded, the default) holds edge cases and random
+// treatments and appointments; a demo dataset (a file kept outside every repository,
+// SEC D8) holds only ordinary data, with every treatment and appointment listed.
+const (
+	datasetKindQA   = ""
+	datasetKindDemo = "demo"
+)
+
 type dataset struct {
-	Comment        string        `json:"comment"`
-	Clinic         clinicData    `json:"clinic"`
-	Accounts       []accountData `json:"accounts"`
-	Fillers        fillers       `json:"fillers"`
-	TreatmentNotes []string      `json:"treatmentNotes"`
-	ToothRules     []toothRule   `json:"toothRules"`
-	Patients       []patientData `json:"patients"`
+	Comment string `json:"comment"`
+	// datasetKindQA or datasetKindDemo.
+	Kind string `json:"kind"`
+	// The seed installation's computer name (shown on treatments and alert
+	// versions); demo licenses only. Empty for seedHostname.
+	ComputerName string `json:"computerName"`
+	// The first line of the demo accounts file (column titles, product content).
+	AccountsFileHeader string        `json:"accountsFileHeader"`
+	Clinic             clinicData    `json:"clinic"`
+	Accounts           []accountData `json:"accounts"`
+	Fillers            fillers       `json:"fillers"`
+	TreatmentNotes     []string      `json:"treatmentNotes"`
+	ToothRules         []toothRule   `json:"toothRules"`
+	Patients           []patientData `json:"patients"`
 }
+
+func (ds *dataset) isDemo() bool { return ds.Kind == datasetKindDemo }
 
 type clinicData struct {
 	Name         string  `json:"name"`
@@ -57,6 +74,46 @@ type accountData struct {
 	SignUp bool `json:"signUp"`
 	// The role to give on the desktop app (documentation only: roles are local).
 	DesktopRole string `json:"desktopRole"`
+	// The login name. Empty for "<license>.<key>" (the QA dataset); a demo dataset
+	// names every one.
+	Username string `json:"username"`
+	// The person's job, for the demo accounts file.
+	RoleTitle string `json:"roleTitle"`
+	// A doctor's working hours for listed treatments: shiftMorning, shiftEvening, or
+	// empty for either.
+	Shift string `json:"shift"`
+}
+
+// Working shifts of the invented clinic (accountData.Shift).
+const (
+	shiftMorning = "morning"
+	shiftEvening = "evening"
+)
+
+// treatmentData is one treatment listed in a demo dataset.
+type treatmentData struct {
+	// Days before the run; a Friday moves to the Thursday before.
+	DaysAgo int `json:"daysAgo"`
+	// The exact name of an active treatment type on the server.
+	Type string `json:"type"`
+	// FDI codes, sorted and comma-separated, or empty.
+	Teeth string `json:"teeth"`
+	// Treatment.procedure (the "description" of the desktop's treatment form), or empty.
+	Description string `json:"description"`
+	// The account key of the doctor who performed and recorded it.
+	Doctor string `json:"doctor"`
+}
+
+// appointmentData is one appointment listed in a demo dataset.
+type appointmentData struct {
+	// 0 for the day of the run, 1-maxWorkday for the next working days (Fridays skipped).
+	Workday int `json:"workday"`
+	// "HH:MM", Iran time.
+	Time string `json:"time"`
+	// The account key of the doctor.
+	Doctor string `json:"doctor"`
+	// The account key of who booked it; empty for the receptionist, now and then the owner.
+	BookedBy string `json:"bookedBy"`
 }
 
 // fillers are paragraphs repeated to reach an exact length (long-content tests).
@@ -118,6 +175,9 @@ type patientData struct {
 	TodayAppointments     int  `json:"todayAppointments"`
 	FutureAppointments    int  `json:"futureAppointments"`
 	CancelledAppointments int  `json:"cancelledAppointments"`
+	// Demo datasets: every treatment and appointment, instead of the counts above.
+	TreatmentList   []treatmentData   `json:"treatmentList"`
+	AppointmentList []appointmentData `json:"appointmentList"`
 }
 
 var genders = map[string]dentalv1.Gender{
@@ -151,41 +211,65 @@ var alertSeverities = map[string]dentalv1.MedicalAlertSeverity{
 	"critical": dentalv1.MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_CRITICAL,
 }
 
-// loadDataset reads the embedded dataset and checks what the protos cannot:
-// unknown fields, unique keys, known enum names and the accounts the seed needs.
-func loadDataset() (*dataset, error) {
-	decoder := json.NewDecoder(bytes.NewReader(datasetJSON))
+// loadDataset reads the dataset (the embedded QA dataset when path is empty, else
+// the file at path) and checks what the protos cannot: unknown fields, unique
+// keys, known enum names and the accounts the seed needs; for a demo dataset also
+// the rules of checkDemoDataset.
+func loadDataset(path string) (*dataset, error) {
+	data, name := datasetJSON, "dataset.json"
+	if path != "" {
+		var err error
+		if data, err = os.ReadFile(path); err != nil {
+			return nil, fmt.Errorf("-dataset: %w", err)
+		}
+		name = path
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	var ds dataset
 	if err := decoder.Decode(&ds); err != nil {
-		return nil, fmt.Errorf("dataset.json: %w", err)
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	if ds.Kind != datasetKindQA && ds.Kind != datasetKindDemo {
+		return nil, fmt.Errorf("%s: unknown kind %q", name, ds.Kind)
 	}
 
 	accounts := map[string]bool{}
 	for _, a := range ds.Accounts {
 		if accounts[a.Key] {
-			return nil, fmt.Errorf("dataset.json: account %q appears twice", a.Key)
+			return nil, fmt.Errorf("%s: account %q appears twice", name, a.Key)
 		}
 		accounts[a.Key] = true
 	}
-	for _, key := range []string{ownerKey, "dr1", "dr2", "reception", "assistant", "manager", "visiting"} {
+	required := []string{ownerKey, "dr1", "dr2", "reception", "assistant", "manager", "visiting"}
+	if ds.isDemo() {
+		// The owner registers the clinic; the others record the alerts (planner.alerts).
+		required = []string{ownerKey, "dr1", "dr2", "assistant"}
+	}
+	for _, key := range required {
 		if !accounts[key] {
-			return nil, fmt.Errorf("dataset.json: account %q is missing", key)
+			return nil, fmt.Errorf("%s: account %q is missing", name, key)
 		}
 	}
 
 	patients := map[string]bool{}
 	for _, p := range ds.Patients {
 		if patients[p.Key] {
-			return nil, fmt.Errorf("dataset.json: patient %q appears twice", p.Key)
+			return nil, fmt.Errorf("%s: patient %q appears twice", name, p.Key)
 		}
 		patients[p.Key] = true
 		if err := checkPatientNames(p); err != nil {
 			return nil, err
 		}
 	}
+	if ds.isDemo() {
+		if err := checkDemoDataset(&ds); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		return &ds, nil
+	}
 	if len(ds.TreatmentNotes) == 0 {
-		return nil, errors.New("dataset.json: treatmentNotes is empty")
+		return nil, fmt.Errorf("%s: treatmentNotes is empty", name)
 	}
 	return &ds, nil
 }

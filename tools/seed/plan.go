@@ -84,6 +84,12 @@ func (p *planner) build() *records {
 		patient := p.patient(data)
 		r.patients = append(r.patients, patient)
 		r.alerts = append(r.alerts, p.alerts(data, patient.GetId())...)
+		if p.ds.isDemo() {
+			// Demo datasets list every treatment and appointment (demo-content.md).
+			r.treatments = append(r.treatments, p.listedTreatments(data, patient.GetId())...)
+			r.appointments = append(r.appointments, p.listedAppointments(data, patient.GetId())...)
+			continue
+		}
 		if len(p.activeTypes) > 0 {
 			r.treatments = append(r.treatments, p.treatments(i, data, patient.GetId())...)
 		}
