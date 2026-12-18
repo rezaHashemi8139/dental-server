@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 110,
+    "version": 111,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -442,6 +442,7 @@
     "back": "Patient list",
     "edit": "Edit details",
     "notGiven": "Not given",
+    "otherDetailsTitle": "Other details",
     "columns": {
       "name": "Name",
       "mobile": "Mobile number"
@@ -499,15 +500,14 @@
       "back": "Back to patient",
       "treatments": {
         "title": "Treatment record",
-        "summary": "Record a new treatment, or see all of the patient's treatments in this clinic and in other clinics.",
         "open": "View treatment record",
         "description": "All of the patient's treatments, newest first. Who recorded a treatment and its fee are shown only for this clinic's treatments. Other clinics' treatments are read from the server, and your view is recorded with your name and this clinic.",
         "thisClinic": "This clinic"
       },
       "finance": {
         "title": "Financial record",
-        "summary": "Record a payment or a refund, or see the patient's debts and payments.",
-        "open": "View financial record"
+        "open": "View financial record",
+        "sectionTitle": "Finances"
       }
     },
     "alerts": {
@@ -516,8 +516,14 @@
       "add": "New alert",
       "edit": "Edit",
       "remove": "Remove",
+      "editNamed": "Edit “{{title}}”",
+      "removeNamed": "Remove “{{title}}”",
       "empty": "No medical alerts recorded.",
       "recordedOn": "Recorded on {{date}}",
+      "collapse": "Hide details",
+      "hasDetails": "has details",
+      "moreInfo": "More information alerts: {{count}}",
+      "criticalCount": "Critical alerts: {{count}}",
       "dialog": {
         "addTitle": "New medical alert",
         "editTitle": "Edit medical alert"

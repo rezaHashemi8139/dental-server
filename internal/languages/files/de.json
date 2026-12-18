@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 110,
+    "version": 111,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -442,6 +442,7 @@
     "back": "Patientenliste",
     "edit": "Angaben bearbeiten",
     "notGiven": "Nicht angegeben",
+    "otherDetailsTitle": "Weitere Angaben",
     "columns": {
       "name": "Name",
       "mobile": "Mobilnummer"
@@ -499,15 +500,14 @@
       "back": "Zurück zum Patienten",
       "treatments": {
         "title": "Behandlungsakte",
-        "summary": "Erfassen Sie eine neue Behandlung oder sehen Sie alle Behandlungen des Patienten in dieser und in anderen Praxen.",
         "open": "Behandlungsakte anzeigen",
         "description": "Alle Behandlungen des Patienten, die neuesten zuerst. Wer eine Behandlung erfasst hat und ihre Gebühr werden nur für Behandlungen dieser Praxis angezeigt. Behandlungen anderer Praxen werden vom Server gelesen; Ihr Abruf wird mit Ihrem Namen und dieser Praxis protokolliert.",
         "thisClinic": "Diese Praxis"
       },
       "finance": {
         "title": "Finanzakte",
-        "summary": "Erfassen Sie eine Zahlung oder Erstattung oder sehen Sie die Schulden und Zahlungen des Patienten.",
-        "open": "Finanzakte anzeigen"
+        "open": "Finanzakte anzeigen",
+        "sectionTitle": "Finanzen"
       }
     },
     "alerts": {
@@ -516,8 +516,14 @@
       "add": "Neuer Warnhinweis",
       "edit": "Bearbeiten",
       "remove": "Entfernen",
+      "editNamed": "„{{title}}“ bearbeiten",
+      "removeNamed": "„{{title}}“ entfernen",
       "empty": "Keine medizinischen Warnhinweise erfasst.",
       "recordedOn": "Erfasst am {{date}}",
+      "collapse": "Details ausblenden",
+      "hasDetails": "mit Details",
+      "moreInfo": "Weitere Informationshinweise: {{count}}",
+      "criticalCount": "Kritische Hinweise: {{count}}",
       "dialog": {
         "addTitle": "Neuer medizinischer Warnhinweis",
         "editTitle": "Medizinischen Warnhinweis bearbeiten"
