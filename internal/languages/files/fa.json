@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 130,
+    "version": 131,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -511,6 +511,8 @@
       "add": "هشدار جدید",
       "edit": "ویرایش",
       "remove": "حذف",
+      "editNamed": "ویرایش «{{title}}»",
+      "removeNamed": "حذف «{{title}}»",
       "empty": "هشدار پزشکی‌ای ثبت نشده است.",
       "recordedOn": "تاریخ ثبت: {{date}}",
       "collapse": "بستن جزئیات",

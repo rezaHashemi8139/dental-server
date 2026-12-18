@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 110,
+    "version": 111,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -511,6 +511,8 @@
       "add": "New alert",
       "edit": "Edit",
       "remove": "Remove",
+      "editNamed": "Edit “{{title}}”",
+      "removeNamed": "Remove “{{title}}”",
       "empty": "No medical alerts recorded.",
       "recordedOn": "Recorded on {{date}}",
       "collapse": "Hide details",
