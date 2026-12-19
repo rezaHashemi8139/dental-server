@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 113,
+    "version": 114,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -749,6 +749,8 @@
       "otherSub": "You enter the amount",
       "required": "This visit has fees; choose one of the options.",
       "optionalHint": "This visit has no fees; leave this empty if the patient paid nothing.",
+      "nothingOwed": "The patient owes nothing.",
+      "nothingOwedCredit": "The patient owes nothing and has a credit of {{amount}}.",
       "over": "This is {{extra}} more than the total owed.",
       "advance": "Record the extra as an advance payment",
       "advanceRequired": "To save this amount, tick this box or lower the amount.",
@@ -756,6 +758,7 @@
     },
     "bill": {
       "debtBefore": "Earlier debt",
+      "creditBefore": "Earlier credit",
       "visitFees": "This visit's fees",
       "paidNow": "Paid today",
       "due": "Amount due",
@@ -798,15 +801,15 @@
       "payOwed": "No payment; {{amount}} owed",
       "paid": "Paid {{amount}}, {{method}}",
       "paidAdvance": "Paid {{amount}}, {{method}}, including {{extra}} advance",
-      "next": "Next appointment: {{date}} at {{time}}",
+      "next": "Next appointment: {{date}} at {{time}}, {{doctor}}",
       "nextIncomplete": "Next appointment: incomplete",
       "noNext": "Next appointment: not booked",
-      "done": "{{time}} appointment: \"Done\""
+      "done": "{{time}} appointment ({{doctor}}): \"Done\""
     },
     "nothing": "Nothing entered yet. Enter at least a treatment, a payment or the next appointment.",
     "onlyDone": "Nothing else entered; only the appointment will be marked done.",
-    "markDone": "Mark the {{time}} appointment as done",
-    "markDoneShort": "{{time}} appointment done",
+    "markDone": "Mark today's {{time}} appointment ({{doctor}}) as done",
+    "markDoneShort": "{{time}} appointment ({{doctor}}) done",
     "alreadyDone": "The {{time}} appointment is already done.",
     "errorsBar": "Not saved: fix {{count}} items. Nothing was saved.",
     "firstError": "Go to the first one",

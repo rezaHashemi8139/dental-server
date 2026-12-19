@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 113,
+    "version": 114,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -749,6 +749,8 @@
       "otherSub": "Betrag selbst eingeben",
       "required": "Dieser Besuch hat Gebühren; eine Option wählen.",
       "optionalHint": "Dieser Besuch hat keine Gebühren; leer lassen, wenn nichts bezahlt wurde.",
+      "nothingOwed": "Der Patient schuldet nichts.",
+      "nothingOwedCredit": "Der Patient schuldet nichts und hat ein Guthaben von {{amount}}.",
       "over": "Das sind {{extra}} mehr als die Gesamtschuld.",
       "advance": "Überschuss als Vorauszahlung erfassen",
       "advanceRequired": "Zum Speichern dieses Betrags ankreuzen oder den Betrag senken.",
@@ -756,6 +758,7 @@
     },
     "bill": {
       "debtBefore": "Bisherige Schuld",
+      "creditBefore": "Bisheriges Guthaben",
       "visitFees": "Gebühren dieses Besuchs",
       "paidNow": "Heute bezahlt",
       "due": "Fällig",
@@ -798,15 +801,15 @@
       "payOwed": "Keine Zahlung; offen {{amount}}",
       "paid": "Bezahlt {{amount}}, {{method}}",
       "paidAdvance": "Bezahlt {{amount}}, {{method}}, davon {{extra}} Vorauszahlung",
-      "next": "Nächster Termin: {{date}} um {{time}}",
+      "next": "Nächster Termin: {{date}} um {{time}}, {{doctor}}",
       "nextIncomplete": "Nächster Termin: unvollständig",
       "noNext": "Nächster Termin: wird nicht gebucht",
-      "done": "Termin {{time}}: „Erledigt“"
+      "done": "Termin {{time}} ({{doctor}}): „Erledigt“"
     },
     "nothing": "Noch nichts eingegeben. Mindestens eine Behandlung, Zahlung oder den nächsten Termin eingeben.",
     "onlyDone": "Sonst nichts eingegeben; nur der Termin wird als erledigt markiert.",
-    "markDone": "Termin um {{time}} als erledigt markieren",
-    "markDoneShort": "Termin {{time}} erledigt",
+    "markDone": "Heutigen Termin um {{time}} ({{doctor}}) als erledigt markieren",
+    "markDoneShort": "Termin {{time}} ({{doctor}}) erledigt",
     "alreadyDone": "Der Termin um {{time}} ist bereits erledigt.",
     "errorsBar": "Nicht gespeichert: {{count}} Angaben korrigieren. Nichts wurde gespeichert.",
     "firstError": "Zur ersten",
