@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 114,
+    "version": 115,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -705,8 +705,8 @@
     "cancel": "Cancel",
     "fromAppointment": "Appointment {{date}} at {{time}}, {{doctor}}",
     "back": {
-      "home": "Back to home",
-      "patient": "Back to the patient"
+      "home": "Back to home from {{name}}'s visit",
+      "patient": "Back to {{name}}'s record"
     },
     "hiddenParts": "Your role does not record: {{parts}}.",
     "parts": {

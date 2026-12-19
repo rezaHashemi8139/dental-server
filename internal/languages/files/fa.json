@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 135,
+    "version": 136,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -705,8 +705,8 @@
     "cancel": "انصراف",
     "fromAppointment": "نوبت {{date}}، ساعت {{time}}، {{doctor}}",
     "back": {
-      "home": "بازگشت به صفحه اصلی",
-      "patient": "بازگشت به پرونده‌ی بیمار"
+      "home": "بازگشت به صفحه اصلی از ویزیت {{name}}",
+      "patient": "بازگشت به پرونده‌ی {{name}}"
     },
     "hiddenParts": "نقش شما این‌ها را ثبت نمی‌کند: {{parts}}.",
     "parts": {

@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 114,
+    "version": 115,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -705,8 +705,8 @@
     "cancel": "Abbrechen",
     "fromAppointment": "Termin {{date}} um {{time}}, {{doctor}}",
     "back": {
-      "home": "Zurück zur Startseite",
-      "patient": "Zurück zum Patienten"
+      "home": "Zurück zur Startseite aus dem Besuch von {{name}}",
+      "patient": "Zurück zur Akte von {{name}}"
     },
     "hiddenParts": "Ihre Rolle erfasst nicht: {{parts}}.",
     "parts": {
