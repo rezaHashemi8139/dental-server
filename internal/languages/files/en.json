@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 112,
+    "version": 113,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -572,7 +572,9 @@
       "identityTaken": "A patient with this identification code already exists.",
       "historyNotFound": "No clinic has a patient with this identification code.",
       "historyNeedsServer": "Seeing a patient's history in other clinics needs a connection to the server."
-    }
+    },
+    "fatherShort": "Child of {{name}}",
+    "fileShort": "File {{number}}"
   },
   "pagination": {
     "label": "Pagination",
@@ -658,6 +660,7 @@
     "edit": "Edit appointment",
     "cancel": "Cancel appointment",
     "today": "Today's appointments",
+    "todayAt": "Today's appointment at {{time}}",
     "onDay": "Appointments on {{date}}",
     "homeDescription": "This clinic's appointments on the day picked in the calendar.",
     "patientDescription": "The patient's appointments at this clinic, from today on.",
@@ -686,6 +689,152 @@
       "inPast": "An appointment cannot be earlier than now.",
       "invalidDoctor": "The chosen doctor is not valid.",
       "notFound": "This appointment was not found."
+    },
+    "status": {
+      "done": "Done"
+    },
+    "closeVisit": "Close {{name}}'s visit",
+    "setNotDone": "Set back to not done",
+    "setNotDoneHint": "On saving, this appointment is not done again. The treatments, fees and payments already recorded do not change."
+  },
+  "visitCloseout": {
+    "title": "Close visit",
+    "save": "Save visit",
+    "saving": "Saving...",
+    "saveShortcut": "Save every part together (Ctrl+Enter)",
+    "cancel": "Cancel",
+    "fromAppointment": "Appointment {{date}} at {{time}}, {{doctor}}",
+    "back": {
+      "home": "Back to home",
+      "patient": "Back to the patient"
+    },
+    "hiddenParts": "Your role does not record: {{parts}}.",
+    "parts": {
+      "treatments": "treatments",
+      "payment": "payments",
+      "next": "the next appointment",
+      "done": "marking today's appointment done"
+    },
+    "today": {
+      "title": "Already recorded today",
+      "noFeeHere": "No fee on this computer",
+      "noCharge": "No charge",
+      "upcoming": "Upcoming appointment:",
+      "payment": "Paid {{amount}}, {{method}}"
+    },
+    "treatments": "Treatments",
+    "row": "Treatment {{n}}",
+    "addRow": "Add treatment",
+    "removeRow": "Remove treatment {{n}}",
+    "maxRows": "A visit records at most {{max}} treatments.",
+    "toothHint": "FDI number, such as 36 or 11,12. Or pick on the chart.",
+    "toothInvalid": "Write the tooth as an FDI number, such as 36 or 11,12.",
+    "timeInvalid": "Write the time in 24-hour form, such as 17:30.",
+    "chartToggle": "Pick on the tooth chart",
+    "chartHint": "The patient's right is on the left of the picture. Pick a tooth again to remove it.",
+    "noCharge": "No charge",
+    "feeOrNoCharge": "Enter a fee or tick \"No charge\".",
+    "feeByOthers": "A colleague with finance access records this treatment's fee.",
+    "discountToggle": "Discount",
+    "details": "Description and notes",
+    "duplicate": "Possible duplicate: \"{{type}}\" for tooth {{tooth}} was already recorded today. If this is another treatment, go on.",
+    "pay": {
+      "title": "Payment",
+      "question": "How much did the patient pay today?",
+      "full": "Full amount",
+      "todayOnly": "Today's fees only",
+      "none": "No payment",
+      "other": "Other amount",
+      "noneSub": "The whole amount stays owed",
+      "otherSub": "You enter the amount",
+      "required": "This visit has fees; choose one of the options.",
+      "optionalHint": "This visit has no fees; leave this empty if the patient paid nothing.",
+      "over": "This is {{extra}} more than the total owed.",
+      "advance": "Record the extra as an advance payment",
+      "advanceRequired": "To save this amount, tick this box or lower the amount.",
+      "more": "Payment date, time and notes"
+    },
+    "bill": {
+      "debtBefore": "Earlier debt",
+      "visitFees": "This visit's fees",
+      "paidNow": "Paid today",
+      "due": "Amount due",
+      "remaining": "Remaining debt after saving",
+      "credit": "Patient credit after saving",
+      "settled": "Balance after saving: 0, settled",
+      "notChosen": "Not chosen"
+    },
+    "next": {
+      "title": "Next appointment",
+      "note": "Optional. With no date, no appointment is booked. Type the time yourself; the list beside shows that day's appointments.",
+      "in1w": "In 1 week",
+      "in2w": "In 2 weeks",
+      "in1m": "In 1 month",
+      "quickGroup": "Quick dates, from today",
+      "friday": "It is a Friday; it can be saved, but check the clinic is open.",
+      "holiday": "It is a public holiday; it can be saved, but check the clinic is open.",
+      "timeRequired": "Enter the time or clear the date.",
+      "dateRequired": "Pick the date or clear the time.",
+      "clash": "{{doctor}} already has an appointment at {{time}} that day. If that is intended, go on.",
+      "hasFuture": "This patient already has an appointment: {{when}}. You can still book another."
+    },
+    "day": {
+      "title": "{{doctor}}'s appointments, {{date}}",
+      "allTitle": "All appointments, {{date}}",
+      "pick": "Pick a date to see that day's appointments here.",
+      "empty": "{{doctor}} has no other appointment that day.",
+      "emptyAll": "No other appointment that day.",
+      "new": "New appointment",
+      "offline": "No server connection; appointments booked on other computers may be missing."
+    },
+    "sum": {
+      "toggle": "Summary",
+      "pending": "{{count}} incomplete",
+      "treatments": "{{count}} treatments",
+      "treatmentsAmount": "{{count}} treatments, {{amount}}",
+      "noTreatments": "Treatment: not saved",
+      "payNotChosen": "Payment: not chosen yet",
+      "payNotSaved": "Payment: not saved",
+      "payOwed": "No payment; {{amount}} owed",
+      "paid": "Paid {{amount}}, {{method}}",
+      "paidAdvance": "Paid {{amount}}, {{method}}, including {{extra}} advance",
+      "next": "Next appointment: {{date}} at {{time}}",
+      "nextIncomplete": "Next appointment: incomplete",
+      "noNext": "Next appointment: not booked",
+      "done": "{{time}} appointment: \"Done\""
+    },
+    "nothing": "Nothing entered yet. Enter at least a treatment, a payment or the next appointment.",
+    "onlyDone": "Nothing else entered; only the appointment will be marked done.",
+    "markDone": "Mark the {{time}} appointment as done",
+    "markDoneShort": "{{time}} appointment done",
+    "alreadyDone": "The {{time}} appointment is already done.",
+    "errorsBar": "Not saved: fix {{count}} items. Nothing was saved.",
+    "firstError": "Go to the first one",
+    "saveFailed": "The visit was not saved; no part of it was stored.",
+    "leave": {
+      "title": "Leave closing the visit?",
+      "desc": "What you entered will not be saved: {{parts}}.",
+      "keep": "Keep editing",
+      "discard": "Discard"
+    },
+    "saved": {
+      "title": "{{name}}'s visit was saved",
+      "openRecord": "Open the record",
+      "close": "Close"
+    }
+  },
+  "closeout": {
+    "errors": {
+      "denied": "Your role does not have \"{{permission}}\". Ask the clinic's owner to give your role this permission.",
+      "expired": "This page is no longer valid. Close it and open it again; nothing was saved.",
+      "patientGone": "This patient is no longer on this computer.",
+      "tooManyTreatments": "A visit records at most {{max}} treatments.",
+      "feeOrNoCharge": "Enter a fee or tick \"No charge\".",
+      "advanceRequired": "This amount is more than the debt; tick the advance payment box or lower the amount.",
+      "noVisitAppointment": "This visit is not linked to an appointment, so there is no appointment to mark.",
+      "appointmentAfterToday": "An appointment whose day has not come yet cannot be marked done.",
+      "alreadyDone": "This appointment is already done and nothing else was entered.",
+      "empty": "Nothing was entered to save."
     }
   },
   "payments": {
@@ -1796,7 +1945,7 @@
       },
       "receptionist": {
         "name": "Receptionist",
-        "description": "Registers patients, manages appointments and records payments."
+        "description": "Registers patients, manages appointments, records treatments from the doctor's notes and records payments."
       },
       "accountant": {
         "name": "Accountant",
