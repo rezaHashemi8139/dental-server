@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 112,
+    "version": 113,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -20,6 +20,7 @@
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
     "messages": "Messages",
+    "assistant": "Smart Tooth",
     "reports": "Financial summary",
     "treatmentsReport": "Treatments report",
     "expenses": "Clinic expenses",
@@ -1236,6 +1237,174 @@
       "turnedOff": "Messaging on the local network is turned off for you. You can turn it on in settings."
     }
   },
+  "assistant": {
+    "title": "Smart Tooth",
+    "tabs": {
+      "chat": "Conversation",
+      "log": "Activity log"
+    },
+    "notice": "What you write is sent to an AI service outside the clinic. Smart Tooth's answers may be wrong and are not medical advice.",
+    "conversations": "Conversations",
+    "newConversation": "New conversation",
+    "noConversations": "You have no conversations yet.",
+    "untitled": "Untitled conversation",
+    "deleteConversation": "Delete conversation",
+    "placeholder": "Write your message…",
+    "send": "Send",
+    "stop": "Stop",
+    "retry": "Try again",
+    "thinking": "Thinking...",
+    "ended": "This conversation has ended",
+    "startNew": "Start a new conversation",
+    "offline": "Smart Tooth needs the internet and the server. You can still read earlier conversations, and the rest of the app works.",
+    "status": {
+      "stopped": "Stopped. Anything already done stays done."
+    },
+    "working": {
+      "search_patients": "Looking for the patient...",
+      "choose_patient": "Preparing the list of patients...",
+      "get_patient_details": "Reading the patient's file...",
+      "list_doctors": "Looking at the doctors...",
+      "list_patient_appointments": "Looking at the patient's appointments...",
+      "list_day_appointments": "Looking at the day's appointments...",
+      "check_time": "Checking the time...",
+      "create_appointment": "Preparing the booking...",
+      "update_appointment": "Preparing the move...",
+      "cancel_appointment": "Preparing the cancellation..."
+    },
+    "cards": {
+      "patient": {
+        "father": "child of {{name}}",
+        "fileNumber": "file {{number}}",
+        "phone": "phone {{phone}}",
+        "next": "next appointment: {{when}}"
+      },
+      "openFile": "Patient file",
+      "appointments": {
+        "empty": "No appointments found."
+      },
+      "notFound": {
+        "title": "No patient found with this name",
+        "create": "Register a new patient"
+      },
+      "tooMany": "Too many results. Write a fuller name or the file number.",
+      "chooser": {
+        "title": "Which patient?",
+        "choose": "This patient",
+        "book": "Book for this patient",
+        "none": "None of them"
+      },
+      "confirm": {
+        "title": {
+          "create": "Book this appointment?",
+          "move": "Move this appointment?",
+          "cancel": "Cancel this appointment?"
+        },
+        "default": "Nothing is saved until you press the button.",
+        "changed": "This appointment changed meanwhile. Check it again.",
+        "now": "Now",
+        "after": "After confirming",
+        "book": "Book",
+        "bookAnyway": "Book despite the clash",
+        "move": "Confirm the move",
+        "cancelAppointment": "Cancel the appointment",
+        "dismiss": "Cancel",
+        "back": "Back",
+        "recheck": "Check again"
+      },
+      "clash": {
+        "doctor": "The doctor has another appointment at this time: {{patient}}",
+        "patient": "This patient has another appointment at this time:",
+        "taken": "The doctor's booked times that day: {{times}}"
+      },
+      "notChecked": "Appointments on the clinic's other computers were not checked, because their latest data could not be fetched in time. Only this computer's appointments were checked.",
+      "lastSync": "Last sync: {{when}}",
+      "neverSynced": "Not synced yet.",
+      "done": {
+        "create": "Appointment booked",
+        "move": "Appointment moved",
+        "cancel": "Appointment cancelled",
+        "already": "This had already been done.",
+        "automatic": "Automatic, without a confirmation card"
+      },
+      "undo": "Undo",
+      "undoUntil": "Until {{time}} ({{minutes}} min left)",
+      "undoExpired": "The time to undo has passed. To cancel this appointment, use the appointments page.",
+      "cancelled": {
+        "create": "Appointment not booked",
+        "move": "Appointment not moved",
+        "cancel": "Appointment not cancelled",
+        "undo": "Booking undone"
+      },
+      "denied": "You do not have access: “{{permission}}”",
+      "dateChoice": "Which day?",
+      "timeChoice": "Which time?"
+    },
+    "reasons": {
+      "noAutoPermission": "Automatic booking is not on for your role.",
+      "attachment": "The message had an attachment.",
+      "patientNotCertain": "The patient was not found with full certainty.",
+      "notChecked": "The clinic's other computers were not checked.",
+      "clash": "It clashes with another appointment.",
+      "sameDay": "This patient has another appointment that day.",
+      "closedDay": "That day is a Friday.",
+      "autoLimit": "No more automatic bookings in this conversation.",
+      "ai_disabled": "Smart Tooth is turned off.",
+      "ai_clinic_not_enabled": "Smart Tooth is not enabled for this clinic.",
+      "ai_no_subscription": "No subscription covering Smart Tooth is active.",
+      "ai_clinic_not_covered": "This clinic is not in the current subscription.",
+      "ai_payment_overdue": "The subscription payment is overdue.",
+      "ai_budget_reached": "Smart Tooth's spending limit for this month is reached.",
+      "ai_daily_cap_reached": "Today's limit is reached. Try again tomorrow.",
+      "ai_rate_limited": "Too many requests. Try again in a moment.",
+      "ai_no_model": "The AI service is not available right now.",
+      "ai_tool_catalog_outdated": "Update the app to use Smart Tooth.",
+      "ai_turn_limit": "This request took too long or asked too much, and was stopped. Write it more simply.",
+      "ai_conversation_expired": "This conversation has ended. Start a new one.",
+      "ai_turn_expired": "This request timed out. Write it again.",
+      "unreachable": "The server did not answer. Check the connection and try again.",
+      "unavailable": "Smart Tooth is not available right now.",
+      "handleLimit": "This conversation holds too many patients. Start a new one.",
+      "replyLostAfterChange": "The assistant's reply did not arrive; the change was saved."
+    },
+    "errors": {
+      "conversationNotFound": "This conversation was not found.",
+      "badText": "The message is empty or too long.",
+      "busy": "Wait until the previous request has finished.",
+      "notAllowed": "Your role has no access to any Smart Tooth action.",
+      "cardExpired": "Expired",
+      "beyondHorizon": "Appointments can only be booked up to 90 days ahead.",
+      "appointmentGone": "This appointment no longer exists.",
+      "changed": "This appointment changed meanwhile."
+    },
+    "log": {
+      "empty": "Nothing has been logged yet.",
+      "confirmed": "confirmed by the colleague",
+      "automatic": "automatic",
+      "tools": {
+        "search_patients": "Find a patient",
+        "choose_patient": "Choose a patient",
+        "get_patient_details": "Open a patient's file",
+        "list_doctors": "List the doctors",
+        "list_patient_appointments": "A patient's appointments",
+        "list_day_appointments": "A day's appointments",
+        "check_time": "Check a time",
+        "create_appointment": "Book an appointment",
+        "update_appointment": "Move an appointment",
+        "cancel_appointment": "Cancel an appointment",
+        "undo": "Undo a booking"
+      },
+      "outcomes": {
+        "shown": "shown",
+        "chosen": "chosen",
+        "not_found": "not found",
+        "succeeded": "done",
+        "cancelled": "cancelled",
+        "denied": "not allowed",
+        "failed": "failed"
+      }
+    }
+  },
   "members": {
     "add": "New colleague",
     "fields": {
@@ -1681,6 +1850,7 @@
       "toggleGroup": "All {{group}} permissions",
       "notYours": "You do not have this permission yourself, so you cannot give it.",
       "requires": "Requires: {{names}} (selected automatically with this one)",
+      "needsPaired": "First give “{{name}}”",
       "listSeparator": ", ",
       "cancel": "Cancel",
       "review": "Review and save",
@@ -1714,6 +1884,7 @@
       "reports": "Reports",
       "workHours": "Working hours",
       "messages": "Messages",
+      "ai": "Smart Tooth",
       "employees": "Colleagues",
       "settings": "Clinic settings",
       "database": "Database"
@@ -1768,6 +1939,20 @@
       },
       "messages": {
         "use": "See colleagues online on the network and message them"
+      },
+      "ai": {
+        "use": "Use Smart Tooth",
+        "patients": {
+          "search": "Find patients with Smart Tooth"
+        },
+        "appointments": {
+          "view": "View appointments with Smart Tooth",
+          "create": "Book appointments with Smart Tooth (with confirmation)",
+          "autoCreate": "Book with Smart Tooth without confirmation when everything is clear",
+          "edit": "Move appointments with Smart Tooth",
+          "cancel": "Cancel appointments with Smart Tooth"
+        },
+        "audit": "View the Smart Tooth activity log"
       },
       "employees": {
         "view": "View colleagues and their employment history",

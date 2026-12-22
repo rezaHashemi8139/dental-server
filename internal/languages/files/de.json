@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 112,
+    "version": 113,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -20,6 +20,7 @@
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
     "messages": "Nachrichten",
+    "assistant": "Smart Tooth",
     "reports": "Finanzübersicht",
     "treatmentsReport": "Behandlungsbericht",
     "expenses": "Praxisausgaben",
@@ -1236,6 +1237,174 @@
       "turnedOff": "Nachrichten im lokalen Netzwerk sind für Sie ausgeschaltet. Sie können sie in den Einstellungen einschalten."
     }
   },
+  "assistant": {
+    "title": "Smart Tooth",
+    "tabs": {
+      "chat": "Unterhaltung",
+      "log": "Aktivitätsprotokoll"
+    },
+    "notice": "Was Sie schreiben, wird an einen KI-Dienst außerhalb der Praxis gesendet. Die Antworten von Smart Tooth können falsch sein und sind keine medizinische Beratung.",
+    "conversations": "Unterhaltungen",
+    "newConversation": "Neue Unterhaltung",
+    "noConversations": "Sie haben noch keine Unterhaltungen.",
+    "untitled": "Unterhaltung ohne Titel",
+    "deleteConversation": "Unterhaltung löschen",
+    "placeholder": "Schreiben Sie Ihre Nachricht…",
+    "send": "Senden",
+    "stop": "Stopp",
+    "retry": "Erneut versuchen",
+    "thinking": "Denkt nach...",
+    "ended": "Diese Unterhaltung ist beendet",
+    "startNew": "Neue Unterhaltung beginnen",
+    "offline": "Smart Tooth braucht Internet und Server. Frühere Gespräche können Sie weiter lesen, und der Rest der App funktioniert.",
+    "status": {
+      "stopped": "Gestoppt. Bereits Erledigtes bleibt bestehen."
+    },
+    "working": {
+      "search_patients": "Patient wird gesucht...",
+      "choose_patient": "Patientenliste wird vorbereitet...",
+      "get_patient_details": "Patientenakte wird gelesen...",
+      "list_doctors": "Ärzte werden angesehen...",
+      "list_patient_appointments": "Termine des Patienten werden angesehen...",
+      "list_day_appointments": "Termine des Tages werden angesehen...",
+      "check_time": "Uhrzeit wird geprüft...",
+      "create_appointment": "Buchung wird vorbereitet...",
+      "update_appointment": "Verschiebung wird vorbereitet...",
+      "cancel_appointment": "Absage wird vorbereitet..."
+    },
+    "cards": {
+      "patient": {
+        "father": "Kind von {{name}}",
+        "fileNumber": "Akte {{number}}",
+        "phone": "Telefon {{phone}}",
+        "next": "nächster Termin: {{when}}"
+      },
+      "openFile": "Patientenakte",
+      "appointments": {
+        "empty": "Keine Termine gefunden."
+      },
+      "notFound": {
+        "title": "Kein Patient mit diesem Namen gefunden",
+        "create": "Neuen Patienten anlegen"
+      },
+      "tooMany": "Zu viele Treffer. Schreiben Sie den vollständigen Namen oder die Aktennummer.",
+      "chooser": {
+        "title": "Welcher Patient?",
+        "choose": "Dieser Patient",
+        "book": "Für diesen Patienten buchen",
+        "none": "Keiner davon"
+      },
+      "confirm": {
+        "title": {
+          "create": "Diesen Termin buchen?",
+          "move": "Diesen Termin verschieben?",
+          "cancel": "Diesen Termin absagen?"
+        },
+        "default": "Nichts wird gespeichert, bevor Sie die Schaltfläche drücken.",
+        "changed": "Dieser Termin wurde inzwischen geändert. Prüfen Sie ihn erneut.",
+        "now": "Jetzt",
+        "after": "Nach der Bestätigung",
+        "book": "Buchen",
+        "bookAnyway": "Trotz Überschneidung buchen",
+        "move": "Verschiebung bestätigen",
+        "cancelAppointment": "Termin absagen",
+        "dismiss": "Abbrechen",
+        "back": "Zurück",
+        "recheck": "Erneut prüfen"
+      },
+      "clash": {
+        "doctor": "Der Arzt hat zu dieser Zeit einen anderen Termin: {{patient}}",
+        "patient": "Dieser Patient hat zu dieser Zeit einen anderen Termin:",
+        "taken": "Belegte Zeiten des Arztes an diesem Tag: {{times}}"
+      },
+      "notChecked": "Die Termine der anderen Computer der Praxis wurden nicht geprüft, weil ihre neuesten Daten nicht rechtzeitig abgerufen werden konnten. Nur die Termine dieses Computers wurden geprüft.",
+      "lastSync": "Letzte Synchronisierung: {{when}}",
+      "neverSynced": "Noch nicht synchronisiert.",
+      "done": {
+        "create": "Termin gebucht",
+        "move": "Termin verschoben",
+        "cancel": "Termin abgesagt",
+        "already": "Dies war bereits erledigt.",
+        "automatic": "Automatisch, ohne Bestätigungskarte"
+      },
+      "undo": "Rückgängig",
+      "undoUntil": "Bis {{time}} (noch {{minutes}} Min.)",
+      "undoExpired": "Die Zeit zum Rückgängigmachen ist abgelaufen. Um den Termin abzusagen, nutzen Sie die Terminseite.",
+      "cancelled": {
+        "create": "Termin nicht gebucht",
+        "move": "Termin nicht verschoben",
+        "cancel": "Termin nicht abgesagt",
+        "undo": "Buchung rückgängig gemacht"
+      },
+      "denied": "Kein Zugriff: „{{permission}}“",
+      "dateChoice": "Welcher Tag?",
+      "timeChoice": "Welche Uhrzeit?"
+    },
+    "reasons": {
+      "noAutoPermission": "Automatisches Buchen ist für Ihre Rolle nicht aktiviert.",
+      "attachment": "Die Nachricht hatte einen Anhang.",
+      "patientNotCertain": "Der Patient wurde nicht mit voller Sicherheit gefunden.",
+      "notChecked": "Die anderen Computer der Praxis wurden nicht geprüft.",
+      "clash": "Er überschneidet sich mit einem anderen Termin.",
+      "sameDay": "Dieser Patient hat an diesem Tag einen anderen Termin.",
+      "closedDay": "Dieser Tag ist ein Freitag.",
+      "autoLimit": "Keine weiteren automatischen Buchungen in dieser Unterhaltung.",
+      "ai_disabled": "Smart Tooth ist ausgeschaltet.",
+      "ai_clinic_not_enabled": "Smart Tooth ist für diese Praxis nicht aktiviert.",
+      "ai_no_subscription": "Kein Abonnement mit Smart Tooth ist aktiv.",
+      "ai_clinic_not_covered": "Diese Praxis ist nicht im aktuellen Abonnement.",
+      "ai_payment_overdue": "Die Zahlung des Abonnements ist überfällig.",
+      "ai_budget_reached": "Das Ausgabenlimit von Smart Tooth für diesen Monat ist erreicht.",
+      "ai_daily_cap_reached": "Das heutige Limit ist erreicht. Versuchen Sie es morgen erneut.",
+      "ai_rate_limited": "Zu viele Anfragen. Versuchen Sie es gleich erneut.",
+      "ai_no_model": "Der KI-Dienst ist gerade nicht verfügbar.",
+      "ai_tool_catalog_outdated": "Aktualisieren Sie die App, um Smart Tooth zu nutzen.",
+      "ai_turn_limit": "Diese Anfrage dauerte zu lange oder verlangte zu viel und wurde gestoppt. Formulieren Sie sie einfacher.",
+      "ai_conversation_expired": "Diese Unterhaltung ist beendet. Beginnen Sie eine neue.",
+      "ai_turn_expired": "Diese Anfrage ist abgelaufen. Schreiben Sie sie erneut.",
+      "unreachable": "Der Server hat nicht geantwortet. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      "unavailable": "Smart Tooth ist gerade nicht verfügbar.",
+      "handleLimit": "Diese Unterhaltung enthält zu viele Patienten. Beginnen Sie eine neue.",
+      "replyLostAfterChange": "Die Antwort des Assistenten kam nicht an; die Änderung wurde gespeichert."
+    },
+    "errors": {
+      "conversationNotFound": "Diese Unterhaltung wurde nicht gefunden.",
+      "badText": "Die Nachricht ist leer oder zu lang.",
+      "busy": "Warten Sie, bis die vorherige Anfrage abgeschlossen ist.",
+      "notAllowed": "Ihre Rolle hat keinen Zugriff auf Aktionen von Smart Tooth.",
+      "cardExpired": "Abgelaufen",
+      "beyondHorizon": "Termine können nur bis zu 90 Tage im Voraus gebucht werden.",
+      "appointmentGone": "Dieser Termin existiert nicht mehr.",
+      "changed": "Dieser Termin wurde inzwischen geändert."
+    },
+    "log": {
+      "empty": "Noch nichts protokolliert.",
+      "confirmed": "vom Kollegen bestätigt",
+      "automatic": "automatisch",
+      "tools": {
+        "search_patients": "Patient suchen",
+        "choose_patient": "Patient auswählen",
+        "get_patient_details": "Patientenakte öffnen",
+        "list_doctors": "Ärzte auflisten",
+        "list_patient_appointments": "Termine eines Patienten",
+        "list_day_appointments": "Termine eines Tages",
+        "check_time": "Uhrzeit prüfen",
+        "create_appointment": "Termin buchen",
+        "update_appointment": "Termin verschieben",
+        "cancel_appointment": "Termin absagen",
+        "undo": "Buchung rückgängig machen"
+      },
+      "outcomes": {
+        "shown": "angezeigt",
+        "chosen": "ausgewählt",
+        "not_found": "nicht gefunden",
+        "succeeded": "erledigt",
+        "cancelled": "abgebrochen",
+        "denied": "nicht erlaubt",
+        "failed": "fehlgeschlagen"
+      }
+    }
+  },
   "members": {
     "add": "Neuer Kollege",
     "fields": {
@@ -1681,6 +1850,7 @@
       "toggleGroup": "Alle Berechtigungen für {{group}}",
       "notYours": "Sie haben diese Berechtigung selbst nicht und können sie daher nicht vergeben.",
       "requires": "Setzt voraus: {{names}} (wird damit automatisch ausgewählt)",
+      "needsPaired": "Zuerst „{{name}}“ erteilen",
       "listSeparator": ", ",
       "cancel": "Abbrechen",
       "review": "Prüfen und speichern",
@@ -1714,6 +1884,7 @@
       "reports": "Berichte",
       "workHours": "Arbeitszeiten",
       "messages": "Nachrichten",
+      "ai": "Smart Tooth",
       "employees": "Kollegen",
       "settings": "Praxiseinstellungen",
       "database": "Datenbank"
@@ -1768,6 +1939,20 @@
       },
       "messages": {
         "use": "Online-Kollegen im Netzwerk sehen und ihnen Nachrichten senden"
+      },
+      "ai": {
+        "use": "Smart Tooth verwenden",
+        "patients": {
+          "search": "Patienten mit Smart Tooth finden"
+        },
+        "appointments": {
+          "view": "Termine mit Smart Tooth ansehen",
+          "create": "Termine mit Smart Tooth buchen (mit Bestätigung)",
+          "autoCreate": "Mit Smart Tooth ohne Bestätigung buchen, wenn alles eindeutig ist",
+          "edit": "Termine mit Smart Tooth verschieben",
+          "cancel": "Termine mit Smart Tooth absagen"
+        },
+        "audit": "Smart-Tooth-Protokoll ansehen"
       },
       "employees": {
         "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",
