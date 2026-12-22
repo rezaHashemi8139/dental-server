@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 113,
+    "version": 114,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1347,7 +1347,7 @@
       "notChecked": "The clinic's other computers were not checked.",
       "clash": "It clashes with another appointment.",
       "sameDay": "This patient has another appointment that day.",
-      "closedDay": "That day is a Friday.",
+      "closedDay": "This day is a Friday or an official holiday.",
       "autoLimit": "No more automatic bookings in this conversation.",
       "ai_disabled": "Smart Tooth is turned off.",
       "ai_clinic_not_enabled": "Smart Tooth is not enabled for this clinic.",
@@ -1375,7 +1375,8 @@
       "cardExpired": "Expired",
       "beyondHorizon": "Appointments can only be booked up to 90 days ahead.",
       "appointmentGone": "This appointment no longer exists.",
-      "changed": "This appointment changed meanwhile."
+      "changed": "This appointment changed meanwhile.",
+      "oneChangePerMessage": "One change per message. Send a new message for the next change."
     },
     "log": {
       "empty": "Nothing has been logged yet.",

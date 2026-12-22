@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 113,
+    "version": 114,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1347,7 +1347,7 @@
       "notChecked": "Die anderen Computer der Praxis wurden nicht geprüft.",
       "clash": "Er überschneidet sich mit einem anderen Termin.",
       "sameDay": "Dieser Patient hat an diesem Tag einen anderen Termin.",
-      "closedDay": "Dieser Tag ist ein Freitag.",
+      "closedDay": "Dieser Tag ist ein Freitag oder ein gesetzlicher Feiertag.",
       "autoLimit": "Keine weiteren automatischen Buchungen in dieser Unterhaltung.",
       "ai_disabled": "Smart Tooth ist ausgeschaltet.",
       "ai_clinic_not_enabled": "Smart Tooth ist für diese Praxis nicht aktiviert.",
@@ -1375,7 +1375,8 @@
       "cardExpired": "Abgelaufen",
       "beyondHorizon": "Termine können nur bis zu 90 Tage im Voraus gebucht werden.",
       "appointmentGone": "Dieser Termin existiert nicht mehr.",
-      "changed": "Dieser Termin wurde inzwischen geändert."
+      "changed": "Dieser Termin wurde inzwischen geändert.",
+      "oneChangePerMessage": "Eine Änderung pro Nachricht. Senden Sie für die nächste Änderung eine neue Nachricht."
     },
     "log": {
       "empty": "Noch nichts protokolliert.",
