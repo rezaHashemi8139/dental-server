@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 
 	dentalv1 "dental-server/gen/dental/v1"
@@ -60,6 +61,7 @@ func TestPeerCertificate(t *testing.T) {
 		!bytes.Equal(certificate.GetInstallationId(), inst.GetInstallationId()) ||
 		!bytes.Equal(certificate.GetUserId(), res.GetUser().GetId()) ||
 		certificate.GetFullName() != res.GetUser().GetFullName() ||
+		certificate.GetUsername() != "alice" ||
 		!bytes.Equal(certificate.GetPublicKey(), peerKey.PublicKey().Bytes()) ||
 		!certificate.GetIssuedAt().AsTime().Equal(grant.GetIssuedAt().AsTime()) ||
 		!certificate.GetExpiresAt().AsTime().Equal(grant.GetExpiresAt().AsTime()) {
@@ -82,6 +84,7 @@ func TestPeerCertificate(t *testing.T) {
 	}
 	certificate = e.openPeerCertificate(renewed.GetPeerCertificate())
 	if !bytes.Equal(certificate.GetClinicId(), inst.GetClinicId()) ||
+		certificate.GetUsername() != "alice" ||
 		!bytes.Equal(certificate.GetPublicKey(), peerKey.PublicKey().Bytes()) ||
 		!certificate.GetExpiresAt().AsTime().Equal(renewedGrant.GetExpiresAt().AsTime()) {
 		t.Fatalf("renewed certificate = %v, grant %v", certificate, renewedGrant)
@@ -105,5 +108,48 @@ func TestPeerCertificate(t *testing.T) {
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("short peer key: %v", err)
+	}
+}
+
+// The username is signed into the certificate exactly as stored, so the mobile app can
+// match it case-insensitively against what the colleague types. Needs no database.
+func TestSignPeerCertificateCarriesUsername(t *testing.T) {
+	seed := bytes.Repeat([]byte{7}, ed25519.SeedSize)
+	signer, err := secure.NewSigner(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signerPublic := ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey)
+	auth := NewAuthService(&Deps{Signer: signer})
+	peerKey := bytes.Repeat([]byte{9}, 32)
+	user := &dentalv1.User{Id: bytes.Repeat([]byte{3}, 16), Username: "N.Tavakoli", FullName: "Dr. Test"}
+	clinicID := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
+	installationID := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
+	now := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+
+	signed, err := auth.signPeerCertificate(clinicID, installationID, user, peerKey, now, now.Add(48*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !secure.VerifyPeerCertificate(signerPublic, signed) {
+		t.Fatal("peer certificate signature invalid")
+	}
+	certificate := &dentalv1.PeerCertificate{}
+	if err := proto.Unmarshal(signed.GetCertificate(), certificate); err != nil {
+		t.Fatal(err)
+	}
+	if certificate.GetUsername() != "N.Tavakoli" || certificate.GetFullName() != "Dr. Test" {
+		t.Fatalf("certificate = %v", certificate)
+	}
+
+	// The username is covered by the signature: changing it breaks verification.
+	certificate.Username = "someone.else"
+	tampered, err := proto.Marshal(certificate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := &dentalv1.SignedPeerCertificate{Certificate: tampered, Signature: signed.GetSignature()}
+	if secure.VerifyPeerCertificate(signerPublic, forged) {
+		t.Fatal("certificate with a changed username still verifies")
 	}
 }

@@ -370,7 +370,11 @@ type PeerCertificate struct {
 	PublicKey []byte                 `protobuf:"bytes,5,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	IssuedAt  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=issued_at,json=issuedAt,proto3" json:"issued_at,omitempty"`
 	// The same as the offline grant issued with it.
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// The user's login name as stored (logins compare it case-insensitively). Lets the
+	// mobile app send a password only to the installation where that exact account is
+	// open. Certificates signed before this field existed do not carry it.
+	Username      string `protobuf:"bytes,8,opt,name=username,proto3" json:"username,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -452,6 +456,13 @@ func (x *PeerCertificate) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *PeerCertificate) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
 }
 
 type SignedPeerCertificate struct {
@@ -538,7 +549,7 @@ const file_dental_v1_crypto_proto_rawDesc = "" +
 	"expires_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"H\n" +
 	"\x12SignedOfflineGrant\x12\x14\n" +
 	"\x05grant\x18\x01 \x01(\fR\x05grant\x12\x1c\n" +
-	"\tsignature\x18\x02 \x01(\fR\tsignature\"\xa0\x02\n" +
+	"\tsignature\x18\x02 \x01(\fR\tsignature\"\xbc\x02\n" +
 	"\x0fPeerCertificate\x12\x1b\n" +
 	"\tclinic_id\x18\x01 \x01(\fR\bclinicId\x12'\n" +
 	"\x0finstallation_id\x18\x02 \x01(\fR\x0einstallationId\x12\x17\n" +
@@ -548,7 +559,8 @@ const file_dental_v1_crypto_proto_rawDesc = "" +
 	"public_key\x18\x05 \x01(\fR\tpublicKey\x127\n" +
 	"\tissued_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bissuedAt\x129\n" +
 	"\n" +
-	"expires_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"W\n" +
+	"expires_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x1a\n" +
+	"\busername\x18\b \x01(\tR\busername\"W\n" +
 	"\x15SignedPeerCertificate\x12 \n" +
 	"\vcertificate\x18\x01 \x01(\fR\vcertificate\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignatureB\x87\x01\n" +
