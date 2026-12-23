@@ -103,6 +103,10 @@ message PeerCertificate {
   google.protobuf.Timestamp issued_at = 6;
   // The same as the offline grant issued with it.
   google.protobuf.Timestamp expires_at = 7;
+  // The user's login name as stored (logins compare it case-insensitively). Lets the
+  // mobile app send a password only to the installation where that exact account is
+  // open. Certificates signed before this field existed do not carry it.
+  string username = 8;
 }
 
 message SignedPeerCertificate {

@@ -565,6 +565,7 @@ func (s *AuthService) signPeerCertificate(
 		InstallationId: uuidBytes(installationID),
 		UserId:         user.GetId(),
 		FullName:       user.GetFullName(),
+		Username:       user.GetUsername(),
 		PublicKey:      peerPublicKey,
 		IssuedAt:       timestamppb.New(now),
 		ExpiresAt:      timestamppb.New(grantExpires),

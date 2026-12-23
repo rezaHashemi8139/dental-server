@@ -206,7 +206,7 @@ Installations of one clinic find each other on the local network and talk direct
 (the desktop app's `lan.rs`), without the server. To prove who is logged in where, every
 Login and RenewAccess that sends `peer_public_key` (the X25519 key pair the app keeps
 in the vault for that user) gets a `SignedPeerCertificate`: clinic, installation, user,
-full name and that key, expiring with the offline grant, signed with the grant key over
+full name, username and that key, expiring with the offline grant, signed with the grant key over
 `"dental/peer-certificate/v1" || certificate` so it can never pass for another signature.
 
 Two installations accept each other only with valid certificates of the same clinic,
@@ -214,6 +214,11 @@ and derive the channel keys from X25519 with both certified keys, so a copied
 certificate is useless without its private key. Announcements on the network carry
 only the clinic and installation ids; names travel inside the encrypted channel. The
 app stops all of it at logout.
+
+The mobile app (on the same Wi-Fi) checks the same certificates with the built-in
+server key and sends a typed password only to the installation whose signed username
+matches it case-insensitively. Certificates signed before the username field existed
+carry none and never receive a password; they refresh at the next login or renewal.
 
 ## Logout
 
