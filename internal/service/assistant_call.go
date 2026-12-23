@@ -216,7 +216,7 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, fixed p
 		timeLimit: time.Duration(limits.TurnMaxSeconds) * time.Second, pricing: standing.pricing, rate: rat(standing.rate),
 	}
 	cost := new(big.Rat).Mul(chatCostUSD(model.Price, int64(call.maxInput), 0, int64(call.maxOutput)), call.rate)
-	charge, ok := call.pricing.charge(cost)
+	charge, ok := call.pricing.worstCharge(cost, int64(call.maxInput), int64(call.maxOutput))
 	if !ok || cost.Sign() <= 0 {
 		return nil, reasonAiDisabled
 	}
@@ -272,7 +272,11 @@ func callResultOf(call *aiCall, reply provider.ChatReply, callErr error) callRes
 	}
 	r.costRials = new(big.Rat).Mul(r.costUSD, call.rate)
 	if r.status == "succeeded" {
-		r.chargeRials, _ = call.pricing.charge(r.costRials)
+		if u := r.usage; u != nil {
+			r.chargeRials, _ = call.pricing.charge(r.costRials, aiUse{input: int64(u.Input), cached: int64(u.Cached), output: int64(u.Output)})
+		} else {
+			r.chargeRials, _ = call.pricing.worstCharge(r.costRials, int64(call.maxInput), int64(call.maxOutput))
+		}
 	}
 	return r
 }

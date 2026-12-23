@@ -50,19 +50,54 @@ type aiPricing struct {
 	mode       string
 	markup     string // percent
 	multiplier string
+	rates      aiCustomRates
 }
 
-// charge is what the owner is charged for a cost. ok is false for a mode that is not built yet.
-func (p aiPricing) charge(cost *big.Rat) (charge *big.Rat, ok bool) {
+// aiCustomRates are the rials of the mode custom_rates, which does not follow the cost.
+type aiCustomRates struct {
+	input, cachedInput, output string // for 1M tokens
+	audioMinute, image         string
+}
+
+// aiUse is what a call used. cached input tokens are part of input.
+type aiUse struct {
+	input, cached, output, audioSeconds, images int64
+}
+
+func (r aiCustomRates) charge(use aiUse) *big.Rat {
+	part := func(amount, unit int64, rate string) *big.Rat {
+		return new(big.Rat).Mul(big.NewRat(amount, unit), rat(rate))
+	}
+	sum := part(use.input-use.cached, 1_000_000, r.input)
+	sum.Add(sum, part(use.cached, 1_000_000, r.cachedInput))
+	sum.Add(sum, part(use.output, 1_000_000, r.output))
+	sum.Add(sum, part(use.audioSeconds, 60, r.audioMinute))
+	return sum.Add(sum, part(use.images, 1, r.image))
+}
+
+// charge is what the owner is charged for a call. ok is false for an unknown mode.
+func (p aiPricing) charge(cost *big.Rat, use aiUse) (charge *big.Rat, ok bool) {
 	switch p.mode {
 	case "markup":
 		factor := new(big.Rat).Quo(rat(p.markup), big.NewRat(100, 1))
 		return factor.Mul(factor.Add(factor, big.NewRat(1, 1)), cost), true
 	case "multiplier":
 		return new(big.Rat).Mul(rat(p.multiplier), cost), true
+	case "custom_rates":
+		return p.rates.charge(use), true
 	default:
 		return nil, false
 	}
+}
+
+// worstCharge is the most a call can be charged that costs at most cost: how much of the
+// input will be cached is not known before.
+func (p aiPricing) worstCharge(cost *big.Rat, input, output int64) (charge *big.Rat, ok bool) {
+	charge, ok = p.charge(cost, aiUse{input: input, output: output})
+	if cached, _ := p.charge(cost, aiUse{input: input, cached: input, output: output}); ok && cached.Cmp(charge) > 0 {
+		charge = cached
+	}
+	return charge, ok
 }
 
 // tehran is Iran's time; there has been no daylight saving time since 2022.
@@ -70,10 +105,15 @@ var tehran = time.FixedZone("Asia/Tehran", 3*60*60+30*60)
 
 // billingMonth is the start of the Persian month that contains t: midnight in Tehran.
 func billingMonth(t time.Time) time.Time {
+	_, _, start := persianMonth(t)
+	return start
+}
+
+func persianMonth(t time.Time) (year, month int, start time.Time) {
 	t = t.In(tehran)
 	day := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, tehran)
 	// 1 Farvardin 1400.
-	year, start := 1400, time.Date(2021, time.March, 21, 0, 0, 0, 0, tehran)
+	year, start = 1400, time.Date(2021, time.March, 21, 0, 0, 0, 0, tehran)
 	for day.Before(start) {
 		year--
 		start = start.AddDate(0, 0, -persianYearDays(year))
@@ -81,16 +121,38 @@ func billingMonth(t time.Time) time.Time {
 	for next := start.AddDate(0, 0, persianYearDays(year)); !day.Before(next); next = start.AddDate(0, 0, persianYearDays(year)) {
 		year, start = year+1, next
 	}
-	for month := 1; ; month++ {
+	for month = 1; ; month++ {
 		length := 31
 		if month > 6 {
 			length = 30 // Esfand can be shorter, but nothing follows it
 		}
 		next := start.AddDate(0, 0, length)
 		if month == 12 || day.Before(next) {
-			return start
+			return year, month, start
 		}
 		start = next
+	}
+}
+
+// persianMonthBounds is the start of a month and of the next one. year is 1400 or later.
+func persianMonthBounds(year, month int) (start, end time.Time) {
+	start = time.Date(2021, time.March, 21, 0, 0, 0, 0, tehran)
+	for y := 1400; y < year; y++ {
+		start = start.AddDate(0, 0, persianYearDays(y))
+	}
+	for m := 1; ; m++ {
+		length := 31
+		switch {
+		case m == 12:
+			length = persianYearDays(year) - 6*31 - 5*30
+		case m > 6:
+			length = 30
+		}
+		end = start.AddDate(0, 0, length)
+		if m == month {
+			return start, end
+		}
+		start = end
 	}
 }
 

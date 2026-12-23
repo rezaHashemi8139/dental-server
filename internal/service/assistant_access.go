@@ -134,15 +134,12 @@ func loadAiStanding(ctx context.Context, q querier, clinicID pgtype.UUID, now ti
 		Scan(&s.rateID, &s.rate); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
-	// The owner's own version, unless it says that the global one applies.
-	if err := q.QueryRow(ctx, `
-		SELECT id, mode, coalesce(markup_percent::text, ''), coalesce(multiplier::text, '') FROM (
-			(SELECT * FROM ai_pricing_versions WHERE owner_user_id = $1 AND valid_from <= $2 ORDER BY version_no DESC LIMIT 1)
-			UNION ALL
-			(SELECT * FROM ai_pricing_versions WHERE owner_user_id IS NULL AND valid_from <= $2 ORDER BY version_no DESC LIMIT 1)) v
-		WHERE mode <> 'inherit' ORDER BY owner_user_id NULLS LAST LIMIT 1`, s.ownerID, now).
-		Scan(&s.pricingID, &s.pricing.mode, &s.pricing.markup, &s.pricing.multiplier); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	version, err := aiPricingFor(ctx, q, s.ownerID, now)
+	if err != nil {
 		return nil, err
+	}
+	if version != nil {
+		s.pricingID, s.pricing = version.id, version.pricing
 	}
 	return s, nil
 }

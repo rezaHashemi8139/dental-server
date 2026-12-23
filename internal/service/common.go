@@ -34,6 +34,9 @@ type Deps struct {
 	AIGate      *AIGate
 	// Now is the clock; tests replace it.
 	Now func() time.Time
+	// The computer's own clock, to compare with the database's; nil: time.Now. Not Now, because
+	// tests move that one.
+	SystemTime func() time.Time
 }
 
 // Error reasons. The error message is always one of these stable codes, so the

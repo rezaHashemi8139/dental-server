@@ -32,12 +32,29 @@ func TestAiCharge(t *testing.T) {
 		{aiPricing{mode: "markup", markup: "0"}, "100.000000"},
 		{aiPricing{mode: "multiplier", multiplier: "1.5"}, "150.000000"},
 	} {
-		if got, ok := test.pricing.charge(rat("100")); !ok || got.FloatString(6) != test.want {
+		if got, ok := test.pricing.charge(rat("100"), aiUse{}); !ok || got.FloatString(6) != test.want {
 			t.Errorf("%+v: %v, %v", test.pricing, got, ok)
 		}
 	}
-	if _, ok := (aiPricing{mode: "custom_rates"}).charge(rat("100")); ok {
-		t.Error("a pricing mode that is not built was used")
+	if _, ok := (aiPricing{mode: "inherit"}).charge(rat("100"), aiUse{}); ok {
+		t.Error("an unknown pricing mode was used")
+	}
+
+	// Custom rates do not follow the cost: 0.6M x 2000 + 0.4M x 3000 + 0.1M x 10000, 90 seconds, 2 images.
+	custom := aiPricing{mode: "custom_rates", rates: aiCustomRates{input: "2000", cachedInput: "3000", output: "10000", audioMinute: "100", image: "7.5"}}
+	use := aiUse{input: 1_000_000, cached: 400_000, output: 100_000, audioSeconds: 90, images: 2}
+	if got, ok := custom.charge(rat("1"), use); !ok || got.FloatString(6) != "3565.000000" {
+		t.Errorf("custom rates: %v, %v", got, ok)
+	}
+	// Here cached input is the dearer one, so the worst case takes all of it as cached.
+	if got, ok := custom.worstCharge(rat("1"), 1_000_000, 100_000); !ok || got.FloatString(6) != "4000.000000" {
+		t.Errorf("worst case: %v, %v", got, ok)
+	}
+	if got, ok := (aiPricing{mode: "markup", markup: "25"}).worstCharge(rat("100"), 1, 1); !ok || got.FloatString(6) != "125.000000" {
+		t.Errorf("worst case with a markup: %v, %v", got, ok)
+	}
+	if _, ok := (aiPricing{}).worstCharge(rat("100"), 1, 1); ok {
+		t.Error("a worst case without a price")
 	}
 }
 
@@ -63,6 +80,25 @@ func TestBillingMonth(t *testing.T) {
 		if got.Format(time.DateOnly) != want || got.Hour() != 0 {
 			t.Errorf("billingMonth(%s) = %s, want %s", at, got, want)
 		}
+	}
+	// The months follow each other without a gap, and each is found again from its first and last moment.
+	next := time.Date(2021, 3, 21, 0, 0, 0, 0, tehran)
+	for year := 1400; year <= 1500; year++ {
+		for month := 1; month <= 12; month++ {
+			start, end := persianMonthBounds(year, month)
+			if !start.Equal(next) {
+				t.Fatalf("%d/%d starts at %s, want %s", year, month, start, next)
+			}
+			for _, moment := range []time.Time{start, end.Add(-time.Nanosecond)} {
+				if y, m, found := persianMonth(moment); y != year || m != month || !found.Equal(start) {
+					t.Fatalf("persianMonth(%s) = %d/%d from %s, want %d/%d", moment, y, m, found, year, month)
+				}
+			}
+			next = end
+		}
+	}
+	if start, _ := persianMonthBounds(1405, 10); start.Format(time.DateOnly) != "2026-12-22" {
+		t.Errorf("Dey 1405 starts on %s", start)
 	}
 	if got := billingDay(time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC)); got != "2026-12-23" {
 		t.Errorf("billingDay = %s", got)

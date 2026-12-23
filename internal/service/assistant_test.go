@@ -508,7 +508,7 @@ func TestStopsBetweenCalls(t *testing.T) {
 		{"no fixed model", reasonAiNoModel, func(m *memoryTurns) { m.fixed = pgtype.UUID{} }},
 		{"model disabled", reasonAiNoModel, func(m *memoryTurns) { m.models = nil }},
 		{"calls used up", reasonAiTurnLimit, func(m *memoryTurns) { m.standing.limits.TurnMaxProviderCalls = 1 }},
-		{"pricing not built", reasonAiDisabled, func(m *memoryTurns) { m.standing.pricing.mode = "custom_rates" }},
+		{"unknown pricing", reasonAiDisabled, func(m *memoryTurns) { m.standing.pricing.mode = "" }},
 		{"free model", reasonAiDisabled, func(m *memoryTurns) { m.models[0].Price = provider.Price{InputPer1M: "0", OutputPer1M: "0"} }},
 	} {
 		e := newAssistantEnv(t, searchThenAnswer)

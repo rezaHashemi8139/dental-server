@@ -285,9 +285,8 @@ type aiOwnerRow struct {
 	MonthlyBudgetRials *int64 `json:"monthly_budget_rials"` // nil: the default budget
 }
 
-// aiOwnerMessage is the owner's switch, budget and the clinics' opt-ins. What an owner used,
-// owes or has as credit stays 0 until the server records usage.
-func aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID) (*dentalv1.AiOwner, error) {
+// aiOwnerMessage is the owner's switch, budget, month to date and price, and the clinics' opt-ins.
+func aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID, now time.Time) (*dentalv1.AiOwner, error) {
 	res := &dentalv1.AiOwner{UserId: uuidBytes(userID)}
 	err := q.QueryRow(ctx, `
 		SELECT u.full_name, coalesce(o.ai_enabled, false), o.monthly_budget_rials, coalesce(b.budget_rials, 0)
@@ -323,7 +322,10 @@ func aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID) (*dental
 		c.ChangedAt, c.VoiceChangedAt = optionalTimestamp(changedAt), optionalTimestamp(voiceChangedAt)
 		return c, err
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, addAiOwnerMonth(ctx, q, res, now)
 }
 
 func (s *AdminService) GetAiOwner(ctx context.Context, req *dentalv1.GetAiOwnerRequest) (*dentalv1.GetAiOwnerResponse, error) {
@@ -331,7 +333,7 @@ func (s *AdminService) GetAiOwner(ctx context.Context, req *dentalv1.GetAiOwnerR
 	if !ok {
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
-	owner, err := aiOwnerMessage(ctx, s.d.DB, id)
+	owner, err := aiOwnerMessage(ctx, s.d.DB, id, s.d.Now())
 	if err != nil {
 		return nil, clientError(err)
 	}
@@ -369,7 +371,7 @@ func (s *AdminService) UpdateAiOwner(ctx context.Context, req *dentalv1.UpdateAi
 			id, next.AIEnabled, next.MonthlyBudgetRials, now, adminSessionFrom(ctx).AdminID); err != nil {
 			return aiAudit{}, err
 		}
-		res.Owner, err = aiOwnerMessage(ctx, tx, id)
+		res.Owner, err = aiOwnerMessage(ctx, tx, id, now)
 		return aiAudit{action: "update", objectType: "owner", objectID: id.String(), old: old, new: next}, err
 	})
 	if err != nil {

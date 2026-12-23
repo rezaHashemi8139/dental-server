@@ -29,27 +29,7 @@ func (s *AdminService) ListAiExchangeRates(context.Context, *dentalv1.ListAiExch
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }
 
-func (s *AdminService) GetAiDashboard(context.Context, *dentalv1.GetAiDashboardRequest) (*dentalv1.GetAiDashboardResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ListAiUsage(context.Context, *dentalv1.ListAiUsageRequest) (*dentalv1.ListAiUsageResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) GetAiUsageBreakdown(context.Context, *dentalv1.GetAiUsageBreakdownRequest) (*dentalv1.GetAiUsageBreakdownResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) GetAiTurn(context.Context, *dentalv1.GetAiTurnRequest) (*dentalv1.GetAiTurnResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
 func (s *AdminService) ResolveAiHeldCost(context.Context, *dentalv1.ResolveAiHeldCostRequest) (*dentalv1.ResolveAiHeldCostResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ExportAiUsage(context.Context, *dentalv1.ExportAiUsageRequest) (*dentalv1.ExportAiUsageResponse, error) {
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }
 
@@ -66,30 +46,6 @@ func (s *AdminService) ListAiSpendChecks(context.Context, *dentalv1.ListAiSpendC
 }
 
 func (s *AdminService) ListAiAuditRecords(context.Context, *dentalv1.ListAiAuditRecordsRequest) (*dentalv1.ListAiAuditRecordsResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) GetAiPricing(context.Context, *dentalv1.GetAiPricingRequest) (*dentalv1.GetAiPricingResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) CreateAiPricingPolicy(context.Context, *dentalv1.CreateAiPricingPolicyRequest) (*dentalv1.CreateAiPricingPolicyResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) PreviewAiPricing(context.Context, *dentalv1.PreviewAiPricingRequest) (*dentalv1.PreviewAiPricingResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ListAiOwnerPricing(context.Context, *dentalv1.ListAiOwnerPricingRequest) (*dentalv1.ListAiOwnerPricingResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) SetAiOwnerPricing(context.Context, *dentalv1.SetAiOwnerPricingRequest) (*dentalv1.SetAiOwnerPricingResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) DeleteAiOwnerPricing(context.Context, *dentalv1.DeleteAiOwnerPricingRequest) (*dentalv1.DeleteAiOwnerPricingResponse, error) {
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }
 
