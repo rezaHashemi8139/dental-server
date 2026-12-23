@@ -1,0 +1,51 @@
+{
+  "comment": "Invented test fixture for the seed tool's unit tests (a tiny demo-kind dataset). No real people, clinics or numbers. The real demo dataset is kept outside this repository (SEC D8).",
+  "kind": "demo",
+  "computerName": "SAMPLE-PC",
+  "accountsFileHeader": "نقش\tنام\tنام کاربری\tرمز عبور\tنقش در برنامه",
+  "clinic": {
+    "name": "کلینیک دندانپزشکی نمونه",
+    "phone": "02100000100",
+    "provinceName": "تهران",
+    "cityName": "تهران",
+    "address": "تهران، خیابان یکم",
+    "postalCode": "1500000010",
+    "latitude": 35.7,
+    "longitude": 51.4
+  },
+  "accounts": [
+    {"key": "owner", "username": "sample.owner", "fullName": "فرهاد توانگر", "phone": "090000009001", "birthDate": "1975-03-14", "isDoctor": true, "isAdmin": true, "member": true, "signUp": true, "shift": "morning", "roleTitle": "دندانپزشک", "desktopRole": "صاحب امتیاز"},
+    {"key": "dr1", "username": "sample.dr1", "fullName": "آرش کمالی", "phone": "090000009002", "isDoctor": true, "member": true, "signUp": true, "roleTitle": "دندانپزشک", "desktopRole": "پزشک"},
+    {"key": "dr2", "username": "sample.dr2", "fullName": "مریم صدری", "phone": "090000009003", "birthdaySoon": true, "isDoctor": true, "member": true, "signUp": true, "shift": "evening", "roleTitle": "دندانپزشک", "desktopRole": "پزشک"},
+    {"key": "reception", "username": "sample.reception", "fullName": "نگار صالحی", "phone": "090000009004", "member": true, "signUp": true, "roleTitle": "منشی", "desktopRole": "منشی"},
+    {"key": "assistant", "username": "sample.assistant", "fullName": "زهرا موسوی", "phone": "090000009005", "member": true, "signUp": true, "roleTitle": "دستیار", "desktopRole": "دستیار"}
+  ],
+  "patients": [
+    {
+      "key": "S01", "firstName": "مهسا", "lastName": "نمونه", "fatherName": "بهرام", "birthDate": "1991-04-23", "gender": "female",
+      "bloodType": "O-", "phone": "090000009101", "landline": "02100009101", "address": "تهران، کوچه\u200cی یکم",
+      "medicalNotes": "سطر اول.\nسطر دوم.",
+      "alerts": [
+        {"category": "allergy", "severity": "critical", "title": "حساسیت به پنی\u200cسیلین", "details": "کهیر."},
+        {"category": "note", "severity": "info", "title": "اضطراب از تزریق"}
+      ],
+      "treatmentList": [
+        {"daysAgo": 14, "type": "معاینه", "doctor": "owner"},
+        {"daysAgo": 14, "type": "رادیوگرافی", "doctor": "owner"},
+        {"daysAgo": 7, "type": "ترمیم", "teeth": "24,25", "description": "کامپوزیت دوسطحی", "doctor": "dr2"},
+        {"daysAgo": 3, "type": "ترمیم", "teeth": "36", "doctor": "dr1"}
+      ],
+      "appointmentList": [
+        {"workday": 0, "time": "09:30", "doctor": "dr1"},
+        {"workday": 1, "time": "17:00", "doctor": "dr2", "bookedBy": "owner"}
+      ]
+    },
+    {
+      "key": "S02", "firstName": "کوروش", "lastName": "نمونه",
+      "appointmentList": [
+        {"workday": 0, "time": "09:30", "doctor": "owner"},
+        {"workday": 6, "time": "11:00", "doctor": "dr1"}
+      ]
+    }
+  ]
+}
