@@ -253,7 +253,7 @@ func TestOwnersNeverSeeMarkers(t *testing.T) {
 	if !slices.Contains(markersIn(string(seen)), "123461") || !slices.Contains(markersIn(string(seen)), "markermodel") || !slices.Contains(markersIn(string(pageText)), "1081.51836") {
 		t.Errorf("the administrator's pages show only %v and %v", markersIn(string(seen)), markersIn(string(pageText)))
 	}
-	if _, err := admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(owner), Kind: debit, AmountRials: 5000, Reason: "37.1357 % of 1081.51836"}); err != nil {
+	if _, err := admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(owner), Kind: debit, AmountRials: 5000, Reason: "37.1357 % of 1081.51836", RequestId: uuidBytes(randomUUID())}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := admin.FinalizeAiStatement(ctx, &dentalv1.FinalizeAiStatementRequest{Id: statement, WithEstimates: true, Reason: "rate 123457"}); err != nil {

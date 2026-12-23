@@ -17,7 +17,10 @@ import (
 // Credits, debits and the trial credit that an administrator gives, and the end of an
 // overdue stop. Every one is a new row with a reason; none is ever changed or taken back.
 
-const reasonAiTrialCreditGranted = "ai_trial_credit_already_granted"
+const (
+	reasonAiTrialCreditGranted      = "ai_trial_credit_already_granted"
+	reasonAiAdjustmentRequestReused = "ai_adjustment_request_reused"
+)
 
 // maxAiAdjustmentRials is far above any real amount and far below what a sum could overflow.
 const maxAiAdjustmentRials = 1_000_000_000_000
@@ -137,9 +140,40 @@ type aiAdjustmentAudit struct {
 
 // CreateAiAdjustment puts a credit or a debit on the owner's oldest statement that is still
 // open, or grants the trial credit, which every statement then uses by itself.
+// bookedAdjustment is what a request booked.
+type bookedAdjustment struct {
+	ownerID pgtype.UUID
+	kind    string
+	amount  int64 // above 0: the owner owes more
+	reason  string
+}
+
+// aiAdjustmentOf returns what a request booked, nil if nothing yet: the id of its ledger entry
+// (none for a trial credit), and its month's statement now, because the first one may have been
+// replaced since. The same request sent twice waits here until the first one is over.
+func aiAdjustmentOf(ctx context.Context, tx pgx.Tx, requestID pgtype.UUID) (first *bookedAdjustment, id, statement pgtype.UUID, err error) {
+	// A statement of its own: only the next one sees what the other transaction committed.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('ai_adjustment:' || $1::uuid::text, 0))`, requestID); err != nil {
+		return nil, id, statement, err
+	}
+	first = &bookedAdjustment{}
+	err = tx.QueryRow(ctx, `
+		SELECT owner_user_id, entry_type, charge_rials::bigint, reason, id, (SELECT s.id FROM ai_statements s
+			WHERE s.owner_user_id = l.owner_user_id AND s.period_start = l.period_start ORDER BY s.status = 'void', s.id DESC LIMIT 1)
+		FROM ai_ledger l WHERE request_id = $1
+		UNION ALL
+		SELECT owner_user_id, 'trial_credit', -amount_rials, reason, NULL, NULL FROM ai_trial_credits WHERE request_id = $1`, requestID).
+		Scan(&first.ownerID, &first.kind, &first.amount, &first.reason, &id, &statement)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, id, statement, nil
+	}
+	return first, id, statement, err
+}
+
 func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.CreateAiAdjustmentRequest) (*dentalv1.CreateAiAdjustmentResponse, error) {
 	ownerID, ok := toUUID(req.GetOwnerId())
-	if !ok {
+	requestID, idOK := toUUID(req.GetRequestId())
+	if !ok || !idOK {
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
 	amount := req.GetAmountRials()
@@ -160,8 +194,32 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 	res := &dentalv1.CreateAiAdjustmentResponse{}
 	reason := strings.TrimSpace(req.GetReason())
 	err := s.changeAI(ctx, reason, func(tx pgx.Tx, now time.Time) (aiAudit, error) {
+		// Before anything else is looked at: a repeat is answered the same whatever happened since.
+		first, id, statement, err := aiAdjustmentOf(ctx, tx, requestID)
+		if err != nil {
+			return aiAudit{}, err
+		}
+		answer := func() error {
+			where, args := `WHERE id = $1`, []any{id}
+			if kind == aiTrialCreditLine {
+				where, args = `WHERE owner_user_id = $1 AND kind = 'trial_credit'`, []any{ownerID}
+			}
+			items, err := aiAdjustmentItems(ctx, tx, where, args...)
+			if err != nil {
+				return err
+			}
+			res.Adjustment = items[0].message
+			res.Adjustment.StatementId = idBytes(statement)
+			return nil
+		}
+		if first != nil {
+			if *first != (bookedAdjustment{ownerID, kind, amount, reason}) {
+				return aiAudit{}, fail(connect.CodeAlreadyExists, reasonAiAdjustmentRequestReused)
+			}
+			return aiAudit{unchanged: true}, answer()
+		}
 		row := aiAdjustmentAudit{OwnerID: ownerID.String(), Kind: kind, AmountRials: amount}
-		err := tx.QueryRow(ctx, `SELECT full_name FROM users WHERE id = $1`, ownerID).Scan(&row.OwnerName)
+		err = tx.QueryRow(ctx, `SELECT full_name FROM users WHERE id = $1`, ownerID).Scan(&row.OwnerName)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return aiAudit{}, fail(connect.CodeNotFound, reasonUserNotFound)
 		}
@@ -170,12 +228,10 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 		}
 		record := aiAudit{action: "create", objectType: "adjustment", objectID: ownerID.String()}
 		admin := adminSessionFrom(ctx).AdminID
-		where, args := `WHERE owner_user_id = $1 AND kind = 'trial_credit'`, []any{ownerID}
-		var statement pgtype.UUID
 		if kind == aiTrialCreditLine {
 			tag, err := tx.Exec(ctx, `
-				INSERT INTO ai_trial_credits (owner_user_id, amount_rials, reason, granted_by, granted_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-				ownerID, -amount, reason, admin, now)
+				INSERT INTO ai_trial_credits (owner_user_id, amount_rials, reason, granted_by, granted_at, request_id) VALUES ($1, $2, $3, $4, $5, $6)
+				ON CONFLICT (owner_user_id) DO NOTHING`, ownerID, -amount, reason, admin, now, requestID)
 			if err != nil {
 				return aiAudit{}, err
 			}
@@ -187,23 +243,15 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 			if statement, month, err = nextAiStatement(ctx, tx, ownerID, time.Time{}, now); err != nil {
 				return aiAudit{}, err
 			}
-			var id pgtype.UUID
 			if err := tx.QueryRow(ctx, `
-				INSERT INTO ai_ledger (owner_user_id, period_start, entry_type, charge_rials, reason, created_by, occurred_at, created_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING id`, ownerID, month, kind, amount, reason, admin, now).Scan(&id); err != nil {
+				INSERT INTO ai_ledger (owner_user_id, period_start, entry_type, charge_rials, reason, created_by, occurred_at, created_at, request_id)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING id`, ownerID, month, kind, amount, reason, admin, now, requestID).Scan(&id); err != nil {
 				return aiAudit{}, err
 			}
 			row.Month, record.objectID = aiMonthText(aiMonthOf(month)), id.String()
-			where, args = `WHERE id = $1`, []any{id}
 		}
-		items, err := aiAdjustmentItems(ctx, tx, where, args...)
-		if err != nil {
-			return aiAudit{}, err
-		}
-		res.Adjustment = items[0].message
-		res.Adjustment.StatementId = idBytes(statement)
 		record.new = row
-		return record, nil
+		return record, answer()
 	})
 	if err != nil {
 		return nil, err

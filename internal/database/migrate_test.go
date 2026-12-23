@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-// The version before the AI gateway's migrations (00040 to 00044).
+// The version before the AI gateway's migrations (00040 to 00045).
 const beforeAI = 39
 
 // downTo rolls the schema back to version, as the owner.
@@ -87,6 +87,44 @@ func TestMigrationsUpDownUp(t *testing.T) {
 	if n := queryOne[int](t, db, `SELECT count(*) FROM ai_routing_policies WHERE mode = 'auto'`); n != 6 {
 		t.Errorf("%d routing rows, want 6", n)
 	}
+}
+
+// Credits, debits and trial credits from before 00045 have no request id and stay; a new one
+// needs it.
+func TestAdjustmentsBeforeTheRequestID(t *testing.T) {
+	db := openTestDB(t)
+	downTo(t, db, 44)
+	t.Cleanup(func() { // nothing else removes these rows
+		downTo(t, db, beforeAI)
+		if err := ensureMigrated(context.Background(), db); err != nil {
+			t.Error(err)
+		}
+	})
+	statement := valid["ai_statements"].insert("ai_statements")
+	entry := row{"period_start": nextStart, "occurred_at": nextStart}
+	exec(t, db, statement)
+	old := func(table string, with row) string {
+		r := valid[table].with(with)
+		delete(r, "request_id")
+		return r.insert(table)
+	}
+	exec(t, db, old("ai_ledger", entry))
+	exec(t, db, old("ai_trial_credits", nil))
+
+	if err := ensureMigrated(context.Background(), db); err != nil {
+		t.Fatal(err)
+	}
+	if !queryOne[bool](t, db, `SELECT (SELECT count(*) FROM ai_ledger WHERE request_id IS NULL) = 1 AND (SELECT count(*) FROM ai_trial_credits WHERE request_id IS NULL) = 1`) {
+		t.Error("the old rows are gone or were changed")
+	}
+	tx := begin(t, db)
+	refused(t, tx, "ai_ledger_request", old("ai_ledger", entry))
+	refused(t, tx, "ai_trial_credits_request", old("ai_trial_credits", row{"owner_user_id": "uuidv7()"}))
+	same := q(turn1)
+	exec(t, tx, valid["ai_ledger"].with(entry, row{"request_id": same}).insert("ai_ledger"))
+	refused(t, tx, "ai_ledger_request_id_key", valid["ai_ledger"].with(entry, row{"request_id": same}).insert("ai_ledger"))
+	exec(t, tx, valid["ai_trial_credits"].with(row{"owner_user_id": "uuidv7()", "request_id": same}).insert("ai_trial_credits"))
+	refused(t, tx, "ai_trial_credits_request_id_key", valid["ai_trial_credits"].with(row{"owner_user_id": "uuidv7()", "request_id": same}).insert("ai_trial_credits"))
 }
 
 // Servers that start at the same time take turns, also with a pool of one connection.

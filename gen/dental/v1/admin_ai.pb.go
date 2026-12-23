@@ -9483,11 +9483,14 @@ func (x *ReplaceAiStatementResponse) GetStatement() *GetAiStatementResponse {
 }
 
 type CreateAiAdjustmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OwnerId       []byte                 `protobuf:"bytes,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	Kind          AiAdjustmentKind       `protobuf:"varint,2,opt,name=kind,proto3,enum=dental.v1.AiAdjustmentKind" json:"kind,omitempty"`
-	AmountRials   int64                  `protobuf:"varint,3,opt,name=amount_rials,json=amountRials,proto3" json:"amount_rials,omitempty"`
-	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	OwnerId     []byte                 `protobuf:"bytes,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	Kind        AiAdjustmentKind       `protobuf:"varint,2,opt,name=kind,proto3,enum=dental.v1.AiAdjustmentKind" json:"kind,omitempty"`
+	AmountRials int64                  `protobuf:"varint,3,opt,name=amount_rials,json=amountRials,proto3" json:"amount_rials,omitempty"`
+	Reason      string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// 16 raw UUID bytes, made once when the dialog is opened and sent again on every retry. A
+	// repeat answers with the first entry and books nothing.
+	RequestId     []byte `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9548,6 +9551,13 @@ func (x *CreateAiAdjustmentRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *CreateAiAdjustmentRequest) GetRequestId() []byte {
+	if x != nil {
+		return x.RequestId
+	}
+	return nil
 }
 
 type CreateAiAdjustmentResponse struct {
@@ -10645,13 +10655,15 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x06reason\x18\x02 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\"]\n" +
 	"\x1aReplaceAiStatementResponse\x12?\n" +
-	"\tstatement\x18\x01 \x01(\v2!.dental.v1.GetAiStatementResponseR\tstatement\"\xd0\x01\n" +
+	"\tstatement\x18\x01 \x01(\v2!.dental.v1.GetAiStatementResponseR\tstatement\"\xf8\x01\n" +
 	"\x19CreateAiAdjustmentRequest\x12\"\n" +
 	"\bowner_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\aownerId\x12?\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1b.dental.v1.AiAdjustmentKindB\x0e\xbaH\v\x82\x01\b\x10\x01\x18\x01\x18\x02\x18\x03R\x04kind\x12*\n" +
 	"\famount_rials\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\vamountRials\x12\"\n" +
 	"\x06reason\x18\x04 \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\"U\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\x12&\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\fB\a\xbaH\x04z\x02h\x10R\trequestId\"U\n" +
 	"\x1aCreateAiAdjustmentResponse\x127\n" +
 	"\n" +
 	"adjustment\x18\x01 \x01(\v2\x17.dental.v1.AiAdjustmentR\n" +

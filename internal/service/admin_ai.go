@@ -28,6 +28,7 @@ type aiAudit struct {
 	action, objectType, objectID string
 	old, new                     any // structs of plain settings, written as JSON; nil for none
 	reason                       string
+	unchanged                    bool // nothing was changed: no record
 }
 
 // auditAI records what the logged-in administrator did.
@@ -59,7 +60,7 @@ func (s *AdminService) changeAI(ctx context.Context, reason string, change func(
 	now := s.d.Now()
 	err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
 		record, err := change(tx, now)
-		if err != nil {
+		if err != nil || record.unchanged {
 			return err
 		}
 		record.reason = reason

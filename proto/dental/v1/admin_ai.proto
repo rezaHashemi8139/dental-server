@@ -1407,6 +1407,9 @@ message CreateAiAdjustmentRequest {
     min_len: 1
     max_len: 500
   }];
+  // 16 raw UUID bytes, made once when the dialog is opened and sent again on every retry. A
+  // repeat answers with the first entry and books nothing.
+  bytes request_id = 5 [(buf.validate.field).bytes.len = 16];
 }
 
 message CreateAiAdjustmentResponse {

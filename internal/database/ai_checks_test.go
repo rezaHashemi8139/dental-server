@@ -135,9 +135,9 @@ var valid = map[string]row{
 		"jalali_month": "10", "period_start": nextStart, "period_end": nextEnd, "status": "'draft'"},
 	"ai_ledger": {
 		"owner_user_id": q(owner1), "period_start": monthStart, "entry_type": "'admin_debit'", "charge_rials": "100",
-		"created_by": q(admin1), "reason": "'Test'", "occurred_at": inMonth},
+		"created_by": q(admin1), "reason": "'Test'", "occurred_at": inMonth, "request_id": "uuidv7()"},
 	"ai_trial_credits": {
-		"owner_user_id": q(admin1), "amount_rials": "1000", "reason": "'Test'", "granted_by": q(admin1)},
+		"owner_user_id": q(admin1), "amount_rials": "1000", "reason": "'Test'", "granted_by": q(admin1), "request_id": "uuidv7()"},
 	"ai_trial_credit_uses": {"statement_id": q(statement1), "owner_user_id": q(owner1), "amount_rials": "10"},
 	"ai_payment_block_lifts": {
 		"statement_id": q(statement1), "owner_user_id": q(owner1), "reason": "'Test'", "lifted_by": q(admin1)},
@@ -168,7 +168,7 @@ func fixture(t *testing.T, tx querier) {
 	exec(t, tx, valid["ai_statements"].with(row{
 		"id": q(statement1), "jalali_month": "9", "period_start": monthStart, "period_end": monthEnd}).insert("ai_statements"))
 	exec(t, tx, `UPDATE ai_statements SET status = 'provisional', updated_at = `+afterMonth+` WHERE id = $1`, id(statement1))
-	exec(t, tx, `INSERT INTO ai_trial_credits (owner_user_id, amount_rials, reason, granted_by) VALUES ($1, 100, 'Test', $2)`,
+	exec(t, tx, `INSERT INTO ai_trial_credits (owner_user_id, amount_rials, reason, granted_by, request_id) VALUES ($1, 100, 'Test', $2, uuidv7())`,
 		id(owner1), id(admin1))
 }
 
@@ -343,6 +343,8 @@ func TestAIChecks(t *testing.T) {
 		{"from", "ai_ledger", row{"from_period_start": "'2026-10-23 00:00+03:30'"}},
 		{"amounts", "ai_ledger", row{"charge_rials": "-1"}},
 		{"amounts", "ai_ledger", row{"entry_type": "'admin_credit'"}},
+		{"request", "ai_ledger", row{"request_id": "NULL"}},
+		{"request", "ai_trial_credits", row{"request_id": "NULL"}},
 		{"amounts", "ai_ledger", row{"charge_rials": "0.5"}},
 		{"finite", "ai_ledger", row{"charge_rials": nan}},
 

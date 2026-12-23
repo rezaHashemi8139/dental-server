@@ -304,7 +304,7 @@ func TestAICarryOver(t *testing.T) {
 	testURL(t) // skips the whole test, not only its parts
 	carry := func(amount string) string {
 		return valid["ai_ledger"].with(row{
-			"entry_type": "'carry_over'", "period_start": nextStart, "charge_rials": amount, "created_by": "NULL",
+			"entry_type": "'carry_over'", "period_start": nextStart, "charge_rials": amount, "created_by": "NULL", "request_id": "NULL",
 			"from_period_start": monthStart, "from_statement_id": q(statement1)}).insert("ai_ledger")
 	}
 	for _, c := range []struct {

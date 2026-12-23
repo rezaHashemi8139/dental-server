@@ -8,7 +8,9 @@ import (
 	"math/rand/v2"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -235,8 +237,13 @@ func (e *statementEnv) finalize(month int) *dentalv1.AiStatement {
 }
 
 func (e *statementEnv) adjust(kind dentalv1.AiAdjustmentKind, amount int64) (*dentalv1.AiAdjustment, error) {
+	return e.adjustAs(randomUUID(), kind, amount)
+}
+
+func (e *statementEnv) adjustAs(request pgtype.UUID, kind dentalv1.AiAdjustmentKind, amount int64) (*dentalv1.AiAdjustment, error) {
 	e.now = e.now.Add(time.Second)
-	res, err := e.admin.CreateAiAdjustment(context.Background(), &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(e.owner), Kind: kind, AmountRials: amount, Reason: " only for admins "})
+	res, err := e.admin.CreateAiAdjustment(context.Background(), &dentalv1.CreateAiAdjustmentRequest{
+		OwnerId: uuidBytes(e.owner), Kind: kind, AmountRials: amount, Reason: " only for admins ", RequestId: uuidBytes(request)})
 	return res.GetAdjustment(), err
 }
 
@@ -536,6 +543,111 @@ func TestTrialCredit(t *testing.T) {
 	}
 }
 
+// An answer that was lost: the panel sends the same request again (SEC-044, N-3).
+func TestRepeatedAdjustment(t *testing.T) {
+	e := newStatementEnv(t)
+	ctx := context.Background()
+	start, _ := persianMonthBounds(1405, 9)
+	e.now = start.Add(2 * time.Hour)
+	e.charge(9, "300", "400")
+	wantBooked := func(what string, ledger, trial, audit int) {
+		t.Helper()
+		if l, c, a := e.count(`ai_ledger WHERE created_by IS NOT NULL`), e.count(`ai_trial_credits`), e.count(`ai_audit WHERE object_type = 'adjustment'`); l != ledger || c != trial || a != audit {
+			t.Errorf("%s: %d entries, %d trial credits, %d audit rows; want %d, %d, %d", what, l, c, a, ledger, trial, audit)
+		}
+	}
+	// repeat sends a request again and wants the same answer, on the statement given.
+	repeat := func(what string, request pgtype.UUID, first *dentalv1.AiAdjustment, amount int64, statement []byte) {
+		t.Helper()
+		again, err := e.adjustAs(request, first.GetKind(), amount)
+		want := proto.CloneOf(first)
+		want.StatementId = statement
+		if err != nil || !proto.Equal(again, want) {
+			t.Errorf("%s: %v, %v; want %v", what, again, err, want)
+		}
+	}
+
+	creditID, trialID := randomUUID(), randomUUID()
+	first, err := e.adjustAs(creditID, credit, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	statement := first.GetStatementId()
+	repeat("credit", creditID, first, 100, statement)
+	grant, err := e.adjustAs(trialID, trialCredit, 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repeat("trial credit", trialID, grant, 500, nil)
+	_, err = e.adjust(trialCredit, 500)
+	wantReason(t, "another trial credit", err, reasonAiTrialCreditGranted)
+	wantBooked("after the repeats", 1, 1, 2)
+
+	// The id of another request is refused, whichever value differs.
+	for what, send := range map[string]func() error{
+		"amount": func() error { _, err := e.adjustAs(creditID, credit, 101); return err },
+		"kind":   func() error { _, err := e.adjustAs(creditID, debit, 100); return err },
+		"trial":  func() error { _, err := e.adjustAs(creditID, trialCredit, 100); return err },
+		"ledger": func() error { _, err := e.adjustAs(trialID, credit, 500); return err },
+		"owner": func() error {
+			_, err := e.admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(aiTestID(9)), Kind: credit, AmountRials: 100, Reason: "only for admins", RequestId: uuidBytes(creditID)})
+			return err
+		},
+		"reason": func() error {
+			_, err := e.admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(e.owner), Kind: credit, AmountRials: 100, Reason: "another", RequestId: uuidBytes(creditID)})
+			return err
+		},
+	} {
+		err := send()
+		wantReason(t, what, err, reasonAiAdjustmentRequestReused)
+		if connect.CodeOf(err) != connect.CodeAlreadyExists {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	wantBooked("after the refusals", 1, 1, 2)
+
+	// Months later the repeat still finds its entry, and opens no statement.
+	e.over(9)
+	e.finalize(9)
+	statements := e.count("ai_statements")
+	repeat("finalized", creditID, first, 100, statement)
+	if _, err := e.admin.VoidAiStatement(ctx, &dentalv1.VoidAiStatementRequest{Id: statement, Reason: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	repeat("void", creditID, first, 100, statement)
+	if n := e.count("ai_statements"); n != statements {
+		t.Errorf("%d statements, want %d", n, statements)
+	}
+	replaced, err := e.admin.ReplaceAiStatement(ctx, &dentalv1.ReplaceAiStatementRequest{VoidedId: statement, Reason: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repeat("replaced", creditID, first, 100, replaced.GetStatement().GetStatement().GetSummary().GetId())
+	wantBooked("at the end", 1, 1, 2)
+}
+
+// The same request several times at once is booked once.
+func TestAdjustmentsAtOnce(t *testing.T) {
+	e := newStatementEnv(t)
+	req := &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(e.owner), Kind: debit, AmountRials: 5, Reason: "x", RequestId: uuidBytes(randomUUID())}
+	ids := make([]string, 8)
+	var wg sync.WaitGroup
+	for i := range ids {
+		wg.Go(func() {
+			res, err := e.admin.CreateAiAdjustment(context.Background(), req)
+			if err != nil {
+				t.Error(err)
+			}
+			ids[i] = string(res.GetAdjustment().GetId())
+		})
+	}
+	wg.Wait()
+	slices.Sort(ids)
+	if len(slices.Compact(ids)) != 1 || e.count(`ai_ledger WHERE created_by IS NOT NULL`) != 1 || e.count(`ai_audit WHERE object_type = 'adjustment'`) != 1 {
+		t.Error("booked more than once")
+	}
+}
+
 func TestStatementRefusals(t *testing.T) {
 	e := newStatementEnv(t)
 	ctx := context.Background()
@@ -569,8 +681,12 @@ func TestStatementRefusals(t *testing.T) {
 	}
 	_, err = e.adjust(credit, maxAiAdjustmentRials+1)
 	wantReason(t, "too large", err, reasonAiValueOutOfRange)
-	_, err = e.admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(aiTestID(9)), Kind: credit, AmountRials: 5, Reason: "x"})
+	_, err = e.admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(aiTestID(9)), Kind: credit, AmountRials: 5, Reason: "x", RequestId: uuidBytes(randomUUID())})
 	wantReason(t, "unknown owner", err, reasonUserNotFound)
+	_, err = e.admin.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(e.owner), Kind: credit, AmountRials: 5, Reason: "x"})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("credit without a request id: %v", err)
+	}
 
 	// A credit that is left over has moved on: this statement can no longer be voided.
 	if _, err := e.adjust(credit, 1000); err != nil {
