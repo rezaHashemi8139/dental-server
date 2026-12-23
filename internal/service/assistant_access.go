@@ -93,12 +93,18 @@ func aiTask(name string) dentalv1.AiTaskType {
 // there no such opt-in counts.
 var testDisclosureVersion int64
 
-func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
-	s := &aiStanding{clinicAllowed: d.AIAllowedClinics[clinicID.Bytes]}
-	current := int64(0) // no text is approved: no opt-in counts
+// disclosureVersions are the versions of an opt-in that count: the current text's (0: none is
+// approved) and that of a test (0 in every usual build). No opt-in has version 0.
+func (d *Deps) disclosureVersions() (current, test int64) {
 	if d.AIDisclosure != nil {
 		current = int64(d.AIDisclosure.Version)
 	}
+	return current, testDisclosureVersion
+}
+
+func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
+	s := &aiStanding{clinicAllowed: d.AIAllowedClinics[clinicID.Bytes]}
+	current, test := d.disclosureVersions()
 	seconds := [4]int64{}
 	if err := q.QueryRow(ctx, `
 		SELECT ai_enabled, extract(epoch FROM turn_state_idle_ttl)::bigint, extract(epoch FROM turn_state_max_ttl)::bigint,
@@ -128,7 +134,7 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 		FROM clinics c
 		LEFT JOIN ai_owner_settings o ON o.owner_user_id = c.owner_id
 		LEFT JOIN ai_clinic_settings a ON a.clinic_id = c.id
-		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now), current, testDisclosureVersion).
+		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now), current, test).
 		Scan(&s.ownerID, &s.ownerEnabled, &s.ownerBudget, &s.clinicOptIn, &s.acceptedEarlier, &s.clinicRank, &s.overdue, &s.monthUsed, &s.dayUsed); err != nil {
 		return nil, err
 	}
@@ -290,11 +296,16 @@ func (s *AssistantService) enableClinicAI(ctx context.Context, clinicID, ownerID
 			return fmt.Errorf("disclosure version %d in %q was stored with other words: new words need a new version", version, language)
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO ai_clinic_settings (clinic_id, ai_enabled, disclosure_version, disclosure_language, changed_by, changed_by_name, changed_at)
+			INSERT INTO ai_clinic_settings AS s (clinic_id, ai_enabled, disclosure_version, disclosure_language, changed_by, changed_by_name, changed_at)
 			SELECT $1, true, $2, $3, u.id, left(u.full_name, 200), $5 FROM users u WHERE u.id = $4
 			ON CONFLICT (clinic_id) DO UPDATE SET ai_enabled = true, disclosure_version = excluded.disclosure_version,
 				disclosure_language = excluded.disclosure_language, changed_by = excluded.changed_by,
-				changed_by_name = excluded.changed_by_name, changed_at = excluded.changed_at`,
+				changed_by_name = excluded.changed_by_name, changed_at = excluded.changed_at,
+				-- This text is not about voice: an earlier yes to voice ends, as the audit record says.
+				voice_enabled = false,
+				voice_changed_by = CASE WHEN s.voice_enabled THEN excluded.changed_by ELSE s.voice_changed_by END,
+				voice_changed_by_name = CASE WHEN s.voice_enabled THEN excluded.changed_by_name ELSE s.voice_changed_by_name END,
+				voice_changed_at = CASE WHEN s.voice_enabled THEN excluded.changed_at ELSE s.voice_changed_at END`,
 			clinicID, version, language, ownerID, now); err != nil {
 			return err
 		}

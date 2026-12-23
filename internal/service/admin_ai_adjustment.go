@@ -250,7 +250,7 @@ func (s *AdminService) LiftAiPaymentBlock(ctx context.Context, req *dentalv1.Lif
 		if row.Statements, err = pgx.CollectRows(rows, pgx.RowTo[int64]); err != nil {
 			return aiAudit{}, err
 		}
-		res.Owner, err = aiOwnerMessage(ctx, tx, ownerID, now)
+		res.Owner, err = s.d.aiOwnerMessage(ctx, tx, ownerID, now)
 		return aiAudit{action: "lift", objectType: "payment_block", objectID: ownerID.String(), new: row}, err
 	})
 	if err != nil {

@@ -414,7 +414,7 @@ func (s *AdminService) GetAiTurn(ctx context.Context, req *dentalv1.GetAiTurnReq
 			return nil, internal(fmt.Errorf("routing of a call: %w", err))
 		}
 		res.Routing = append(res.Routing, &dentalv1.AiRoutingDecision{Stage: r.Stage, Candidates: uint32(r.Candidates),
-			ChosenModelId: res.Calls[i].GetModelId(), EstimatedCostDec: decimalText(rat(r.EstimatedCostUSD), 12), ReasonCode: r.Reason})
+			ChosenModelId: res.Calls[i].GetModelId(), EstimatedCostDec: decimalText(rat(r.EstimatedCostUSD), 12), ReasonCode: r.Reason, FallbackUsed: r.FallbackUsed})
 	}
 	return res, nil
 }

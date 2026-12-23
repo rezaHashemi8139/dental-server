@@ -32,7 +32,8 @@ type memoryTurns struct {
 	mu       sync.Mutex
 	standing *aiStanding
 	models   []*aiModel
-	fixed    pgtype.UUID
+	route    aiRoute
+	unlisted bool // the fixed model left the provider's catalogue
 	turns    []*storedTurn
 	calls    []*aiCall
 	results  []callResult
@@ -99,7 +100,7 @@ func (m *memoryTurns) reserve(_ context.Context, turn *storedTurn, req *provider
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.standing.monthUsed, m.standing.dayUsed = m.month.FloatString(6), m.day.FloatString(6)
-	call, reason := planCall(m.standing, turn, m.models, m.fixed, req)
+	call, reason := planCall(m.standing, turn, m.models, m.route, !m.unlisted, req)
 	if reason != "" {
 		return nil, refuse(reason)
 	}
@@ -173,7 +174,7 @@ func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) 
 	})
 	e := &assistantEnv{t: t, clock: time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC),
 		session: Session{UserID: aiTestID(20), InstallationID: aiTestID(21), ClinicID: aiTestID(22), IsOwner: true},
-		store: &memoryTurns{models: []*aiModel{model}, fixed: model.id, month: new(big.Rat), day: new(big.Rat), standing: &aiStanding{
+		store: &memoryTurns{models: []*aiModel{model}, route: aiRoute{fixed: model.id}, month: new(big.Rat), day: new(big.Rat), standing: &aiStanding{
 			aiEnabled: true, ownerEnabled: true, clinicAllowed: true, clinicOptIn: true, ownerID: aiTestID(20),
 			limits: aiLimitsRow{DefaultMonthlyBudgetRials: &budget, DailyCostCapRials: &cap, UserTurnsPerMinute: 6, InstallationOpenTurns: 2,
 				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
@@ -507,8 +508,8 @@ func TestStopsBetweenCalls(t *testing.T) {
 		{"overdue", reasonAiPaymentOverdue, func(m *memoryTurns) { m.standing.overdue = true }},
 		{"no room for the worst case", reasonAiDailyCapReached, func(m *memoryTurns) { m.day = rat("999999") }},
 		{"no room in the budget", reasonAiBudgetReached, func(m *memoryTurns) { m.month = rat("999999") }},
-		{"no fixed model", reasonAiNoModel, func(m *memoryTurns) { m.fixed = pgtype.UUID{} }},
 		{"model disabled", reasonAiNoModel, func(m *memoryTurns) { m.models = nil }},
+		{"no model on automatic", reasonAiNoModel, func(m *memoryTurns) { m.models, m.route = nil, aiRoute{} }},
 		{"calls used up", reasonAiTurnLimit, func(m *memoryTurns) { m.standing.limits.TurnMaxProviderCalls = 1 }},
 		{"unknown pricing", reasonAiDisabled, func(m *memoryTurns) { m.standing.pricing.mode = "" }},
 		{"free model", reasonAiDisabled, func(m *memoryTurns) { m.models[0].Price = provider.Price{InputPer1M: "0", OutputPer1M: "0"} }},

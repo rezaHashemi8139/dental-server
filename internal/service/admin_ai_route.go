@@ -34,10 +34,10 @@ type aiRoute struct {
 
 // aiModelCan reports whether a model can do the task. A capability that the provider did
 // not state counts as missing (AC-9). A model without the prices its cost is computed from
-// is refused too: there would be no worst case to check a budget against.
+// is refused too, and a free one for a chat: there would be no worst case to check a budget against.
 func aiModelCan(m *aiModel, task dentalv1.AiTaskType) bool {
 	yes := func(value *bool) bool { return value != nil && *value }
-	chat := m.Mode == "chat" && m.Price.InputPer1M != "" && m.Price.OutputPer1M != ""
+	chat := m.Mode == "chat" && m.Price.InputPer1M != "" && m.Price.OutputPer1M != "" && aiReferenceCost(m).Sign() > 0
 	switch task {
 	case dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TEXT:
 		return chat
@@ -94,10 +94,11 @@ func eligibleAiModels(usable []*aiModel, task dentalv1.AiTaskType) []*aiModel {
 	return list
 }
 
-// effectiveAiModel is the model the route would use now (nil: none), and a warning when that
-// is not the one an administrator chose. A fixed model that the provider dropped is replaced
-// automatically (AC-14). One that may not be used for another reason, such as being
-// disabled, is replaced only by the fallback an administrator chose.
+// effectiveAiModel is the model that the route uses now (nil: none), and a warning when that
+// is not the one an administrator chose. The panel's report and every paid call (planCall)
+// both ask here. A fixed model that the provider dropped is replaced automatically (AC-14).
+// One that may not be used for another reason, such as being disabled, is replaced only by
+// the fallback an administrator chose (AC-106).
 func effectiveAiModel(route aiRoute, eligible []*aiModel, fixedListed bool) (*aiModel, string) {
 	find := func(id pgtype.UUID) *aiModel {
 		for _, m := range eligible {
@@ -123,6 +124,36 @@ func effectiveAiModel(route aiRoute, eligible []*aiModel, fixedListed bool) (*ai
 	return find(route.fallback), reasonAiModelNotEligible
 }
 
+// Why a call used its model, as stored in ai_provider_calls.routing (AC-26).
+const (
+	routedAutomatic         = "automatic"
+	routedFixed             = "fixed"
+	routedFixedNotListed    = "automatic_fixed_not_listed"
+	routedFallbackForUnused = "fallback_fixed_not_eligible"
+)
+
+// aiRouteReason names the case in which effectiveAiModel found a model.
+func aiRouteReason(route aiRoute, warning string) string {
+	switch {
+	case !route.fixed.Valid:
+		return routedAutomatic
+	case warning == reasonAiModelNotListed:
+		return routedFixedNotListed
+	case warning != "":
+		return routedFallbackForUnused
+	}
+	return routedFixed
+}
+
+// loadAiRoute reads a task's route, and whether its fixed model is still in the provider's catalogue.
+func loadAiRoute(ctx context.Context, q querier, name string) (route aiRoute, fixedListed bool, err error) {
+	err = q.QueryRow(ctx, `
+		SELECT r.fixed_model_id, r.fallback_model_id, m.id IS NOT NULL AND m.missing_since IS NULL
+		FROM ai_routing_policies r LEFT JOIN ai_models m ON m.id = r.fixed_model_id
+		WHERE r.task_type = $1`, name).Scan(&route.fixed, &route.fallback, &fixedListed)
+	return route, fixedListed, err
+}
+
 // loadUsableAiModels returns the models that are enabled, listed and of an enabled and
 // configured provider.
 func loadUsableAiModels(ctx context.Context, q querier, d *Deps) ([]*aiModel, error) {
@@ -137,12 +168,8 @@ func loadUsableAiModels(ctx context.Context, q querier, d *Deps) ([]*aiModel, er
 }
 
 func aiRouteMessage(ctx context.Context, q querier, usable []*aiModel, task dentalv1.AiTaskType, name string) (*dentalv1.AiRoute, error) {
-	var route aiRoute
-	var fixedListed bool
-	if err := q.QueryRow(ctx, `
-		SELECT r.fixed_model_id, r.fallback_model_id, m.id IS NOT NULL AND m.missing_since IS NULL
-		FROM ai_routing_policies r LEFT JOIN ai_models m ON m.id = r.fixed_model_id
-		WHERE r.task_type = $1`, name).Scan(&route.fixed, &route.fallback, &fixedListed); err != nil {
+	route, fixedListed, err := loadAiRoute(ctx, q, name)
+	if err != nil {
 		return nil, err
 	}
 	res := &dentalv1.AiRoute{Task: task, Mode: dentalv1.AiRouteMode_AI_ROUTE_MODE_AUTOMATIC}

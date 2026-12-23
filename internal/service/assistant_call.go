@@ -179,6 +179,7 @@ type aiCall struct {
 	timeLimit   time.Duration
 	maxInput    int
 	maxOutput   int
+	routedBy    string // why this model: aiRouteReason
 	pricing     aiPricing
 	rate        *big.Rat // rials per USD, set by an administrator
 	// Worst case.
@@ -187,8 +188,8 @@ type aiCall struct {
 
 // planCall decides whether the next call of a turn may be made, with which model, and what
 // it can cost at most. It returns the reason if not. models are those of the turn's task
-// that may be used now.
-func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, fixed pgtype.UUID, req *provider.ChatRequest) (*aiCall, string) {
+// that may be used now, the cheapest first; route and fixedListed are of the same task.
+func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route aiRoute, fixedListed bool, req *provider.ChatRequest) (*aiCall, string) {
 	if reason := standing.refusal(turn.subscriptionID); reason != "" {
 		return nil, reason
 	}
@@ -196,9 +197,9 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, fixed p
 	if int64(turn.providerCalls) >= limits.TurnMaxProviderCalls {
 		return nil, reasonAiTurnLimit
 	}
-	// Only the one model an administrator chose; no other is tried.
-	model, _ := effectiveAiModel(aiRoute{fixed: fixed}, models, true)
-	if !fixed.Valid || model == nil {
+	// One model per call. After a failed call no other is tried: AC-23 is not built.
+	model, warning := effectiveAiModel(route, models, fixedListed)
+	if model == nil {
 		return nil, reasonAiNoModel
 	}
 	req.Model, req.MaxTokens = model.Key, int(limits.CallMaxOutputTokens)
@@ -211,7 +212,7 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, fixed p
 	}
 	call := &aiCall{
 		providerKey: model.providerKey, model: model, maxInput: req.MaxInputTokens(), maxOutput: req.MaxTokens,
-		timeLimit: time.Duration(limits.TurnMaxSeconds) * time.Second, pricing: standing.pricing, rate: rat(standing.rate),
+		routedBy: aiRouteReason(route, warning), timeLimit: time.Duration(limits.TurnMaxSeconds) * time.Second, pricing: standing.pricing, rate: rat(standing.rate),
 	}
 	cost := new(big.Rat).Mul(chatCostUSD(model.Price, int64(call.maxInput), 0, int64(call.maxOutput)), call.rate)
 	charge, ok := call.pricing.worstCharge(cost, int64(call.maxInput), int64(call.maxOutput))

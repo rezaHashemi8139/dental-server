@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -221,8 +222,6 @@ func TestReserveInDatabase(t *testing.T) {
 	for _, test := range []struct{ name, change, back, reason string }{
 		{"daily cap of 1 rial", `UPDATE ai_settings SET daily_cost_cap_rials = 1`, `UPDATE ai_settings SET daily_cost_cap_rials = 1000000`, reasonAiDailyCapReached},
 		{"budget of 1 rial", `UPDATE ai_owner_settings SET monthly_budget_rials = 1`, `UPDATE ai_owner_settings SET monthly_budget_rials = NULL`, reasonAiBudgetReached},
-		{"no fixed model", `UPDATE ai_routing_policies SET mode = 'auto', fixed_model_id = NULL`,
-			`UPDATE ai_routing_policies SET mode = 'fixed', fixed_model_id = (SELECT id FROM ai_models) WHERE task_type = 'assistant_tools'`, reasonAiNoModel},
 		{"model disabled", `UPDATE ai_models SET enabled = false`, `UPDATE ai_models SET enabled = true`, reasonAiNoModel},
 		{"provider disabled", `UPDATE ai_providers SET enabled = false`, `UPDATE ai_providers SET enabled = true`, reasonAiNoModel},
 	} {
@@ -251,6 +250,105 @@ func TestReserveInDatabase(t *testing.T) {
 	}
 	if got := e.start(next()); got.GetStatus() != completed {
 		t.Errorf("everything allowed again: %v", got)
+	}
+}
+
+// The panel shows the model that answers: the report and the call follow the same rules
+// (AC-14, AC-21, AC-22, AC-106), and the worst case, the caps and the record are of that model.
+func TestRoutedModelInDatabase(t *testing.T) {
+	e := newAssistantDB(t, answerDone)
+	ctx := context.Background()
+	admin := e.usageAdmin()
+	e.exec(`UPDATE ai_settings SET user_turns_per_minute = 60, daily_cost_cap_rials = 100000000`)
+	// Besides "m". The free one is the cheapest, but nothing would limit it.
+	e.exec(`INSERT INTO ai_models (provider_key, model_key, mode, supports_function_calling, enabled)
+		SELECT 'avalai', key, 'chat', key <> 'no-tools', true FROM unnest(ARRAY['cheap', 'dear', 'free', 'no-tools']) key`)
+	e.exec(`INSERT INTO ai_model_prices (model_id, valid_from, input_per_1m, output_per_1m)
+		SELECT m.id, now() - interval '1 hour', p.i, p.o FROM ai_models m
+		JOIN (VALUES ('cheap', 0.05, 0.1), ('dear', 5, 30), ('free', 0, 0), ('no-tools', 0.01, 0.01)) p (key, i, o) ON p.key = m.model_key`)
+	route := func(fixed, fallback string) {
+		t.Helper()
+		e.exec(`UPDATE ai_routing_policies SET mode = CASE WHEN $1 = '' THEN 'auto' ELSE 'fixed' END,
+			fixed_model_id = (SELECT id FROM ai_models WHERE model_key = $1), fallback_model_id = (SELECT id FROM ai_models WHERE model_key = $2)
+			WHERE task_type = 'assistant_tools'`, fixed, fallback)
+	}
+	turn := byte(0)
+	next := func() *dentalv1.StartTurnRequest {
+		turn++
+		return startRequest(turn, "Hello")
+	}
+	for _, test := range []struct {
+		name, fixed, fallback, change string
+		model, routedBy               string // no model: ai_no_model
+	}{
+		{"fixed", "m", "dear", ``, "m", "fixed"},
+		{"fixed switched off", "m", "dear", `UPDATE ai_models SET enabled = false WHERE model_key = 'm'`, "dear", "fallback_fixed_not_eligible"},
+		{"fixed switched off, no fallback", "m", "", `UPDATE ai_models SET enabled = false WHERE model_key = 'm'`, "", ""},
+		{"fixed and fallback switched off", "m", "dear", `UPDATE ai_models SET enabled = false WHERE model_key IN ('m', 'dear')`, "", ""},
+		{"fixed not listed", "m", "dear", `UPDATE ai_models SET missing_since = now() WHERE model_key = 'm'`, "cheap", "automatic_fixed_not_listed"},
+		{"automatic", "", "", ``, "cheap", "automatic"},
+		{"automatic, the cheapest switched off", "", "", `UPDATE ai_models SET enabled = false WHERE model_key = 'cheap'`, "m", "automatic"},
+		{"automatic, none eligible", "", "", `UPDATE ai_models SET enabled = false WHERE model_key IN ('m', 'cheap', 'dear')`, "", ""},
+		{"company switched off", "m", "dear", `UPDATE ai_providers SET enabled = false`, "", ""},
+	} {
+		route(test.fixed, test.fallback)
+		if test.change != "" {
+			e.exec(test.change)
+		}
+		routing, err := admin.GetAiRouting(ctx, &dentalv1.GetAiRoutingRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		shown := ""
+		if id := routing.GetRoutes()[1].GetEffectiveModelId(); len(id) > 0 {
+			if err := e.deps.DB.QueryRow(ctx, `SELECT model_key FROM ai_models WHERE id = $1`, optionalUUID(id)).Scan(&shown); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if shown != test.model {
+			t.Errorf("%s: the panel shows %q, want %q", test.name, shown, test.model)
+		}
+		sent, got := len(e.ai.Requests()), e.start(next())
+		requests := e.ai.Requests()[sent:]
+		if test.model == "" {
+			if got.GetFailureReason() != reasonAiNoModel || len(requests) != 0 {
+				t.Errorf("%s: %v, %d requests", test.name, got, len(requests))
+			}
+		} else {
+			if got.GetStatus() != completed || len(requests) != 1 || requests[0].Model != test.model {
+				t.Errorf("%s: %v, requests %v", test.name, got, requests)
+			}
+			// 1 USD is 1,000,000 rials, so a price per million tokens is one in rials per token.
+			if n := e.count(`ai_provider_calls c JOIN ai_turns t ON t.id = c.turn_id JOIN ai_models m ON m.id = c.model_id JOIN ai_model_prices p ON p.id = c.model_price_id AND p.model_id = m.id
+				WHERE t.client_turn_id = $1 AND m.model_key = $2 AND c.routing ->> 'stage' = 'rules' AND c.routing ->> 'reason' = $3 AND c.routing ->> 'fallback_used' = $4
+				AND abs(c.reserved_cost_rials - ((c.routing ->> 'max_input_tokens')::numeric * p.input_per_1m + c.max_output_tokens * p.output_per_1m)) < 0.001`,
+				optionalUUID(got.GetTurnId()), test.model, test.routedBy, strconv.FormatBool(test.model == "dear")); n != 1 {
+				t.Errorf("%s: the call's record does not show %s, %s and its worst case", test.name, test.model, test.routedBy)
+			}
+		}
+		e.exec(`UPDATE ai_models SET enabled = true, missing_since = NULL`)
+		e.exec(`UPDATE ai_providers SET enabled = true`)
+	}
+
+	// The cap counts with the model that is chosen: room for the cheap one, not for the dear one.
+	route("", "")
+	e.start(next())
+	e.exec(`UPDATE ai_settings SET daily_cost_cap_rials = (SELECT ceil(sum(d.cost_rials + d.reserved_cost_rials)) FROM ai_daily_spend d) +
+		(SELECT ceil(2 * reserved_cost_rials) FROM ai_provider_calls ORDER BY created_at DESC, id DESC LIMIT 1)`)
+	route("dear", "")
+	if got := e.start(next()); got.GetFailureReason() != reasonAiDailyCapReached {
+		t.Errorf("the dear model below its worst case: %v", got)
+	}
+	route("", "")
+	if got := e.start(next()); got.GetStatus() != completed {
+		t.Errorf("the cheap model with room: %v", got)
+	}
+	sent := len(e.ai.Requests())
+	e.exec(`UPDATE ai_settings SET ai_enabled = false`)
+	_, err := e.assistant.StartTurn(ctx, next())
+	wantReason(t, "kill switch on automatic", err, reasonAiDisabled)
+	if len(e.ai.Requests()) != sent {
+		t.Error("a paid call after the kill switch")
 	}
 }
 
@@ -687,10 +785,30 @@ func TestAcceptedDisclosureLater(t *testing.T) {
 	if a := e.access(staff, ""); a.GetReason() != reasonAiClinicNotEnabled {
 		t.Errorf("staff with a newer text: %v", a)
 	}
+	// The administrator does not see the old yes as on either, nor a voice that hangs on it.
+	admin := e.usageAdmin()
+	e.exec(`UPDATE ai_clinic_settings SET voice_enabled = true, voice_disclosure_version = 1, voice_disclosure_language = 'en',
+		voice_changed_by = changed_by, voice_changed_by_name = 'before', voice_changed_at = now()`)
+	shown := func(what string, on bool, version uint32) {
+		t.Helper()
+		res, err := admin.GetAiOwner(ctx, &dentalv1.GetAiOwnerRequest{UserId: e.userID("owner")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c := res.GetOwner().GetClinics()[0]; c.GetEnabled() != on || c.GetVoiceEnabled() || c.GetDisclosureVersion() != version {
+			t.Errorf("the administrator's page, %s: %v", what, c)
+		}
+	}
+	shown("newer text", false, 1)
 	if err := switchOn(e.assistant, 2, "en"); err != nil || !e.access(e.assistant, "").GetAvailable() {
 		t.Errorf("the newer text accepted: %v", err)
 	}
-	if n := e.count(`ai_audit WHERE action = 'enable' AND old_value ->> 'disclosure_version' = '1' AND new_value ->> 'disclosure_version' = '2'`); n != 1 {
+	shown("the newer text accepted", true, 2)
+	// A yes to this text is none to voice: an earlier one ends.
+	if n := e.count(`ai_clinic_settings WHERE ai_enabled AND NOT voice_enabled AND voice_changed_by = changed_by AND voice_changed_by_name = 'Dr. owner' AND voice_changed_at = changed_at`); n != 1 {
+		t.Error("voice stayed on after a new yes")
+	}
+	if n := e.count(`ai_audit WHERE action = 'enable' AND old_value ->> 'voice_enabled' = 'true' AND new_value ->> 'voice_enabled' = 'false' AND old_value ->> 'disclosure_version' = '1' AND new_value ->> 'disclosure_version' = '2'`); n != 1 {
 		t.Errorf("%d audit rows from version 1 to 2, want 1", n)
 	}
 
