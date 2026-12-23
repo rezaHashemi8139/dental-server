@@ -58,6 +58,10 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 {
+		slog.Error("unknown command", "command", os.Args[1])
+		os.Exit(2)
+	}
 	if err := run(); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
@@ -99,6 +103,11 @@ func run() error {
 	}
 	if cfg.PlainHTTP {
 		slog.Warn("serving plain HTTP (PLAIN_HTTP=true): only for development, or behind a reverse proxy that serves HTTPS")
+	}
+	// The assistant's running turns are sealed with keys derived from the same secret.
+	turnKeys, err := secure.NewTurnKeys(cfg.KeyEncryptionKey, cfg.PreviousKeyEncryptionKeys...)
+	if err != nil {
+		return err
 	}
 	signer, err := secure.NewSigner(cfg.SigningKey)
 	if err != nil {
@@ -156,6 +165,11 @@ func run() error {
 	mux.Handle(dentalv1connect.NewSupplierServiceHandler(service.NewSupplierService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewBillingServiceHandler(service.NewBillingService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewLanguageServiceHandler(service.NewLanguageService(langs), interceptors))
+	// Text only so far, so a request is small.
+	mux.Handle(dentalv1connect.NewAssistantServiceHandler(service.NewAssistantService(deps, turnKeys, langs), interceptors,
+		connect.WithReadMaxBytes(1<<20)))
+	// Deletes the content of turns that are over.
+	go service.CleanAssistantTurns(ctx, deps, db.NotReady)
 	// The desktop app's updater: release info and installers (plain HTTP, no session).
 	releases.Register(mux, appReleases)
 	// The admin panel has its own sessions: AdminSessionInterceptor instead of SessionInterceptor.
