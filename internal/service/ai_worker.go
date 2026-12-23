@@ -26,9 +26,16 @@ const (
 	statementDelay = 5 * time.Minute
 )
 
+// guarded runs one round of a background task. A panic is logged and becomes an error, so that
+// the task goes on with its next round.
+func guarded(task string, work func() error) (err error) {
+	err = errors.New("panic, see the log line before") // stays unless work returns
+	defer logging.LogPanic(task)
+	return work()
+}
+
 // RunAiBilling works now and every 30 seconds until ctx is done. ready is asked first.
 func RunAiBilling(ctx context.Context, d *Deps, ready func() error) {
-	defer logging.LogPanic("AI billing")
 	ticker := time.NewTicker(billingInterval)
 	defer ticker.Stop()
 	// Which calls are looked through for one without a ledger entry: all of them once, then
@@ -38,7 +45,7 @@ func RunAiBilling(ctx context.Context, d *Deps, ready func() error) {
 		if ready() == nil {
 			started := d.Now()
 			runCtx, cancel := context.WithTimeout(ctx, billingTimeout)
-			err := d.runAiBilling(runCtx, since)
+			err := guarded("AI billing", func() error { return d.runAiBilling(runCtx, since) })
 			cancel()
 			if err == nil {
 				since = started.Add(-billingLookBack)
@@ -79,7 +86,10 @@ func (d *Deps) runAiBilling(ctx context.Context, since time.Time) error {
 			_ = conn.Conn().Close(unlockCtx)
 		}
 	}()
-	return errors.Join(d.billOpenCalls(ctx, since), d.fetchExactCosts(ctx), d.closeAiMonths(ctx))
+	return errors.Join(
+		guarded("AI billing: open calls", func() error { return d.billOpenCalls(ctx, since) }),
+		guarded("AI billing: exact costs", func() error { return d.fetchExactCosts(ctx) }),
+		guarded("AI billing: months", func() error { return d.closeAiMonths(ctx) }))
 }
 
 // billOpenCalls puts finished calls into the ledger that are not in it: those whose server
@@ -123,6 +133,9 @@ const (
 	minCostLookups = 5
 	// How long a claimed call is left alone, should the server stop in the middle.
 	costLease = 2 * time.Minute
+	// Fewer than AvalAI allows: an answer above the client's limit of 8 MB would fail again and
+	// again, for the same calls.
+	costBatch = 200
 )
 
 // queuedCost is a call that waits for its exact cost.
@@ -131,6 +144,13 @@ type queuedCost struct {
 	requestID string
 	attempts  int
 	createdAt time.Time
+	// The provider did the work: it answered, or stated tokens. Then the call was not free.
+	worked bool
+}
+
+// isZero reports whether the provider states that a call cost nothing at all.
+func isZero(cost provider.ExactCost) bool {
+	return rat(cost.Unit).Sign() == 0 && rat(cost.PaidIRT).Sign() == 0 && rat(cost.PaidGrantIRT).Sign() == 0
 }
 
 // fetchExactCosts asks each provider for the costs that are due, in one lookup.
@@ -154,12 +174,13 @@ func (d *Deps) fetchExactCostsOf(ctx context.Context, p provider.CostReporter) e
 			SELECT provider_call_id FROM ai_cost_queue
 			WHERE provider_key = $1 AND next_attempt_at <= $3 AND (lease_until IS NULL OR lease_until < $3)
 			ORDER BY next_attempt_at LIMIT $4 FOR UPDATE SKIP LOCKED)
-		RETURNING provider_call_id, provider_request_id, attempts::bigint, created_at`, p.Key(), now.Add(costLease), now, provider.MaxCostLookup)
+		RETURNING provider_call_id, provider_request_id, attempts::bigint, created_at,
+			(SELECT c.status = 'succeeded' OR c.input_tokens IS NOT NULL FROM ai_provider_calls c WHERE c.id = provider_call_id)`, p.Key(), now.Add(costLease), now, costBatch)
 	if err != nil {
 		return err
 	}
 	due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (c queuedCost, err error) {
-		err = row.Scan(&c.callID, &c.requestID, &c.attempts, &c.createdAt)
+		err = row.Scan(&c.callID, &c.requestID, &c.attempts, &c.createdAt, &c.worked)
 		return c, err
 	})
 	if err != nil || len(due) == 0 {
@@ -188,7 +209,15 @@ func (d *Deps) fetchExactCostsOf(ctx context.Context, p provider.CostReporter) e
 	}
 	for _, c := range due {
 		reason := problem
-		if cost, ok := found[c.requestID]; ok {
+		giveUp := c.attempts >= minCostLookups && now.Sub(c.createdAt) >= time.Duration(giveUpSeconds)*time.Second
+		cost, ok := found[c.requestID]
+		// A call is corrected only once, and AvalAI may list it before its cost is final. So 0
+		// is asked for again, like a cost that is not there; at the end only a call without any
+		// work was really free (SEC-041, N-9).
+		if ok && isZero(cost) && (c.worked || !giveUp) {
+			ok, reason = false, "not_found"
+		}
+		if ok {
 			err := d.saveExactCost(ctx, c.callID, cost, now)
 			if err == nil {
 				continue
@@ -196,7 +225,6 @@ func (d *Deps) fetchExactCostsOf(ctx context.Context, p provider.CostReporter) e
 			slog.Error("exact AI cost not stored", "call", c.callID, "error", err)
 			reason = "invalid_response"
 		}
-		giveUp := c.attempts >= minCostLookups && now.Sub(c.createdAt) >= time.Duration(giveUpSeconds)*time.Second
 		if err := d.postponeCost(ctx, c, reason, giveUp, now); err != nil {
 			return err
 		}

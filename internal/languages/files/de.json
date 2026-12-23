@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 120,
+    "version": 121,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1584,6 +1584,52 @@
         "password_locked": "Anmeldung vom Handy vorübergehend gesperrt",
         "qr_issued": "QR-Code erstellt"
       }
+    }
+  },
+  "aiStatement": {
+    "columns": {
+      "section": "Abschnitt",
+      "name": "Posten",
+      "month": "Monat",
+      "value": "Wert"
+    },
+    "sections": {
+      "statement": "Abrechnung",
+      "byTask": "Nutzung nach Art (Rial)",
+      "byClinic": "Nutzung nach Praxis (Rial)",
+      "byUser": "Nutzung nach Benutzer (Rial)",
+      "adjustments": "Anpassung (Rial)",
+      "totals": "Summe (Rial)"
+    },
+    "fields": {
+      "owner": "Kontoinhaber",
+      "number": "Nummer",
+      "month": "Monat",
+      "status": "Status",
+      "finalizedAt": "Abgeschlossen (Teheraner Zeit)",
+      "paidAt": "Bezahlt (Teheraner Zeit)",
+      "charges": "Nutzung gesamt",
+      "carriedToNext": "Übertrag in den nächsten Monat",
+      "totalDue": "Zu zahlen"
+    },
+    "tasks": {
+      "text_voice": "Text und Sprache",
+      "photos": "Fotos"
+    },
+    "statuses": {
+      "draft": "Vorläufig",
+      "provisional": "Vorläufig",
+      "finalized": "Endgültig",
+      "paid": "Bezahlt",
+      "void": "Ungültig",
+      "carried_over": "In den nächsten Monat übertragen"
+    },
+    "adjustments": {
+      "credit": "Gutschrift",
+      "debit": "Belastung",
+      "trial_credit": "Testguthaben",
+      "late_correction": "Korrektur für einen früheren Monat",
+      "carry_over": "Übertrag aus einem früheren Monat"
     }
   },
   "mobile": {

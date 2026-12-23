@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/big"
+	"net/http"
 	"time"
 
 	"connectrpc.com/connect"
@@ -247,7 +248,10 @@ func callResultOf(call *aiCall, reply provider.ChatReply, callErr error) callRes
 		r.status, r.httpStatus = "unknown_outcome", 0
 	default:
 		r.status, r.errorCategory, r.httpStatus = "failed", string(failed.Category), failed.Status
-		if failed.Category != provider.InvalidResponse {
+		// Refused before any work was done, or never sent. An error on the provider's side (5xx,
+		// 408) can come after the paid work, and so can an answer that nobody can read.
+		refused := failed.Status >= 400 && failed.Status < 500 && failed.Status != http.StatusRequestTimeout
+		if failed.Stage != "" || refused {
 			worst = new(big.Rat)
 		}
 	}

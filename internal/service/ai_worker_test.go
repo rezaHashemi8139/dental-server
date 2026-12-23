@@ -128,7 +128,6 @@ func TestExactCosts(t *testing.T) {
 		// Paid from dollar credit: no rate of its own, so the administrator's.
 		{"credit", cost("0.0002", "0", "0", "credit"), "exact 200 240 1000000 admin", ""},
 		{"more digits than the column", cost("1.234567890123456e-4", "0", "0", "credit"), "exact 123.456789 148.148147 1000000 admin", ""},
-		{"nothing charged", cost("0", "0", "0", "credit"), "exact 0 0 1000000 admin", ""},
 		// 21 toman for 0.0002 USD: 1,050,000 rials per USD.
 		{"balance", cost("0.0002", "21", "0", "balance"), "exact 210 252 1050000 provider", ""},
 		{"package and grant", cost("0.0002", "10.5", "10.5", "credit_package"), "exact 210 252 1050000 provider", ""},
@@ -255,6 +254,96 @@ func TestExactCostNotFound(t *testing.T) {
 		t.Errorf("%d calls wait after %d lookups", n, lookups)
 	}
 	e.wantBooks("given up")
+}
+
+// AvalAI may list a call before its cost is final, and a call is corrected only once: 0 is
+// asked for again (SEC-041, N-9). At the end only a call without any work is free.
+func TestExactCostZero(t *testing.T) {
+	e := newAssistantDB(t, answerDone)
+	start := time.Now()
+	now := start
+	e.deps.Now = func() time.Time { return now }
+	seed := func(status string, noUsage bool) pgtype.UUID {
+		charge := "180"
+		if status == "failed" {
+			charge = "0"
+		}
+		return e.seedAiCall(aiSeed{owner: 100, ownerName: "Ali", at: start, cost: "150", charge: charge, status: status, costStatus: "pending", noUsage: noUsage})
+	}
+	later, answered, silent, failed := seed("succeeded", false), seed("succeeded", false), seed("succeeded", true), seed("failed", true)
+	costs := map[string]string{}
+	names := map[pgtype.UUID]string{}
+	for _, call := range []pgtype.UUID{later, answered, silent, failed} {
+		names[call] = e.queueCost(call, start)
+		costs[names[call]] = "0"
+	}
+	e.ai.Costs = func(ids []string) (found []provider.ExactCost, err error) {
+		for _, id := range ids {
+			found = append(found, provider.ExactCost{RequestID: id, Unit: costs[id], PaidIRT: "0.0", PaidGrantIRT: "0", Currency: "UNIT", Source: "credit"})
+		}
+		return found, nil
+	}
+	e.bill()
+	for _, call := range []pgtype.UUID{later, answered, silent} {
+		e.wantCall("early 0", call, "pending 150 180 1000000 admin")
+	}
+	e.wantCall("early 0 of a failed call", failed, "pending 150 0 1000000 admin")
+
+	costs[names[later]] = "0.0002"
+	now = now.Add(time.Minute)
+	e.bill()
+	e.wantCall("final cost", later, "exact 200 240 1000000 admin")
+
+	for _, wait := range []time.Duration{2 * time.Minute, 5 * time.Minute, 24 * time.Hour} {
+		now = now.Add(wait)
+		e.bill()
+	}
+	e.wantCall("still 0", answered, "failed 150 180 1000000 admin")
+	e.wantCall("still 0, no token counts", silent, "failed 150 180 1000000 admin")
+	e.wantCall("still 0, no work", failed, "exact 0 0 1000000 admin")
+	if n := e.count(`ai_cost_queue`); n != 0 {
+		t.Errorf("%d calls still wait", n)
+	}
+	e.wantBooks("0 for good")
+}
+
+// A panic in one part stops neither the others nor the next round, and gives the lock back (N-8).
+func TestBillingGoesOnAfterPanic(t *testing.T) {
+	e := newAssistantDB(t, answerDone)
+	_, end := persianMonthBounds(1405, 9)
+	e.deps.Now = func() time.Time { return end.Add(time.Hour) }
+	call := e.seedAiCall(aiSeed{owner: 100, ownerName: "Ali", at: end.Add(-time.Minute), cost: "150", charge: "180", costStatus: "pending"})
+	id := e.queueCost(call, end)
+	broken := true
+	e.ai.Costs = func([]string) ([]provider.ExactCost, error) {
+		if broken {
+			panic("test")
+		}
+		return []provider.ExactCost{{RequestID: id, Unit: "0.0002", PaidIRT: "0", PaidGrantIRT: "0", Currency: "UNIT", Source: "credit"}}, nil
+	}
+	if err := e.deps.runAiBilling(context.Background(), time.Time{}); err == nil {
+		t.Error("the panic is no error")
+	}
+	if got := e.text(`SELECT status FROM ai_statements`); got != "provisional" {
+		t.Errorf("the month is %s after a panic in another part", got)
+	}
+	broken = false
+	e.deps.Now = func() time.Time { return end.Add(time.Hour + costLease + time.Second) }
+	e.bill()
+	e.wantCall("next round", call, "exact 200 240 1000000 admin")
+}
+
+func TestGuarded(t *testing.T) {
+	want := errors.New("x")
+	if err := guarded("test", func() error { return want }); err != want {
+		t.Errorf("error %v", err)
+	}
+	if err := guarded("test", func() error { return nil }); err != nil {
+		t.Errorf("error %v", err)
+	}
+	if err := guarded("test", func() error { panic("test") }); err == nil {
+		t.Error("no error after a panic")
+	}
 }
 
 // A call is billed once, whoever tries it and however often.

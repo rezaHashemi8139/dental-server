@@ -63,9 +63,9 @@ func TestBillingProceduresAreKnown(t *testing.T) {
 
 // aiMarkers are invented figures that only administrators may see (AC-129, part 2): 37.1357 %
 // markup, 123,457 rials per USD of ours and 123,461 of AvalAI, prices of 7.654321 and 9.876543
-// USD, and a call of 0.00876 USD, 1,081.51836 rials.
+// USD, a call of 0.00876 USD, 1,081.51836 rials, and custom rates of 234,567 and 765,433 rials.
 var aiMarkers = []string{"37.1357", "371357", "1.371357", "123457", "12345.7", "123461", "12346.1", "7.654321", "7654321", "9.876543", "9876543",
-	"0.00876", "1081", "1082", "1081.51836", "108.151836", "0.0086419753", "markermodel"}
+	"0.00876", "1081", "1082", "1081.51836", "108.151836", "0.0086419753", "234567", "0.234567", "765433", "0.765433", "markermodel"}
 
 var (
 	numberText = regexp.MustCompile(`[0-9]+(\.[0-9]+)?`)
@@ -146,7 +146,7 @@ func TestOwnersNeverSeeMarkers(t *testing.T) {
 		user    pgtype.UUID
 		billing bool
 	}{"owner": {owner, false}, "staff": {staff, false}, "billing-only": {owner, true}} {
-		e.exec(`INSERT INTO sessions (token_hash, user_id, installation_id, expires_at, billing_only) SELECT $1, $2, id, now() + interval '1 day', $3 FROM installations`,
+		e.exec(`INSERT INTO sessions (token_hash, user_id, installation_id, expires_at, billing_only) SELECT $1, $2, id, now() + interval '60 days', $3 FROM installations`,
 			secure.HashToken(token), session.user, session.billing)
 	}
 	asked := map[string]bool{} // procedure and session with a successful answer
@@ -260,10 +260,27 @@ func TestOwnersNeverSeeMarkers(t *testing.T) {
 		t.Fatal(err)
 	}
 	everything("with a final statement")
+	// 16 days later it is overdue, and every turn is refused for it (N-11).
+	clock := e.deps.Now
+	e.deps.Now = func() time.Time { return clock().Add(16 * 24 * time.Hour) }
+	late := startRequest(200, "Hello")
+	late.ConversationId = uuidBytes(randomUUID())
+	if text := call("overdue", "owner", dentalv1connect.AssistantServiceStartTurnProcedure, late); !strings.Contains(string(text), reasonAiPaymentOverdue) {
+		t.Errorf("a turn with an overdue statement: %s", text)
+	}
+	everything("with an overdue statement")
+	e.deps.Now = clock
 	if _, err := admin.MarkAiStatementPaid(ctx, &dentalv1.MarkAiStatementPaidRequest{Id: statement, AmountRials: 6484, PaidAt: timestamppb.Now(), Reference: "123461", Reason: "x"}); err != nil {
 		t.Fatal(err)
 	}
 	everything("with a paid statement")
+	// Custom rates in place of the markup (N-11).
+	e.exec(`INSERT INTO ai_pricing_versions (valid_from, mode, rate_input_per_1m_rials, rate_cached_input_per_1m_rials, rate_output_per_1m_rials,
+		rate_audio_per_minute_rials, rate_per_image_rials, reason, created_by, created_by_name) VALUES (now(), 'custom_rates', 234567, 234567, 765433, 765433, 765433, 'test', uuidv7(), 'test')`)
+	everything("with custom rates")
+	if n := e.count(`ai_provider_calls c JOIN ai_pricing_versions v ON v.id = c.pricing_version_id WHERE v.mode = 'custom_rates' AND c.status = 'succeeded' AND c.charge_rials > 0`); n == 0 {
+		t.Error("no call was charged with the custom rates")
+	}
 	for _, refusal := range []struct{ change, back string }{
 		{`UPDATE ai_settings SET daily_cost_cap_rials = 1082`, `UPDATE ai_settings SET daily_cost_cap_rials = 100000000`},
 		{`UPDATE ai_owner_settings SET monthly_budget_rials = 1`, `UPDATE ai_owner_settings SET monthly_budget_rials = NULL`},

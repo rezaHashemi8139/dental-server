@@ -85,13 +85,16 @@ func (c *Client) Chat(ctx context.Context, req provider.ChatRequest) (provider.C
 		return provider.ChatReply{}, &provider.Error{Category: provider.BadRequest}
 	}
 	res, err := c.do(ctx, "POST", "/v1/chat/completions", nil, "application/json", body)
+	// Also an answer that failed can have been paid: its id finds the exact cost.
+	requestID := ""
+	if res != nil && requestIDPattern.MatchString(res.header.Get("avalai-request-id")) {
+		requestID = res.header.Get("avalai-request-id")
+	}
 	if err != nil {
-		return provider.ChatReply{}, err
+		return provider.ChatReply{RequestID: requestID}, err
 	}
 	reply, ok := parseChat(res.body)
-	if id := res.header.Get("avalai-request-id"); requestIDPattern.MatchString(id) {
-		reply.RequestID = id
-	}
+	reply.RequestID = requestID
 	if !ok {
 		return reply, &provider.Error{Category: provider.InvalidResponse, Status: 200}
 	}

@@ -362,8 +362,11 @@ const exactCostDelay = 45 * time.Second
 
 func (s *dbTurnStore) settle(ctx context.Context, call *aiCall, r callResult, now time.Time) error {
 	costStatus := "estimated"
-	if r.requestID != "" {
-		costStatus = "pending" // the exact cost can be asked for
+	// The exact cost can be asked for. Not for a request that the provider refused: there is
+	// most likely none, and a month with a cost still open cannot be closed.
+	lookUp := r.requestID != "" && (r.status != "failed" || r.costRials.Sign() > 0)
+	if lookUp {
+		costStatus = "pending"
 	}
 	var input, cached, output, reasoning, total *int32
 	if u := r.usage; u != nil {
@@ -388,7 +391,7 @@ func (s *dbTurnStore) settle(ctx context.Context, call *aiCall, r callResult, no
 		if _, err := billCall(ctx, tx, call.id, now); err != nil {
 			return err
 		}
-		if r.requestID == "" {
+		if !lookUp {
 			return nil
 		}
 		_, err = tx.Exec(ctx, `

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"reflect"
+	"strings"
 	"testing"
 
 	"dental-server/internal/ai/provider"
@@ -116,6 +117,22 @@ func TestChatErrors(t *testing.T) {
 	wantError(t, err, provider.InvalidResponse, 200, marker)
 	if reply.RequestID != "" {
 		t.Errorf("request id %q", reply.RequestID)
+	}
+
+	// The id of an answer that failed, or that broke off, is kept: the call may have been paid.
+	for _, status := range []int{502, 504, 408, 400, 200} {
+		failing, _ := serve(t, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("avalai-request-id", "req-2")
+			if status == 200 {
+				w.Header().Set("Content-Length", "1000")
+			}
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, marker)
+		})
+		reply, err := newTestClient(failing.URL, on).Chat(t.Context(), provider.ChatRequest{Model: "m"})
+		if err == nil || strings.Contains(err.Error(), marker) || strings.Contains(err.Error(), "req-2") || reply.RequestID != "req-2" {
+			t.Errorf("status %d: %+v, %v", status, reply, err)
+		}
 	}
 
 	// One attempt, whatever happens.

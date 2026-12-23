@@ -568,6 +568,10 @@ func TestProviderFailures(t *testing.T) {
 		{"timeout", reasonAiUnavailable, "unknown_outcome", "", provider.ChatReply{}, &provider.Error{Category: provider.Timeout}, true},
 		{"no connection", reasonAiUnavailable, "failed", "unavailable", provider.ChatReply{}, &provider.Error{Category: provider.Unavailable, Stage: "connect"}, false},
 		{"rate limit", reasonAiUnavailable, "failed", "rate_limited", provider.ChatReply{}, &provider.Error{Category: provider.RateLimited, Status: 429}, false},
+		{"refused request", reasonAiUnavailable, "failed", "bad_request", provider.ChatReply{RequestID: "r"}, &provider.Error{Category: provider.BadRequest, Status: 400}, false},
+		{"bad gateway", reasonAiUnavailable, "failed", "unavailable", provider.ChatReply{RequestID: "r"}, &provider.Error{Category: provider.Unavailable, Status: 502}, true},
+		{"gateway timeout", reasonAiUnavailable, "failed", "timeout", provider.ChatReply{RequestID: "r"}, &provider.Error{Category: provider.Timeout, Status: 504}, true},
+		{"request timeout", reasonAiUnavailable, "failed", "timeout", provider.ChatReply{}, &provider.Error{Category: provider.Timeout, Status: 408}, true},
 		{"unreadable", reasonAiUnavailable, "failed", "invalid_response", provider.ChatReply{RequestID: "r"}, &provider.Error{Category: provider.InvalidResponse, Status: 200}, true},
 		{"switched off", reasonAiDisabled, "failed", "unknown", provider.ChatReply{}, provider.ErrDisabled, false},
 		{"refused", reasonAiContentRejected, "succeeded", "", provider.ChatReply{Refused: true, Usage: &provider.Usage{}}, nil, false},
@@ -578,7 +582,7 @@ func TestProviderFailures(t *testing.T) {
 			t.Errorf("%s: %v", test.name, turn)
 		}
 		r := e.store.results[0]
-		if len(e.ai.Requests()) != 1 || r.status != test.status || r.errorCategory != test.category || r.chargeRials.Sign() != 0 {
+		if len(e.ai.Requests()) != 1 || r.status != test.status || r.errorCategory != test.category || r.requestID != test.reply.RequestID || r.chargeRials.Sign() != 0 {
 			t.Errorf("%s: %d calls, record %+v", test.name, len(e.ai.Requests()), r)
 		}
 		want := new(big.Rat)

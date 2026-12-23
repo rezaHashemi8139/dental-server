@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"math/rand/v2"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"dental-server/gen/dental/v1/dentalv1connect"
 	"dental-server/internal/ai/provider"
 	"dental-server/internal/database"
+	"dental-server/internal/languages"
 )
 
 // Whatever the amounts are, the lines add up to the total and none is more than a rial away
@@ -78,10 +80,16 @@ func TestWholeLinesAddUp(t *testing.T) {
 	}
 }
 
+// The clinic opens this file itself: every word is a text of the Persian language file (AC-97).
 func TestClinicCopyCSV(t *testing.T) {
+	texts, err := languages.Texts("fa", "aiStatement")
+	if err != nil {
+		t.Fatal(err)
+	}
 	file, err := clinicCopyCSV(&dentalv1.AiStatementClinicCopy{
 		Summary: &dentalv1.AiClinicCopySummary{Number: "7", OwnerName: "=1+1", Month: &dentalv1.AiMonth{Year: 1405, Month: 9}, TotalDueRials: 90,
 			Status: dentalv1.AiStatementStatus_AI_STATEMENT_STATUS_PAID, PaidAt: timestamppb.New(time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC))},
+		ByTask:   []*dentalv1.AiClinicCopyGroup{{Label: "text_voice", ChargeRials: 60}, {Label: "photos", ChargeRials: 40}},
 		ByClinic: []*dentalv1.AiClinicCopyGroup{{Label: "x;=HYPERLINK(1)", ChargeRials: 100}}, ChargesRials: 100,
 		Adjustments: []*dentalv1.AiClinicCopyAdjustment{{Kind: dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_CARRY_OVER, AmountRials: -10, FromMonth: &dentalv1.AiMonth{Year: 1405, Month: 8}}},
 	})
@@ -92,15 +100,65 @@ func TestClinicCopyCSV(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := make([]string, len(rows))
-	for i, row := range rows {
-		got[i] = strings.Join(row, "|")
+	// Each cell in {} is a text's key.
+	want := [][]string{
+		{"{columns.section}", "{columns.name}", "{columns.month}", "{columns.value}"},
+		{"{sections.statement}", "{fields.owner}", "", "'=1+1"},
+		{"{sections.statement}", "{fields.number}", "", "7"},
+		{"{sections.statement}", "{fields.month}", "", "1405-09"},
+		{"{sections.statement}", "{fields.status}", "", "{statuses.paid}"},
+		{"{sections.statement}", "{fields.paidAt}", "", "1405-10-02 00:30"},
+		{"{sections.byTask}", "{tasks.text_voice}", "", "60"},
+		{"{sections.byTask}", "{tasks.photos}", "", "40"},
+		{"{sections.byClinic}", "x =HYPERLINK(1)", "", "100"},
+		{"{sections.totals}", "{fields.charges}", "", "100"},
+		{"{sections.adjustments}", "{adjustments.carry_over}", "1405-08", "-10"},
+		{"{sections.totals}", "{fields.totalDue}", "", "90"},
 	}
-	want := []string{"section|name|month|value", "statement|owner||'=1+1", "statement|number||7", "statement|month||1405-09", "statement|status||paid",
-		"statement|paid_at_tehran||2026-12-23 00:30:00", "by_clinic_rials|x =HYPERLINK(1)||100", "total_rials|charges||100",
-		"adjustment_rials|carry_over|1405-08|-10", "total_rials|total_due||90"}
-	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("clinic copy:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	for _, row := range want {
+		for i, cell := range row {
+			if key, ok := strings.CutPrefix(cell, "{"); ok {
+				row[i] = texts[strings.TrimSuffix(key, "}")]
+			}
+		}
+	}
+	if !reflect.DeepEqual(rows, want) {
+		t.Errorf("clinic copy:\n%q\nwant:\n%q", rows, want)
+	}
+}
+
+// A new status, kind of adjustment or text that is missing in the language file stops here, not
+// at a clinic.
+func TestClinicCopyHasEveryText(t *testing.T) {
+	stamp := timestamppb.New(time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC))
+	for value := range dentalv1.AiStatementStatus_name {
+		status := dentalv1.AiStatementStatus(value)
+		c := &dentalv1.AiStatementClinicCopy{Summary: &dentalv1.AiClinicCopySummary{Status: status, FinalizedAt: stamp, PaidAt: stamp}, CarriedToNextRials: 1,
+			ByUser: []*dentalv1.AiClinicCopyGroup{{Label: "Ali"}}}
+		for kind := range dentalv1.AiAdjustmentKind_name {
+			if kind != 0 {
+				c.Adjustments = append(c.Adjustments, &dentalv1.AiClinicCopyAdjustment{Kind: dentalv1.AiAdjustmentKind(kind)})
+			}
+		}
+		// Without a status there is no text for it, and no file with a gap either.
+		if file, err := clinicCopyCSV(c); (err != nil) != (value == 0) || (len(file) == 0) != (value == 0) {
+			t.Errorf("%s: %v\n%s", status, err, file)
+		}
+	}
+}
+
+func TestPersianDateTime(t *testing.T) {
+	for in, want := range map[string]string{
+		"2026-03-20T20:29:00Z": "1404-12-29 23:59", "2026-03-20T20:30:00Z": "1405-01-01 00:00",
+		"2026-09-22T09:00:00Z": "1405-06-31 12:30", "2026-12-23T00:00:00Z": "1405-10-02 03:30",
+	} {
+		at, err := time.Parse(time.RFC3339, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := persianDateTime(at); got != want {
+			t.Errorf("%s = %s, want %s", in, got, want)
+		}
 	}
 }
 

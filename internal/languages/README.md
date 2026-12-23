@@ -26,6 +26,9 @@ separate index to keep in sync:
   small change such as cents. Users can still pick any other currency in the app.
 - Raise `version` whenever the file changes: installed copies are updated when it goes up.
 
+The server itself uses one section, `aiStatement` in Persian, for the CSV file of an AI statement that clinics get
+(`texts.go`). Like every other text it must be in the desktop app's `fa.json` too, or `pnpm sync-locales` removes it.
+
 ## Adding or updating a language
 
 Persian is the reference: `files/fa.json` is a copy of the desktop app's built-in

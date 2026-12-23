@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 143,
+    "version": 144,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -1584,6 +1584,52 @@
         "password_locked": "ورود از گوشی موقتاً بسته شد",
         "qr_issued": "کد QR ساخته شد"
       }
+    }
+  },
+  "aiStatement": {
+    "columns": {
+      "section": "بخش",
+      "name": "عنوان",
+      "month": "ماه",
+      "value": "مقدار"
+    },
+    "sections": {
+      "statement": "صورت‌حساب",
+      "byTask": "مصرف به تفکیک نوع (ریال)",
+      "byClinic": "مصرف به تفکیک مطب (ریال)",
+      "byUser": "مصرف به تفکیک کاربر (ریال)",
+      "adjustments": "تغییر مبلغ (ریال)",
+      "totals": "جمع (ریال)"
+    },
+    "fields": {
+      "owner": "صاحب امتیاز",
+      "number": "شماره",
+      "month": "ماه",
+      "status": "وضعیت",
+      "finalizedAt": "نهایی شدن (به وقت تهران)",
+      "paidAt": "پرداخت (به وقت تهران)",
+      "charges": "جمع مصرف",
+      "carriedToNext": "منتقل‌شده به ماه بعد",
+      "totalDue": "قابل پرداخت"
+    },
+    "tasks": {
+      "text_voice": "متن و صدا",
+      "photos": "عکس"
+    },
+    "statuses": {
+      "draft": "غیرقطعی",
+      "provisional": "غیرقطعی",
+      "finalized": "نهایی",
+      "paid": "پرداخت‌شده",
+      "void": "باطل",
+      "carried_over": "منتقل‌شده به ماه بعد"
+    },
+    "adjustments": {
+      "credit": "کاهش مبلغ",
+      "debit": "افزایش مبلغ",
+      "trial_credit": "اعتبار آزمایشی",
+      "late_correction": "اصلاح مصرف ماه قبلی",
+      "carry_over": "منتقل‌شده از ماه قبلی"
     }
   },
   "mobile": {

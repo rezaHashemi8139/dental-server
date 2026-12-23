@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -20,6 +21,7 @@ import (
 
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/internal/database"
+	"dental-server/internal/languages"
 )
 
 // The monthly statements for administrators: list, page, clinic copy, and their life from
@@ -388,45 +390,67 @@ func clinicCopyName(s *dentalv1.AiClinicCopySummary) string {
 	return "ai-statement-" + aiMonthText(s.GetMonth()) + "-" + cmp.Or(s.GetNumber(), aiStatusText(s.GetStatus())) + ".csv"
 }
 
+// clinicCopyTexts are the texts of the clinic copy's CSV. Clinics open that file themselves, so it
+// is in Persian, the language built into their app; the internal export stays in English.
+var clinicCopyTexts = sync.OnceValues(func() (map[string]string, error) { return languages.Texts("fa", "aiStatement") })
+
 // clinicCopyCSV writes the clinic copy, and only that, as CSV.
 func clinicCopyCSV(c *dentalv1.AiStatementClinicCopy) ([]byte, error) {
+	texts, err := clinicCopyTexts()
+	if err != nil {
+		return nil, err
+	}
+	var missing []string
+	text := func(key string) string {
+		found, ok := texts[key]
+		if !ok {
+			missing = append(missing, key)
+		}
+		return found
+	}
 	h := c.GetSummary()
 	rials := func(n int64) string { return strconv.FormatInt(n, 10) }
-	rows := [][]string{
-		{"section", "name", "month", "value"},
-		{"statement", "owner", "", csvText(h.GetOwnerName())},
-		{"statement", "number", "", h.GetNumber()},
-		{"statement", "month", "", aiMonthText(h.GetMonth())},
-		{"statement", "status", "", aiStatusText(h.GetStatus())},
-	}
+	var rows [][]string
+	add := func(section, name, month, value string) { rows = append(rows, []string{section, name, month, value}) }
+
+	add(text("columns.section"), text("columns.name"), text("columns.month"), text("columns.value"))
+	statement := text("sections.statement")
+	add(statement, text("fields.owner"), "", csvText(h.GetOwnerName()))
+	add(statement, text("fields.number"), "", h.GetNumber())
+	add(statement, text("fields.month"), "", aiMonthText(h.GetMonth()))
+	add(statement, text("fields.status"), "", text("statuses."+aiStatusText(h.GetStatus())))
 	if at := h.GetFinalizedAt(); at != nil {
-		rows = append(rows, []string{"statement", "finalized_at_tehran", "", at.AsTime().In(tehran).Format(time.DateTime)})
+		add(statement, text("fields.finalizedAt"), "", persianDateTime(at.AsTime()))
 	}
 	if at := h.GetPaidAt(); at != nil {
-		rows = append(rows, []string{"statement", "paid_at_tehran", "", at.AsTime().In(tehran).Format(time.DateTime)})
+		add(statement, text("fields.paidAt"), "", persianDateTime(at.AsTime()))
 	}
-	for _, part := range []struct {
-		section string
-		groups  []*dentalv1.AiClinicCopyGroup
-	}{{"by_request_rials", c.GetByTask()}, {"by_clinic_rials", c.GetByClinic()}, {"by_user_rials", c.GetByUser()}} {
-		for _, g := range part.groups {
-			rows = append(rows, []string{part.section, csvText(g.GetLabel()), "", rials(g.GetChargeRials())})
-		}
+	for _, g := range c.GetByTask() {
+		add(text("sections.byTask"), text("tasks."+g.GetLabel()), "", rials(g.GetChargeRials()))
 	}
-	rows = append(rows, []string{"total_rials", "charges", "", rials(c.GetChargesRials())})
+	for _, g := range c.GetByClinic() {
+		add(text("sections.byClinic"), csvText(g.GetLabel()), "", rials(g.GetChargeRials()))
+	}
+	for _, g := range c.GetByUser() {
+		add(text("sections.byUser"), csvText(g.GetLabel()), "", rials(g.GetChargeRials()))
+	}
+	totals := text("sections.totals")
+	add(totals, text("fields.charges"), "", rials(c.GetChargesRials()))
 	for _, a := range c.GetAdjustments() {
 		kind := strings.ToLower(strings.TrimPrefix(a.GetKind().String(), "AI_ADJUSTMENT_KIND_"))
-		rows = append(rows, []string{"adjustment_rials", kind, aiMonthText(a.GetFromMonth()), rials(a.GetAmountRials())})
+		add(text("sections.adjustments"), text("adjustments."+kind), aiMonthText(a.GetFromMonth()), rials(a.GetAmountRials()))
 	}
 	if n := c.GetCarriedToNextRials(); n > 0 {
-		rows = append(rows, []string{"total_rials", "carried_to_next_month", "", rials(n)})
+		add(totals, text("fields.carriedToNext"), "", rials(n))
 	}
-	rows = append(rows, []string{"total_rials", "total_due", "", rials(h.GetTotalDueRials())})
+	add(totals, text("fields.totalDue"), "", rials(h.GetTotalDueRials()))
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("texts missing in aiStatement: %s", strings.Join(missing, ", "))
+	}
 
 	var file bytes.Buffer
 	file.WriteString(csvBOM)
-	out := csv.NewWriter(&file)
-	err := out.WriteAll(rows)
+	err = csv.NewWriter(&file).WriteAll(rows)
 	return file.Bytes(), err
 }
 

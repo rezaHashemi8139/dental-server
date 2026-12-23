@@ -292,6 +292,53 @@ func TestOverrunInDatabase(t *testing.T) {
 	}
 }
 
+// An answer 5xx or 408 can come after paid work: it counts against the daily cap and is
+// corrected by the exact cost, and the owner pays nothing. A refused request costs nothing
+// (SEC-F-049).
+func TestFailedCallsInDatabase(t *testing.T) {
+	statuses := []int{502, 504, 408, 400}
+	e := newAssistantDB(t, func(n int, _ provider.ChatRequest) (provider.ChatReply, error) {
+		category := map[int]provider.Category{502: provider.Unavailable, 504: provider.Timeout, 408: provider.Timeout, 400: provider.BadRequest}[statuses[n]]
+		return provider.ChatReply{RequestID: "x"}, &provider.Error{Category: category, Status: statuses[n]}
+	})
+	counted := new(big.Rat)
+	for i, status := range statuses {
+		if turn := e.start(startRequest(byte(1+i), "Hello")); turn.GetFailureReason() != reasonAiUnavailable {
+			t.Errorf("%d: %v", status, turn)
+		}
+		worst := new(big.Rat)
+		if status != 400 {
+			worst = rat(e.text(`SELECT reserved_cost_rials::text FROM ai_provider_calls ORDER BY created_at DESC LIMIT 1`))
+			counted.Add(counted, worst)
+		}
+		if day := rat(e.text(countedDay)); worst.Sign() == 0 != (status == 400) || new(big.Rat).Sub(counted, day).Cmp(big.NewRat(1, 1000)) > 0 || day.Cmp(counted) > 0 {
+			t.Errorf("%d: %s counted today, want %s", status, day.FloatString(6), counted.FloatString(6))
+		}
+	}
+	if month := rat(e.text(countedMonth)); month.Sign() != 0 {
+		t.Errorf("the owner is charged %s", month.FloatString(6))
+	}
+	if n := e.count(`ai_provider_calls WHERE status = 'failed' AND provider_request_id IS NOT NULL
+		AND (cost_status, cost_rials = 0, http_status = 400) IN (('pending', false, false), ('estimated', true, true))`); n != 4 {
+		t.Errorf("%d complete records of a failed call, want 4", n)
+	}
+
+	asked := 0
+	e.ai.Costs = func(ids []string) (costs []provider.ExactCost, err error) {
+		asked = len(ids)
+		for _, id := range ids {
+			costs = append(costs, provider.ExactCost{RequestID: id, Unit: "0.00002", PaidIRT: "0", PaidGrantIRT: "0", Currency: "UNIT", Source: "credit"})
+		}
+		return costs, nil
+	}
+	e.exec(`UPDATE ai_cost_queue SET next_attempt_at = now() - interval '1 minute'`)
+	e.bill()
+	if day, month := rat(e.text(countedDay)), rat(e.text(countedMonth)); asked != 3 || day.Cmp(rat("60")) != 0 || month.Sign() != 0 {
+		t.Errorf("after %d exact costs: %s today and %s this month", asked, day.FloatString(6), month.FloatString(6))
+	}
+	e.wantBooks("failed calls")
+}
+
 func TestTurnLimitsInDatabase(t *testing.T) {
 	e := newAssistantDB(t, func(int, provider.ChatRequest) (provider.ChatReply, error) {
 		return calls(provider.ToolCall{Name: "search_patients", Arguments: `{"name":"Ali Rezaei"}`}), nil

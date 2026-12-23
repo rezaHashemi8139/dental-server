@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	dentalv1 "dental-server/gen/dental/v1"
-	"dental-server/internal/logging"
 )
 
 // aiStanding is everything that decides whether a clinic may use AI now.
@@ -237,12 +236,11 @@ const lostAfter = 3 * time.Minute
 // CleanAssistantTurns deletes the content of turns that are over and closes what a stopped
 // server left behind, now and every minute until ctx is done. ready is asked first.
 func CleanAssistantTurns(ctx context.Context, d *Deps, ready func() error) {
-	defer logging.LogPanic("assistant clean-up")
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
 		if ready() == nil {
-			if err := cleanTurns(ctx, d.DB, d.Now()); err != nil && ctx.Err() == nil {
+			if err := guarded("assistant clean-up", func() error { return cleanTurns(ctx, d.DB, d.Now()) }); err != nil && ctx.Err() == nil {
 				slog.Error("assistant clean-up failed", "error", err)
 			}
 		}

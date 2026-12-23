@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"math/big"
 	"time"
 
@@ -132,6 +133,13 @@ func persianMonth(t time.Time) (year, month int, start time.Time) {
 		}
 		start = next
 	}
+}
+
+// persianDateTime is a time in Tehran with its Persian date, e.g. 1405-10-02 00:30. Whole days of
+// 24 hours: Tehran has had no summer time since 1401, before the first statement.
+func persianDateTime(t time.Time) string {
+	year, month, start := persianMonth(t)
+	return fmt.Sprintf("%04d-%02d-%02d %s", year, month, t.Sub(start)/(24*time.Hour)+1, t.In(tehran).Format("15:04"))
 }
 
 // persianMonthBounds is the start of a month and of the next one. year is 1400 or later.

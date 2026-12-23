@@ -90,7 +90,7 @@ func (c *Client) Key() string      { return "avalai" }
 func (c *Client) Name() string     { return "AvalAI" }
 func (c *Client) Configured() bool { return c.key.IsSet() }
 
-// answer is a successful (2xx) reply.
+// answer is a successful (2xx) reply. Beside an error it has only the header, if one arrived.
 type answer struct {
 	header http.Header
 	body   []byte
@@ -138,14 +138,14 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return nil, &provider.Error{Category: categoryOf(res.StatusCode), Status: res.StatusCode}
+		return &answer{header: res.Header}, &provider.Error{Category: categoryOf(res.StatusCode), Status: res.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, e.maxAnswer+1))
 	if err != nil {
-		return nil, transportError(err)
+		return &answer{header: res.Header}, transportError(err)
 	}
 	if int64(len(data)) > e.maxAnswer {
-		return nil, &provider.Error{Category: provider.InvalidResponse, Status: res.StatusCode}
+		return &answer{header: res.Header}, &provider.Error{Category: provider.InvalidResponse, Status: res.StatusCode}
 	}
 	return &answer{header: res.Header, body: data}, nil
 }

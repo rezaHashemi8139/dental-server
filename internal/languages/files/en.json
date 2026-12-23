@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 120,
+    "version": 121,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1584,6 +1584,52 @@
         "password_locked": "Phone login temporarily blocked",
         "qr_issued": "QR code created"
       }
+    }
+  },
+  "aiStatement": {
+    "columns": {
+      "section": "Section",
+      "name": "Item",
+      "month": "Month",
+      "value": "Value"
+    },
+    "sections": {
+      "statement": "Statement",
+      "byTask": "Usage by type (rials)",
+      "byClinic": "Usage by clinic (rials)",
+      "byUser": "Usage by user (rials)",
+      "adjustments": "Adjustment (rials)",
+      "totals": "Total (rials)"
+    },
+    "fields": {
+      "owner": "Account owner",
+      "number": "Number",
+      "month": "Month",
+      "status": "Status",
+      "finalizedAt": "Finalized (Tehran time)",
+      "paidAt": "Paid (Tehran time)",
+      "charges": "Total usage",
+      "carriedToNext": "Carried to next month",
+      "totalDue": "Total due"
+    },
+    "tasks": {
+      "text_voice": "Text and voice",
+      "photos": "Photos"
+    },
+    "statuses": {
+      "draft": "Provisional",
+      "provisional": "Provisional",
+      "finalized": "Final",
+      "paid": "Paid",
+      "void": "Void",
+      "carried_over": "Carried to next month"
+    },
+    "adjustments": {
+      "credit": "Credit",
+      "debit": "Debit",
+      "trial_credit": "Trial credit",
+      "late_correction": "Correction for an earlier month",
+      "carry_over": "Carried from an earlier month"
     }
   },
   "mobile": {
