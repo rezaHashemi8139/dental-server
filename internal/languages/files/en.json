@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 115,
+    "version": 118,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -20,6 +20,7 @@
     "workHours": "Record hours",
     "workHoursReport": "Hours report",
     "messages": "Messages",
+    "assistant": "Smart Tooth",
     "reports": "Financial summary",
     "treatmentsReport": "Treatments report",
     "expenses": "Clinic expenses",
@@ -1388,6 +1389,309 @@
       "turnedOff": "Messaging on the local network is turned off for you. You can turn it on in settings."
     }
   },
+  "assistant": {
+    "title": "Smart Tooth",
+    "tabs": {
+      "chat": "Conversation",
+      "log": "Activity log"
+    },
+    "notice": "What you write is sent to an AI service outside the clinic. Smart Tooth's answers may be wrong and are not medical advice.",
+    "conversations": "Conversations",
+    "newConversation": "New conversation",
+    "noConversations": "You have no conversations yet.",
+    "untitled": "Untitled conversation",
+    "deleteConversation": "Delete conversation",
+    "placeholder": "Write your message…",
+    "send": "Send",
+    "stop": "Stop",
+    "retry": "Try again",
+    "thinking": "Thinking...",
+    "ended": "This conversation has ended",
+    "startNew": "Start a new conversation",
+    "offline": "Smart Tooth needs the internet and the server. You can still read earlier conversations, and the rest of the app works.",
+    "status": {
+      "stopped": "Stopped. Anything already done stays done."
+    },
+    "working": {
+      "search_patients": "Looking for the patient...",
+      "choose_patient": "Preparing the list of patients...",
+      "get_patient_details": "Reading the patient's file...",
+      "list_doctors": "Looking at the doctors...",
+      "list_patient_appointments": "Looking at the patient's appointments...",
+      "list_day_appointments": "Looking at the day's appointments...",
+      "check_time": "Checking the time...",
+      "create_appointment": "Preparing the booking...",
+      "update_appointment": "Preparing the move...",
+      "cancel_appointment": "Preparing the cancellation..."
+    },
+    "cards": {
+      "patient": {
+        "father": "child of {{name}}",
+        "fileNumber": "file {{number}}",
+        "phone": "phone {{phone}}",
+        "next": "next appointment: {{when}}"
+      },
+      "openFile": "Patient file",
+      "appointments": {
+        "empty": "No appointments found."
+      },
+      "notFound": {
+        "title": "No patient found with this name",
+        "create": "Register a new patient"
+      },
+      "tooMany": "Too many results. Write a fuller name or the file number.",
+      "chooser": {
+        "title": "Which patient?",
+        "choose": "This patient",
+        "book": "Book for this patient",
+        "none": "None of them"
+      },
+      "confirm": {
+        "title": {
+          "create": "Book this appointment?",
+          "move": "Move this appointment?",
+          "cancel": "Cancel this appointment?"
+        },
+        "default": "Nothing is saved until you press the button.",
+        "changed": "This appointment changed meanwhile. Check it again.",
+        "now": "Now",
+        "after": "After confirming",
+        "book": "Book",
+        "bookAnyway": "Book despite the clash",
+        "move": "Confirm the move",
+        "cancelAppointment": "Cancel the appointment",
+        "dismiss": "Cancel",
+        "back": "Back",
+        "recheck": "Check again"
+      },
+      "clash": {
+        "doctor": "The doctor has another appointment at this time: {{patient}}",
+        "patient": "This patient has another appointment at this time:",
+        "taken": "The doctor's booked times that day: {{times}}"
+      },
+      "notChecked": "Appointments on the clinic's other computers were not checked, because their latest data could not be fetched in time. Only this computer's appointments were checked.",
+      "lastSync": "Last sync: {{when}}",
+      "neverSynced": "Not synced yet.",
+      "done": {
+        "create": "Appointment booked",
+        "move": "Appointment moved",
+        "cancel": "Appointment cancelled",
+        "already": "This had already been done.",
+        "automatic": "Automatic, without a confirmation card"
+      },
+      "undo": "Undo",
+      "undoUntil": "Until {{time}} ({{minutes}} min left)",
+      "undoExpired": "The time to undo has passed. To cancel this appointment, use the appointments page.",
+      "cancelled": {
+        "create": "Appointment not booked",
+        "move": "Appointment not moved",
+        "cancel": "Appointment not cancelled",
+        "undo": "Booking undone"
+      },
+      "denied": "You do not have access: “{{permission}}”",
+      "dateChoice": "Which day?",
+      "timeChoice": "Which time?"
+    },
+    "reasons": {
+      "noAutoPermission": "Automatic booking is not on for your role.",
+      "attachment": "The message had an attachment.",
+      "patientNotCertain": "The patient was not found with full certainty.",
+      "notChecked": "The clinic's other computers were not checked.",
+      "clash": "It clashes with another appointment.",
+      "sameDay": "This patient has another appointment that day.",
+      "closedDay": "This day is a Friday or an official holiday.",
+      "autoLimit": "No more automatic bookings in this conversation.",
+      "ai_disabled": "Smart Tooth is turned off.",
+      "ai_clinic_not_enabled": "Smart Tooth is not enabled for this clinic.",
+      "ai_no_subscription": "No subscription covering Smart Tooth is active.",
+      "ai_clinic_not_covered": "This clinic is not in the current subscription.",
+      "ai_payment_overdue": "The subscription payment is overdue.",
+      "ai_budget_reached": "Smart Tooth's spending limit for this month is reached.",
+      "ai_daily_cap_reached": "Today's limit is reached. Try again tomorrow.",
+      "ai_rate_limited": "Too many requests. Try again in a moment.",
+      "ai_no_model": "The AI service is not available right now.",
+      "ai_tool_catalog_outdated": "Update the app to use Smart Tooth.",
+      "ai_turn_limit": "This request took too long or asked too much, and was stopped. Write it more simply.",
+      "ai_conversation_expired": "This conversation has ended. Start a new one.",
+      "ai_turn_expired": "This request timed out. Write it again.",
+      "unreachable": "The server did not answer. Check the connection and try again.",
+      "unavailable": "Smart Tooth is not available right now.",
+      "handleLimit": "This conversation holds too many patients. Start a new one.",
+      "replyLostAfterChange": "The assistant's reply did not arrive; the change was saved."
+    },
+    "errors": {
+      "conversationNotFound": "This conversation was not found.",
+      "badText": "The message is empty or too long.",
+      "busy": "Wait until the previous request has finished.",
+      "notAllowed": "Your role has no access to any Smart Tooth action.",
+      "cardExpired": "Expired",
+      "beyondHorizon": "Appointments can only be booked up to 90 days ahead.",
+      "appointmentGone": "This appointment no longer exists.",
+      "changed": "This appointment changed meanwhile.",
+      "oneChangePerMessage": "One change per message. Send a new message for the next change."
+    },
+    "log": {
+      "empty": "Nothing has been logged yet.",
+      "confirmed": "confirmed by the colleague",
+      "automatic": "automatic",
+      "tools": {
+        "search_patients": "Find a patient",
+        "choose_patient": "Choose a patient",
+        "get_patient_details": "Open a patient's file",
+        "list_doctors": "List the doctors",
+        "list_patient_appointments": "A patient's appointments",
+        "list_day_appointments": "A day's appointments",
+        "check_time": "Check a time",
+        "create_appointment": "Book an appointment",
+        "update_appointment": "Move an appointment",
+        "cancel_appointment": "Cancel an appointment",
+        "undo": "Undo a booking"
+      },
+      "outcomes": {
+        "shown": "shown",
+        "chosen": "chosen",
+        "not_found": "not found",
+        "succeeded": "done",
+        "cancelled": "cancelled",
+        "denied": "not allowed",
+        "failed": "failed",
+        "expired": "expired",
+        "connected_password": "Phone connected (password)",
+        "connected_qr": "Phone connected (QR code)",
+        "disconnected_phone": "Phone connection ended (disconnected on the phone)",
+        "disconnected_session": "Phone connection ended (locked or logged out on the computer)",
+        "disconnected_lost": "Phone connection ended (connection lost)",
+        "disconnected_role": "Phone connection ended (role not allowed)",
+        "replaced": "Another phone connected in its place",
+        "password_locked": "Phone login temporarily blocked",
+        "qr_issued": "QR code created"
+      }
+    }
+  },
+  "mobile": {
+    "errors": {
+      "notOpen": "This account is not open on any computer of the clinic right now.",
+      "wrongPassword": "The password is wrong.",
+      "tooManyAttempts": "A wrong password was entered several times in a row. Try again in {{minutes}} minutes.",
+      "roleNotAllowed": "Your role does not have the permission “{{permission}}”.",
+      "qrBusy": "This computer is showing a code right now, or was asked several times in a row. Try again shortly.",
+      "qrInvalid": "This code is no longer valid. Request a new one.",
+      "qrCancelled": "The code was cancelled on the computer. Request again shortly.",
+      "openOnPhone": "This conversation is open on the phone right now and can only be viewed here.",
+      "noComputer": "No computer of the clinic was found.",
+      "noComputerHint": "The phone must be on the clinic's Wi-Fi, and the app must be open on the computer.",
+      "noAccount": "The clinic's computers were found, but no account is open on any of them.",
+      "signInFirst": "Log in on the computer first.",
+      "notOpenHint": "Log in on the computer first, then tap “Log in” again.",
+      "lockedHours": "A wrong password was entered several times in a row. Try again in {{hours}} hours.",
+      "lockedHint": "Your account stays open on the computer. You can also log in with a QR code.",
+      "roleHint": "The clinic's manager can give this permission on that computer, under “Roles and permissions”.",
+      "updateComputer": "Update the app on the computer.",
+      "updatePhone": "Update the app on the phone.",
+      "updateBoth": "Update the app on the computer and on the phone.",
+      "updateHint": "Until then, you can log in with a QR code.",
+      "unexpected": "That did not work. Try again.",
+      "notOpenTitle": "This account is not open on any computer of the clinic right now."
+    },
+    "ended": {
+      "locked": "The computer was locked or you logged out; the connection has ended.",
+      "lost": "The connection to the computer was lost.",
+      "replaced": "You connected to this account from another phone."
+    },
+    "qrScreen": {
+      "title": "Scan this code with the phone",
+      "seconds": "{{seconds}} seconds",
+      "cancel": "Cancel",
+      "image": "QR code to connect the phone",
+      "lead": "A phone asked for this code to connect to your account on this computer. If it was not you, press “Cancel”.",
+      "note": "The app does not lock and nobody is logged out. This screen closes by itself when the phone connects or the time is up.",
+      "left": "{{seconds}} seconds left on the code"
+    },
+    "readOnly": {
+      "badge": "From the phone",
+      "title": "This conversation is open on the phone right now, so it is read-only here.",
+      "notice": "Answer messages and cards on the phone. After the phone disconnects, you can continue the conversation here.",
+      "card": "This card is answered on the phone.",
+      "openOnPhone": "Open on the phone"
+    },
+    "connect": {
+      "subtitle": "Connect to a clinic computer",
+      "searching": "Looking for the clinic's computers...",
+      "searchAgain": "Search again",
+      "or": "or",
+      "qrLogin": "Log in with a QR code",
+      "passwordLogin": "Log in with username and password",
+      "footer": "The phone connects only to the computer where your account is open right now. The app keeps nothing on the phone.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "qr": {
+      "back": "Back",
+      "choose": "Choose your computer",
+      "listHint": "The colleague logged in on each computer, with the computer's name below. The code is shown on that computer.",
+      "stale": "This computer is not available right now. The list was refreshed.",
+      "pickAgain": "Choose the computer from the list again.",
+      "shownOn": "The code is shown on the screen of computer {{computer}}",
+      "scanTitle": "Scan the code on the computer's screen",
+      "scanHint": "Hold the phone so that the code fits in the frame.",
+      "viewfinder": "Camera scanning frame",
+      "wrongComputer": "This code does not belong to computer {{computer}}. Scan the code on the screen of that computer.",
+      "read": "Code read. Connecting...",
+      "cancel": "Cancel",
+      "cameraTitle": "The camera is not allowed",
+      "cameraText": "To scan the code, allow the camera for “Smart Tooth” in the phone's settings.",
+      "cameraAlternative": "Without the camera, you can still log in with your username and password.",
+      "cameraFailed": "The camera did not open. Try again, or log in with your username and password.",
+      "phoneSettings": "Phone settings"
+    },
+    "assistant": {
+      "connectedTo": "Connected to {{computer}}",
+      "disconnect": "Disconnect",
+      "reconnecting": "Reconnecting...",
+      "reconnectLine": "The connection to the computer dropped for a moment. It reconnects by itself for up to 2 minutes, and the conversation stays.",
+      "offline": "Computer {{computer}} has no internet right now, and Smart Tooth does not work without it. The phone stays connected and you can see the conversation.",
+      "welcomeTitle": "What can I do for you?",
+      "welcomeText": "I find patients, show appointments, and book, move or cancel them. Before moving or cancelling, I always ask you to confirm; I book a new appointment without asking only if your role allows it and everything is clear.",
+      "welcomeMedia": "You can write, send a photo of a note or a referral, or record a voice message.",
+      "welcomeWhere": "The work is done on computer {{computer}}, with your own permissions.",
+      "busyPlaceholder": "Smart Tooth is busy; wait or tap “Stop”.",
+      "messageLabel": "Message to Smart Tooth",
+      "you": "You:",
+      "camera": "Camera",
+      "gallery": "Gallery",
+      "microphone": "Record a voice message",
+      "notFoundOnComputer": "Register the new patient on the computer.",
+      "cardNote": "Writing “yes” in a message does not book the appointment; only the button on this card does.",
+      "patient": "Patient",
+      "time": "Time",
+      "doctor": "Doctor",
+      "examplesLabel": "To start, tap one or write your own:",
+      "example1": "Book Reza Ahmadi for tomorrow at 10 am",
+      "example2": "Show me Dr. Mohammadi's appointments today",
+      "example3": "When is Ms. Rahimi's appointment?"
+    },
+    "calendar": {
+      "month1": "Farvardin",
+      "month2": "Ordibehesht",
+      "month3": "Khordad",
+      "month4": "Tir",
+      "month5": "Mordad",
+      "month6": "Shahrivar",
+      "month7": "Mehr",
+      "month8": "Aban",
+      "month9": "Azar",
+      "month10": "Dey",
+      "month11": "Bahman",
+      "month12": "Esfand",
+      "weekday1": "Monday",
+      "weekday2": "Tuesday",
+      "weekday3": "Wednesday",
+      "weekday4": "Thursday",
+      "weekday5": "Friday",
+      "weekday6": "Saturday",
+      "weekday7": "Sunday"
+    }
+  },
   "members": {
     "add": "New colleague",
     "fields": {
@@ -1833,6 +2137,7 @@
       "toggleGroup": "All {{group}} permissions",
       "notYours": "You do not have this permission yourself, so you cannot give it.",
       "requires": "Requires: {{names}} (selected automatically with this one)",
+      "needsPaired": "First give “{{name}}”",
       "listSeparator": ", ",
       "cancel": "Cancel",
       "review": "Review and save",
@@ -1866,6 +2171,7 @@
       "reports": "Reports",
       "workHours": "Working hours",
       "messages": "Messages",
+      "ai": "Smart Tooth",
       "employees": "Colleagues",
       "settings": "Clinic settings",
       "database": "Database"
@@ -1920,6 +2226,23 @@
       },
       "messages": {
         "use": "See colleagues online on the network and message them"
+      },
+      "ai": {
+        "use": "Use Smart Tooth",
+        "patients": {
+          "search": "Find patients with Smart Tooth"
+        },
+        "appointments": {
+          "view": "View appointments with Smart Tooth",
+          "create": "Book appointments with Smart Tooth (with confirmation)",
+          "autoCreate": "Book with Smart Tooth without confirmation when everything is clear",
+          "edit": "Move appointments with Smart Tooth",
+          "cancel": "Cancel appointments with Smart Tooth"
+        },
+        "audit": "View the Smart Tooth activity log"
+      },
+      "mobile": {
+        "use": "Use Smart Tooth on the phone"
       },
       "employees": {
         "view": "View colleagues and their employment history",

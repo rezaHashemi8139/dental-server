@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 115,
+    "version": 118,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -20,6 +20,7 @@
     "workHours": "Zeiterfassung",
     "workHoursReport": "Arbeitszeitbericht",
     "messages": "Nachrichten",
+    "assistant": "Smart Tooth",
     "reports": "Finanzübersicht",
     "treatmentsReport": "Behandlungsbericht",
     "expenses": "Praxisausgaben",
@@ -1388,6 +1389,309 @@
       "turnedOff": "Nachrichten im lokalen Netzwerk sind für Sie ausgeschaltet. Sie können sie in den Einstellungen einschalten."
     }
   },
+  "assistant": {
+    "title": "Smart Tooth",
+    "tabs": {
+      "chat": "Unterhaltung",
+      "log": "Aktivitätsprotokoll"
+    },
+    "notice": "Was Sie schreiben, wird an einen KI-Dienst außerhalb der Praxis gesendet. Die Antworten von Smart Tooth können falsch sein und sind keine medizinische Beratung.",
+    "conversations": "Unterhaltungen",
+    "newConversation": "Neue Unterhaltung",
+    "noConversations": "Sie haben noch keine Unterhaltungen.",
+    "untitled": "Unterhaltung ohne Titel",
+    "deleteConversation": "Unterhaltung löschen",
+    "placeholder": "Schreiben Sie Ihre Nachricht…",
+    "send": "Senden",
+    "stop": "Stopp",
+    "retry": "Erneut versuchen",
+    "thinking": "Denkt nach...",
+    "ended": "Diese Unterhaltung ist beendet",
+    "startNew": "Neue Unterhaltung beginnen",
+    "offline": "Smart Tooth braucht Internet und Server. Frühere Gespräche können Sie weiter lesen, und der Rest der App funktioniert.",
+    "status": {
+      "stopped": "Gestoppt. Bereits Erledigtes bleibt bestehen."
+    },
+    "working": {
+      "search_patients": "Patient wird gesucht...",
+      "choose_patient": "Patientenliste wird vorbereitet...",
+      "get_patient_details": "Patientenakte wird gelesen...",
+      "list_doctors": "Ärzte werden angesehen...",
+      "list_patient_appointments": "Termine des Patienten werden angesehen...",
+      "list_day_appointments": "Termine des Tages werden angesehen...",
+      "check_time": "Uhrzeit wird geprüft...",
+      "create_appointment": "Buchung wird vorbereitet...",
+      "update_appointment": "Verschiebung wird vorbereitet...",
+      "cancel_appointment": "Absage wird vorbereitet..."
+    },
+    "cards": {
+      "patient": {
+        "father": "Kind von {{name}}",
+        "fileNumber": "Akte {{number}}",
+        "phone": "Telefon {{phone}}",
+        "next": "nächster Termin: {{when}}"
+      },
+      "openFile": "Patientenakte",
+      "appointments": {
+        "empty": "Keine Termine gefunden."
+      },
+      "notFound": {
+        "title": "Kein Patient mit diesem Namen gefunden",
+        "create": "Neuen Patienten anlegen"
+      },
+      "tooMany": "Zu viele Treffer. Schreiben Sie den vollständigen Namen oder die Aktennummer.",
+      "chooser": {
+        "title": "Welcher Patient?",
+        "choose": "Dieser Patient",
+        "book": "Für diesen Patienten buchen",
+        "none": "Keiner davon"
+      },
+      "confirm": {
+        "title": {
+          "create": "Diesen Termin buchen?",
+          "move": "Diesen Termin verschieben?",
+          "cancel": "Diesen Termin absagen?"
+        },
+        "default": "Nichts wird gespeichert, bevor Sie die Schaltfläche drücken.",
+        "changed": "Dieser Termin wurde inzwischen geändert. Prüfen Sie ihn erneut.",
+        "now": "Jetzt",
+        "after": "Nach der Bestätigung",
+        "book": "Buchen",
+        "bookAnyway": "Trotz Überschneidung buchen",
+        "move": "Verschiebung bestätigen",
+        "cancelAppointment": "Termin absagen",
+        "dismiss": "Abbrechen",
+        "back": "Zurück",
+        "recheck": "Erneut prüfen"
+      },
+      "clash": {
+        "doctor": "Der Arzt hat zu dieser Zeit einen anderen Termin: {{patient}}",
+        "patient": "Dieser Patient hat zu dieser Zeit einen anderen Termin:",
+        "taken": "Belegte Zeiten des Arztes an diesem Tag: {{times}}"
+      },
+      "notChecked": "Die Termine der anderen Computer der Praxis wurden nicht geprüft, weil ihre neuesten Daten nicht rechtzeitig abgerufen werden konnten. Nur die Termine dieses Computers wurden geprüft.",
+      "lastSync": "Letzte Synchronisierung: {{when}}",
+      "neverSynced": "Noch nicht synchronisiert.",
+      "done": {
+        "create": "Termin gebucht",
+        "move": "Termin verschoben",
+        "cancel": "Termin abgesagt",
+        "already": "Dies war bereits erledigt.",
+        "automatic": "Automatisch, ohne Bestätigungskarte"
+      },
+      "undo": "Rückgängig",
+      "undoUntil": "Bis {{time}} (noch {{minutes}} Min.)",
+      "undoExpired": "Die Zeit zum Rückgängigmachen ist abgelaufen. Um den Termin abzusagen, nutzen Sie die Terminseite.",
+      "cancelled": {
+        "create": "Termin nicht gebucht",
+        "move": "Termin nicht verschoben",
+        "cancel": "Termin nicht abgesagt",
+        "undo": "Buchung rückgängig gemacht"
+      },
+      "denied": "Kein Zugriff: „{{permission}}“",
+      "dateChoice": "Welcher Tag?",
+      "timeChoice": "Welche Uhrzeit?"
+    },
+    "reasons": {
+      "noAutoPermission": "Automatisches Buchen ist für Ihre Rolle nicht aktiviert.",
+      "attachment": "Die Nachricht hatte einen Anhang.",
+      "patientNotCertain": "Der Patient wurde nicht mit voller Sicherheit gefunden.",
+      "notChecked": "Die anderen Computer der Praxis wurden nicht geprüft.",
+      "clash": "Er überschneidet sich mit einem anderen Termin.",
+      "sameDay": "Dieser Patient hat an diesem Tag einen anderen Termin.",
+      "closedDay": "Dieser Tag ist ein Freitag oder ein gesetzlicher Feiertag.",
+      "autoLimit": "Keine weiteren automatischen Buchungen in dieser Unterhaltung.",
+      "ai_disabled": "Smart Tooth ist ausgeschaltet.",
+      "ai_clinic_not_enabled": "Smart Tooth ist für diese Praxis nicht aktiviert.",
+      "ai_no_subscription": "Kein Abonnement mit Smart Tooth ist aktiv.",
+      "ai_clinic_not_covered": "Diese Praxis ist nicht im aktuellen Abonnement.",
+      "ai_payment_overdue": "Die Zahlung des Abonnements ist überfällig.",
+      "ai_budget_reached": "Das Ausgabenlimit von Smart Tooth für diesen Monat ist erreicht.",
+      "ai_daily_cap_reached": "Das heutige Limit ist erreicht. Versuchen Sie es morgen erneut.",
+      "ai_rate_limited": "Zu viele Anfragen. Versuchen Sie es gleich erneut.",
+      "ai_no_model": "Der KI-Dienst ist gerade nicht verfügbar.",
+      "ai_tool_catalog_outdated": "Aktualisieren Sie die App, um Smart Tooth zu nutzen.",
+      "ai_turn_limit": "Diese Anfrage dauerte zu lange oder verlangte zu viel und wurde gestoppt. Formulieren Sie sie einfacher.",
+      "ai_conversation_expired": "Diese Unterhaltung ist beendet. Beginnen Sie eine neue.",
+      "ai_turn_expired": "Diese Anfrage ist abgelaufen. Schreiben Sie sie erneut.",
+      "unreachable": "Der Server hat nicht geantwortet. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      "unavailable": "Smart Tooth ist gerade nicht verfügbar.",
+      "handleLimit": "Diese Unterhaltung enthält zu viele Patienten. Beginnen Sie eine neue.",
+      "replyLostAfterChange": "Die Antwort des Assistenten kam nicht an; die Änderung wurde gespeichert."
+    },
+    "errors": {
+      "conversationNotFound": "Diese Unterhaltung wurde nicht gefunden.",
+      "badText": "Die Nachricht ist leer oder zu lang.",
+      "busy": "Warten Sie, bis die vorherige Anfrage abgeschlossen ist.",
+      "notAllowed": "Ihre Rolle hat keinen Zugriff auf Aktionen von Smart Tooth.",
+      "cardExpired": "Abgelaufen",
+      "beyondHorizon": "Termine können nur bis zu 90 Tage im Voraus gebucht werden.",
+      "appointmentGone": "Dieser Termin existiert nicht mehr.",
+      "changed": "Dieser Termin wurde inzwischen geändert.",
+      "oneChangePerMessage": "Eine Änderung pro Nachricht. Senden Sie für die nächste Änderung eine neue Nachricht."
+    },
+    "log": {
+      "empty": "Noch nichts protokolliert.",
+      "confirmed": "vom Kollegen bestätigt",
+      "automatic": "automatisch",
+      "tools": {
+        "search_patients": "Patient suchen",
+        "choose_patient": "Patient auswählen",
+        "get_patient_details": "Patientenakte öffnen",
+        "list_doctors": "Ärzte auflisten",
+        "list_patient_appointments": "Termine eines Patienten",
+        "list_day_appointments": "Termine eines Tages",
+        "check_time": "Uhrzeit prüfen",
+        "create_appointment": "Termin buchen",
+        "update_appointment": "Termin verschieben",
+        "cancel_appointment": "Termin absagen",
+        "undo": "Buchung rückgängig machen"
+      },
+      "outcomes": {
+        "shown": "angezeigt",
+        "chosen": "ausgewählt",
+        "not_found": "nicht gefunden",
+        "succeeded": "erledigt",
+        "cancelled": "abgebrochen",
+        "denied": "nicht erlaubt",
+        "failed": "fehlgeschlagen",
+        "expired": "abgelaufen",
+        "connected_password": "Handy verbunden (Passwort)",
+        "connected_qr": "Handy verbunden (QR-Code)",
+        "disconnected_phone": "Handy-Verbindung beendet (am Handy getrennt)",
+        "disconnected_session": "Handy-Verbindung beendet (am Computer gesperrt oder abgemeldet)",
+        "disconnected_lost": "Handy-Verbindung beendet (Verbindung verloren)",
+        "disconnected_role": "Handy-Verbindung beendet (Rolle nicht berechtigt)",
+        "replaced": "Ein anderes Handy hat sich stattdessen verbunden",
+        "password_locked": "Anmeldung vom Handy vorübergehend gesperrt",
+        "qr_issued": "QR-Code erstellt"
+      }
+    }
+  },
+  "mobile": {
+    "errors": {
+      "notOpen": "Dieses Konto ist gerade auf keinem Computer der Praxis geöffnet.",
+      "wrongPassword": "Das Passwort ist falsch.",
+      "tooManyAttempts": "Mehrmals hintereinander wurde ein falsches Passwort eingegeben. Versuchen Sie es in {{minutes}} Minuten erneut.",
+      "roleNotAllowed": "Ihre Rolle hat die Berechtigung „{{permission}}“ nicht.",
+      "qrBusy": "Dieser Computer zeigt gerade einen Code an oder wurde mehrmals hintereinander angefragt. Versuchen Sie es gleich noch einmal.",
+      "qrInvalid": "Dieser Code ist nicht mehr gültig. Fordern Sie einen neuen an.",
+      "qrCancelled": "Der Code wurde am Computer abgebrochen. Fordern Sie gleich einen neuen an.",
+      "openOnPhone": "Dieses Gespräch ist gerade auf dem Handy geöffnet und kann hier nur angesehen werden.",
+      "noComputer": "Es wurde kein Computer der Praxis gefunden.",
+      "noComputerHint": "Das Handy muss mit dem WLAN der Praxis verbunden sein, und die App muss am Computer geöffnet sein.",
+      "noAccount": "Die Computer der Praxis wurden gefunden, aber auf keinem ist ein Konto geöffnet.",
+      "signInFirst": "Melden Sie sich zuerst am Computer an.",
+      "notOpenHint": "Melden Sie sich zuerst am Computer an und tippen Sie dann erneut auf „Anmelden“.",
+      "lockedHours": "Mehrmals hintereinander wurde ein falsches Passwort eingegeben. Versuchen Sie es in {{hours}} Stunden erneut.",
+      "lockedHint": "Ihr Konto bleibt am Computer geöffnet. Sie können sich auch mit einem QR-Code anmelden.",
+      "roleHint": "Die Praxisleitung kann diese Berechtigung an diesem Computer unter „Rollen und Berechtigungen“ erteilen.",
+      "updateComputer": "Aktualisieren Sie die App am Computer.",
+      "updatePhone": "Aktualisieren Sie die App auf dem Handy.",
+      "updateBoth": "Aktualisieren Sie die App am Computer und auf dem Handy.",
+      "updateHint": "Bis dahin können Sie sich mit einem QR-Code anmelden.",
+      "unexpected": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+      "notOpenTitle": "Dieses Konto ist gerade auf keinem Computer der Praxis geöffnet."
+    },
+    "ended": {
+      "locked": "Der Computer wurde gesperrt oder Sie haben sich abgemeldet; die Verbindung ist beendet.",
+      "lost": "Die Verbindung zum Computer wurde unterbrochen.",
+      "replaced": "Sie haben sich von einem anderen Handy mit diesem Konto verbunden."
+    },
+    "qrScreen": {
+      "title": "Scannen Sie diesen Code mit dem Handy",
+      "seconds": "{{seconds}} Sekunden",
+      "cancel": "Abbrechen",
+      "image": "QR-Code zum Verbinden des Handys",
+      "lead": "Ein Handy hat diesen Code angefordert, um sich auf diesem Computer mit Ihrem Konto zu verbinden. Wenn Sie das nicht waren, klicken Sie auf „Abbrechen“.",
+      "note": "Die App wird nicht gesperrt und niemand wird abgemeldet. Dieser Bildschirm schließt sich von selbst, wenn das Handy verbunden ist oder die Zeit abläuft.",
+      "left": "Der Code ist noch {{seconds}} Sekunden gültig"
+    },
+    "readOnly": {
+      "badge": "Vom Handy",
+      "title": "Dieses Gespräch ist gerade auf dem Handy geöffnet und kann hier nur gelesen werden.",
+      "notice": "Beantworten Sie Nachrichten und Karten auf dem Handy. Sobald das Handy getrennt ist, können Sie das Gespräch hier fortsetzen.",
+      "card": "Diese Karte wird auf dem Handy beantwortet.",
+      "openOnPhone": "Auf dem Handy geöffnet"
+    },
+    "connect": {
+      "subtitle": "Mit einem Computer der Praxis verbinden",
+      "searching": "Computer der Praxis werden gesucht...",
+      "searchAgain": "Erneut suchen",
+      "or": "oder",
+      "qrLogin": "Mit QR-Code anmelden",
+      "passwordLogin": "Mit Benutzername und Passwort anmelden",
+      "footer": "Das Handy verbindet sich nur mit dem Computer, auf dem Ihr Konto gerade geöffnet ist. Die App speichert nichts auf dem Handy.",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen"
+    },
+    "qr": {
+      "back": "Zurück",
+      "choose": "Wählen Sie Ihren Computer",
+      "listHint": "Der Kollege, der am jeweiligen Computer angemeldet ist, darunter der Name des Computers. Der Code wird auf diesem Computer angezeigt.",
+      "stale": "Dieser Computer ist gerade nicht verfügbar. Die Liste wurde aktualisiert.",
+      "pickAgain": "Wählen Sie den Computer erneut aus der Liste.",
+      "shownOn": "Der Code wird auf dem Bildschirm des Computers {{computer}} angezeigt",
+      "scanTitle": "Scannen Sie den Code auf dem Bildschirm des Computers",
+      "scanHint": "Halten Sie das Handy so, dass der Code in den Rahmen passt.",
+      "viewfinder": "Scan-Rahmen der Kamera",
+      "wrongComputer": "Dieser Code gehört nicht zum Computer {{computer}}. Scannen Sie den Code auf dem Bildschirm dieses Computers.",
+      "read": "Code gelesen. Verbindung wird hergestellt...",
+      "cancel": "Abbrechen",
+      "cameraTitle": "Die Kamera ist nicht erlaubt",
+      "cameraText": "Um den Code zu scannen, erlauben Sie in den Einstellungen des Handys die Kamera für „Smart Tooth“.",
+      "cameraAlternative": "Ohne Kamera können Sie sich weiterhin mit Benutzername und Passwort anmelden.",
+      "cameraFailed": "Die Kamera ließ sich nicht öffnen. Versuchen Sie es erneut oder melden Sie sich mit Benutzername und Passwort an.",
+      "phoneSettings": "Handy-Einstellungen"
+    },
+    "assistant": {
+      "connectedTo": "Verbunden mit {{computer}}",
+      "disconnect": "Verbindung trennen",
+      "reconnecting": "Verbindung wird wiederhergestellt...",
+      "reconnectLine": "Die Verbindung zum Computer wurde kurz unterbrochen. Sie wird bis zu 2 Minuten lang von selbst wiederhergestellt, und das Gespräch bleibt erhalten.",
+      "offline": "Der Computer {{computer}} hat gerade kein Internet, und ohne Internet funktioniert Smart Tooth nicht. Das Handy bleibt verbunden, und Sie sehen das Gespräch weiterhin.",
+      "welcomeTitle": "Was kann ich für Sie tun?",
+      "welcomeText": "Ich finde Patienten, zeige Termine an und buche, verschiebe oder sage sie ab. Vor dem Verschieben oder Absagen frage ich Sie immer nach einer Bestätigung; einen neuen Termin buche ich nur dann ohne Rückfrage, wenn Ihre Rolle es erlaubt und alles eindeutig ist.",
+      "welcomeMedia": "Sie können schreiben, ein Foto einer Notiz oder Überweisung senden oder eine Sprachnachricht aufnehmen.",
+      "welcomeWhere": "Die Arbeit läuft auf dem Computer {{computer}} und mit Ihren eigenen Berechtigungen.",
+      "busyPlaceholder": "Smart Tooth ist beschäftigt; warten Sie oder tippen Sie auf „Stopp“.",
+      "messageLabel": "Nachricht an Smart Tooth",
+      "you": "Sie:",
+      "camera": "Kamera",
+      "gallery": "Galerie",
+      "microphone": "Sprachnachricht aufnehmen",
+      "notFoundOnComputer": "Erfassen Sie den neuen Patienten am Computer.",
+      "cardNote": "Ein „Ja“ in einer Nachricht bucht den Termin nicht; das geht nur mit der Schaltfläche auf dieser Karte.",
+      "patient": "Patient",
+      "time": "Zeit",
+      "doctor": "Arzt",
+      "examplesLabel": "Tippen Sie zum Start auf ein Beispiel oder schreiben Sie selbst:",
+      "example1": "Buche Reza Ahmadi für morgen um 10 Uhr",
+      "example2": "Zeig mir die heutigen Termine von Dr. Mohammadi",
+      "example3": "Wann hat Frau Rahimi ihren Termin?"
+    },
+    "calendar": {
+      "month1": "Farwardin",
+      "month2": "Ordibehescht",
+      "month3": "Chordād",
+      "month4": "Tir",
+      "month5": "Mordād",
+      "month6": "Schahriwar",
+      "month7": "Mehr",
+      "month8": "Ābān",
+      "month9": "Āsar",
+      "month10": "Déi",
+      "month11": "Bahman",
+      "month12": "Essfand",
+      "weekday1": "Montag",
+      "weekday2": "Dienstag",
+      "weekday3": "Mittwoch",
+      "weekday4": "Donnerstag",
+      "weekday5": "Freitag",
+      "weekday6": "Samstag",
+      "weekday7": "Sonntag"
+    }
+  },
   "members": {
     "add": "Neuer Kollege",
     "fields": {
@@ -1833,6 +2137,7 @@
       "toggleGroup": "Alle Berechtigungen für {{group}}",
       "notYours": "Sie haben diese Berechtigung selbst nicht und können sie daher nicht vergeben.",
       "requires": "Setzt voraus: {{names}} (wird damit automatisch ausgewählt)",
+      "needsPaired": "Zuerst „{{name}}“ erteilen",
       "listSeparator": ", ",
       "cancel": "Abbrechen",
       "review": "Prüfen und speichern",
@@ -1866,6 +2171,7 @@
       "reports": "Berichte",
       "workHours": "Arbeitszeiten",
       "messages": "Nachrichten",
+      "ai": "Smart Tooth",
       "employees": "Kollegen",
       "settings": "Praxiseinstellungen",
       "database": "Datenbank"
@@ -1920,6 +2226,23 @@
       },
       "messages": {
         "use": "Online-Kollegen im Netzwerk sehen und ihnen Nachrichten senden"
+      },
+      "ai": {
+        "use": "Smart Tooth verwenden",
+        "patients": {
+          "search": "Patienten mit Smart Tooth finden"
+        },
+        "appointments": {
+          "view": "Termine mit Smart Tooth ansehen",
+          "create": "Termine mit Smart Tooth buchen (mit Bestätigung)",
+          "autoCreate": "Mit Smart Tooth ohne Bestätigung buchen, wenn alles eindeutig ist",
+          "edit": "Termine mit Smart Tooth verschieben",
+          "cancel": "Termine mit Smart Tooth absagen"
+        },
+        "audit": "Smart-Tooth-Protokoll ansehen"
+      },
+      "mobile": {
+        "use": "Smart Tooth auf dem Handy verwenden"
       },
       "employees": {
         "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",
