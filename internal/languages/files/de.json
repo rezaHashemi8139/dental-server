@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 114,
+    "version": 115,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1402,8 +1402,51 @@
         "succeeded": "erledigt",
         "cancelled": "abgebrochen",
         "denied": "nicht erlaubt",
-        "failed": "fehlgeschlagen"
+        "failed": "fehlgeschlagen",
+        "expired": "abgelaufen",
+        "connected_password": "Handy verbunden (Passwort)",
+        "connected_qr": "Handy verbunden (QR-Code)",
+        "disconnected_phone": "Handy-Verbindung beendet (am Handy getrennt)",
+        "disconnected_session": "Handy-Verbindung beendet (am Computer gesperrt oder abgemeldet)",
+        "disconnected_lost": "Handy-Verbindung beendet (Verbindung verloren)",
+        "disconnected_role": "Handy-Verbindung beendet (Rolle nicht berechtigt)",
+        "replaced": "Ein anderes Handy hat sich stattdessen verbunden",
+        "password_locked": "Anmeldung vom Handy vorübergehend gesperrt",
+        "qr_issued": "QR-Code erstellt"
       }
+    }
+  },
+  "mobile": {
+    "errors": {
+      "notOpen": "Dieses Konto ist gerade auf keinem Computer der Praxis geöffnet.",
+      "wrongPassword": "Das Passwort ist falsch.",
+      "tooManyAttempts": "Mehrmals hintereinander wurde ein falsches Passwort eingegeben. Versuchen Sie es in {{minutes}} Minuten erneut.",
+      "roleNotAllowed": "Ihre Rolle hat die Berechtigung „{{permission}}“ nicht.",
+      "qrBusy": "Dieser Computer zeigt gerade einen Code an oder wurde mehrmals hintereinander angefragt. Versuchen Sie es gleich noch einmal.",
+      "qrInvalid": "Dieser Code ist nicht mehr gültig. Fordern Sie einen neuen an.",
+      "qrCancelled": "Der Code wurde am Computer abgebrochen. Fordern Sie gleich einen neuen an.",
+      "openOnPhone": "Dieses Gespräch ist gerade auf dem Handy geöffnet und kann hier nur angesehen werden."
+    },
+    "ended": {
+      "locked": "Der Computer wurde gesperrt oder Sie haben sich abgemeldet; die Verbindung ist beendet.",
+      "lost": "Die Verbindung zum Computer wurde unterbrochen.",
+      "replaced": "Sie haben sich von einem anderen Handy mit diesem Konto verbunden."
+    },
+    "qrScreen": {
+      "title": "Scannen Sie diesen Code mit dem Handy",
+      "seconds": "{{seconds}} Sekunden",
+      "cancel": "Abbrechen",
+      "image": "QR-Code zum Verbinden des Handys",
+      "lead": "Ein Handy hat diesen Code angefordert, um sich auf diesem Computer mit Ihrem Konto zu verbinden. Wenn Sie das nicht waren, klicken Sie auf „Abbrechen“.",
+      "note": "Die App wird nicht gesperrt und niemand wird abgemeldet. Dieser Bildschirm schließt sich von selbst, wenn das Handy verbunden ist oder die Zeit abläuft.",
+      "left": "Der Code ist noch {{seconds}} Sekunden gültig"
+    },
+    "readOnly": {
+      "badge": "Vom Handy",
+      "title": "Dieses Gespräch ist gerade auf dem Handy geöffnet und kann hier nur gelesen werden.",
+      "notice": "Beantworten Sie Nachrichten und Karten auf dem Handy. Sobald das Handy getrennt ist, können Sie das Gespräch hier fortsetzen.",
+      "card": "Diese Karte wird auf dem Handy beantwortet.",
+      "openOnPhone": "Auf dem Handy geöffnet"
     }
   },
   "members": {
@@ -1954,6 +1997,9 @@
           "cancel": "Termine mit Smart Tooth absagen"
         },
         "audit": "Smart-Tooth-Protokoll ansehen"
+      },
+      "mobile": {
+        "use": "Smart Tooth auf dem Handy verwenden"
       },
       "employees": {
         "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",

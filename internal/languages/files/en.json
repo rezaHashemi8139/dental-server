@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 114,
+    "version": 115,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1402,8 +1402,51 @@
         "succeeded": "done",
         "cancelled": "cancelled",
         "denied": "not allowed",
-        "failed": "failed"
+        "failed": "failed",
+        "expired": "expired",
+        "connected_password": "Phone connected (password)",
+        "connected_qr": "Phone connected (QR code)",
+        "disconnected_phone": "Phone connection ended (disconnected on the phone)",
+        "disconnected_session": "Phone connection ended (locked or logged out on the computer)",
+        "disconnected_lost": "Phone connection ended (connection lost)",
+        "disconnected_role": "Phone connection ended (role not allowed)",
+        "replaced": "Another phone connected in its place",
+        "password_locked": "Phone login temporarily blocked",
+        "qr_issued": "QR code created"
       }
+    }
+  },
+  "mobile": {
+    "errors": {
+      "notOpen": "This account is not open on any computer of the clinic right now.",
+      "wrongPassword": "The password is wrong.",
+      "tooManyAttempts": "A wrong password was entered several times in a row. Try again in {{minutes}} minutes.",
+      "roleNotAllowed": "Your role does not have the permission “{{permission}}”.",
+      "qrBusy": "This computer is showing a code right now, or was asked several times in a row. Try again shortly.",
+      "qrInvalid": "This code is no longer valid. Request a new one.",
+      "qrCancelled": "The code was cancelled on the computer. Request again shortly.",
+      "openOnPhone": "This conversation is open on the phone right now and can only be viewed here."
+    },
+    "ended": {
+      "locked": "The computer was locked or you logged out; the connection has ended.",
+      "lost": "The connection to the computer was lost.",
+      "replaced": "You connected to this account from another phone."
+    },
+    "qrScreen": {
+      "title": "Scan this code with the phone",
+      "seconds": "{{seconds}} seconds",
+      "cancel": "Cancel",
+      "image": "QR code to connect the phone",
+      "lead": "A phone asked for this code to connect to your account on this computer. If it was not you, press “Cancel”.",
+      "note": "The app does not lock and nobody is logged out. This screen closes by itself when the phone connects or the time is up.",
+      "left": "{{seconds}} seconds left on the code"
+    },
+    "readOnly": {
+      "badge": "From the phone",
+      "title": "This conversation is open on the phone right now, so it is read-only here.",
+      "notice": "Answer messages and cards on the phone. After the phone disconnects, you can continue the conversation here.",
+      "card": "This card is answered on the phone.",
+      "openOnPhone": "Open on the phone"
     }
   },
   "members": {
@@ -1954,6 +1997,9 @@
           "cancel": "Cancel appointments with Smart Tooth"
         },
         "audit": "View the Smart Tooth activity log"
+      },
+      "mobile": {
+        "use": "Use Smart Tooth on the phone"
       },
       "employees": {
         "view": "View colleagues and their employment history",
