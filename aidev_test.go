@@ -9,6 +9,19 @@ import (
 	"dental-server/internal/config"
 )
 
+func TestRialsFromToman(t *testing.T) {
+	for text, want := range map[string]int64{"100000": 1_000_000, "0.1": 1, "12.5": 125, "0": 0} {
+		if got, err := rialsFromToman(text); err != nil || got != want {
+			t.Errorf("%q = %d, %v; want %d", text, got, err, want)
+		}
+	}
+	for _, text := range []string{"", "-1", "0.01", "1e5", "1/2", "100,000", "123456789", ".5", "5."} {
+		if got, err := rialsFromToman(text); err == nil {
+			t.Errorf("%q = %d, want an error", text, got)
+		}
+	}
+}
+
 func TestCheckAiDevConfig(t *testing.T) {
 	// Nothing from outside may decide the test.
 	for _, name := range []string{"PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSERVICE", "PGSERVICEFILE", "PGPASSFILE", "PGSSLMODE", "PGTARGETSESSIONATTRS"} {
@@ -21,6 +34,8 @@ func TestCheckAiDevConfig(t *testing.T) {
 	}{
 		{good, "127.0.0.1:8090", "", true},
 		{good, "[::1]:8090", "", true},
+		// The trial's own PostgreSQL has another port.
+		{strings.Replace(good, "5432", "55432", 1), "127.0.0.1:8090", "", true},
 		{"postgres://dental_app:canary-pw@localhost/dental_gateway?sslmode=prefer", "localhost:8090", "", true},
 		{"host=127.0.0.1 user=dental_app password=canary-pw dbname=dental_gateway", "127.0.0.1:8090", "", true},
 		{good, ":8080", "", false},

@@ -10,6 +10,8 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,11 +24,13 @@ import (
 	"dental-server/internal/service"
 )
 
-// Two commands for the local trial of the AI assistant, only in builds with the tag aidev:
+// Commands for the local trial of the AI assistant, only in builds with the tag aidev:
 //
 //	dental-server ai-dev-on -admin root -model NAME -daily-cap-toman N -toman-per-usd N -markup-percent N
 //		-max-calls-per-turn N -max-output-tokens N -turns-per-minute N [-clinic ID]
 //	dental-server ai-dev-off -admin root
+//	dental-server ai-dev-cap -admin root -daily-cap-toman N    another daily cap, nothing else
+//	dental-server ai-dev-cost                                  recorded cost of the latest turn
 //
 // They work only on the database dental_gateway on this computer, with the server's own
 // login. Such a build is never given to anyone.
@@ -38,7 +42,7 @@ const (
 
 // An init function, so that main.go has no trace of the commands.
 func init() {
-	if len(os.Args) < 2 || (os.Args[1] != "ai-dev-on" && os.Args[1] != "ai-dev-off") {
+	if len(os.Args) < 2 || !strings.HasPrefix(os.Args[1], "ai-dev-") {
 		return
 	}
 	logging.Setup(os.Stderr)
@@ -53,11 +57,22 @@ func init() {
 func aiDev(command string, args []string) error {
 	var o service.AIDevOptions
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	flags.StringVar(&o.Admin, "admin", "", "username of an existing administrator; the audit names him")
-	if command == "ai-dev-on" {
+	if command != "ai-dev-cost" {
+		flags.StringVar(&o.Admin, "admin", "", "username of an existing administrator; the audit names him")
+	}
+	if command == "ai-dev-on" || command == "ai-dev-cap" {
+		flags.Func("daily-cap-toman", "most that all calls of a day may cost; 0.1 lets no call through", func(text string) (err error) {
+			o.DailyCapRials, err = rialsFromToman(text)
+			return err
+		})
+	}
+	switch command {
+	case "ai-dev-off", "ai-dev-cap", "ai-dev-cost":
+	default:
+		return errors.New("unknown command")
+	case "ai-dev-on":
 		flags.StringVar(&o.ClinicID, "clinic", "", "id of the clinic, when there is more than one")
 		flags.StringVar(&o.Model, "model", "", "AvalAI's name of the model")
-		flags.Int64Var(&o.DailyCapToman, "daily-cap-toman", 0, "most that all calls of a day may cost")
 		flags.Int64Var(&o.TomanPerUSD, "toman-per-usd", 0, "exchange rate; rather too high than too low")
 		flags.Int64Var(&o.MarkupPercent, "markup-percent", -1, "added to the cost for the owner's charge")
 		flags.Int64Var(&o.MaxCallsPerTurn, "max-calls-per-turn", 0, "at most 4")
@@ -96,24 +111,43 @@ func aiDev(command string, args []string) error {
 	}
 
 	gate := service.NewAIGate(db)
-	avalAI, err := avalai.New(cfg.AvalAIBaseURL, cfg.AvalAIKey, gate.Open)
-	if err != nil {
-		return err
-	}
-	deps := &service.Deps{DB: db, Now: time.Now, AIProviders: []provider.Provider{avalAI}, AIGate: gate}
-	if command == "ai-dev-off" {
-		if err := service.AIDevOff(ctx, deps, o.Admin); err != nil {
+	deps := &service.Deps{DB: db, Now: time.Now, AIGate: gate}
+	var summary string
+	switch command {
+	case "ai-dev-on":
+		// Only now, after every check above. As a provider.Provider it cannot send a chat.
+		var avalAI provider.Provider
+		if avalAI, err = avalai.New(cfg.AvalAIBaseURL, cfg.AvalAIKey, gate.Open); err != nil {
 			return err
 		}
-		fmt.Fprintln(os.Stderr, "AI is off.")
-		return nil
+		deps.AIProviders = []provider.Provider{avalAI}
+		summary, err = service.AIDevOn(ctx, deps, o)
+	case "ai-dev-cap":
+		summary, err = service.AIDevCap(ctx, deps, o.Admin, o.DailyCapRials)
+	case "ai-dev-cost":
+		summary, err = service.AIDevCost(ctx, deps)
+	default:
+		summary, err = "AI is off.", service.AIDevOff(ctx, deps, o.Admin)
 	}
-	summary, err := service.AIDevOn(ctx, deps, o)
 	if err != nil {
 		return err
 	}
 	fmt.Fprintln(os.Stderr, summary)
 	return nil
+}
+
+var tomanPattern = regexp.MustCompile(`^[0-9]{1,8}(\.[0-9])?$`)
+
+// rialsFromToman reads an amount such as 100000 or 0.1.
+func rialsFromToman(text string) (int64, error) {
+	if !tomanPattern.MatchString(text) {
+		return 0, errors.New("must be a number of toman, with at most one decimal")
+	}
+	whole, tenth, _ := strings.Cut(text, ".")
+	if tenth == "" {
+		tenth = "0"
+	}
+	return strconv.ParseInt(whole+tenth, 10, 64)
 }
 
 // checkAiDevConfig allows only the trial's database, login and address. It looks at the

@@ -28,8 +28,16 @@ type AIDevOptions struct {
 	ClinicID string // needed only when there is more than one clinic
 	Model    string // AvalAI's name of the one model to use
 
-	DailyCapToman, TomanPerUSD, MarkupPercent                   int64
+	DailyCapRials, TomanPerUSD, MarkupPercent                   int64
 	MaxCallsPerTurn, MaxOutputTokensPerCall, UserTurnsPerMinute int64
+}
+
+// checkCap: 1 rial is allowed. It lets no call through, which is the first test of the caps.
+func checkCap(rials int64) error {
+	if rials < 1 || rials > 10_000_000*rialsPerToman {
+		return errors.New("-daily-cap-toman is required, from 0.1 to 10000000")
+	}
+	return nil
 }
 
 // check refuses a missing value and anything above the limits of the trial (SEC-025, K-2).
@@ -41,7 +49,6 @@ func (o AIDevOptions) check() error {
 		name            string
 		value, low, max int64
 	}{
-		{"-daily-cap-toman", o.DailyCapToman, 1, 10_000_000},
 		{"-toman-per-usd", o.TomanPerUSD, 1000, 100_000_000},
 		{"-markup-percent", o.MarkupPercent, 0, 1000},
 		{"-max-calls-per-turn", o.MaxCallsPerTurn, 1, 4},
@@ -52,14 +59,15 @@ func (o AIDevOptions) check() error {
 			return fmt.Errorf("%s is required, from %d to %d", v.name, v.low, v.max)
 		}
 	}
-	return nil
+	return checkCap(o.DailyCapRials)
 }
 
 const rialsPerToman = 10
 
-// monthlyBudgetRials is so large that the daily cap always bites first: 32 full days with the markup.
-func (o AIDevOptions) monthlyBudgetRials() int64 {
-	return o.DailyCapToman * rialsPerToman * 32 * (100 + o.MarkupPercent) / 100
+// aiDevBudget is a monthly budget so large that the daily cap always bites first: 32 full
+// days with the markup, and never less than a single call could cost.
+func aiDevBudget(capRials, markupPercent int64) int64 {
+	return max(capRials*32*(100+markupPercent)/100, 10_000_000)
 }
 
 const (
@@ -108,24 +116,20 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	s := NewAdminService(d)
 	defer func() {
 		if err != nil {
-			if _, offErr := s.SetAiEnabled(ctx, &dentalv1.SetAiEnabledRequest{Reason: aiDevReason}); offErr != nil {
+			// Also when the time for the command is over.
+			offCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
+			defer cancel()
+			if offErr := s.aiDevSwitch(offCtx, false); offErr != nil {
 				err = errors.Join(err, fmt.Errorf("AI could not be switched off again: %w", offErr))
 			}
 		}
 	}()
 
-	// Every limit first; the switch only after them.
-	stored, err := s.GetAiLimits(ctx, &dentalv1.GetAiLimitsRequest{})
-	if err != nil {
-		return "", fmt.Errorf("limits: %w", err)
-	}
-	limits, dailyCap, budget := stored.GetLimits(), o.DailyCapToman*rialsPerToman, o.monthlyBudgetRials()
-	limits.DailyCostCapRials, limits.DefaultMonthlyBudgetRials = &dailyCap, &budget
-	limits.MaxProviderCallsPerTurn, limits.MaxOutputTokensPerCall = uint32(o.MaxCallsPerTurn), uint32(o.MaxOutputTokensPerCall)
-	limits.TurnsPerMinutePerUser = uint32(o.UserTurnsPerMinute)
-	// Required before any turn, though the check that uses them is not built: the same amount.
-	limits.SpendAlarmMarginRials, limits.BalanceFloorRials, limits.UnexplainedSpendTripRials = &dailyCap, &dailyCap, &dailyCap
-	if _, err = s.UpdateAiLimits(ctx, &dentalv1.UpdateAiLimitsRequest{Limits: limits, Reason: aiDevReason}); err != nil {
+	// Every limit first; the switch comes last.
+	if err = s.aiDevLimits(ctx, o.DailyCapRials, o.MarkupPercent, func(l *dentalv1.AiLimits) {
+		l.MaxProviderCallsPerTurn, l.MaxOutputTokensPerCall = uint32(o.MaxCallsPerTurn), uint32(o.MaxOutputTokensPerCall)
+		l.TurnsPerMinutePerUser = uint32(o.UserTurnsPerMinute)
+	}); err != nil {
 		return "", fmt.Errorf("limits: %w", err)
 	}
 	if _, err = s.SetAiExchangeRate(ctx, &dentalv1.SetAiExchangeRateRequest{
@@ -147,14 +151,22 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	if _, err = s.UpdateAiProvider(ctx, &dentalv1.UpdateAiProviderRequest{Id: providerKey, Enabled: true, IsDefault: true, Reason: aiDevReason}); err != nil {
 		return "", fmt.Errorf("provider: %w", err)
 	}
-	if _, err = s.SetAiEnabled(ctx, &dentalv1.SetAiEnabledRequest{Enabled: true, Reason: aiDevReason}); err != nil {
-		return "", fmt.Errorf("switch: %w", err)
+	// The list of models can only be asked for while the switch is on. It is off again before
+	// the model is chosen.
+	if err = s.aiDevSwitch(ctx, true); err != nil {
+		return "", err
 	}
-	if _, err = s.RefreshAiModels(ctx, &dentalv1.RefreshAiModelsRequest{ProviderId: providerKey}); err != nil {
+	_, err = s.RefreshAiModels(ctx, &dentalv1.RefreshAiModelsRequest{ProviderId: providerKey})
+	if offErr := s.aiDevSwitch(ctx, false); err == nil {
+		err = offErr
+	}
+	if err != nil {
 		return "", fmt.Errorf("list of models: %w", err)
 	}
-	model, err := s.aiDevModel(ctx, providerKey, o.Model)
-	if err != nil {
+	if err = s.aiDevModel(ctx, providerKey, o.Model); err != nil {
+		return "", err
+	}
+	if err = s.aiDevSwitch(ctx, true); err != nil {
 		return "", err
 	}
 
@@ -165,11 +177,170 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	if reason := standing.refusal(pgtype.UUID{}); reason != "" {
 		return "", fmt.Errorf("everything is set, but the clinic could not use AI yet: %s", reason)
 	}
-	return fmt.Sprintf("AI is on for the clinic %q.\nModel: %s, USD %s in and %s out per 1M tokens (from AvalAI's list).\n"+
-		"Daily cap: %d toman. Monthly budget: %d toman, so the daily cap always comes first.\nRate: %d toman per USD. Markup: %d%%.\n"+
-		"Limits: %d calls per turn, %d output tokens per call, %d turns per minute.",
-		clinic, model.Key, model.Price.InputPer1M, model.Price.OutputPer1M, o.DailyCapToman, budget/rialsPerToman, o.TomanPerUSD, o.MarkupPercent,
-		o.MaxCallsPerTurn, o.MaxOutputTokensPerCall, o.UserTurnsPerMinute), nil
+	values, err := aiDevValues(ctx, d)
+	return fmt.Sprintf("AI is on for the clinic %q.\n%s", clinic, values), err
+}
+
+func (s *AdminService) aiDevSwitch(ctx context.Context, on bool) error {
+	if _, err := s.SetAiEnabled(ctx, &dentalv1.SetAiEnabledRequest{Enabled: on, Reason: aiDevReason}); err != nil {
+		return fmt.Errorf("switch: %w", err)
+	}
+	return nil
+}
+
+// aiDevLimits sets the daily cap with the monthly budget that belongs to it, and what change sets.
+func (s *AdminService) aiDevLimits(ctx context.Context, capRials, markupPercent int64, change func(*dentalv1.AiLimits)) error {
+	stored, err := s.GetAiLimits(ctx, &dentalv1.GetAiLimitsRequest{})
+	if err != nil {
+		return err
+	}
+	limits, budget := stored.GetLimits(), aiDevBudget(capRials, markupPercent)
+	limits.DailyCostCapRials, limits.DefaultMonthlyBudgetRials = &capRials, &budget
+	// Required before any turn, though the check that uses them is not built: the same amount.
+	limits.SpendAlarmMarginRials, limits.BalanceFloorRials, limits.UnexplainedSpendTripRials = &capRials, &capRials, &capRials
+	if change != nil {
+		change(limits)
+	}
+	_, err = s.UpdateAiLimits(ctx, &dentalv1.UpdateAiLimitsRequest{Limits: limits, Reason: aiDevReason})
+	return err
+}
+
+// AIDevCap changes only the daily cap, and the monthly budget with it.
+func AIDevCap(ctx context.Context, d *Deps, admin string, capRials int64) (summary string, err error) {
+	if err := checkCap(capRials); err != nil {
+		return "", err
+	}
+	if ctx, err = aiDevAdmin(ctx, d, admin); err != nil {
+		return "", err
+	}
+	var markup int64
+	err = d.DB.QueryRow(ctx, `
+		SELECT ceil(markup_percent)::bigint FROM ai_pricing_versions WHERE owner_user_id IS NULL AND mode = 'markup' ORDER BY version_no DESC LIMIT 1`).Scan(&markup)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("nothing is set up yet: run ai-dev-on first")
+	}
+	if err != nil {
+		return "", err
+	}
+	if err := NewAdminService(d).aiDevLimits(ctx, capRials, markup, nil); err != nil {
+		return "", fmt.Errorf("limits: %w", err)
+	}
+	return aiDevValues(ctx, d)
+}
+
+// aiDevValues are the values in force, read back from the database.
+func aiDevValues(ctx context.Context, d *Deps) (string, error) {
+	var on bool
+	var limits aiLimitsRow
+	if err := d.DB.QueryRow(ctx, `SELECT ai_enabled, `+aiLimitsFields+` FROM ai_settings`).
+		Scan(append([]any{&on}, limits.fields()...)...); err != nil {
+		return "", err
+	}
+	var rate, markup, day string
+	if err := d.DB.QueryRow(ctx, `
+		SELECT coalesce((SELECT trim_scale(rials_per_usd / 10)::text FROM ai_exchange_rates ORDER BY valid_from DESC LIMIT 1), 'none'),
+			coalesce((SELECT trim_scale(markup_percent)::text FROM ai_pricing_versions WHERE owner_user_id IS NULL ORDER BY version_no DESC LIMIT 1), 'none'),
+			coalesce((SELECT cost_rials + reserved_cost_rials FROM ai_daily_spend WHERE day = $1::date), 0)::text`, billingDay(d.Now())).
+		Scan(&rate, &markup, &day); err != nil {
+		return "", err
+	}
+	toman := func(rials *int64) string {
+		if rials == nil {
+			return "none"
+		}
+		return tomanText(new(big.Rat).SetInt64(*rials))
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Values in force:\n  Kill switch: AI is %s\n  Daily cap: %s toman, of which %s are counted today\n  Monthly budget: %s toman\n"+
+		"  Rate: %s toman per USD, markup %s%%\n  Limits: %d calls per turn, %d output tokens per call, %d turns per minute",
+		map[bool]string{true: "ON", false: "OFF"}[on], toman(limits.DailyCostCapRials), tomanText(rat(day)), toman(limits.DefaultMonthlyBudgetRials),
+		rate, markup, limits.TurnMaxProviderCalls, limits.CallMaxOutputTokens, limits.UserTurnsPerMinute)
+	models, err := queryAiModels(ctx, d.DB, "")
+	if err != nil {
+		return "", err
+	}
+	for _, task := range []string{taskAssistantText, taskAssistantTools} {
+		var fixed pgtype.UUID
+		if err := d.DB.QueryRow(ctx, `SELECT fixed_model_id FROM ai_routing_policies WHERE task_type = $1`, task).Scan(&fixed); err != nil {
+			return "", err
+		}
+		name := "none"
+		for _, m := range models {
+			if fixed.Valid && m.id == fixed {
+				name = fmt.Sprintf("%s, USD %s in and %s out per 1M tokens", m.Key, m.Price.InputPer1M, m.Price.OutputPer1M)
+			}
+		}
+		fmt.Fprintf(&b, "\n  Model for %s: %s", task, name)
+	}
+	return b.String(), nil
+}
+
+func tomanText(rials *big.Rat) string {
+	return new(big.Rat).Quo(rials, big.NewRat(rialsPerToman, 1)).FloatString(2)
+}
+
+// sealedReplyOverhead is what a stored reply is longer than its text: key id, nonce and tag
+// around {"text":""}.
+const sealedReplyOverhead = 4 + 12 + 16 + len(`{"text":""}`)
+
+// reasoningText: 0 is also stored when AvalAI does not report the number.
+func reasoningText(tokens int) string {
+	if tokens == 0 {
+		return "0 or not reported"
+	}
+	return fmt.Sprint(tokens)
+}
+
+// AIDevCost shows what was recorded for the paid calls of the latest turn, to compare with
+// AvalAI's own page. It shows no content: of the answer only its length, without opening it.
+func AIDevCost(ctx context.Context, d *Deps) (string, error) {
+	rows, err := d.DB.Query(ctx, `
+		SELECT c.attempt_no::integer, m.model_key, c.status, c.created_at, coalesce(c.input_tokens, 0), coalesce(c.cached_input_tokens, 0),
+			coalesce(c.output_tokens, 0), coalesce(c.reasoning_tokens, 0), coalesce(c.est_cost_usd, 0)::text, coalesce(c.cost_rials, 0)::text,
+			c.reserved_cost_rials::text
+		FROM ai_provider_calls c JOIN ai_models m ON m.id = c.model_id
+		WHERE c.turn_id = (SELECT turn_id FROM ai_provider_calls ORDER BY created_at DESC, id DESC LIMIT 1) ORDER BY c.attempt_no`)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	usd, rials, counted := new(big.Rat), new(big.Rat), new(big.Rat)
+	var attempt, input, cached, output, reasoning int
+	var model, status, callUSD, callRials, reserved string
+	var at time.Time
+	tag, err := pgx.ForEachRow(rows, []any{&attempt, &model, &status, &at, &input, &cached, &output, &reasoning, &callUSD, &callRials, &reserved}, func() error {
+		fmt.Fprintf(&b, "Call %d at %s: %s, %s. Tokens: %d in (%d cached), %d out (reasoning: %s). Cost: USD %s, %s toman\n",
+			attempt, at.In(tehran).Format("2006-01-02 15:04:05"), model, status, input, cached, output, reasoningText(reasoning), rat(callUSD).FloatString(6), tomanText(rat(callRials)))
+		usd.Add(usd, rat(callUSD))
+		rials.Add(rials, rat(callRials))
+		counted.Add(counted, rat(reserved))
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() == 0 {
+		return "No paid call was made yet (ai_provider_calls is empty).", nil
+	}
+	// The last call of a completed turn wrote the answer. Its length is known for the 10 minutes
+	// in which the reply is kept.
+	var length int
+	err = d.DB.QueryRow(ctx, `
+		SELECT octet_length(s.sealed) FROM ai_turn_states s
+		WHERE s.holds = 'final_reply' AND s.turn_id = (SELECT turn_id FROM ai_provider_calls ORDER BY created_at DESC, id DESC LIMIT 1)`).Scan(&length)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		b.WriteString("Visible answer: length not known (no answer, or more than 10 minutes ago).\n")
+	case err != nil:
+		return "", err
+	default:
+		length = max(length-sealedReplyOverhead, 0)
+		fmt.Fprintf(&b, "Visible answer: about %d bytes, in Persian about %d characters; the last call wrote it with %d tokens.\n"+
+			"Clearly more tokens than characters means hidden reasoning.\n", length, length/2, output)
+	}
+	fmt.Fprintf(&b, "Latest turn, estimated from the tokens and AvalAI's price list: USD %s, %s toman.\nCounted against the daily cap (worst case): %s toman.",
+		usd.FloatString(6), tomanText(rials), tomanText(counted))
+	return b.String(), nil
 }
 
 // aiDevClinic is the clinic with this id, or the only one there is.
@@ -228,10 +399,10 @@ func (s *AdminService) aiDevOptIn(ctx context.Context, clinicID pgtype.UUID) err
 }
 
 // aiDevModel enables the model and makes it the only one for text, with and without tools.
-func (s *AdminService) aiDevModel(ctx context.Context, providerKey, key string) (*aiModel, error) {
+func (s *AdminService) aiDevModel(ctx context.Context, providerKey, key string) error {
 	listed, err := queryAiModels(ctx, s.d.DB, ` WHERE m.provider_key = $1 AND m.missing_since IS NULL ORDER BY m.model_key`, providerKey)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	able := eligibleAiModels(listed, dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TOOLS)
 	var model *aiModel
@@ -241,21 +412,21 @@ func (s *AdminService) aiDevModel(ctx context.Context, providerKey, key string) 
 		}
 	}
 	if model == nil {
-		return nil, fmt.Errorf("-model %q: not in AvalAI's list, or the list states no tool calling or no price. %s", key, aiDevChoices(able))
+		return fmt.Errorf("-model %q: not in AvalAI's list, or the list states no tool calling or no price. AI is off and no other model was chosen. %s", key, aiDevChoices(able))
 	}
 	if aiReferenceCost(model).Cmp(new(big.Rat)) <= 0 {
-		return nil, fmt.Errorf("-model %q: the list states a price of 0, so no cap would hold", key)
+		return fmt.Errorf("-model %q: the list states a price of 0, so no cap would hold", key)
 	}
 	if _, err := s.UpdateAiModel(ctx, &dentalv1.UpdateAiModelRequest{Id: uuidBytes(model.id), Enabled: true, Reason: aiDevReason}); err != nil {
-		return nil, fmt.Errorf("model: %w", err)
+		return fmt.Errorf("model: %w", err)
 	}
 	for _, task := range []dentalv1.AiTaskType{dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TEXT, dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TOOLS} {
 		if _, err := s.UpdateAiRoute(ctx, &dentalv1.UpdateAiRouteRequest{Task: task, Mode: dentalv1.AiRouteMode_AI_ROUTE_MODE_FIXED,
 			FixedModelId: uuidBytes(model.id), Reason: aiDevReason}); err != nil {
-			return nil, fmt.Errorf("route: %w", err)
+			return fmt.Errorf("route: %w", err)
 		}
 	}
-	return model, nil
+	return nil
 }
 
 // aiDevChoices names the cheapest models that would do.

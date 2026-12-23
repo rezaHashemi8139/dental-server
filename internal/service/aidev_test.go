@@ -13,7 +13,7 @@ import (
 )
 
 func aiDevTestOptions(change func(*AIDevOptions)) AIDevOptions {
-	o := AIDevOptions{Admin: "root", Model: "tools-1", DailyCapToman: 100_000, TomanPerUSD: 115_000, MarkupPercent: 20,
+	o := AIDevOptions{Admin: "root", Model: "tools-1", DailyCapRials: 1_000_000, TomanPerUSD: 115_000, MarkupPercent: 20,
 		MaxCallsPerTurn: 4, MaxOutputTokensPerCall: 2048, UserTurnsPerMinute: 6}
 	if change != nil {
 		change(&o)
@@ -29,8 +29,8 @@ func TestAIDevOptions(t *testing.T) {
 	for name, change := range map[string]func(*AIDevOptions){
 		"no admin":         func(o *AIDevOptions) { o.Admin = "" },
 		"no model":         func(o *AIDevOptions) { o.Model = "" },
-		"no cap":           func(o *AIDevOptions) { o.DailyCapToman = 0 },
-		"negative cap":     func(o *AIDevOptions) { o.DailyCapToman = -1 },
+		"no cap":           func(o *AIDevOptions) { o.DailyCapRials = 0 },
+		"negative cap":     func(o *AIDevOptions) { o.DailyCapRials = -1 },
 		"no rate":          func(o *AIDevOptions) { o.TomanPerUSD = 0 },
 		"no markup":        func(o *AIDevOptions) { o.MarkupPercent = -1 },
 		"no calls":         func(o *AIDevOptions) { o.MaxCallsPerTurn = 0 },
@@ -45,14 +45,28 @@ func TestAIDevOptions(t *testing.T) {
 		}
 	}
 	// 31 days at the cap, charged with the markup, stay below the monthly budget.
-	for _, markup := range []int64{0, 20, 33, 1000} {
-		o := aiDevTestOptions(func(o *AIDevOptions) { o.MarkupPercent = markup })
-		if month := o.DailyCapToman * rialsPerToman * 31 * (100 + markup); o.monthlyBudgetRials()*100 <= month {
-			t.Errorf("markup %d: budget %d is within 31 days", markup, o.monthlyBudgetRials())
+	for _, cap := range []int64{1, 1_000_000, 100_000_000} {
+		for _, markup := range []int64{0, 20, 33, 1000} {
+			if budget := aiDevBudget(cap, markup); budget*100 <= cap*31*(100+markup) || budget < 10_000_000 {
+				t.Errorf("cap %d, markup %d: budget %d", cap, markup, budget)
+			}
 		}
+	}
+	if err := aiDevTestOptions(func(o *AIDevOptions) { o.DailyCapRials = 1 }).check(); err != nil {
+		t.Errorf("a cap of 1 rial: %v", err)
 	}
 	if !strings.HasPrefix(aiDevReason, "aidev:") || !strings.Contains(aiDevDisclosureText, "LOCAL TEST, INVENTED DATA ONLY") {
 		t.Error("the marks of the trial are missing")
+	}
+}
+
+func TestSealedReplyOverhead(t *testing.T) {
+	sealed, err := (&AssistantService{keys: mustTurnKeys(t)}).seal(&turnState{Text: "Hello"}, make([]byte, 16), Session{})
+	if err != nil || len(sealed)-sealedReplyOverhead != len("Hello") {
+		t.Errorf("length %d, %v", len(sealed)-sealedReplyOverhead, err)
+	}
+	if reasoningText(0) == "0" || reasoningText(12) != "12" {
+		t.Error("0 reasoning tokens shown as a fact")
 	}
 }
 
@@ -85,9 +99,21 @@ func TestAIDevOnAndOff(t *testing.T) {
 		t.Errorf("model without tools: %v, on %v", err, on())
 	}
 
-	summary, err := AIDevOn(ctx, e.deps, aiDevTestOptions(nil))
-	if err != nil || !on() || !strings.Contains(summary, "tools-1") {
+	// First with a cap of 1 rial, then the real one.
+	if _, err := AIDevCap(ctx, e.deps, "nobody", 1); err == nil {
+		t.Error("cap by an unknown administrator")
+	}
+	summary, err := AIDevOn(ctx, e.deps, aiDevTestOptions(func(o *AIDevOptions) { o.DailyCapRials = 1 }))
+	if err != nil || !on() || strings.Count(summary, "tools-1, USD 0.1 in and 0.5 out") != 2 || !strings.Contains(summary, "Daily cap: 0.10 toman") ||
+		!strings.Contains(summary, "4 calls per turn, 2048 output tokens per call, 6 turns per minute") {
 		t.Fatalf("on = %q, %v", summary, err)
+	}
+	summary, err = AIDevCap(ctx, e.deps, "root", 1_000_000)
+	if err != nil || !on() || !strings.Contains(summary, "Daily cap: 100000.00 toman, of which 0.00 are counted today") {
+		t.Fatalf("cap = %q, %v", summary, err)
+	}
+	if cost, err := AIDevCost(ctx, e.deps); err != nil || !strings.Contains(cost, "No paid call") {
+		t.Errorf("cost = %q, %v", cost, err)
 	}
 	standing, err := loadAiStanding(ctx, e.deps.DB, clinicID, e.deps.Now())
 	if err != nil || standing.refusal(pgtype.UUID{}) != "" {
