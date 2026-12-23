@@ -64,32 +64,41 @@ func RunAiBilling(ctx context.Context, d *Deps, ready func() error) {
 // runAiBilling does what is due. It fails while another server process is doing it. One part that
 // fails does not stop the others.
 func (d *Deps) runAiBilling(ctx context.Context, since time.Time) error {
+	return d.alone(ctx, "ai_billing", func() error {
+		return errors.Join(
+			guarded("AI billing: open calls", func() error { return d.billOpenCalls(ctx, since) }),
+			guarded("AI billing: exact costs", func() error { return d.fetchExactCosts(ctx) }),
+			guarded("AI billing: months", func() error { return d.closeAiMonths(ctx) }))
+	})
+}
+
+// errTaskBusy means that this task is running already, here or in another server process.
+var errTaskBusy = errors.New("this task is running already")
+
+// alone runs work while no other process or request runs this task.
+func (d *Deps) alone(ctx context.Context, task string, work func() error) error {
 	conn, err := d.DB.Acquire(ctx)
 	if err != nil {
 		return err
 	}
 	defer conn.Release()
-	const lock = `hashtextextended('ai_billing', 0)`
 	var mine bool
-	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(`+lock+`)`).Scan(&mine); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(hashtextextended($1, 0))`, task).Scan(&mine); err != nil {
 		return err
 	}
 	if !mine {
-		return errors.New("another process holds the billing lock")
+		return fmt.Errorf("%s: %w", task, errTaskBusy)
 	}
 	defer func() {
 		// Also when the time is over. A connection that cannot give the lock back is closed.
 		unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
 		defer cancel()
-		if _, err := conn.Exec(unlockCtx, `SELECT pg_advisory_unlock(`+lock+`)`); err != nil {
-			slog.Error("AI billing lock not returned", "error", err)
+		if _, err := conn.Exec(unlockCtx, `SELECT pg_advisory_unlock(hashtextextended($1, 0))`, task); err != nil {
+			slog.Error("task lock not returned", "task", task, "error", err)
 			_ = conn.Conn().Close(unlockCtx)
 		}
 	}()
-	return errors.Join(
-		guarded("AI billing: open calls", func() error { return d.billOpenCalls(ctx, since) }),
-		guarded("AI billing: exact costs", func() error { return d.fetchExactCosts(ctx) }),
-		guarded("AI billing: months", func() error { return d.closeAiMonths(ctx) }))
+	return work()
 }
 
 // billOpenCalls puts finished calls into the ledger that are not in it: those whose server

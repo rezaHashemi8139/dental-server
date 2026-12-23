@@ -20,15 +20,3 @@ func (s *AdminService) UpdateAiDecisionEngine(context.Context, *dentalv1.UpdateA
 func (s *AdminService) ListAiToolCatalogs(context.Context, *dentalv1.ListAiToolCatalogsRequest) (*dentalv1.ListAiToolCatalogsResponse, error) {
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }
-
-func (s *AdminService) GetAiSpendCheck(context.Context, *dentalv1.GetAiSpendCheckRequest) (*dentalv1.GetAiSpendCheckResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) RunAiSpendCheck(context.Context, *dentalv1.RunAiSpendCheckRequest) (*dentalv1.RunAiSpendCheckResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ListAiSpendChecks(context.Context, *dentalv1.ListAiSpendChecksRequest) (*dentalv1.ListAiSpendChecksResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}

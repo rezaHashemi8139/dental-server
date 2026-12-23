@@ -120,8 +120,8 @@ func (s *AdminService) aiOwnerTotals(ctx context.Context, filter *aiUsageFilter)
 }
 
 // aiAlerts is what needs attention now. Only the costs that were given up are of the filter's
-// month: nothing can be done about them any more. The alerts of the spend check are added when
-// that is built.
+// month: nothing can be done about them any more. Money that is missing is shown for a week, so
+// that a weekend does not hide it; the other alerts of the spend check are those of the last one.
 func (s *AdminService) aiAlerts(ctx context.Context, filter *aiUsageFilter) ([]*dentalv1.AiAlert, error) {
 	now := s.d.Now()
 	var alerts []*dentalv1.AiAlert
@@ -153,6 +153,19 @@ func (s *AdminService) aiAlerts(ctx context.Context, filter *aiUsageFilter) ([]*
 			WHERE valid_from IS NULL OR valid_from < $2`, []any{now, billingMonth(now)}},
 		{dentalv1.AiAlertKind_AI_ALERT_KIND_KILL_SWITCH_TRIPPED,
 			`SELECT count(*), min(ai_switched_at) FROM ai_settings WHERE NOT ai_enabled AND ai_switched_by = 'system'`, nil},
+		{dentalv1.AiAlertKind_AI_ALERT_KIND_BALANCE_LOW, `
+			SELECT count(*), min(checked_at) FROM (SELECT checked_at, alerts FROM ai_spend_checks WHERE balance_rials IS NOT NULL ORDER BY checked_at DESC, id DESC LIMIT 1) k
+			WHERE 'balance_low' = ANY (alerts)`, nil},
+		{dentalv1.AiAlertKind_AI_ALERT_KIND_SPEND_UNEXPLAINED,
+			`SELECT count(*), min(checked_at) FROM ai_spend_checks WHERE 'spend_unexplained' = ANY (alerts) AND checked_at >= $1`, []any{now.Add(-spendAlertAge)}},
+		{dentalv1.AiAlertKind_AI_ALERT_KIND_FOREIGN_TRANSACTION,
+			`SELECT coalesce(sum(foreign_transactions), 0)::bigint, min(checked_at) FROM ai_spend_checks WHERE foreign_transactions > 0 AND checked_at >= $1`, []any{now.Add(-spendAlertAge)}},
+		// While AI is off nothing is checked, so the last check says nothing about now.
+		{dentalv1.AiAlertKind_AI_ALERT_KIND_SPEND_CHECK_FAILED, `
+			SELECT CASE WHEN count(*) = 2 THEN 2 ELSE 0 END, min(checked_at) FROM (SELECT checked_at, error_category FROM ai_spend_checks, ai_settings
+				WHERE ai_enabled AND checked_at >= coalesce(ai_switched_at, '-infinity') ORDER BY checked_at DESC, ai_spend_checks.id DESC LIMIT 2) k WHERE error_category IS NOT NULL`, nil},
+		{dentalv1.AiAlertKind_AI_ALERT_KIND_SPEND_LIST_FAILED, lastSpendCheckSQL, []any{"list_failed"}},
+		{dentalv1.AiAlertKind_AI_ALERT_KIND_SPEND_LIST_CAPPED, lastSpendCheckSQL, []any{"list_capped"}},
 	} {
 		var n int64
 		var since pgtype.Timestamptz
@@ -179,6 +192,13 @@ func (s *AdminService) aiAlerts(ctx context.Context, filter *aiUsageFilter) ([]*
 	}
 	return alerts, nil
 }
+
+// How long money that is missing stays on the dashboard.
+const spendAlertAge = 7 * 24 * time.Hour
+
+const lastSpendCheckSQL = `
+	SELECT count(*), min(checked_at) FROM (SELECT checked_at, alerts FROM ai_spend_checks, ai_settings
+		WHERE ai_enabled AND checked_at >= coalesce(ai_switched_at, '-infinity') ORDER BY checked_at DESC, ai_spend_checks.id DESC LIMIT 1) k WHERE $1 = ANY (alerts)`
 
 func tehranMidnight(t time.Time) time.Time {
 	t = t.In(tehran)

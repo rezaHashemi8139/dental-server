@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math/big"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -45,6 +46,20 @@ var (
 // ExactCosts sends POST /user/v1/transactions/lookup. When AvalAI's limit for this account is
 // used up, it sends nothing and returns RateLimited.
 func (c *Client) ExactCosts(ctx context.Context, requestIDs []string) ([]provider.ExactCost, error) {
+	return c.exactCosts(ctx, requestIDs, func(ctx context.Context, method, path string, query url.Values, contentType string, body []byte) (*answer, error) {
+		if !c.account.take() {
+			return nil, &provider.Error{Category: provider.RateLimited}
+		}
+		res, err := c.do(ctx, method, path, query, contentType, body)
+		c.account.note(res, err)
+		return res, err
+	})
+}
+
+// sender is do, or do within the account's limit.
+type sender func(ctx context.Context, method, path string, query url.Values, contentType string, body []byte) (*answer, error)
+
+func (c *Client) exactCosts(ctx context.Context, requestIDs []string, send sender) ([]provider.ExactCost, error) {
 	asked := map[string]string{}
 	var ids []string
 	for _, id := range requestIDs {
@@ -63,11 +78,7 @@ func (c *Client) ExactCosts(ctx context.Context, requestIDs []string) ([]provide
 	if err != nil {
 		return nil, &provider.Error{Category: provider.BadRequest}
 	}
-	if !c.account.take() {
-		return nil, &provider.Error{Category: provider.RateLimited}
-	}
-	res, err := c.do(ctx, "POST", "/user/v1/transactions/lookup", nil, "application/json", body)
-	c.account.note(res, err)
+	res, err := send(ctx, "POST", "/user/v1/transactions/lookup", nil, "application/json", body)
 	if err != nil {
 		return nil, err
 	}
@@ -117,8 +128,9 @@ func validAmount(text string) bool {
 type accountLimit struct {
 	now func() time.Time
 
-	mu   sync.Mutex
-	next time.Time
+	mu      sync.Mutex
+	next    time.Time
+	waiting int
 }
 
 const (
@@ -126,18 +138,50 @@ const (
 	// How long nothing is asked after a refusal, or when the time of the reset is not known.
 	accountPause    = time.Minute
 	maxAccountPause = time.Hour
+	// The longest that wait waits.
+	maxAccountWait = time.Minute
 )
 
-// take reports whether a request may be sent now, and counts it.
+// take reports whether a request may be sent now, and counts it. Whoever waits goes first.
 func (l *accountLimit) take() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
-	if now.Before(l.next) {
+	if l.waiting > 0 || now.Before(l.next) {
 		return false
 	}
 	l.next = now.Add(accountInterval)
 	return true
+}
+
+// wait returns when a request may be sent, and counts it. After a minute it may be sent in any
+// case: this limit must never be the reason why the spend check learns nothing, because who
+// has the key can use the limit up. Then AvalAI itself says no.
+func (l *accountLimit) wait(ctx context.Context) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.waiting++
+	defer func() { l.waiting-- }()
+	latest := l.now().Add(maxAccountWait)
+	for {
+		now, until := l.now(), l.next
+		if latest.Before(until) {
+			until = latest
+		}
+		if !now.Before(until) {
+			l.next = now.Add(accountInterval)
+			return nil
+		}
+		l.mu.Unlock()
+		select {
+		case <-ctx.Done():
+		case <-time.After(until.Sub(now)):
+		}
+		l.mu.Lock()
+		if ctx.Err() != nil {
+			return transportError(ctx.Err())
+		}
+	}
 }
 
 // note reads what the answer says about the limit.
