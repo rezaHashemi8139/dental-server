@@ -39,8 +39,9 @@ type chatRequest struct {
 	Model    string        `json:"model"`
 	Messages []chatMessage `json:"messages"`
 	// The same limit under two names, see openAIModel. Exactly one is sent.
-	MaxTokens           int `json:"max_tokens,omitempty"`
-	MaxCompletionTokens int `json:"max_completion_tokens,omitempty"`
+	MaxTokens           int    `json:"max_tokens,omitempty"`
+	MaxCompletionTokens int    `json:"max_completion_tokens,omitempty"`
+	ReasoningEffort     string `json:"reasoning_effort,omitempty"`
 	// Random for every request, so that a lost reply can be found again; not the user's id.
 	SafetyIdentifier  string     `json:"safety_identifier"`
 	Tools             []chatTool `json:"tools,omitempty"`
@@ -71,6 +72,10 @@ type chatAnswer struct {
 // refuse the old name. Other companies' models know only the old one.
 var openAIModel = regexp.MustCompile(`^(gpt-|o[0-9]|chatgpt-)`)
 
+// effortNone: a model that reasons unless it is told not to, and that calls tools in chat
+// completions only with "none". Other models may refuse the word, so it goes to no other.
+var effortNone = regexp.MustCompile(`^gpt-6-luna(-[0-9]{4}-[0-9]{2}-[0-9]{2})?$`)
+
 var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 
 // Chat sends POST /v1/chat/completions.
@@ -97,6 +102,9 @@ func chatBody(req provider.ChatRequest) chatRequest {
 	body := chatRequest{Model: req.Model, MaxTokens: req.MaxTokens, SafetyIdentifier: req.RequestID}
 	if openAIModel.MatchString(req.Model) {
 		body.MaxTokens, body.MaxCompletionTokens = 0, req.MaxTokens
+	}
+	if effortNone.MatchString(req.Model) {
+		body.ReasoningEffort = "none"
 	}
 	for _, m := range req.Messages {
 		message := chatMessage{Role: m.Role, Content: &m.Content, ToolCallID: m.ToolCallID}

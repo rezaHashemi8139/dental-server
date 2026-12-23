@@ -72,6 +72,15 @@ func TestChatOutputLimit(t *testing.T) {
 	}
 }
 
+func TestChatReasoning(t *testing.T) {
+	for model, want := range map[string]string{"gpt-6-luna": "none", "gpt-6-luna-2026-10-01": "none", "gpt-6-luna-fast": "", "gpt-6.2-sol": "",
+		"gemini-3.1-flash-lite": ""} {
+		if got := chatBody(provider.ChatRequest{Model: model, MaxTokens: 1}).ReasoningEffort; got != want {
+			t.Errorf("%s: reasoning effort %q, want %q", model, got, want)
+		}
+	}
+}
+
 func TestChatAnswers(t *testing.T) {
 	const usage = `"usage":{"prompt_tokens":1,"completion_tokens":2,"total_tokens":3}`
 	for _, test := range []struct {
