@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	dentalv1 "dental-server/gen/dental/v1"
-	"dental-server/internal/config"
 	"dental-server/internal/database"
 	"dental-server/internal/service"
 )
@@ -42,12 +41,12 @@ func createAdmin(args []string) error {
 	}
 	password := strings.TrimRight(line, "\r\n")
 
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
 		return err
 	}
 	ctx := context.Background()
-	db, err := database.Open(ctx, cfg.DatabaseURL)
+	db, err := database.Open(ctx, cfg.DatabaseURL, database.WithMigrationURL(cfg.MigrationDatabaseURL))
 	if err != nil {
 		return err
 	}

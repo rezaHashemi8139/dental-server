@@ -51,6 +51,15 @@ const (
 	// BillingServiceCancelPaymentProcedure is the fully-qualified name of the BillingService's
 	// CancelPayment RPC.
 	BillingServiceCancelPaymentProcedure = "/dental.v1.BillingService/CancelPayment"
+	// BillingServiceGetMyAiUsageProcedure is the fully-qualified name of the BillingService's
+	// GetMyAiUsage RPC.
+	BillingServiceGetMyAiUsageProcedure = "/dental.v1.BillingService/GetMyAiUsage"
+	// BillingServiceListMyAiStatementsProcedure is the fully-qualified name of the BillingService's
+	// ListMyAiStatements RPC.
+	BillingServiceListMyAiStatementsProcedure = "/dental.v1.BillingService/ListMyAiStatements"
+	// BillingServiceGetMyAiStatementProcedure is the fully-qualified name of the BillingService's
+	// GetMyAiStatement RPC.
+	BillingServiceGetMyAiStatementProcedure = "/dental.v1.BillingService/GetMyAiStatement"
 )
 
 // BillingServiceClient is a client for the dental.v1.BillingService service.
@@ -89,6 +98,12 @@ type BillingServiceClient interface {
 	// Withdraws a pending payment. Fails with NOT_FOUND "payment_not_found" or
 	// FAILED_PRECONDITION "payment_not_pending".
 	CancelPayment(context.Context, *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error)
+	// This month's AI charges against the budget, by clinic and by user.
+	GetMyAiUsage(context.Context, *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error)
+	// The owner's AI statements, newest month first, drafts included.
+	ListMyAiStatements(context.Context, *v1.ListMyAiStatementsRequest) (*v1.ListMyAiStatementsResponse, error)
+	// One of the owner's statements. Fails with NOT_FOUND "ai_statement_not_found".
+	GetMyAiStatement(context.Context, *v1.GetMyAiStatementRequest) (*v1.GetMyAiStatementResponse, error)
 }
 
 // NewBillingServiceClient constructs a client for the dental.v1.BillingService service. By default,
@@ -138,17 +153,38 @@ func NewBillingServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(billingServiceMethods.ByName("CancelPayment")),
 			connect.WithClientOptions(opts...),
 		),
+		getMyAiUsage: connect.NewClient[v1.GetMyAiUsageRequest, v1.GetMyAiUsageResponse](
+			httpClient,
+			baseURL+BillingServiceGetMyAiUsageProcedure,
+			connect.WithSchema(billingServiceMethods.ByName("GetMyAiUsage")),
+			connect.WithClientOptions(opts...),
+		),
+		listMyAiStatements: connect.NewClient[v1.ListMyAiStatementsRequest, v1.ListMyAiStatementsResponse](
+			httpClient,
+			baseURL+BillingServiceListMyAiStatementsProcedure,
+			connect.WithSchema(billingServiceMethods.ByName("ListMyAiStatements")),
+			connect.WithClientOptions(opts...),
+		),
+		getMyAiStatement: connect.NewClient[v1.GetMyAiStatementRequest, v1.GetMyAiStatementResponse](
+			httpClient,
+			baseURL+BillingServiceGetMyAiStatementProcedure,
+			connect.WithSchema(billingServiceMethods.ByName("GetMyAiStatement")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // billingServiceClient implements BillingServiceClient.
 type billingServiceClient struct {
-	listPlans        *connect.Client[v1.BillingServiceListPlansRequest, v1.BillingServiceListPlansResponse]
-	getBillingStatus *connect.Client[v1.GetBillingStatusRequest, v1.GetBillingStatusResponse]
-	quotePayment     *connect.Client[v1.QuotePaymentRequest, v1.QuotePaymentResponse]
-	createPayment    *connect.Client[v1.CreatePaymentRequest, v1.CreatePaymentResponse]
-	listMyPayments   *connect.Client[v1.ListMyPaymentsRequest, v1.ListMyPaymentsResponse]
-	cancelPayment    *connect.Client[v1.CancelPaymentRequest, v1.CancelPaymentResponse]
+	listPlans          *connect.Client[v1.BillingServiceListPlansRequest, v1.BillingServiceListPlansResponse]
+	getBillingStatus   *connect.Client[v1.GetBillingStatusRequest, v1.GetBillingStatusResponse]
+	quotePayment       *connect.Client[v1.QuotePaymentRequest, v1.QuotePaymentResponse]
+	createPayment      *connect.Client[v1.CreatePaymentRequest, v1.CreatePaymentResponse]
+	listMyPayments     *connect.Client[v1.ListMyPaymentsRequest, v1.ListMyPaymentsResponse]
+	cancelPayment      *connect.Client[v1.CancelPaymentRequest, v1.CancelPaymentResponse]
+	getMyAiUsage       *connect.Client[v1.GetMyAiUsageRequest, v1.GetMyAiUsageResponse]
+	listMyAiStatements *connect.Client[v1.ListMyAiStatementsRequest, v1.ListMyAiStatementsResponse]
+	getMyAiStatement   *connect.Client[v1.GetMyAiStatementRequest, v1.GetMyAiStatementResponse]
 }
 
 // ListPlans calls dental.v1.BillingService.ListPlans.
@@ -205,6 +241,33 @@ func (c *billingServiceClient) CancelPayment(ctx context.Context, req *v1.Cancel
 	return nil, err
 }
 
+// GetMyAiUsage calls dental.v1.BillingService.GetMyAiUsage.
+func (c *billingServiceClient) GetMyAiUsage(ctx context.Context, req *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error) {
+	response, err := c.getMyAiUsage.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListMyAiStatements calls dental.v1.BillingService.ListMyAiStatements.
+func (c *billingServiceClient) ListMyAiStatements(ctx context.Context, req *v1.ListMyAiStatementsRequest) (*v1.ListMyAiStatementsResponse, error) {
+	response, err := c.listMyAiStatements.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetMyAiStatement calls dental.v1.BillingService.GetMyAiStatement.
+func (c *billingServiceClient) GetMyAiStatement(ctx context.Context, req *v1.GetMyAiStatementRequest) (*v1.GetMyAiStatementResponse, error) {
+	response, err := c.getMyAiStatement.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // BillingServiceHandler is an implementation of the dental.v1.BillingService service.
 type BillingServiceHandler interface {
 	// Plans on sale, cheapest first.
@@ -241,6 +304,12 @@ type BillingServiceHandler interface {
 	// Withdraws a pending payment. Fails with NOT_FOUND "payment_not_found" or
 	// FAILED_PRECONDITION "payment_not_pending".
 	CancelPayment(context.Context, *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error)
+	// This month's AI charges against the budget, by clinic and by user.
+	GetMyAiUsage(context.Context, *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error)
+	// The owner's AI statements, newest month first, drafts included.
+	ListMyAiStatements(context.Context, *v1.ListMyAiStatementsRequest) (*v1.ListMyAiStatementsResponse, error)
+	// One of the owner's statements. Fails with NOT_FOUND "ai_statement_not_found".
+	GetMyAiStatement(context.Context, *v1.GetMyAiStatementRequest) (*v1.GetMyAiStatementResponse, error)
 }
 
 // NewBillingServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -286,6 +355,24 @@ func NewBillingServiceHandler(svc BillingServiceHandler, opts ...connect.Handler
 		connect.WithSchema(billingServiceMethods.ByName("CancelPayment")),
 		connect.WithHandlerOptions(opts...),
 	)
+	billingServiceGetMyAiUsageHandler := connect.NewUnaryHandlerSimple(
+		BillingServiceGetMyAiUsageProcedure,
+		svc.GetMyAiUsage,
+		connect.WithSchema(billingServiceMethods.ByName("GetMyAiUsage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	billingServiceListMyAiStatementsHandler := connect.NewUnaryHandlerSimple(
+		BillingServiceListMyAiStatementsProcedure,
+		svc.ListMyAiStatements,
+		connect.WithSchema(billingServiceMethods.ByName("ListMyAiStatements")),
+		connect.WithHandlerOptions(opts...),
+	)
+	billingServiceGetMyAiStatementHandler := connect.NewUnaryHandlerSimple(
+		BillingServiceGetMyAiStatementProcedure,
+		svc.GetMyAiStatement,
+		connect.WithSchema(billingServiceMethods.ByName("GetMyAiStatement")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.BillingService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case BillingServiceListPlansProcedure:
@@ -300,6 +387,12 @@ func NewBillingServiceHandler(svc BillingServiceHandler, opts ...connect.Handler
 			billingServiceListMyPaymentsHandler.ServeHTTP(w, r)
 		case BillingServiceCancelPaymentProcedure:
 			billingServiceCancelPaymentHandler.ServeHTTP(w, r)
+		case BillingServiceGetMyAiUsageProcedure:
+			billingServiceGetMyAiUsageHandler.ServeHTTP(w, r)
+		case BillingServiceListMyAiStatementsProcedure:
+			billingServiceListMyAiStatementsHandler.ServeHTTP(w, r)
+		case BillingServiceGetMyAiStatementProcedure:
+			billingServiceGetMyAiStatementHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -331,4 +424,16 @@ func (UnimplementedBillingServiceHandler) ListMyPayments(context.Context, *v1.Li
 
 func (UnimplementedBillingServiceHandler) CancelPayment(context.Context, *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.BillingService.CancelPayment is not implemented"))
+}
+
+func (UnimplementedBillingServiceHandler) GetMyAiUsage(context.Context, *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.BillingService.GetMyAiUsage is not implemented"))
+}
+
+func (UnimplementedBillingServiceHandler) ListMyAiStatements(context.Context, *v1.ListMyAiStatementsRequest) (*v1.ListMyAiStatementsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.BillingService.ListMyAiStatements is not implemented"))
+}
+
+func (UnimplementedBillingServiceHandler) GetMyAiStatement(context.Context, *v1.GetMyAiStatementRequest) (*v1.GetMyAiStatementResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.BillingService.GetMyAiStatement is not implemented"))
 }

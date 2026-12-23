@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/joho/godotenv"
 )
 
 func get(t *testing.T, h *Handler) (int, string) {
@@ -71,7 +70,7 @@ func TestDatabaseNotReady(t *testing.T) {
 }
 
 func TestDatabaseUp(t *testing.T) {
-	_ = godotenv.Load("../../.env")
+	// From the environment only: a .env file also names the development database.
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")

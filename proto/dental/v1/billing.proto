@@ -3,6 +3,7 @@ syntax = "proto3";
 package dental.v1;
 
 import "buf/validate/validate.proto";
+import "dental/v1/ai.proto";
 import "dental/v1/subscription.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -52,6 +53,15 @@ service BillingService {
   // Withdraws a pending payment. Fails with NOT_FOUND "payment_not_found" or
   // FAILED_PRECONDITION "payment_not_pending".
   rpc CancelPayment(CancelPaymentRequest) returns (CancelPaymentResponse) {}
+
+  // This month's AI charges against the budget, by clinic and by user.
+  rpc GetMyAiUsage(GetMyAiUsageRequest) returns (GetMyAiUsageResponse) {}
+
+  // The owner's AI statements, newest month first, drafts included.
+  rpc ListMyAiStatements(ListMyAiStatementsRequest) returns (ListMyAiStatementsResponse) {}
+
+  // One of the owner's statements. Fails with NOT_FOUND "ai_statement_not_found".
+  rpc GetMyAiStatement(GetMyAiStatementRequest) returns (GetMyAiStatementResponse) {}
 }
 
 message BillingServiceListPlansRequest {}
@@ -161,4 +171,101 @@ message CancelPaymentRequest {
 
 message CancelPaymentResponse {
   Payment payment = 1;
+}
+
+message GetMyAiUsageRequest {
+  // unset = current month
+  AiMonth month = 1;
+}
+
+message GetMyAiUsageResponse {
+  AiMonth month = 1;
+  // month to date, rounded once, half up
+  int64 charge_rials = 2;
+  int64 budget_rials = 3;
+  uint32 budget_used_percent = 4;
+  // no call count (it would give an average price per call)
+  reserved 5;
+  reserved "calls";
+  repeated AiOwnerUsageGroup by_clinic = 6;
+  repeated AiOwnerUsageGroup by_user = 7;
+  // true until the month's statement is finalized
+  bool provisional = 8;
+}
+
+// The owner's own clinics and staff only. Groups sum to charge_rials (largest remainder).
+message AiOwnerUsageGroup {
+  bytes id = 1;
+  string label = 2;
+  // no share per clinic or user
+  reserved 3, 4;
+  reserved "calls", "budget_share_percent";
+  int64 charge_rials = 5;
+}
+
+message ListMyAiStatementsRequest {
+  uint32 page = 1 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 2 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListMyAiStatementsResponse {
+  repeated AiOwnerStatementSummary items = 1;
+  uint32 total_count = 2;
+}
+
+message GetMyAiStatementRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetMyAiStatementResponse {
+  AiOwnerStatement statement = 1;
+}
+
+// ---- owner statement messages: used by the owner RPCs only ----
+
+// The owner's view of a statement: owner, number, month, status, charges by clinic, user and kind
+// of request (two groups), labelled adjustments without reasons, total due (open statements: with the
+// credits they would use).
+// Whole rials. No model, provider, token or call count, cost status, pricing version or any admin-only figure.
+message AiOwnerStatementSummary {
+  bytes id = 1;
+  string number = 2;
+  string owner_name = 3;
+  AiMonth month = 4;
+  AiStatementStatus status = 5;
+  int64 total_due_rials = 6;
+  google.protobuf.Timestamp finalized_at = 7;
+  google.protobuf.Timestamp paid_at = 8;
+}
+
+message AiOwnerStatement {
+  AiOwnerStatementSummary summary = 1;
+  // Two groups, never a task type of its own: "text_voice" (text, tools, transcription, structured output,
+  // decision) and "photos" (vision). A voice line alone would make the markup easy to work out. id empty; the client
+  // words the label.
+  repeated AiOwnerStatementGroup by_task = 2;
+  repeated AiOwnerStatementGroup by_clinic = 3;
+  repeated AiOwnerStatementGroup by_user = 4;
+  // exact sum rounded once, half up
+  int64 charges_rials = 5;
+  repeated AiOwnerAdjustment adjustments = 6;
+  // CARRIED_OVER only: "carried to next month"
+  int64 carried_to_next_rials = 7;
+}
+
+// Groups of one breakdown are rounded by largest remainder, so they sum to charges_rials.
+message AiOwnerStatementGroup {
+  bytes id = 1;
+  string label = 2;
+  int64 charge_rials = 3;
+  reserved 4;
+  reserved "calls";
+}
+
+// Kind and signed amount only (above 0 = the owner owes more); the admin's reason never reaches the owner. One line
+// per kind and source month. An unused credit shows on the next statement as a negative CARRY_OVER.
+message AiOwnerAdjustment {
+  AiAdjustmentKind kind = 1;
+  int64 amount_rials = 2;
+  AiMonth from_month = 3;
 }

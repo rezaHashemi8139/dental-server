@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"dental-server/internal/config"
 	"dental-server/internal/database"
 	"dental-server/internal/secure"
 	"dental-server/internal/service"
@@ -21,7 +20,7 @@ import (
 //
 // Running it again changes nothing. If a key cannot be unwrapped, nothing changes.
 func rewrapKeys() error {
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
 		return err
 	}
@@ -30,7 +29,7 @@ func rewrapKeys() error {
 		return err
 	}
 	ctx := context.Background()
-	db, err := database.Open(ctx, cfg.DatabaseURL)
+	db, err := database.Open(ctx, cfg.DatabaseURL, database.WithMigrationURL(cfg.MigrationDatabaseURL))
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ syntax = "proto3";
 package dental.v1;
 
 import "buf/validate/validate.proto";
+import "dental/v1/admin_ai.proto";
 import "dental/v1/auth.proto";
 import "dental/v1/installation.proto";
 import "dental/v1/member.proto";
@@ -240,6 +241,188 @@ service AdminService {
   // keep their expiry. Revoked and deactivated installations can be changed too.
   // Fails with NOT_FOUND "installation_not_found".
   rpc SetInstallationOfflineAccess(SetInstallationOfflineAccessRequest) returns (SetInstallationOfflineAccessResponse) {}
+
+  // ---- AI: providers ----
+  // Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
+  // (no prefix, suffix, length or hash): only key_configured and the status.
+  rpc ListAiProviders(ListAiProvidersRequest) returns (ListAiProvidersResponse) {}
+
+  // Enables, disables or makes default. Fails with FAILED_PRECONDITION
+  // "ai_provider_not_configured" (credentials missing: cannot be enabled or default).
+  rpc UpdateAiProvider(UpdateAiProviderRequest) returns (UpdateAiProviderResponse) {}
+
+  // Calls only the free catalogue endpoint and updates the status. A failed connection
+  // is a result (CONNECTION_ERROR), not an error. Fails with FAILED_PRECONDITION
+  // "ai_disabled" (kill switch off: no outbound key use).
+  rpc CheckAiProvider(CheckAiProviderRequest) returns (CheckAiProviderResponse) {}
+
+  // ---- AI: models ----
+  rpc ListAiModels(ListAiModelsRequest) returns (ListAiModelsResponse) {}
+
+  // One model with its price history, newest first.
+  rpc GetAiModel(GetAiModelRequest) returns (GetAiModelResponse) {}
+
+  // Fetches the catalogue now. New models arrive disabled; the enabled flag and audio
+  // formats never change on refresh. Fails with "ai_provider_not_configured",
+  // FAILED_PRECONDITION "ai_disabled" (kill switch off: no outbound key use) or
+  // UNAVAILABLE "ai_unavailable".
+  rpc RefreshAiModels(RefreshAiModelsRequest) returns (RefreshAiModelsResponse) {}
+
+  // Enables/disables a model and sets its accepted audio formats. Enabling is the admin's
+  // approval that clinic requests may go to the model's company (the panel shows
+  // owned_by and the fixed vendor sentence; no separate clearance). Fails with
+  // FAILED_PRECONDITION "ai_model_not_listed" when enabling a model the provider dropped.
+  rpc UpdateAiModel(UpdateAiModelRequest) returns (UpdateAiModelResponse) {}
+
+  // ---- AI: routing ----
+  // Every task: mode, fixed and fallback model, the model used now; decision engine.
+  rpc GetAiRouting(GetAiRoutingRequest) returns (GetAiRoutingResponse) {}
+
+  // Fails with FAILED_PRECONDITION "ai_model_not_eligible" (not enabled, not listed,
+  // provider unusable or capability missing for the task).
+  rpc UpdateAiRoute(UpdateAiRouteRequest) returns (UpdateAiRouteResponse) {}
+
+  // Switches the decision engine (Jev) and picks its model; fails as UpdateAiRoute.
+  rpc UpdateAiDecisionEngine(UpdateAiDecisionEngineRequest) returns (UpdateAiDecisionEngineResponse) {}
+
+  // The server's tool catalog versions, read only.
+  rpc ListAiToolCatalogs(ListAiToolCatalogsRequest) returns (ListAiToolCatalogsResponse) {}
+
+  // ---- AI: switches, caps, limits, exchange rate ----
+  rpc GetAiLimits(GetAiLimitsRequest) returns (GetAiLimitsResponse) {}
+
+  // The kill switch alone, one click. Applies to the next provider call and stops
+  // every other outbound use of the key (reconciliation, spend check, catalogue) at once.
+  // Switching on again after an automatic trip is an ordinary admin action
+  // with a reason; it needs no clean spend check first, but the first check runs within
+  // 1 minute and the admin says whether the key was replaced.
+  rpc SetAiEnabled(SetAiEnabledRequest) returns (SetAiEnabledResponse) {}
+
+  // Replaces every limit and threshold. Applies from the next call.
+  rpc UpdateAiLimits(UpdateAiLimitsRequest) returns (UpdateAiLimitsResponse) {}
+
+  // An owner's AI card: switch, budget, month to date, clinics' opt-in, pricing in force.
+  rpc GetAiOwner(GetAiOwnerRequest) returns (GetAiOwnerResponse) {}
+
+  // Owner switch and own budget (unset = global default).
+  rpc UpdateAiOwner(UpdateAiOwnerRequest) returns (UpdateAiOwnerResponse) {}
+
+  // Admin-set USD-to-rial rates, newest first.
+  rpc ListAiExchangeRates(ListAiExchangeRatesRequest) returns (ListAiExchangeRatesResponse) {}
+
+  rpc SetAiExchangeRate(SetAiExchangeRateRequest) returns (SetAiExchangeRateResponse) {}
+
+  // ---- AI: usage and reconciliation ----
+  // Dashboard of one Persian month.
+  rpc GetAiDashboard(GetAiDashboardRequest) returns (GetAiDashboardResponse) {}
+
+  // Provider calls, a page at a time, newest first, with the filter's totals.
+  rpc ListAiUsage(ListAiUsageRequest) returns (ListAiUsageResponse) {}
+
+  // Totals of the filter grouped by one dimension; groups sum to the total.
+  rpc GetAiUsageBreakdown(GetAiUsageBreakdownRequest) returns (GetAiUsageBreakdownResponse) {}
+
+  // One turn: its calls, routing decisions, costs; never content.
+  rpc GetAiTurn(GetAiTurnRequest) returns (GetAiTurnResponse) {}
+
+  // Accepts or rejects a held exact cost. Fails with FAILED_PRECONDITION "ai_cost_not_held",
+  // or "ai_cost_negative" when accepting a negative amount. The record's AiHeldCost says why it is
+  // held and what accepting would book.
+  rpc ResolveAiHeldCost(ResolveAiHeldCostRequest) returns (ResolveAiHeldCostResponse) {}
+
+  // The filtered list as CSV, formula cells neutralised. Fails with
+  // FAILED_PRECONDITION "ai_export_too_large" over 100,000 rows.
+  rpc ExportAiUsage(ExportAiUsageRequest) returns (ExportAiUsageResponse) {}
+
+  // ---- AI: spend check ----
+  // The latest spend check: AvalAI balance, recorded vs observed spend, unexplained amount,
+  // foreign transactions, and whether it tripped the kill switch.
+  rpc GetAiSpendCheck(GetAiSpendCheckRequest) returns (GetAiSpendCheckResponse) {}
+
+  // Runs a spend check now (the worker also runs it every spend_check_interval_minutes).
+  // Fails with FAILED_PRECONDITION "ai_disabled" (kill switch off: no outbound key use),
+  // "ai_provider_not_configured", RESOURCE_EXHAUSTED "ai_rate_limited" (the shared
+  // User API budget is used up; try again after the reset) or UNAVAILABLE "ai_unavailable".
+  rpc RunAiSpendCheck(RunAiSpendCheckRequest) returns (RunAiSpendCheckResponse) {}
+
+  // Earlier checks, newest first.
+  rpc ListAiSpendChecks(ListAiSpendChecksRequest) returns (ListAiSpendChecksResponse) {}
+
+  // ---- AI: audit ----
+  rpc ListAiAuditRecords(ListAiAuditRecordsRequest) returns (ListAiAuditRecordsResponse) {}
+
+  // ---- AI: pricing ----
+  // The global policy in force, the scheduled one if any, and every version, newest first.
+  rpc GetAiPricing(GetAiPricingRequest) returns (GetAiPricingResponse) {}
+
+  // Saves a new global policy version. Fails with FAILED_PRECONDITION
+  // "ai_price_below_cost" when below cost and confirm_below_cost is false, or
+  // INVALID_ARGUMENT "ai_effective_at_past".
+  rpc CreateAiPricingPolicy(CreateAiPricingPolicyRequest) returns (CreateAiPricingPolicyResponse) {}
+
+  // Provider cost and charge of an example call under given terms, the charge before the change
+  // and the number of owners affected; saves nothing.
+  rpc PreviewAiPricing(PreviewAiPricingRequest) returns (PreviewAiPricingResponse) {}
+
+  // Owners with an override, a page at a time.
+  rpc ListAiOwnerPricing(ListAiOwnerPricingRequest) returns (ListAiOwnerPricingResponse) {}
+
+  // Sets an owner's override (new version); fails as CreateAiPricingPolicy.
+  rpc SetAiOwnerPricing(SetAiOwnerPricingRequest) returns (SetAiOwnerPricingResponse) {}
+
+  // Ends an owner's override from effective_at. Fails with NOT_FOUND "ai_override_not_found".
+  rpc DeleteAiOwnerPricing(DeleteAiOwnerPricingRequest) returns (DeleteAiOwnerPricingResponse) {}
+
+  // ---- AI: statements ----
+  // Newest month first. The AI card asks with owner_id and page_size 5.
+  rpc ListAiStatements(ListAiStatementsRequest) returns (ListAiStatementsResponse) {}
+
+  rpc GetAiStatement(GetAiStatementRequest) returns (GetAiStatementResponse) {}
+
+  // Fails with FAILED_PRECONDITION "ai_statement_not_provisional" or
+  // "ai_statement_has_open_costs" (pending/failed/held lines and with_estimates false;
+  // or, whatever with_estimates says, a call of the month still running, which ends within
+  // about 2 minutes), or "ai_database_role_required" (the database role split is
+  // not active), or "ai_clock_difference" (server and database clock more
+  // than 60 s apart).
+  // When the total due is below AiLimits.min_statement_rials (and > 0), the
+  // statement becomes CARRIED_OVER with nothing due, and one CARRY_OVER debit of that
+  // total is written on the owner's next statement, in the same transaction.
+  // Credits larger than the charges leave 0 due; the unused part goes to the next
+  // statement as a negative CARRY_OVER, also in the same transaction.
+  rpc FinalizeAiStatement(FinalizeAiStatementRequest) returns (FinalizeAiStatementResponse) {}
+
+  // Full amount only. Fails with FAILED_PRECONDITION "ai_statement_not_finalized" or
+  // "ai_statement_paid", INVALID_ARGUMENT "ai_amount_mismatch". A statement finalized with 0
+  // due stays FINALIZED: there is nothing to pay and it is never overdue.
+  rpc MarkAiStatementPaid(MarkAiStatementPaidRequest) returns (MarkAiStatementPaidResponse) {}
+
+  // Finalized and unpaid only: fails with "ai_statement_not_finalized", "ai_statement_paid" or
+  // "ai_statement_credit_carried" (its unused credit is already on a later statement; a
+  // replacement would give it twice. Correct it with an adjustment).
+  rpc VoidAiStatement(VoidAiStatementRequest) returns (VoidAiStatementResponse) {}
+
+  // One replacement per voided statement. Fails with FAILED_PRECONDITION
+  // "ai_statement_not_voided" or ALREADY_EXISTS "ai_statement_replaced".
+  rpc ReplaceAiStatement(ReplaceAiStatementRequest) returns (ReplaceAiStatementResponse) {}
+
+  // Credit or debit on the owner's open statement, or the one-time trial credit grant
+  // (by hand, any amount > 0, once per owner; applied to the owner's statements until
+  // used up, never below 0). Fails with ALREADY_EXISTS "ai_trial_credit_already_granted".
+  rpc CreateAiAdjustment(CreateAiAdjustmentRequest) returns (CreateAiAdjustmentResponse) {}
+
+  // Newest first. Late corrections come as one item per statement and source month;
+  // the trial-credit grant is an item too.
+  rpc ListAiAdjustments(ListAiAdjustmentsRequest) returns (ListAiAdjustmentsResponse) {}
+
+  // The clinic copy: the owner's view of the statement for the panel's printable
+  // page, plus the same as CSV. Built by the same Go function as GetMyAiStatement; no
+  // admin-only figure.
+  rpc GetAiStatementClinicCopy(GetAiStatementClinicCopyRequest) returns (GetAiStatementClinicCopyResponse) {}
+
+  // Lifts one owner's overdue AI stop for the statements overdue now; a statement
+  // that becomes overdue later stops AI again.
+  rpc LiftAiPaymentBlock(LiftAiPaymentBlockRequest) returns (LiftAiPaymentBlockResponse) {}
 }
 
 // Settings for the whole server.

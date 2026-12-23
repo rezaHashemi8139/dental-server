@@ -134,6 +134,135 @@ const (
 	// AdminServiceSetInstallationOfflineAccessProcedure is the fully-qualified name of the
 	// AdminService's SetInstallationOfflineAccess RPC.
 	AdminServiceSetInstallationOfflineAccessProcedure = "/dental.v1.AdminService/SetInstallationOfflineAccess"
+	// AdminServiceListAiProvidersProcedure is the fully-qualified name of the AdminService's
+	// ListAiProviders RPC.
+	AdminServiceListAiProvidersProcedure = "/dental.v1.AdminService/ListAiProviders"
+	// AdminServiceUpdateAiProviderProcedure is the fully-qualified name of the AdminService's
+	// UpdateAiProvider RPC.
+	AdminServiceUpdateAiProviderProcedure = "/dental.v1.AdminService/UpdateAiProvider"
+	// AdminServiceCheckAiProviderProcedure is the fully-qualified name of the AdminService's
+	// CheckAiProvider RPC.
+	AdminServiceCheckAiProviderProcedure = "/dental.v1.AdminService/CheckAiProvider"
+	// AdminServiceListAiModelsProcedure is the fully-qualified name of the AdminService's ListAiModels
+	// RPC.
+	AdminServiceListAiModelsProcedure = "/dental.v1.AdminService/ListAiModels"
+	// AdminServiceGetAiModelProcedure is the fully-qualified name of the AdminService's GetAiModel RPC.
+	AdminServiceGetAiModelProcedure = "/dental.v1.AdminService/GetAiModel"
+	// AdminServiceRefreshAiModelsProcedure is the fully-qualified name of the AdminService's
+	// RefreshAiModels RPC.
+	AdminServiceRefreshAiModelsProcedure = "/dental.v1.AdminService/RefreshAiModels"
+	// AdminServiceUpdateAiModelProcedure is the fully-qualified name of the AdminService's
+	// UpdateAiModel RPC.
+	AdminServiceUpdateAiModelProcedure = "/dental.v1.AdminService/UpdateAiModel"
+	// AdminServiceGetAiRoutingProcedure is the fully-qualified name of the AdminService's GetAiRouting
+	// RPC.
+	AdminServiceGetAiRoutingProcedure = "/dental.v1.AdminService/GetAiRouting"
+	// AdminServiceUpdateAiRouteProcedure is the fully-qualified name of the AdminService's
+	// UpdateAiRoute RPC.
+	AdminServiceUpdateAiRouteProcedure = "/dental.v1.AdminService/UpdateAiRoute"
+	// AdminServiceUpdateAiDecisionEngineProcedure is the fully-qualified name of the AdminService's
+	// UpdateAiDecisionEngine RPC.
+	AdminServiceUpdateAiDecisionEngineProcedure = "/dental.v1.AdminService/UpdateAiDecisionEngine"
+	// AdminServiceListAiToolCatalogsProcedure is the fully-qualified name of the AdminService's
+	// ListAiToolCatalogs RPC.
+	AdminServiceListAiToolCatalogsProcedure = "/dental.v1.AdminService/ListAiToolCatalogs"
+	// AdminServiceGetAiLimitsProcedure is the fully-qualified name of the AdminService's GetAiLimits
+	// RPC.
+	AdminServiceGetAiLimitsProcedure = "/dental.v1.AdminService/GetAiLimits"
+	// AdminServiceSetAiEnabledProcedure is the fully-qualified name of the AdminService's SetAiEnabled
+	// RPC.
+	AdminServiceSetAiEnabledProcedure = "/dental.v1.AdminService/SetAiEnabled"
+	// AdminServiceUpdateAiLimitsProcedure is the fully-qualified name of the AdminService's
+	// UpdateAiLimits RPC.
+	AdminServiceUpdateAiLimitsProcedure = "/dental.v1.AdminService/UpdateAiLimits"
+	// AdminServiceGetAiOwnerProcedure is the fully-qualified name of the AdminService's GetAiOwner RPC.
+	AdminServiceGetAiOwnerProcedure = "/dental.v1.AdminService/GetAiOwner"
+	// AdminServiceUpdateAiOwnerProcedure is the fully-qualified name of the AdminService's
+	// UpdateAiOwner RPC.
+	AdminServiceUpdateAiOwnerProcedure = "/dental.v1.AdminService/UpdateAiOwner"
+	// AdminServiceListAiExchangeRatesProcedure is the fully-qualified name of the AdminService's
+	// ListAiExchangeRates RPC.
+	AdminServiceListAiExchangeRatesProcedure = "/dental.v1.AdminService/ListAiExchangeRates"
+	// AdminServiceSetAiExchangeRateProcedure is the fully-qualified name of the AdminService's
+	// SetAiExchangeRate RPC.
+	AdminServiceSetAiExchangeRateProcedure = "/dental.v1.AdminService/SetAiExchangeRate"
+	// AdminServiceGetAiDashboardProcedure is the fully-qualified name of the AdminService's
+	// GetAiDashboard RPC.
+	AdminServiceGetAiDashboardProcedure = "/dental.v1.AdminService/GetAiDashboard"
+	// AdminServiceListAiUsageProcedure is the fully-qualified name of the AdminService's ListAiUsage
+	// RPC.
+	AdminServiceListAiUsageProcedure = "/dental.v1.AdminService/ListAiUsage"
+	// AdminServiceGetAiUsageBreakdownProcedure is the fully-qualified name of the AdminService's
+	// GetAiUsageBreakdown RPC.
+	AdminServiceGetAiUsageBreakdownProcedure = "/dental.v1.AdminService/GetAiUsageBreakdown"
+	// AdminServiceGetAiTurnProcedure is the fully-qualified name of the AdminService's GetAiTurn RPC.
+	AdminServiceGetAiTurnProcedure = "/dental.v1.AdminService/GetAiTurn"
+	// AdminServiceResolveAiHeldCostProcedure is the fully-qualified name of the AdminService's
+	// ResolveAiHeldCost RPC.
+	AdminServiceResolveAiHeldCostProcedure = "/dental.v1.AdminService/ResolveAiHeldCost"
+	// AdminServiceExportAiUsageProcedure is the fully-qualified name of the AdminService's
+	// ExportAiUsage RPC.
+	AdminServiceExportAiUsageProcedure = "/dental.v1.AdminService/ExportAiUsage"
+	// AdminServiceGetAiSpendCheckProcedure is the fully-qualified name of the AdminService's
+	// GetAiSpendCheck RPC.
+	AdminServiceGetAiSpendCheckProcedure = "/dental.v1.AdminService/GetAiSpendCheck"
+	// AdminServiceRunAiSpendCheckProcedure is the fully-qualified name of the AdminService's
+	// RunAiSpendCheck RPC.
+	AdminServiceRunAiSpendCheckProcedure = "/dental.v1.AdminService/RunAiSpendCheck"
+	// AdminServiceListAiSpendChecksProcedure is the fully-qualified name of the AdminService's
+	// ListAiSpendChecks RPC.
+	AdminServiceListAiSpendChecksProcedure = "/dental.v1.AdminService/ListAiSpendChecks"
+	// AdminServiceListAiAuditRecordsProcedure is the fully-qualified name of the AdminService's
+	// ListAiAuditRecords RPC.
+	AdminServiceListAiAuditRecordsProcedure = "/dental.v1.AdminService/ListAiAuditRecords"
+	// AdminServiceGetAiPricingProcedure is the fully-qualified name of the AdminService's GetAiPricing
+	// RPC.
+	AdminServiceGetAiPricingProcedure = "/dental.v1.AdminService/GetAiPricing"
+	// AdminServiceCreateAiPricingPolicyProcedure is the fully-qualified name of the AdminService's
+	// CreateAiPricingPolicy RPC.
+	AdminServiceCreateAiPricingPolicyProcedure = "/dental.v1.AdminService/CreateAiPricingPolicy"
+	// AdminServicePreviewAiPricingProcedure is the fully-qualified name of the AdminService's
+	// PreviewAiPricing RPC.
+	AdminServicePreviewAiPricingProcedure = "/dental.v1.AdminService/PreviewAiPricing"
+	// AdminServiceListAiOwnerPricingProcedure is the fully-qualified name of the AdminService's
+	// ListAiOwnerPricing RPC.
+	AdminServiceListAiOwnerPricingProcedure = "/dental.v1.AdminService/ListAiOwnerPricing"
+	// AdminServiceSetAiOwnerPricingProcedure is the fully-qualified name of the AdminService's
+	// SetAiOwnerPricing RPC.
+	AdminServiceSetAiOwnerPricingProcedure = "/dental.v1.AdminService/SetAiOwnerPricing"
+	// AdminServiceDeleteAiOwnerPricingProcedure is the fully-qualified name of the AdminService's
+	// DeleteAiOwnerPricing RPC.
+	AdminServiceDeleteAiOwnerPricingProcedure = "/dental.v1.AdminService/DeleteAiOwnerPricing"
+	// AdminServiceListAiStatementsProcedure is the fully-qualified name of the AdminService's
+	// ListAiStatements RPC.
+	AdminServiceListAiStatementsProcedure = "/dental.v1.AdminService/ListAiStatements"
+	// AdminServiceGetAiStatementProcedure is the fully-qualified name of the AdminService's
+	// GetAiStatement RPC.
+	AdminServiceGetAiStatementProcedure = "/dental.v1.AdminService/GetAiStatement"
+	// AdminServiceFinalizeAiStatementProcedure is the fully-qualified name of the AdminService's
+	// FinalizeAiStatement RPC.
+	AdminServiceFinalizeAiStatementProcedure = "/dental.v1.AdminService/FinalizeAiStatement"
+	// AdminServiceMarkAiStatementPaidProcedure is the fully-qualified name of the AdminService's
+	// MarkAiStatementPaid RPC.
+	AdminServiceMarkAiStatementPaidProcedure = "/dental.v1.AdminService/MarkAiStatementPaid"
+	// AdminServiceVoidAiStatementProcedure is the fully-qualified name of the AdminService's
+	// VoidAiStatement RPC.
+	AdminServiceVoidAiStatementProcedure = "/dental.v1.AdminService/VoidAiStatement"
+	// AdminServiceReplaceAiStatementProcedure is the fully-qualified name of the AdminService's
+	// ReplaceAiStatement RPC.
+	AdminServiceReplaceAiStatementProcedure = "/dental.v1.AdminService/ReplaceAiStatement"
+	// AdminServiceCreateAiAdjustmentProcedure is the fully-qualified name of the AdminService's
+	// CreateAiAdjustment RPC.
+	AdminServiceCreateAiAdjustmentProcedure = "/dental.v1.AdminService/CreateAiAdjustment"
+	// AdminServiceListAiAdjustmentsProcedure is the fully-qualified name of the AdminService's
+	// ListAiAdjustments RPC.
+	AdminServiceListAiAdjustmentsProcedure = "/dental.v1.AdminService/ListAiAdjustments"
+	// AdminServiceGetAiStatementClinicCopyProcedure is the fully-qualified name of the AdminService's
+	// GetAiStatementClinicCopy RPC.
+	AdminServiceGetAiStatementClinicCopyProcedure = "/dental.v1.AdminService/GetAiStatementClinicCopy"
+	// AdminServiceLiftAiPaymentBlockProcedure is the fully-qualified name of the AdminService's
+	// LiftAiPaymentBlock RPC.
+	AdminServiceLiftAiPaymentBlockProcedure = "/dental.v1.AdminService/LiftAiPaymentBlock"
 )
 
 // AdminServiceClient is a client for the dental.v1.AdminService service.
@@ -309,6 +438,144 @@ type AdminServiceClient interface {
 	// keep their expiry. Revoked and deactivated installations can be changed too.
 	// Fails with NOT_FOUND "installation_not_found".
 	SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error)
+	// ---- AI: providers ----
+	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
+	// (no prefix, suffix, length or hash): only key_configured and the status.
+	ListAiProviders(context.Context, *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error)
+	// Enables, disables or makes default. Fails with FAILED_PRECONDITION
+	// "ai_provider_not_configured" (credentials missing: cannot be enabled or default).
+	UpdateAiProvider(context.Context, *v1.UpdateAiProviderRequest) (*v1.UpdateAiProviderResponse, error)
+	// Calls only the free catalogue endpoint and updates the status. A failed connection
+	// is a result (CONNECTION_ERROR), not an error. Fails with FAILED_PRECONDITION
+	// "ai_disabled" (kill switch off: no outbound key use).
+	CheckAiProvider(context.Context, *v1.CheckAiProviderRequest) (*v1.CheckAiProviderResponse, error)
+	// ---- AI: models ----
+	ListAiModels(context.Context, *v1.ListAiModelsRequest) (*v1.ListAiModelsResponse, error)
+	// One model with its price history, newest first.
+	GetAiModel(context.Context, *v1.GetAiModelRequest) (*v1.GetAiModelResponse, error)
+	// Fetches the catalogue now. New models arrive disabled; the enabled flag and audio
+	// formats never change on refresh. Fails with "ai_provider_not_configured",
+	// FAILED_PRECONDITION "ai_disabled" (kill switch off: no outbound key use) or
+	// UNAVAILABLE "ai_unavailable".
+	RefreshAiModels(context.Context, *v1.RefreshAiModelsRequest) (*v1.RefreshAiModelsResponse, error)
+	// Enables/disables a model and sets its accepted audio formats. Enabling is the admin's
+	// approval that clinic requests may go to the model's company (the panel shows
+	// owned_by and the fixed vendor sentence; no separate clearance). Fails with
+	// FAILED_PRECONDITION "ai_model_not_listed" when enabling a model the provider dropped.
+	UpdateAiModel(context.Context, *v1.UpdateAiModelRequest) (*v1.UpdateAiModelResponse, error)
+	// ---- AI: routing ----
+	// Every task: mode, fixed and fallback model, the model used now; decision engine.
+	GetAiRouting(context.Context, *v1.GetAiRoutingRequest) (*v1.GetAiRoutingResponse, error)
+	// Fails with FAILED_PRECONDITION "ai_model_not_eligible" (not enabled, not listed,
+	// provider unusable or capability missing for the task).
+	UpdateAiRoute(context.Context, *v1.UpdateAiRouteRequest) (*v1.UpdateAiRouteResponse, error)
+	// Switches the decision engine (Jev) and picks its model; fails as UpdateAiRoute.
+	UpdateAiDecisionEngine(context.Context, *v1.UpdateAiDecisionEngineRequest) (*v1.UpdateAiDecisionEngineResponse, error)
+	// The server's tool catalog versions, read only.
+	ListAiToolCatalogs(context.Context, *v1.ListAiToolCatalogsRequest) (*v1.ListAiToolCatalogsResponse, error)
+	// ---- AI: switches, caps, limits, exchange rate ----
+	GetAiLimits(context.Context, *v1.GetAiLimitsRequest) (*v1.GetAiLimitsResponse, error)
+	// The kill switch alone, one click. Applies to the next provider call and stops
+	// every other outbound use of the key (reconciliation, spend check, catalogue) at once.
+	// Switching on again after an automatic trip is an ordinary admin action
+	// with a reason; it needs no clean spend check first, but the first check runs within
+	// 1 minute and the admin says whether the key was replaced.
+	SetAiEnabled(context.Context, *v1.SetAiEnabledRequest) (*v1.SetAiEnabledResponse, error)
+	// Replaces every limit and threshold. Applies from the next call.
+	UpdateAiLimits(context.Context, *v1.UpdateAiLimitsRequest) (*v1.UpdateAiLimitsResponse, error)
+	// An owner's AI card: switch, budget, month to date, clinics' opt-in, pricing in force.
+	GetAiOwner(context.Context, *v1.GetAiOwnerRequest) (*v1.GetAiOwnerResponse, error)
+	// Owner switch and own budget (unset = global default).
+	UpdateAiOwner(context.Context, *v1.UpdateAiOwnerRequest) (*v1.UpdateAiOwnerResponse, error)
+	// Admin-set USD-to-rial rates, newest first.
+	ListAiExchangeRates(context.Context, *v1.ListAiExchangeRatesRequest) (*v1.ListAiExchangeRatesResponse, error)
+	SetAiExchangeRate(context.Context, *v1.SetAiExchangeRateRequest) (*v1.SetAiExchangeRateResponse, error)
+	// ---- AI: usage and reconciliation ----
+	// Dashboard of one Persian month.
+	GetAiDashboard(context.Context, *v1.GetAiDashboardRequest) (*v1.GetAiDashboardResponse, error)
+	// Provider calls, a page at a time, newest first, with the filter's totals.
+	ListAiUsage(context.Context, *v1.ListAiUsageRequest) (*v1.ListAiUsageResponse, error)
+	// Totals of the filter grouped by one dimension; groups sum to the total.
+	GetAiUsageBreakdown(context.Context, *v1.GetAiUsageBreakdownRequest) (*v1.GetAiUsageBreakdownResponse, error)
+	// One turn: its calls, routing decisions, costs; never content.
+	GetAiTurn(context.Context, *v1.GetAiTurnRequest) (*v1.GetAiTurnResponse, error)
+	// Accepts or rejects a held exact cost. Fails with FAILED_PRECONDITION "ai_cost_not_held",
+	// or "ai_cost_negative" when accepting a negative amount. The record's AiHeldCost says why it is
+	// held and what accepting would book.
+	ResolveAiHeldCost(context.Context, *v1.ResolveAiHeldCostRequest) (*v1.ResolveAiHeldCostResponse, error)
+	// The filtered list as CSV, formula cells neutralised. Fails with
+	// FAILED_PRECONDITION "ai_export_too_large" over 100,000 rows.
+	ExportAiUsage(context.Context, *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error)
+	// ---- AI: spend check ----
+	// The latest spend check: AvalAI balance, recorded vs observed spend, unexplained amount,
+	// foreign transactions, and whether it tripped the kill switch.
+	GetAiSpendCheck(context.Context, *v1.GetAiSpendCheckRequest) (*v1.GetAiSpendCheckResponse, error)
+	// Runs a spend check now (the worker also runs it every spend_check_interval_minutes).
+	// Fails with FAILED_PRECONDITION "ai_disabled" (kill switch off: no outbound key use),
+	// "ai_provider_not_configured", RESOURCE_EXHAUSTED "ai_rate_limited" (the shared
+	// User API budget is used up; try again after the reset) or UNAVAILABLE "ai_unavailable".
+	RunAiSpendCheck(context.Context, *v1.RunAiSpendCheckRequest) (*v1.RunAiSpendCheckResponse, error)
+	// Earlier checks, newest first.
+	ListAiSpendChecks(context.Context, *v1.ListAiSpendChecksRequest) (*v1.ListAiSpendChecksResponse, error)
+	// ---- AI: audit ----
+	ListAiAuditRecords(context.Context, *v1.ListAiAuditRecordsRequest) (*v1.ListAiAuditRecordsResponse, error)
+	// ---- AI: pricing ----
+	// The global policy in force, the scheduled one if any, and every version, newest first.
+	GetAiPricing(context.Context, *v1.GetAiPricingRequest) (*v1.GetAiPricingResponse, error)
+	// Saves a new global policy version. Fails with FAILED_PRECONDITION
+	// "ai_price_below_cost" when below cost and confirm_below_cost is false, or
+	// INVALID_ARGUMENT "ai_effective_at_past".
+	CreateAiPricingPolicy(context.Context, *v1.CreateAiPricingPolicyRequest) (*v1.CreateAiPricingPolicyResponse, error)
+	// Provider cost and charge of an example call under given terms, the charge before the change
+	// and the number of owners affected; saves nothing.
+	PreviewAiPricing(context.Context, *v1.PreviewAiPricingRequest) (*v1.PreviewAiPricingResponse, error)
+	// Owners with an override, a page at a time.
+	ListAiOwnerPricing(context.Context, *v1.ListAiOwnerPricingRequest) (*v1.ListAiOwnerPricingResponse, error)
+	// Sets an owner's override (new version); fails as CreateAiPricingPolicy.
+	SetAiOwnerPricing(context.Context, *v1.SetAiOwnerPricingRequest) (*v1.SetAiOwnerPricingResponse, error)
+	// Ends an owner's override from effective_at. Fails with NOT_FOUND "ai_override_not_found".
+	DeleteAiOwnerPricing(context.Context, *v1.DeleteAiOwnerPricingRequest) (*v1.DeleteAiOwnerPricingResponse, error)
+	// ---- AI: statements ----
+	// Newest month first. The AI card asks with owner_id and page_size 5.
+	ListAiStatements(context.Context, *v1.ListAiStatementsRequest) (*v1.ListAiStatementsResponse, error)
+	GetAiStatement(context.Context, *v1.GetAiStatementRequest) (*v1.GetAiStatementResponse, error)
+	// Fails with FAILED_PRECONDITION "ai_statement_not_provisional" or
+	// "ai_statement_has_open_costs" (pending/failed/held lines and with_estimates false;
+	// or, whatever with_estimates says, a call of the month still running, which ends within
+	// about 2 minutes), or "ai_database_role_required" (the database role split is
+	// not active), or "ai_clock_difference" (server and database clock more
+	// than 60 s apart).
+	// When the total due is below AiLimits.min_statement_rials (and > 0), the
+	// statement becomes CARRIED_OVER with nothing due, and one CARRY_OVER debit of that
+	// total is written on the owner's next statement, in the same transaction.
+	// Credits larger than the charges leave 0 due; the unused part goes to the next
+	// statement as a negative CARRY_OVER, also in the same transaction.
+	FinalizeAiStatement(context.Context, *v1.FinalizeAiStatementRequest) (*v1.FinalizeAiStatementResponse, error)
+	// Full amount only. Fails with FAILED_PRECONDITION "ai_statement_not_finalized" or
+	// "ai_statement_paid", INVALID_ARGUMENT "ai_amount_mismatch". A statement finalized with 0
+	// due stays FINALIZED: there is nothing to pay and it is never overdue.
+	MarkAiStatementPaid(context.Context, *v1.MarkAiStatementPaidRequest) (*v1.MarkAiStatementPaidResponse, error)
+	// Finalized and unpaid only: fails with "ai_statement_not_finalized", "ai_statement_paid" or
+	// "ai_statement_credit_carried" (its unused credit is already on a later statement; a
+	// replacement would give it twice. Correct it with an adjustment).
+	VoidAiStatement(context.Context, *v1.VoidAiStatementRequest) (*v1.VoidAiStatementResponse, error)
+	// One replacement per voided statement. Fails with FAILED_PRECONDITION
+	// "ai_statement_not_voided" or ALREADY_EXISTS "ai_statement_replaced".
+	ReplaceAiStatement(context.Context, *v1.ReplaceAiStatementRequest) (*v1.ReplaceAiStatementResponse, error)
+	// Credit or debit on the owner's open statement, or the one-time trial credit grant
+	// (by hand, any amount > 0, once per owner; applied to the owner's statements until
+	// used up, never below 0). Fails with ALREADY_EXISTS "ai_trial_credit_already_granted".
+	CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error)
+	// Newest first. Late corrections come as one item per statement and source month;
+	// the trial-credit grant is an item too.
+	ListAiAdjustments(context.Context, *v1.ListAiAdjustmentsRequest) (*v1.ListAiAdjustmentsResponse, error)
+	// The clinic copy: the owner's view of the statement for the panel's printable
+	// page, plus the same as CSV. Built by the same Go function as GetMyAiStatement; no
+	// admin-only figure.
+	GetAiStatementClinicCopy(context.Context, *v1.GetAiStatementClinicCopyRequest) (*v1.GetAiStatementClinicCopyResponse, error)
+	// Lifts one owner's overdue AI stop for the statements overdue now; a statement
+	// that becomes overdue later stops AI again.
+	LiftAiPaymentBlock(context.Context, *v1.LiftAiPaymentBlockRequest) (*v1.LiftAiPaymentBlockResponse, error)
 }
 
 // NewAdminServiceClient constructs a client for the dental.v1.AdminService service. By default, it
@@ -544,6 +811,270 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("SetInstallationOfflineAccess")),
 			connect.WithClientOptions(opts...),
 		),
+		listAiProviders: connect.NewClient[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse](
+			httpClient,
+			baseURL+AdminServiceListAiProvidersProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiProviders")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAiProvider: connect.NewClient[v1.UpdateAiProviderRequest, v1.UpdateAiProviderResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAiProviderProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAiProvider")),
+			connect.WithClientOptions(opts...),
+		),
+		checkAiProvider: connect.NewClient[v1.CheckAiProviderRequest, v1.CheckAiProviderResponse](
+			httpClient,
+			baseURL+AdminServiceCheckAiProviderProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CheckAiProvider")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiModels: connect.NewClient[v1.ListAiModelsRequest, v1.ListAiModelsResponse](
+			httpClient,
+			baseURL+AdminServiceListAiModelsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiModels")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiModel: connect.NewClient[v1.GetAiModelRequest, v1.GetAiModelResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiModelProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiModel")),
+			connect.WithClientOptions(opts...),
+		),
+		refreshAiModels: connect.NewClient[v1.RefreshAiModelsRequest, v1.RefreshAiModelsResponse](
+			httpClient,
+			baseURL+AdminServiceRefreshAiModelsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("RefreshAiModels")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAiModel: connect.NewClient[v1.UpdateAiModelRequest, v1.UpdateAiModelResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAiModelProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAiModel")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiRouting: connect.NewClient[v1.GetAiRoutingRequest, v1.GetAiRoutingResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiRoutingProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiRouting")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAiRoute: connect.NewClient[v1.UpdateAiRouteRequest, v1.UpdateAiRouteResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAiRouteProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAiRoute")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAiDecisionEngine: connect.NewClient[v1.UpdateAiDecisionEngineRequest, v1.UpdateAiDecisionEngineResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAiDecisionEngineProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAiDecisionEngine")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiToolCatalogs: connect.NewClient[v1.ListAiToolCatalogsRequest, v1.ListAiToolCatalogsResponse](
+			httpClient,
+			baseURL+AdminServiceListAiToolCatalogsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiToolCatalogs")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiLimits: connect.NewClient[v1.GetAiLimitsRequest, v1.GetAiLimitsResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiLimitsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiLimits")),
+			connect.WithClientOptions(opts...),
+		),
+		setAiEnabled: connect.NewClient[v1.SetAiEnabledRequest, v1.SetAiEnabledResponse](
+			httpClient,
+			baseURL+AdminServiceSetAiEnabledProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SetAiEnabled")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAiLimits: connect.NewClient[v1.UpdateAiLimitsRequest, v1.UpdateAiLimitsResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAiLimitsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAiLimits")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiOwner: connect.NewClient[v1.GetAiOwnerRequest, v1.GetAiOwnerResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiOwnerProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiOwner")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAiOwner: connect.NewClient[v1.UpdateAiOwnerRequest, v1.UpdateAiOwnerResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAiOwnerProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAiOwner")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiExchangeRates: connect.NewClient[v1.ListAiExchangeRatesRequest, v1.ListAiExchangeRatesResponse](
+			httpClient,
+			baseURL+AdminServiceListAiExchangeRatesProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiExchangeRates")),
+			connect.WithClientOptions(opts...),
+		),
+		setAiExchangeRate: connect.NewClient[v1.SetAiExchangeRateRequest, v1.SetAiExchangeRateResponse](
+			httpClient,
+			baseURL+AdminServiceSetAiExchangeRateProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SetAiExchangeRate")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiDashboard: connect.NewClient[v1.GetAiDashboardRequest, v1.GetAiDashboardResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiDashboardProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiUsage: connect.NewClient[v1.ListAiUsageRequest, v1.ListAiUsageResponse](
+			httpClient,
+			baseURL+AdminServiceListAiUsageProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiUsage")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiUsageBreakdown: connect.NewClient[v1.GetAiUsageBreakdownRequest, v1.GetAiUsageBreakdownResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiUsageBreakdownProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiUsageBreakdown")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiTurn: connect.NewClient[v1.GetAiTurnRequest, v1.GetAiTurnResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiTurnProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiTurn")),
+			connect.WithClientOptions(opts...),
+		),
+		resolveAiHeldCost: connect.NewClient[v1.ResolveAiHeldCostRequest, v1.ResolveAiHeldCostResponse](
+			httpClient,
+			baseURL+AdminServiceResolveAiHeldCostProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ResolveAiHeldCost")),
+			connect.WithClientOptions(opts...),
+		),
+		exportAiUsage: connect.NewClient[v1.ExportAiUsageRequest, v1.ExportAiUsageResponse](
+			httpClient,
+			baseURL+AdminServiceExportAiUsageProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ExportAiUsage")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiSpendCheck: connect.NewClient[v1.GetAiSpendCheckRequest, v1.GetAiSpendCheckResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiSpendCheckProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiSpendCheck")),
+			connect.WithClientOptions(opts...),
+		),
+		runAiSpendCheck: connect.NewClient[v1.RunAiSpendCheckRequest, v1.RunAiSpendCheckResponse](
+			httpClient,
+			baseURL+AdminServiceRunAiSpendCheckProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("RunAiSpendCheck")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiSpendChecks: connect.NewClient[v1.ListAiSpendChecksRequest, v1.ListAiSpendChecksResponse](
+			httpClient,
+			baseURL+AdminServiceListAiSpendChecksProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiSpendChecks")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiAuditRecords: connect.NewClient[v1.ListAiAuditRecordsRequest, v1.ListAiAuditRecordsResponse](
+			httpClient,
+			baseURL+AdminServiceListAiAuditRecordsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiAuditRecords")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiPricing: connect.NewClient[v1.GetAiPricingRequest, v1.GetAiPricingResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiPricingProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiPricing")),
+			connect.WithClientOptions(opts...),
+		),
+		createAiPricingPolicy: connect.NewClient[v1.CreateAiPricingPolicyRequest, v1.CreateAiPricingPolicyResponse](
+			httpClient,
+			baseURL+AdminServiceCreateAiPricingPolicyProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CreateAiPricingPolicy")),
+			connect.WithClientOptions(opts...),
+		),
+		previewAiPricing: connect.NewClient[v1.PreviewAiPricingRequest, v1.PreviewAiPricingResponse](
+			httpClient,
+			baseURL+AdminServicePreviewAiPricingProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("PreviewAiPricing")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiOwnerPricing: connect.NewClient[v1.ListAiOwnerPricingRequest, v1.ListAiOwnerPricingResponse](
+			httpClient,
+			baseURL+AdminServiceListAiOwnerPricingProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiOwnerPricing")),
+			connect.WithClientOptions(opts...),
+		),
+		setAiOwnerPricing: connect.NewClient[v1.SetAiOwnerPricingRequest, v1.SetAiOwnerPricingResponse](
+			httpClient,
+			baseURL+AdminServiceSetAiOwnerPricingProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SetAiOwnerPricing")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAiOwnerPricing: connect.NewClient[v1.DeleteAiOwnerPricingRequest, v1.DeleteAiOwnerPricingResponse](
+			httpClient,
+			baseURL+AdminServiceDeleteAiOwnerPricingProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("DeleteAiOwnerPricing")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiStatements: connect.NewClient[v1.ListAiStatementsRequest, v1.ListAiStatementsResponse](
+			httpClient,
+			baseURL+AdminServiceListAiStatementsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiStatements")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiStatement: connect.NewClient[v1.GetAiStatementRequest, v1.GetAiStatementResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiStatementProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiStatement")),
+			connect.WithClientOptions(opts...),
+		),
+		finalizeAiStatement: connect.NewClient[v1.FinalizeAiStatementRequest, v1.FinalizeAiStatementResponse](
+			httpClient,
+			baseURL+AdminServiceFinalizeAiStatementProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("FinalizeAiStatement")),
+			connect.WithClientOptions(opts...),
+		),
+		markAiStatementPaid: connect.NewClient[v1.MarkAiStatementPaidRequest, v1.MarkAiStatementPaidResponse](
+			httpClient,
+			baseURL+AdminServiceMarkAiStatementPaidProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("MarkAiStatementPaid")),
+			connect.WithClientOptions(opts...),
+		),
+		voidAiStatement: connect.NewClient[v1.VoidAiStatementRequest, v1.VoidAiStatementResponse](
+			httpClient,
+			baseURL+AdminServiceVoidAiStatementProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("VoidAiStatement")),
+			connect.WithClientOptions(opts...),
+		),
+		replaceAiStatement: connect.NewClient[v1.ReplaceAiStatementRequest, v1.ReplaceAiStatementResponse](
+			httpClient,
+			baseURL+AdminServiceReplaceAiStatementProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ReplaceAiStatement")),
+			connect.WithClientOptions(opts...),
+		),
+		createAiAdjustment: connect.NewClient[v1.CreateAiAdjustmentRequest, v1.CreateAiAdjustmentResponse](
+			httpClient,
+			baseURL+AdminServiceCreateAiAdjustmentProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CreateAiAdjustment")),
+			connect.WithClientOptions(opts...),
+		),
+		listAiAdjustments: connect.NewClient[v1.ListAiAdjustmentsRequest, v1.ListAiAdjustmentsResponse](
+			httpClient,
+			baseURL+AdminServiceListAiAdjustmentsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAiAdjustments")),
+			connect.WithClientOptions(opts...),
+		),
+		getAiStatementClinicCopy: connect.NewClient[v1.GetAiStatementClinicCopyRequest, v1.GetAiStatementClinicCopyResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiStatementClinicCopyProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiStatementClinicCopy")),
+			connect.WithClientOptions(opts...),
+		),
+		liftAiPaymentBlock: connect.NewClient[v1.LiftAiPaymentBlockRequest, v1.LiftAiPaymentBlockResponse](
+			httpClient,
+			baseURL+AdminServiceLiftAiPaymentBlockProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("LiftAiPaymentBlock")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -586,6 +1117,50 @@ type adminServiceClient struct {
 	getServerSettings            *connect.Client[v1.GetServerSettingsRequest, v1.GetServerSettingsResponse]
 	updateServerSettings         *connect.Client[v1.UpdateServerSettingsRequest, v1.UpdateServerSettingsResponse]
 	setInstallationOfflineAccess *connect.Client[v1.SetInstallationOfflineAccessRequest, v1.SetInstallationOfflineAccessResponse]
+	listAiProviders              *connect.Client[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse]
+	updateAiProvider             *connect.Client[v1.UpdateAiProviderRequest, v1.UpdateAiProviderResponse]
+	checkAiProvider              *connect.Client[v1.CheckAiProviderRequest, v1.CheckAiProviderResponse]
+	listAiModels                 *connect.Client[v1.ListAiModelsRequest, v1.ListAiModelsResponse]
+	getAiModel                   *connect.Client[v1.GetAiModelRequest, v1.GetAiModelResponse]
+	refreshAiModels              *connect.Client[v1.RefreshAiModelsRequest, v1.RefreshAiModelsResponse]
+	updateAiModel                *connect.Client[v1.UpdateAiModelRequest, v1.UpdateAiModelResponse]
+	getAiRouting                 *connect.Client[v1.GetAiRoutingRequest, v1.GetAiRoutingResponse]
+	updateAiRoute                *connect.Client[v1.UpdateAiRouteRequest, v1.UpdateAiRouteResponse]
+	updateAiDecisionEngine       *connect.Client[v1.UpdateAiDecisionEngineRequest, v1.UpdateAiDecisionEngineResponse]
+	listAiToolCatalogs           *connect.Client[v1.ListAiToolCatalogsRequest, v1.ListAiToolCatalogsResponse]
+	getAiLimits                  *connect.Client[v1.GetAiLimitsRequest, v1.GetAiLimitsResponse]
+	setAiEnabled                 *connect.Client[v1.SetAiEnabledRequest, v1.SetAiEnabledResponse]
+	updateAiLimits               *connect.Client[v1.UpdateAiLimitsRequest, v1.UpdateAiLimitsResponse]
+	getAiOwner                   *connect.Client[v1.GetAiOwnerRequest, v1.GetAiOwnerResponse]
+	updateAiOwner                *connect.Client[v1.UpdateAiOwnerRequest, v1.UpdateAiOwnerResponse]
+	listAiExchangeRates          *connect.Client[v1.ListAiExchangeRatesRequest, v1.ListAiExchangeRatesResponse]
+	setAiExchangeRate            *connect.Client[v1.SetAiExchangeRateRequest, v1.SetAiExchangeRateResponse]
+	getAiDashboard               *connect.Client[v1.GetAiDashboardRequest, v1.GetAiDashboardResponse]
+	listAiUsage                  *connect.Client[v1.ListAiUsageRequest, v1.ListAiUsageResponse]
+	getAiUsageBreakdown          *connect.Client[v1.GetAiUsageBreakdownRequest, v1.GetAiUsageBreakdownResponse]
+	getAiTurn                    *connect.Client[v1.GetAiTurnRequest, v1.GetAiTurnResponse]
+	resolveAiHeldCost            *connect.Client[v1.ResolveAiHeldCostRequest, v1.ResolveAiHeldCostResponse]
+	exportAiUsage                *connect.Client[v1.ExportAiUsageRequest, v1.ExportAiUsageResponse]
+	getAiSpendCheck              *connect.Client[v1.GetAiSpendCheckRequest, v1.GetAiSpendCheckResponse]
+	runAiSpendCheck              *connect.Client[v1.RunAiSpendCheckRequest, v1.RunAiSpendCheckResponse]
+	listAiSpendChecks            *connect.Client[v1.ListAiSpendChecksRequest, v1.ListAiSpendChecksResponse]
+	listAiAuditRecords           *connect.Client[v1.ListAiAuditRecordsRequest, v1.ListAiAuditRecordsResponse]
+	getAiPricing                 *connect.Client[v1.GetAiPricingRequest, v1.GetAiPricingResponse]
+	createAiPricingPolicy        *connect.Client[v1.CreateAiPricingPolicyRequest, v1.CreateAiPricingPolicyResponse]
+	previewAiPricing             *connect.Client[v1.PreviewAiPricingRequest, v1.PreviewAiPricingResponse]
+	listAiOwnerPricing           *connect.Client[v1.ListAiOwnerPricingRequest, v1.ListAiOwnerPricingResponse]
+	setAiOwnerPricing            *connect.Client[v1.SetAiOwnerPricingRequest, v1.SetAiOwnerPricingResponse]
+	deleteAiOwnerPricing         *connect.Client[v1.DeleteAiOwnerPricingRequest, v1.DeleteAiOwnerPricingResponse]
+	listAiStatements             *connect.Client[v1.ListAiStatementsRequest, v1.ListAiStatementsResponse]
+	getAiStatement               *connect.Client[v1.GetAiStatementRequest, v1.GetAiStatementResponse]
+	finalizeAiStatement          *connect.Client[v1.FinalizeAiStatementRequest, v1.FinalizeAiStatementResponse]
+	markAiStatementPaid          *connect.Client[v1.MarkAiStatementPaidRequest, v1.MarkAiStatementPaidResponse]
+	voidAiStatement              *connect.Client[v1.VoidAiStatementRequest, v1.VoidAiStatementResponse]
+	replaceAiStatement           *connect.Client[v1.ReplaceAiStatementRequest, v1.ReplaceAiStatementResponse]
+	createAiAdjustment           *connect.Client[v1.CreateAiAdjustmentRequest, v1.CreateAiAdjustmentResponse]
+	listAiAdjustments            *connect.Client[v1.ListAiAdjustmentsRequest, v1.ListAiAdjustmentsResponse]
+	getAiStatementClinicCopy     *connect.Client[v1.GetAiStatementClinicCopyRequest, v1.GetAiStatementClinicCopyResponse]
+	liftAiPaymentBlock           *connect.Client[v1.LiftAiPaymentBlockRequest, v1.LiftAiPaymentBlockResponse]
 }
 
 // Login calls dental.v1.AdminService.Login.
@@ -921,6 +1496,402 @@ func (c *adminServiceClient) SetInstallationOfflineAccess(ctx context.Context, r
 	return nil, err
 }
 
+// ListAiProviders calls dental.v1.AdminService.ListAiProviders.
+func (c *adminServiceClient) ListAiProviders(ctx context.Context, req *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error) {
+	response, err := c.listAiProviders.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAiProvider calls dental.v1.AdminService.UpdateAiProvider.
+func (c *adminServiceClient) UpdateAiProvider(ctx context.Context, req *v1.UpdateAiProviderRequest) (*v1.UpdateAiProviderResponse, error) {
+	response, err := c.updateAiProvider.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// CheckAiProvider calls dental.v1.AdminService.CheckAiProvider.
+func (c *adminServiceClient) CheckAiProvider(ctx context.Context, req *v1.CheckAiProviderRequest) (*v1.CheckAiProviderResponse, error) {
+	response, err := c.checkAiProvider.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiModels calls dental.v1.AdminService.ListAiModels.
+func (c *adminServiceClient) ListAiModels(ctx context.Context, req *v1.ListAiModelsRequest) (*v1.ListAiModelsResponse, error) {
+	response, err := c.listAiModels.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiModel calls dental.v1.AdminService.GetAiModel.
+func (c *adminServiceClient) GetAiModel(ctx context.Context, req *v1.GetAiModelRequest) (*v1.GetAiModelResponse, error) {
+	response, err := c.getAiModel.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RefreshAiModels calls dental.v1.AdminService.RefreshAiModels.
+func (c *adminServiceClient) RefreshAiModels(ctx context.Context, req *v1.RefreshAiModelsRequest) (*v1.RefreshAiModelsResponse, error) {
+	response, err := c.refreshAiModels.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAiModel calls dental.v1.AdminService.UpdateAiModel.
+func (c *adminServiceClient) UpdateAiModel(ctx context.Context, req *v1.UpdateAiModelRequest) (*v1.UpdateAiModelResponse, error) {
+	response, err := c.updateAiModel.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiRouting calls dental.v1.AdminService.GetAiRouting.
+func (c *adminServiceClient) GetAiRouting(ctx context.Context, req *v1.GetAiRoutingRequest) (*v1.GetAiRoutingResponse, error) {
+	response, err := c.getAiRouting.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAiRoute calls dental.v1.AdminService.UpdateAiRoute.
+func (c *adminServiceClient) UpdateAiRoute(ctx context.Context, req *v1.UpdateAiRouteRequest) (*v1.UpdateAiRouteResponse, error) {
+	response, err := c.updateAiRoute.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAiDecisionEngine calls dental.v1.AdminService.UpdateAiDecisionEngine.
+func (c *adminServiceClient) UpdateAiDecisionEngine(ctx context.Context, req *v1.UpdateAiDecisionEngineRequest) (*v1.UpdateAiDecisionEngineResponse, error) {
+	response, err := c.updateAiDecisionEngine.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiToolCatalogs calls dental.v1.AdminService.ListAiToolCatalogs.
+func (c *adminServiceClient) ListAiToolCatalogs(ctx context.Context, req *v1.ListAiToolCatalogsRequest) (*v1.ListAiToolCatalogsResponse, error) {
+	response, err := c.listAiToolCatalogs.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiLimits calls dental.v1.AdminService.GetAiLimits.
+func (c *adminServiceClient) GetAiLimits(ctx context.Context, req *v1.GetAiLimitsRequest) (*v1.GetAiLimitsResponse, error) {
+	response, err := c.getAiLimits.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetAiEnabled calls dental.v1.AdminService.SetAiEnabled.
+func (c *adminServiceClient) SetAiEnabled(ctx context.Context, req *v1.SetAiEnabledRequest) (*v1.SetAiEnabledResponse, error) {
+	response, err := c.setAiEnabled.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAiLimits calls dental.v1.AdminService.UpdateAiLimits.
+func (c *adminServiceClient) UpdateAiLimits(ctx context.Context, req *v1.UpdateAiLimitsRequest) (*v1.UpdateAiLimitsResponse, error) {
+	response, err := c.updateAiLimits.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiOwner calls dental.v1.AdminService.GetAiOwner.
+func (c *adminServiceClient) GetAiOwner(ctx context.Context, req *v1.GetAiOwnerRequest) (*v1.GetAiOwnerResponse, error) {
+	response, err := c.getAiOwner.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAiOwner calls dental.v1.AdminService.UpdateAiOwner.
+func (c *adminServiceClient) UpdateAiOwner(ctx context.Context, req *v1.UpdateAiOwnerRequest) (*v1.UpdateAiOwnerResponse, error) {
+	response, err := c.updateAiOwner.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiExchangeRates calls dental.v1.AdminService.ListAiExchangeRates.
+func (c *adminServiceClient) ListAiExchangeRates(ctx context.Context, req *v1.ListAiExchangeRatesRequest) (*v1.ListAiExchangeRatesResponse, error) {
+	response, err := c.listAiExchangeRates.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetAiExchangeRate calls dental.v1.AdminService.SetAiExchangeRate.
+func (c *adminServiceClient) SetAiExchangeRate(ctx context.Context, req *v1.SetAiExchangeRateRequest) (*v1.SetAiExchangeRateResponse, error) {
+	response, err := c.setAiExchangeRate.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiDashboard calls dental.v1.AdminService.GetAiDashboard.
+func (c *adminServiceClient) GetAiDashboard(ctx context.Context, req *v1.GetAiDashboardRequest) (*v1.GetAiDashboardResponse, error) {
+	response, err := c.getAiDashboard.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiUsage calls dental.v1.AdminService.ListAiUsage.
+func (c *adminServiceClient) ListAiUsage(ctx context.Context, req *v1.ListAiUsageRequest) (*v1.ListAiUsageResponse, error) {
+	response, err := c.listAiUsage.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiUsageBreakdown calls dental.v1.AdminService.GetAiUsageBreakdown.
+func (c *adminServiceClient) GetAiUsageBreakdown(ctx context.Context, req *v1.GetAiUsageBreakdownRequest) (*v1.GetAiUsageBreakdownResponse, error) {
+	response, err := c.getAiUsageBreakdown.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiTurn calls dental.v1.AdminService.GetAiTurn.
+func (c *adminServiceClient) GetAiTurn(ctx context.Context, req *v1.GetAiTurnRequest) (*v1.GetAiTurnResponse, error) {
+	response, err := c.getAiTurn.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ResolveAiHeldCost calls dental.v1.AdminService.ResolveAiHeldCost.
+func (c *adminServiceClient) ResolveAiHeldCost(ctx context.Context, req *v1.ResolveAiHeldCostRequest) (*v1.ResolveAiHeldCostResponse, error) {
+	response, err := c.resolveAiHeldCost.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ExportAiUsage calls dental.v1.AdminService.ExportAiUsage.
+func (c *adminServiceClient) ExportAiUsage(ctx context.Context, req *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error) {
+	response, err := c.exportAiUsage.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiSpendCheck calls dental.v1.AdminService.GetAiSpendCheck.
+func (c *adminServiceClient) GetAiSpendCheck(ctx context.Context, req *v1.GetAiSpendCheckRequest) (*v1.GetAiSpendCheckResponse, error) {
+	response, err := c.getAiSpendCheck.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RunAiSpendCheck calls dental.v1.AdminService.RunAiSpendCheck.
+func (c *adminServiceClient) RunAiSpendCheck(ctx context.Context, req *v1.RunAiSpendCheckRequest) (*v1.RunAiSpendCheckResponse, error) {
+	response, err := c.runAiSpendCheck.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiSpendChecks calls dental.v1.AdminService.ListAiSpendChecks.
+func (c *adminServiceClient) ListAiSpendChecks(ctx context.Context, req *v1.ListAiSpendChecksRequest) (*v1.ListAiSpendChecksResponse, error) {
+	response, err := c.listAiSpendChecks.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiAuditRecords calls dental.v1.AdminService.ListAiAuditRecords.
+func (c *adminServiceClient) ListAiAuditRecords(ctx context.Context, req *v1.ListAiAuditRecordsRequest) (*v1.ListAiAuditRecordsResponse, error) {
+	response, err := c.listAiAuditRecords.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiPricing calls dental.v1.AdminService.GetAiPricing.
+func (c *adminServiceClient) GetAiPricing(ctx context.Context, req *v1.GetAiPricingRequest) (*v1.GetAiPricingResponse, error) {
+	response, err := c.getAiPricing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// CreateAiPricingPolicy calls dental.v1.AdminService.CreateAiPricingPolicy.
+func (c *adminServiceClient) CreateAiPricingPolicy(ctx context.Context, req *v1.CreateAiPricingPolicyRequest) (*v1.CreateAiPricingPolicyResponse, error) {
+	response, err := c.createAiPricingPolicy.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// PreviewAiPricing calls dental.v1.AdminService.PreviewAiPricing.
+func (c *adminServiceClient) PreviewAiPricing(ctx context.Context, req *v1.PreviewAiPricingRequest) (*v1.PreviewAiPricingResponse, error) {
+	response, err := c.previewAiPricing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiOwnerPricing calls dental.v1.AdminService.ListAiOwnerPricing.
+func (c *adminServiceClient) ListAiOwnerPricing(ctx context.Context, req *v1.ListAiOwnerPricingRequest) (*v1.ListAiOwnerPricingResponse, error) {
+	response, err := c.listAiOwnerPricing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetAiOwnerPricing calls dental.v1.AdminService.SetAiOwnerPricing.
+func (c *adminServiceClient) SetAiOwnerPricing(ctx context.Context, req *v1.SetAiOwnerPricingRequest) (*v1.SetAiOwnerPricingResponse, error) {
+	response, err := c.setAiOwnerPricing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// DeleteAiOwnerPricing calls dental.v1.AdminService.DeleteAiOwnerPricing.
+func (c *adminServiceClient) DeleteAiOwnerPricing(ctx context.Context, req *v1.DeleteAiOwnerPricingRequest) (*v1.DeleteAiOwnerPricingResponse, error) {
+	response, err := c.deleteAiOwnerPricing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiStatements calls dental.v1.AdminService.ListAiStatements.
+func (c *adminServiceClient) ListAiStatements(ctx context.Context, req *v1.ListAiStatementsRequest) (*v1.ListAiStatementsResponse, error) {
+	response, err := c.listAiStatements.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiStatement calls dental.v1.AdminService.GetAiStatement.
+func (c *adminServiceClient) GetAiStatement(ctx context.Context, req *v1.GetAiStatementRequest) (*v1.GetAiStatementResponse, error) {
+	response, err := c.getAiStatement.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// FinalizeAiStatement calls dental.v1.AdminService.FinalizeAiStatement.
+func (c *adminServiceClient) FinalizeAiStatement(ctx context.Context, req *v1.FinalizeAiStatementRequest) (*v1.FinalizeAiStatementResponse, error) {
+	response, err := c.finalizeAiStatement.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// MarkAiStatementPaid calls dental.v1.AdminService.MarkAiStatementPaid.
+func (c *adminServiceClient) MarkAiStatementPaid(ctx context.Context, req *v1.MarkAiStatementPaidRequest) (*v1.MarkAiStatementPaidResponse, error) {
+	response, err := c.markAiStatementPaid.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// VoidAiStatement calls dental.v1.AdminService.VoidAiStatement.
+func (c *adminServiceClient) VoidAiStatement(ctx context.Context, req *v1.VoidAiStatementRequest) (*v1.VoidAiStatementResponse, error) {
+	response, err := c.voidAiStatement.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ReplaceAiStatement calls dental.v1.AdminService.ReplaceAiStatement.
+func (c *adminServiceClient) ReplaceAiStatement(ctx context.Context, req *v1.ReplaceAiStatementRequest) (*v1.ReplaceAiStatementResponse, error) {
+	response, err := c.replaceAiStatement.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// CreateAiAdjustment calls dental.v1.AdminService.CreateAiAdjustment.
+func (c *adminServiceClient) CreateAiAdjustment(ctx context.Context, req *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error) {
+	response, err := c.createAiAdjustment.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAiAdjustments calls dental.v1.AdminService.ListAiAdjustments.
+func (c *adminServiceClient) ListAiAdjustments(ctx context.Context, req *v1.ListAiAdjustmentsRequest) (*v1.ListAiAdjustmentsResponse, error) {
+	response, err := c.listAiAdjustments.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAiStatementClinicCopy calls dental.v1.AdminService.GetAiStatementClinicCopy.
+func (c *adminServiceClient) GetAiStatementClinicCopy(ctx context.Context, req *v1.GetAiStatementClinicCopyRequest) (*v1.GetAiStatementClinicCopyResponse, error) {
+	response, err := c.getAiStatementClinicCopy.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// LiftAiPaymentBlock calls dental.v1.AdminService.LiftAiPaymentBlock.
+func (c *adminServiceClient) LiftAiPaymentBlock(ctx context.Context, req *v1.LiftAiPaymentBlockRequest) (*v1.LiftAiPaymentBlockResponse, error) {
+	response, err := c.liftAiPaymentBlock.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // AdminServiceHandler is an implementation of the dental.v1.AdminService service.
 type AdminServiceHandler interface {
 	// Fails with RESOURCE_EXHAUSTED "too_many_attempts" (too many wrong passwords for the
@@ -1094,6 +2065,144 @@ type AdminServiceHandler interface {
 	// keep their expiry. Revoked and deactivated installations can be changed too.
 	// Fails with NOT_FOUND "installation_not_found".
 	SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error)
+	// ---- AI: providers ----
+	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
+	// (no prefix, suffix, length or hash): only key_configured and the status.
+	ListAiProviders(context.Context, *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error)
+	// Enables, disables or makes default. Fails with FAILED_PRECONDITION
+	// "ai_provider_not_configured" (credentials missing: cannot be enabled or default).
+	UpdateAiProvider(context.Context, *v1.UpdateAiProviderRequest) (*v1.UpdateAiProviderResponse, error)
+	// Calls only the free catalogue endpoint and updates the status. A failed connection
+	// is a result (CONNECTION_ERROR), not an error. Fails with FAILED_PRECONDITION
+	// "ai_disabled" (kill switch off: no outbound key use).
+	CheckAiProvider(context.Context, *v1.CheckAiProviderRequest) (*v1.CheckAiProviderResponse, error)
+	// ---- AI: models ----
+	ListAiModels(context.Context, *v1.ListAiModelsRequest) (*v1.ListAiModelsResponse, error)
+	// One model with its price history, newest first.
+	GetAiModel(context.Context, *v1.GetAiModelRequest) (*v1.GetAiModelResponse, error)
+	// Fetches the catalogue now. New models arrive disabled; the enabled flag and audio
+	// formats never change on refresh. Fails with "ai_provider_not_configured",
+	// FAILED_PRECONDITION "ai_disabled" (kill switch off: no outbound key use) or
+	// UNAVAILABLE "ai_unavailable".
+	RefreshAiModels(context.Context, *v1.RefreshAiModelsRequest) (*v1.RefreshAiModelsResponse, error)
+	// Enables/disables a model and sets its accepted audio formats. Enabling is the admin's
+	// approval that clinic requests may go to the model's company (the panel shows
+	// owned_by and the fixed vendor sentence; no separate clearance). Fails with
+	// FAILED_PRECONDITION "ai_model_not_listed" when enabling a model the provider dropped.
+	UpdateAiModel(context.Context, *v1.UpdateAiModelRequest) (*v1.UpdateAiModelResponse, error)
+	// ---- AI: routing ----
+	// Every task: mode, fixed and fallback model, the model used now; decision engine.
+	GetAiRouting(context.Context, *v1.GetAiRoutingRequest) (*v1.GetAiRoutingResponse, error)
+	// Fails with FAILED_PRECONDITION "ai_model_not_eligible" (not enabled, not listed,
+	// provider unusable or capability missing for the task).
+	UpdateAiRoute(context.Context, *v1.UpdateAiRouteRequest) (*v1.UpdateAiRouteResponse, error)
+	// Switches the decision engine (Jev) and picks its model; fails as UpdateAiRoute.
+	UpdateAiDecisionEngine(context.Context, *v1.UpdateAiDecisionEngineRequest) (*v1.UpdateAiDecisionEngineResponse, error)
+	// The server's tool catalog versions, read only.
+	ListAiToolCatalogs(context.Context, *v1.ListAiToolCatalogsRequest) (*v1.ListAiToolCatalogsResponse, error)
+	// ---- AI: switches, caps, limits, exchange rate ----
+	GetAiLimits(context.Context, *v1.GetAiLimitsRequest) (*v1.GetAiLimitsResponse, error)
+	// The kill switch alone, one click. Applies to the next provider call and stops
+	// every other outbound use of the key (reconciliation, spend check, catalogue) at once.
+	// Switching on again after an automatic trip is an ordinary admin action
+	// with a reason; it needs no clean spend check first, but the first check runs within
+	// 1 minute and the admin says whether the key was replaced.
+	SetAiEnabled(context.Context, *v1.SetAiEnabledRequest) (*v1.SetAiEnabledResponse, error)
+	// Replaces every limit and threshold. Applies from the next call.
+	UpdateAiLimits(context.Context, *v1.UpdateAiLimitsRequest) (*v1.UpdateAiLimitsResponse, error)
+	// An owner's AI card: switch, budget, month to date, clinics' opt-in, pricing in force.
+	GetAiOwner(context.Context, *v1.GetAiOwnerRequest) (*v1.GetAiOwnerResponse, error)
+	// Owner switch and own budget (unset = global default).
+	UpdateAiOwner(context.Context, *v1.UpdateAiOwnerRequest) (*v1.UpdateAiOwnerResponse, error)
+	// Admin-set USD-to-rial rates, newest first.
+	ListAiExchangeRates(context.Context, *v1.ListAiExchangeRatesRequest) (*v1.ListAiExchangeRatesResponse, error)
+	SetAiExchangeRate(context.Context, *v1.SetAiExchangeRateRequest) (*v1.SetAiExchangeRateResponse, error)
+	// ---- AI: usage and reconciliation ----
+	// Dashboard of one Persian month.
+	GetAiDashboard(context.Context, *v1.GetAiDashboardRequest) (*v1.GetAiDashboardResponse, error)
+	// Provider calls, a page at a time, newest first, with the filter's totals.
+	ListAiUsage(context.Context, *v1.ListAiUsageRequest) (*v1.ListAiUsageResponse, error)
+	// Totals of the filter grouped by one dimension; groups sum to the total.
+	GetAiUsageBreakdown(context.Context, *v1.GetAiUsageBreakdownRequest) (*v1.GetAiUsageBreakdownResponse, error)
+	// One turn: its calls, routing decisions, costs; never content.
+	GetAiTurn(context.Context, *v1.GetAiTurnRequest) (*v1.GetAiTurnResponse, error)
+	// Accepts or rejects a held exact cost. Fails with FAILED_PRECONDITION "ai_cost_not_held",
+	// or "ai_cost_negative" when accepting a negative amount. The record's AiHeldCost says why it is
+	// held and what accepting would book.
+	ResolveAiHeldCost(context.Context, *v1.ResolveAiHeldCostRequest) (*v1.ResolveAiHeldCostResponse, error)
+	// The filtered list as CSV, formula cells neutralised. Fails with
+	// FAILED_PRECONDITION "ai_export_too_large" over 100,000 rows.
+	ExportAiUsage(context.Context, *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error)
+	// ---- AI: spend check ----
+	// The latest spend check: AvalAI balance, recorded vs observed spend, unexplained amount,
+	// foreign transactions, and whether it tripped the kill switch.
+	GetAiSpendCheck(context.Context, *v1.GetAiSpendCheckRequest) (*v1.GetAiSpendCheckResponse, error)
+	// Runs a spend check now (the worker also runs it every spend_check_interval_minutes).
+	// Fails with FAILED_PRECONDITION "ai_disabled" (kill switch off: no outbound key use),
+	// "ai_provider_not_configured", RESOURCE_EXHAUSTED "ai_rate_limited" (the shared
+	// User API budget is used up; try again after the reset) or UNAVAILABLE "ai_unavailable".
+	RunAiSpendCheck(context.Context, *v1.RunAiSpendCheckRequest) (*v1.RunAiSpendCheckResponse, error)
+	// Earlier checks, newest first.
+	ListAiSpendChecks(context.Context, *v1.ListAiSpendChecksRequest) (*v1.ListAiSpendChecksResponse, error)
+	// ---- AI: audit ----
+	ListAiAuditRecords(context.Context, *v1.ListAiAuditRecordsRequest) (*v1.ListAiAuditRecordsResponse, error)
+	// ---- AI: pricing ----
+	// The global policy in force, the scheduled one if any, and every version, newest first.
+	GetAiPricing(context.Context, *v1.GetAiPricingRequest) (*v1.GetAiPricingResponse, error)
+	// Saves a new global policy version. Fails with FAILED_PRECONDITION
+	// "ai_price_below_cost" when below cost and confirm_below_cost is false, or
+	// INVALID_ARGUMENT "ai_effective_at_past".
+	CreateAiPricingPolicy(context.Context, *v1.CreateAiPricingPolicyRequest) (*v1.CreateAiPricingPolicyResponse, error)
+	// Provider cost and charge of an example call under given terms, the charge before the change
+	// and the number of owners affected; saves nothing.
+	PreviewAiPricing(context.Context, *v1.PreviewAiPricingRequest) (*v1.PreviewAiPricingResponse, error)
+	// Owners with an override, a page at a time.
+	ListAiOwnerPricing(context.Context, *v1.ListAiOwnerPricingRequest) (*v1.ListAiOwnerPricingResponse, error)
+	// Sets an owner's override (new version); fails as CreateAiPricingPolicy.
+	SetAiOwnerPricing(context.Context, *v1.SetAiOwnerPricingRequest) (*v1.SetAiOwnerPricingResponse, error)
+	// Ends an owner's override from effective_at. Fails with NOT_FOUND "ai_override_not_found".
+	DeleteAiOwnerPricing(context.Context, *v1.DeleteAiOwnerPricingRequest) (*v1.DeleteAiOwnerPricingResponse, error)
+	// ---- AI: statements ----
+	// Newest month first. The AI card asks with owner_id and page_size 5.
+	ListAiStatements(context.Context, *v1.ListAiStatementsRequest) (*v1.ListAiStatementsResponse, error)
+	GetAiStatement(context.Context, *v1.GetAiStatementRequest) (*v1.GetAiStatementResponse, error)
+	// Fails with FAILED_PRECONDITION "ai_statement_not_provisional" or
+	// "ai_statement_has_open_costs" (pending/failed/held lines and with_estimates false;
+	// or, whatever with_estimates says, a call of the month still running, which ends within
+	// about 2 minutes), or "ai_database_role_required" (the database role split is
+	// not active), or "ai_clock_difference" (server and database clock more
+	// than 60 s apart).
+	// When the total due is below AiLimits.min_statement_rials (and > 0), the
+	// statement becomes CARRIED_OVER with nothing due, and one CARRY_OVER debit of that
+	// total is written on the owner's next statement, in the same transaction.
+	// Credits larger than the charges leave 0 due; the unused part goes to the next
+	// statement as a negative CARRY_OVER, also in the same transaction.
+	FinalizeAiStatement(context.Context, *v1.FinalizeAiStatementRequest) (*v1.FinalizeAiStatementResponse, error)
+	// Full amount only. Fails with FAILED_PRECONDITION "ai_statement_not_finalized" or
+	// "ai_statement_paid", INVALID_ARGUMENT "ai_amount_mismatch". A statement finalized with 0
+	// due stays FINALIZED: there is nothing to pay and it is never overdue.
+	MarkAiStatementPaid(context.Context, *v1.MarkAiStatementPaidRequest) (*v1.MarkAiStatementPaidResponse, error)
+	// Finalized and unpaid only: fails with "ai_statement_not_finalized", "ai_statement_paid" or
+	// "ai_statement_credit_carried" (its unused credit is already on a later statement; a
+	// replacement would give it twice. Correct it with an adjustment).
+	VoidAiStatement(context.Context, *v1.VoidAiStatementRequest) (*v1.VoidAiStatementResponse, error)
+	// One replacement per voided statement. Fails with FAILED_PRECONDITION
+	// "ai_statement_not_voided" or ALREADY_EXISTS "ai_statement_replaced".
+	ReplaceAiStatement(context.Context, *v1.ReplaceAiStatementRequest) (*v1.ReplaceAiStatementResponse, error)
+	// Credit or debit on the owner's open statement, or the one-time trial credit grant
+	// (by hand, any amount > 0, once per owner; applied to the owner's statements until
+	// used up, never below 0). Fails with ALREADY_EXISTS "ai_trial_credit_already_granted".
+	CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error)
+	// Newest first. Late corrections come as one item per statement and source month;
+	// the trial-credit grant is an item too.
+	ListAiAdjustments(context.Context, *v1.ListAiAdjustmentsRequest) (*v1.ListAiAdjustmentsResponse, error)
+	// The clinic copy: the owner's view of the statement for the panel's printable
+	// page, plus the same as CSV. Built by the same Go function as GetMyAiStatement; no
+	// admin-only figure.
+	GetAiStatementClinicCopy(context.Context, *v1.GetAiStatementClinicCopyRequest) (*v1.GetAiStatementClinicCopyResponse, error)
+	// Lifts one owner's overdue AI stop for the statements overdue now; a statement
+	// that becomes overdue later stops AI again.
+	LiftAiPaymentBlock(context.Context, *v1.LiftAiPaymentBlockRequest) (*v1.LiftAiPaymentBlockResponse, error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1325,6 +2434,270 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("SetInstallationOfflineAccess")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListAiProvidersHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiProvidersProcedure,
+		svc.ListAiProviders,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiProviders")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAiProviderHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAiProviderProcedure,
+		svc.UpdateAiProvider,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAiProvider")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceCheckAiProviderHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceCheckAiProviderProcedure,
+		svc.CheckAiProvider,
+		connect.WithSchema(adminServiceMethods.ByName("CheckAiProvider")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiModelsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiModelsProcedure,
+		svc.ListAiModels,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiModels")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiModelHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiModelProcedure,
+		svc.GetAiModel,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiModel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceRefreshAiModelsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceRefreshAiModelsProcedure,
+		svc.RefreshAiModels,
+		connect.WithSchema(adminServiceMethods.ByName("RefreshAiModels")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAiModelHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAiModelProcedure,
+		svc.UpdateAiModel,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAiModel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiRoutingHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiRoutingProcedure,
+		svc.GetAiRouting,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiRouting")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAiRouteHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAiRouteProcedure,
+		svc.UpdateAiRoute,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAiRoute")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAiDecisionEngineHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAiDecisionEngineProcedure,
+		svc.UpdateAiDecisionEngine,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAiDecisionEngine")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiToolCatalogsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiToolCatalogsProcedure,
+		svc.ListAiToolCatalogs,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiToolCatalogs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiLimitsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiLimitsProcedure,
+		svc.GetAiLimits,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiLimits")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSetAiEnabledHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceSetAiEnabledProcedure,
+		svc.SetAiEnabled,
+		connect.WithSchema(adminServiceMethods.ByName("SetAiEnabled")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAiLimitsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAiLimitsProcedure,
+		svc.UpdateAiLimits,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAiLimits")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiOwnerHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiOwnerProcedure,
+		svc.GetAiOwner,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiOwner")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAiOwnerHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAiOwnerProcedure,
+		svc.UpdateAiOwner,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAiOwner")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiExchangeRatesHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiExchangeRatesProcedure,
+		svc.ListAiExchangeRates,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiExchangeRates")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSetAiExchangeRateHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceSetAiExchangeRateProcedure,
+		svc.SetAiExchangeRate,
+		connect.WithSchema(adminServiceMethods.ByName("SetAiExchangeRate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiDashboardHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiDashboardProcedure,
+		svc.GetAiDashboard,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiUsageHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiUsageProcedure,
+		svc.ListAiUsage,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiUsage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiUsageBreakdownHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiUsageBreakdownProcedure,
+		svc.GetAiUsageBreakdown,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiUsageBreakdown")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiTurnHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiTurnProcedure,
+		svc.GetAiTurn,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiTurn")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceResolveAiHeldCostHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceResolveAiHeldCostProcedure,
+		svc.ResolveAiHeldCost,
+		connect.WithSchema(adminServiceMethods.ByName("ResolveAiHeldCost")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceExportAiUsageHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceExportAiUsageProcedure,
+		svc.ExportAiUsage,
+		connect.WithSchema(adminServiceMethods.ByName("ExportAiUsage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiSpendCheckHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiSpendCheckProcedure,
+		svc.GetAiSpendCheck,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiSpendCheck")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceRunAiSpendCheckHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceRunAiSpendCheckProcedure,
+		svc.RunAiSpendCheck,
+		connect.WithSchema(adminServiceMethods.ByName("RunAiSpendCheck")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiSpendChecksHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiSpendChecksProcedure,
+		svc.ListAiSpendChecks,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiSpendChecks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiAuditRecordsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiAuditRecordsProcedure,
+		svc.ListAiAuditRecords,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiAuditRecords")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiPricingHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiPricingProcedure,
+		svc.GetAiPricing,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiPricing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceCreateAiPricingPolicyHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceCreateAiPricingPolicyProcedure,
+		svc.CreateAiPricingPolicy,
+		connect.WithSchema(adminServiceMethods.ByName("CreateAiPricingPolicy")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServicePreviewAiPricingHandler := connect.NewUnaryHandlerSimple(
+		AdminServicePreviewAiPricingProcedure,
+		svc.PreviewAiPricing,
+		connect.WithSchema(adminServiceMethods.ByName("PreviewAiPricing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiOwnerPricingHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiOwnerPricingProcedure,
+		svc.ListAiOwnerPricing,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiOwnerPricing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSetAiOwnerPricingHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceSetAiOwnerPricingProcedure,
+		svc.SetAiOwnerPricing,
+		connect.WithSchema(adminServiceMethods.ByName("SetAiOwnerPricing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceDeleteAiOwnerPricingHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceDeleteAiOwnerPricingProcedure,
+		svc.DeleteAiOwnerPricing,
+		connect.WithSchema(adminServiceMethods.ByName("DeleteAiOwnerPricing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiStatementsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiStatementsProcedure,
+		svc.ListAiStatements,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiStatements")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiStatementHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiStatementProcedure,
+		svc.GetAiStatement,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiStatement")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceFinalizeAiStatementHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceFinalizeAiStatementProcedure,
+		svc.FinalizeAiStatement,
+		connect.WithSchema(adminServiceMethods.ByName("FinalizeAiStatement")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceMarkAiStatementPaidHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceMarkAiStatementPaidProcedure,
+		svc.MarkAiStatementPaid,
+		connect.WithSchema(adminServiceMethods.ByName("MarkAiStatementPaid")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceVoidAiStatementHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceVoidAiStatementProcedure,
+		svc.VoidAiStatement,
+		connect.WithSchema(adminServiceMethods.ByName("VoidAiStatement")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceReplaceAiStatementHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceReplaceAiStatementProcedure,
+		svc.ReplaceAiStatement,
+		connect.WithSchema(adminServiceMethods.ByName("ReplaceAiStatement")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceCreateAiAdjustmentHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceCreateAiAdjustmentProcedure,
+		svc.CreateAiAdjustment,
+		connect.WithSchema(adminServiceMethods.ByName("CreateAiAdjustment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListAiAdjustmentsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAiAdjustmentsProcedure,
+		svc.ListAiAdjustments,
+		connect.WithSchema(adminServiceMethods.ByName("ListAiAdjustments")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetAiStatementClinicCopyHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiStatementClinicCopyProcedure,
+		svc.GetAiStatementClinicCopy,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiStatementClinicCopy")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceLiftAiPaymentBlockHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceLiftAiPaymentBlockProcedure,
+		svc.LiftAiPaymentBlock,
+		connect.WithSchema(adminServiceMethods.ByName("LiftAiPaymentBlock")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceLoginProcedure:
@@ -1401,6 +2774,94 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceUpdateServerSettingsHandler.ServeHTTP(w, r)
 		case AdminServiceSetInstallationOfflineAccessProcedure:
 			adminServiceSetInstallationOfflineAccessHandler.ServeHTTP(w, r)
+		case AdminServiceListAiProvidersProcedure:
+			adminServiceListAiProvidersHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAiProviderProcedure:
+			adminServiceUpdateAiProviderHandler.ServeHTTP(w, r)
+		case AdminServiceCheckAiProviderProcedure:
+			adminServiceCheckAiProviderHandler.ServeHTTP(w, r)
+		case AdminServiceListAiModelsProcedure:
+			adminServiceListAiModelsHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiModelProcedure:
+			adminServiceGetAiModelHandler.ServeHTTP(w, r)
+		case AdminServiceRefreshAiModelsProcedure:
+			adminServiceRefreshAiModelsHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAiModelProcedure:
+			adminServiceUpdateAiModelHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiRoutingProcedure:
+			adminServiceGetAiRoutingHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAiRouteProcedure:
+			adminServiceUpdateAiRouteHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAiDecisionEngineProcedure:
+			adminServiceUpdateAiDecisionEngineHandler.ServeHTTP(w, r)
+		case AdminServiceListAiToolCatalogsProcedure:
+			adminServiceListAiToolCatalogsHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiLimitsProcedure:
+			adminServiceGetAiLimitsHandler.ServeHTTP(w, r)
+		case AdminServiceSetAiEnabledProcedure:
+			adminServiceSetAiEnabledHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAiLimitsProcedure:
+			adminServiceUpdateAiLimitsHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiOwnerProcedure:
+			adminServiceGetAiOwnerHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAiOwnerProcedure:
+			adminServiceUpdateAiOwnerHandler.ServeHTTP(w, r)
+		case AdminServiceListAiExchangeRatesProcedure:
+			adminServiceListAiExchangeRatesHandler.ServeHTTP(w, r)
+		case AdminServiceSetAiExchangeRateProcedure:
+			adminServiceSetAiExchangeRateHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiDashboardProcedure:
+			adminServiceGetAiDashboardHandler.ServeHTTP(w, r)
+		case AdminServiceListAiUsageProcedure:
+			adminServiceListAiUsageHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiUsageBreakdownProcedure:
+			adminServiceGetAiUsageBreakdownHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiTurnProcedure:
+			adminServiceGetAiTurnHandler.ServeHTTP(w, r)
+		case AdminServiceResolveAiHeldCostProcedure:
+			adminServiceResolveAiHeldCostHandler.ServeHTTP(w, r)
+		case AdminServiceExportAiUsageProcedure:
+			adminServiceExportAiUsageHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiSpendCheckProcedure:
+			adminServiceGetAiSpendCheckHandler.ServeHTTP(w, r)
+		case AdminServiceRunAiSpendCheckProcedure:
+			adminServiceRunAiSpendCheckHandler.ServeHTTP(w, r)
+		case AdminServiceListAiSpendChecksProcedure:
+			adminServiceListAiSpendChecksHandler.ServeHTTP(w, r)
+		case AdminServiceListAiAuditRecordsProcedure:
+			adminServiceListAiAuditRecordsHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiPricingProcedure:
+			adminServiceGetAiPricingHandler.ServeHTTP(w, r)
+		case AdminServiceCreateAiPricingPolicyProcedure:
+			adminServiceCreateAiPricingPolicyHandler.ServeHTTP(w, r)
+		case AdminServicePreviewAiPricingProcedure:
+			adminServicePreviewAiPricingHandler.ServeHTTP(w, r)
+		case AdminServiceListAiOwnerPricingProcedure:
+			adminServiceListAiOwnerPricingHandler.ServeHTTP(w, r)
+		case AdminServiceSetAiOwnerPricingProcedure:
+			adminServiceSetAiOwnerPricingHandler.ServeHTTP(w, r)
+		case AdminServiceDeleteAiOwnerPricingProcedure:
+			adminServiceDeleteAiOwnerPricingHandler.ServeHTTP(w, r)
+		case AdminServiceListAiStatementsProcedure:
+			adminServiceListAiStatementsHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiStatementProcedure:
+			adminServiceGetAiStatementHandler.ServeHTTP(w, r)
+		case AdminServiceFinalizeAiStatementProcedure:
+			adminServiceFinalizeAiStatementHandler.ServeHTTP(w, r)
+		case AdminServiceMarkAiStatementPaidProcedure:
+			adminServiceMarkAiStatementPaidHandler.ServeHTTP(w, r)
+		case AdminServiceVoidAiStatementProcedure:
+			adminServiceVoidAiStatementHandler.ServeHTTP(w, r)
+		case AdminServiceReplaceAiStatementProcedure:
+			adminServiceReplaceAiStatementHandler.ServeHTTP(w, r)
+		case AdminServiceCreateAiAdjustmentProcedure:
+			adminServiceCreateAiAdjustmentHandler.ServeHTTP(w, r)
+		case AdminServiceListAiAdjustmentsProcedure:
+			adminServiceListAiAdjustmentsHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiStatementClinicCopyProcedure:
+			adminServiceGetAiStatementClinicCopyHandler.ServeHTTP(w, r)
+		case AdminServiceLiftAiPaymentBlockProcedure:
+			adminServiceLiftAiPaymentBlockHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1556,4 +3017,180 @@ func (UnimplementedAdminServiceHandler) UpdateServerSettings(context.Context, *v
 
 func (UnimplementedAdminServiceHandler) SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetInstallationOfflineAccess is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiProviders(context.Context, *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiProviders is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAiProvider(context.Context, *v1.UpdateAiProviderRequest) (*v1.UpdateAiProviderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAiProvider is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CheckAiProvider(context.Context, *v1.CheckAiProviderRequest) (*v1.CheckAiProviderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.CheckAiProvider is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiModels(context.Context, *v1.ListAiModelsRequest) (*v1.ListAiModelsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiModels is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiModel(context.Context, *v1.GetAiModelRequest) (*v1.GetAiModelResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiModel is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) RefreshAiModels(context.Context, *v1.RefreshAiModelsRequest) (*v1.RefreshAiModelsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.RefreshAiModels is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAiModel(context.Context, *v1.UpdateAiModelRequest) (*v1.UpdateAiModelResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAiModel is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiRouting(context.Context, *v1.GetAiRoutingRequest) (*v1.GetAiRoutingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiRouting is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAiRoute(context.Context, *v1.UpdateAiRouteRequest) (*v1.UpdateAiRouteResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAiRoute is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAiDecisionEngine(context.Context, *v1.UpdateAiDecisionEngineRequest) (*v1.UpdateAiDecisionEngineResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAiDecisionEngine is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiToolCatalogs(context.Context, *v1.ListAiToolCatalogsRequest) (*v1.ListAiToolCatalogsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiToolCatalogs is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiLimits(context.Context, *v1.GetAiLimitsRequest) (*v1.GetAiLimitsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiLimits is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SetAiEnabled(context.Context, *v1.SetAiEnabledRequest) (*v1.SetAiEnabledResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetAiEnabled is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAiLimits(context.Context, *v1.UpdateAiLimitsRequest) (*v1.UpdateAiLimitsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAiLimits is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiOwner(context.Context, *v1.GetAiOwnerRequest) (*v1.GetAiOwnerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiOwner is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAiOwner(context.Context, *v1.UpdateAiOwnerRequest) (*v1.UpdateAiOwnerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAiOwner is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiExchangeRates(context.Context, *v1.ListAiExchangeRatesRequest) (*v1.ListAiExchangeRatesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiExchangeRates is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SetAiExchangeRate(context.Context, *v1.SetAiExchangeRateRequest) (*v1.SetAiExchangeRateResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetAiExchangeRate is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiDashboard(context.Context, *v1.GetAiDashboardRequest) (*v1.GetAiDashboardResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiDashboard is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiUsage(context.Context, *v1.ListAiUsageRequest) (*v1.ListAiUsageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiUsage is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiUsageBreakdown(context.Context, *v1.GetAiUsageBreakdownRequest) (*v1.GetAiUsageBreakdownResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiUsageBreakdown is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiTurn(context.Context, *v1.GetAiTurnRequest) (*v1.GetAiTurnResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiTurn is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ResolveAiHeldCost(context.Context, *v1.ResolveAiHeldCostRequest) (*v1.ResolveAiHeldCostResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ResolveAiHeldCost is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ExportAiUsage(context.Context, *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ExportAiUsage is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiSpendCheck(context.Context, *v1.GetAiSpendCheckRequest) (*v1.GetAiSpendCheckResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiSpendCheck is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) RunAiSpendCheck(context.Context, *v1.RunAiSpendCheckRequest) (*v1.RunAiSpendCheckResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.RunAiSpendCheck is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiSpendChecks(context.Context, *v1.ListAiSpendChecksRequest) (*v1.ListAiSpendChecksResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiSpendChecks is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiAuditRecords(context.Context, *v1.ListAiAuditRecordsRequest) (*v1.ListAiAuditRecordsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiAuditRecords is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiPricing(context.Context, *v1.GetAiPricingRequest) (*v1.GetAiPricingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiPricing is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CreateAiPricingPolicy(context.Context, *v1.CreateAiPricingPolicyRequest) (*v1.CreateAiPricingPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.CreateAiPricingPolicy is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) PreviewAiPricing(context.Context, *v1.PreviewAiPricingRequest) (*v1.PreviewAiPricingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.PreviewAiPricing is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiOwnerPricing(context.Context, *v1.ListAiOwnerPricingRequest) (*v1.ListAiOwnerPricingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiOwnerPricing is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SetAiOwnerPricing(context.Context, *v1.SetAiOwnerPricingRequest) (*v1.SetAiOwnerPricingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetAiOwnerPricing is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) DeleteAiOwnerPricing(context.Context, *v1.DeleteAiOwnerPricingRequest) (*v1.DeleteAiOwnerPricingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.DeleteAiOwnerPricing is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiStatements(context.Context, *v1.ListAiStatementsRequest) (*v1.ListAiStatementsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiStatements is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiStatement(context.Context, *v1.GetAiStatementRequest) (*v1.GetAiStatementResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiStatement is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) FinalizeAiStatement(context.Context, *v1.FinalizeAiStatementRequest) (*v1.FinalizeAiStatementResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.FinalizeAiStatement is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) MarkAiStatementPaid(context.Context, *v1.MarkAiStatementPaidRequest) (*v1.MarkAiStatementPaidResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.MarkAiStatementPaid is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) VoidAiStatement(context.Context, *v1.VoidAiStatementRequest) (*v1.VoidAiStatementResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.VoidAiStatement is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ReplaceAiStatement(context.Context, *v1.ReplaceAiStatementRequest) (*v1.ReplaceAiStatementResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ReplaceAiStatement is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.CreateAiAdjustment is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAiAdjustments(context.Context, *v1.ListAiAdjustmentsRequest) (*v1.ListAiAdjustmentsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAiAdjustments is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiStatementClinicCopy(context.Context, *v1.GetAiStatementClinicCopyRequest) (*v1.GetAiStatementClinicCopyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiStatementClinicCopy is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) LiftAiPaymentBlock(context.Context, *v1.LiftAiPaymentBlockRequest) (*v1.LiftAiPaymentBlockResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.LiftAiPaymentBlock is not implemented"))
 }

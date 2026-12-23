@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/ai/provider"
 	"dental-server/internal/secure"
 )
 
@@ -28,6 +29,9 @@ type Deps struct {
 	AdminSessionTTL time.Duration
 	// Limits password guessing; nil sets no limit.
 	Attempts *Attempts
+	// The AI companies with an adapter, and the kill switch for all of them (nil: always off).
+	AIProviders []provider.Provider
+	AIGate      *AIGate
 	// Now is the clock; tests replace it.
 	Now func() time.Time
 }
@@ -97,6 +101,14 @@ const (
 	reasonTreatmentTypeNotFound    = "treatment_type_not_found"
 	reasonTreatmentTypeNameTaken   = "treatment_type_name_taken"
 	reasonInvalidTreatmentTypeName = "invalid_treatment_type_name"
+
+	reasonAiDisabled              = "ai_disabled"
+	reasonAiUnavailable           = "ai_unavailable"
+	reasonAiProviderNotConfigured = "ai_provider_not_configured"
+	reasonAiModelNotFound         = "ai_model_not_found"
+	reasonAiModelNotListed        = "ai_model_not_listed"
+	reasonAiModelNotEligible      = "ai_model_not_eligible"
+	reasonAiValueOutOfRange       = "ai_value_out_of_range"
 )
 
 // querier is what both a connection pool and a transaction offer, for helpers

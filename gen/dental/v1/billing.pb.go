@@ -787,11 +787,727 @@ func (x *CancelPaymentResponse) GetPayment() *Payment {
 	return nil
 }
 
+type GetMyAiUsageRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// unset = current month
+	Month         *AiMonth `protobuf:"bytes,1,opt,name=month,proto3" json:"month,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyAiUsageRequest) Reset() {
+	*x = GetMyAiUsageRequest{}
+	mi := &file_dental_v1_billing_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyAiUsageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyAiUsageRequest) ProtoMessage() {}
+
+func (x *GetMyAiUsageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyAiUsageRequest.ProtoReflect.Descriptor instead.
+func (*GetMyAiUsageRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetMyAiUsageRequest) GetMonth() *AiMonth {
+	if x != nil {
+		return x.Month
+	}
+	return nil
+}
+
+type GetMyAiUsageResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Month *AiMonth               `protobuf:"bytes,1,opt,name=month,proto3" json:"month,omitempty"`
+	// month to date, rounded once, half up
+	ChargeRials       int64                `protobuf:"varint,2,opt,name=charge_rials,json=chargeRials,proto3" json:"charge_rials,omitempty"`
+	BudgetRials       int64                `protobuf:"varint,3,opt,name=budget_rials,json=budgetRials,proto3" json:"budget_rials,omitempty"`
+	BudgetUsedPercent uint32               `protobuf:"varint,4,opt,name=budget_used_percent,json=budgetUsedPercent,proto3" json:"budget_used_percent,omitempty"`
+	ByClinic          []*AiOwnerUsageGroup `protobuf:"bytes,6,rep,name=by_clinic,json=byClinic,proto3" json:"by_clinic,omitempty"`
+	ByUser            []*AiOwnerUsageGroup `protobuf:"bytes,7,rep,name=by_user,json=byUser,proto3" json:"by_user,omitempty"`
+	// true until the month's statement is finalized
+	Provisional   bool `protobuf:"varint,8,opt,name=provisional,proto3" json:"provisional,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyAiUsageResponse) Reset() {
+	*x = GetMyAiUsageResponse{}
+	mi := &file_dental_v1_billing_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyAiUsageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyAiUsageResponse) ProtoMessage() {}
+
+func (x *GetMyAiUsageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyAiUsageResponse.ProtoReflect.Descriptor instead.
+func (*GetMyAiUsageResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetMyAiUsageResponse) GetMonth() *AiMonth {
+	if x != nil {
+		return x.Month
+	}
+	return nil
+}
+
+func (x *GetMyAiUsageResponse) GetChargeRials() int64 {
+	if x != nil {
+		return x.ChargeRials
+	}
+	return 0
+}
+
+func (x *GetMyAiUsageResponse) GetBudgetRials() int64 {
+	if x != nil {
+		return x.BudgetRials
+	}
+	return 0
+}
+
+func (x *GetMyAiUsageResponse) GetBudgetUsedPercent() uint32 {
+	if x != nil {
+		return x.BudgetUsedPercent
+	}
+	return 0
+}
+
+func (x *GetMyAiUsageResponse) GetByClinic() []*AiOwnerUsageGroup {
+	if x != nil {
+		return x.ByClinic
+	}
+	return nil
+}
+
+func (x *GetMyAiUsageResponse) GetByUser() []*AiOwnerUsageGroup {
+	if x != nil {
+		return x.ByUser
+	}
+	return nil
+}
+
+func (x *GetMyAiUsageResponse) GetProvisional() bool {
+	if x != nil {
+		return x.Provisional
+	}
+	return false
+}
+
+// The owner's own clinics and staff only. Groups sum to charge_rials (largest remainder).
+type AiOwnerUsageGroup struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            []byte                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	ChargeRials   int64                  `protobuf:"varint,5,opt,name=charge_rials,json=chargeRials,proto3" json:"charge_rials,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiOwnerUsageGroup) Reset() {
+	*x = AiOwnerUsageGroup{}
+	mi := &file_dental_v1_billing_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiOwnerUsageGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiOwnerUsageGroup) ProtoMessage() {}
+
+func (x *AiOwnerUsageGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiOwnerUsageGroup.ProtoReflect.Descriptor instead.
+func (*AiOwnerUsageGroup) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AiOwnerUsageGroup) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *AiOwnerUsageGroup) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *AiOwnerUsageGroup) GetChargeRials() int64 {
+	if x != nil {
+		return x.ChargeRials
+	}
+	return 0
+}
+
+type ListMyAiStatementsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          uint32                 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      uint32                 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyAiStatementsRequest) Reset() {
+	*x = ListMyAiStatementsRequest{}
+	mi := &file_dental_v1_billing_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyAiStatementsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyAiStatementsRequest) ProtoMessage() {}
+
+func (x *ListMyAiStatementsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyAiStatementsRequest.ProtoReflect.Descriptor instead.
+func (*ListMyAiStatementsRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListMyAiStatementsRequest) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListMyAiStatementsRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListMyAiStatementsResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Items         []*AiOwnerStatementSummary `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	TotalCount    uint32                     `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyAiStatementsResponse) Reset() {
+	*x = ListMyAiStatementsResponse{}
+	mi := &file_dental_v1_billing_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyAiStatementsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyAiStatementsResponse) ProtoMessage() {}
+
+func (x *ListMyAiStatementsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyAiStatementsResponse.ProtoReflect.Descriptor instead.
+func (*ListMyAiStatementsResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListMyAiStatementsResponse) GetItems() []*AiOwnerStatementSummary {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListMyAiStatementsResponse) GetTotalCount() uint32 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+type GetMyAiStatementRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            []byte                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyAiStatementRequest) Reset() {
+	*x = GetMyAiStatementRequest{}
+	mi := &file_dental_v1_billing_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyAiStatementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyAiStatementRequest) ProtoMessage() {}
+
+func (x *GetMyAiStatementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyAiStatementRequest.ProtoReflect.Descriptor instead.
+func (*GetMyAiStatementRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetMyAiStatementRequest) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+type GetMyAiStatementResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Statement     *AiOwnerStatement      `protobuf:"bytes,1,opt,name=statement,proto3" json:"statement,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyAiStatementResponse) Reset() {
+	*x = GetMyAiStatementResponse{}
+	mi := &file_dental_v1_billing_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyAiStatementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyAiStatementResponse) ProtoMessage() {}
+
+func (x *GetMyAiStatementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyAiStatementResponse.ProtoReflect.Descriptor instead.
+func (*GetMyAiStatementResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetMyAiStatementResponse) GetStatement() *AiOwnerStatement {
+	if x != nil {
+		return x.Statement
+	}
+	return nil
+}
+
+// The owner's view of a statement: owner, number, month, status, charges by clinic, user and kind
+// of request (two groups), labelled adjustments without reasons, total due (open statements: with the
+// credits they would use).
+// Whole rials. No model, provider, token or call count, cost status, pricing version or any admin-only figure.
+type AiOwnerStatementSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            []byte                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Number        string                 `protobuf:"bytes,2,opt,name=number,proto3" json:"number,omitempty"`
+	OwnerName     string                 `protobuf:"bytes,3,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	Month         *AiMonth               `protobuf:"bytes,4,opt,name=month,proto3" json:"month,omitempty"`
+	Status        AiStatementStatus      `protobuf:"varint,5,opt,name=status,proto3,enum=dental.v1.AiStatementStatus" json:"status,omitempty"`
+	TotalDueRials int64                  `protobuf:"varint,6,opt,name=total_due_rials,json=totalDueRials,proto3" json:"total_due_rials,omitempty"`
+	FinalizedAt   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=finalized_at,json=finalizedAt,proto3" json:"finalized_at,omitempty"`
+	PaidAt        *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiOwnerStatementSummary) Reset() {
+	*x = AiOwnerStatementSummary{}
+	mi := &file_dental_v1_billing_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiOwnerStatementSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiOwnerStatementSummary) ProtoMessage() {}
+
+func (x *AiOwnerStatementSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiOwnerStatementSummary.ProtoReflect.Descriptor instead.
+func (*AiOwnerStatementSummary) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *AiOwnerStatementSummary) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *AiOwnerStatementSummary) GetNumber() string {
+	if x != nil {
+		return x.Number
+	}
+	return ""
+}
+
+func (x *AiOwnerStatementSummary) GetOwnerName() string {
+	if x != nil {
+		return x.OwnerName
+	}
+	return ""
+}
+
+func (x *AiOwnerStatementSummary) GetMonth() *AiMonth {
+	if x != nil {
+		return x.Month
+	}
+	return nil
+}
+
+func (x *AiOwnerStatementSummary) GetStatus() AiStatementStatus {
+	if x != nil {
+		return x.Status
+	}
+	return AiStatementStatus_AI_STATEMENT_STATUS_UNSPECIFIED
+}
+
+func (x *AiOwnerStatementSummary) GetTotalDueRials() int64 {
+	if x != nil {
+		return x.TotalDueRials
+	}
+	return 0
+}
+
+func (x *AiOwnerStatementSummary) GetFinalizedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FinalizedAt
+	}
+	return nil
+}
+
+func (x *AiOwnerStatementSummary) GetPaidAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PaidAt
+	}
+	return nil
+}
+
+type AiOwnerStatement struct {
+	state   protoimpl.MessageState   `protogen:"open.v1"`
+	Summary *AiOwnerStatementSummary `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
+	// Two groups, never a task type of its own: "text_voice" (text, tools, transcription, structured output,
+	// decision) and "photos" (vision). A voice line alone would make the markup easy to work out. id empty; the client
+	// words the label.
+	ByTask   []*AiOwnerStatementGroup `protobuf:"bytes,2,rep,name=by_task,json=byTask,proto3" json:"by_task,omitempty"`
+	ByClinic []*AiOwnerStatementGroup `protobuf:"bytes,3,rep,name=by_clinic,json=byClinic,proto3" json:"by_clinic,omitempty"`
+	ByUser   []*AiOwnerStatementGroup `protobuf:"bytes,4,rep,name=by_user,json=byUser,proto3" json:"by_user,omitempty"`
+	// exact sum rounded once, half up
+	ChargesRials int64                `protobuf:"varint,5,opt,name=charges_rials,json=chargesRials,proto3" json:"charges_rials,omitempty"`
+	Adjustments  []*AiOwnerAdjustment `protobuf:"bytes,6,rep,name=adjustments,proto3" json:"adjustments,omitempty"`
+	// CARRIED_OVER only: "carried to next month"
+	CarriedToNextRials int64 `protobuf:"varint,7,opt,name=carried_to_next_rials,json=carriedToNextRials,proto3" json:"carried_to_next_rials,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *AiOwnerStatement) Reset() {
+	*x = AiOwnerStatement{}
+	mi := &file_dental_v1_billing_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiOwnerStatement) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiOwnerStatement) ProtoMessage() {}
+
+func (x *AiOwnerStatement) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiOwnerStatement.ProtoReflect.Descriptor instead.
+func (*AiOwnerStatement) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AiOwnerStatement) GetSummary() *AiOwnerStatementSummary {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
+func (x *AiOwnerStatement) GetByTask() []*AiOwnerStatementGroup {
+	if x != nil {
+		return x.ByTask
+	}
+	return nil
+}
+
+func (x *AiOwnerStatement) GetByClinic() []*AiOwnerStatementGroup {
+	if x != nil {
+		return x.ByClinic
+	}
+	return nil
+}
+
+func (x *AiOwnerStatement) GetByUser() []*AiOwnerStatementGroup {
+	if x != nil {
+		return x.ByUser
+	}
+	return nil
+}
+
+func (x *AiOwnerStatement) GetChargesRials() int64 {
+	if x != nil {
+		return x.ChargesRials
+	}
+	return 0
+}
+
+func (x *AiOwnerStatement) GetAdjustments() []*AiOwnerAdjustment {
+	if x != nil {
+		return x.Adjustments
+	}
+	return nil
+}
+
+func (x *AiOwnerStatement) GetCarriedToNextRials() int64 {
+	if x != nil {
+		return x.CarriedToNextRials
+	}
+	return 0
+}
+
+// Groups of one breakdown are rounded by largest remainder, so they sum to charges_rials.
+type AiOwnerStatementGroup struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            []byte                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	ChargeRials   int64                  `protobuf:"varint,3,opt,name=charge_rials,json=chargeRials,proto3" json:"charge_rials,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiOwnerStatementGroup) Reset() {
+	*x = AiOwnerStatementGroup{}
+	mi := &file_dental_v1_billing_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiOwnerStatementGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiOwnerStatementGroup) ProtoMessage() {}
+
+func (x *AiOwnerStatementGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiOwnerStatementGroup.ProtoReflect.Descriptor instead.
+func (*AiOwnerStatementGroup) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AiOwnerStatementGroup) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *AiOwnerStatementGroup) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *AiOwnerStatementGroup) GetChargeRials() int64 {
+	if x != nil {
+		return x.ChargeRials
+	}
+	return 0
+}
+
+// Kind and signed amount only (above 0 = the owner owes more); the admin's reason never reaches the owner. One line
+// per kind and source month. An unused credit shows on the next statement as a negative CARRY_OVER.
+type AiOwnerAdjustment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          AiAdjustmentKind       `protobuf:"varint,1,opt,name=kind,proto3,enum=dental.v1.AiAdjustmentKind" json:"kind,omitempty"`
+	AmountRials   int64                  `protobuf:"varint,2,opt,name=amount_rials,json=amountRials,proto3" json:"amount_rials,omitempty"`
+	FromMonth     *AiMonth               `protobuf:"bytes,3,opt,name=from_month,json=fromMonth,proto3" json:"from_month,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiOwnerAdjustment) Reset() {
+	*x = AiOwnerAdjustment{}
+	mi := &file_dental_v1_billing_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiOwnerAdjustment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiOwnerAdjustment) ProtoMessage() {}
+
+func (x *AiOwnerAdjustment) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_billing_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiOwnerAdjustment.ProtoReflect.Descriptor instead.
+func (*AiOwnerAdjustment) Descriptor() ([]byte, []int) {
+	return file_dental_v1_billing_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *AiOwnerAdjustment) GetKind() AiAdjustmentKind {
+	if x != nil {
+		return x.Kind
+	}
+	return AiAdjustmentKind_AI_ADJUSTMENT_KIND_UNSPECIFIED
+}
+
+func (x *AiOwnerAdjustment) GetAmountRials() int64 {
+	if x != nil {
+		return x.AmountRials
+	}
+	return 0
+}
+
+func (x *AiOwnerAdjustment) GetFromMonth() *AiMonth {
+	if x != nil {
+		return x.FromMonth
+	}
+	return nil
+}
+
 var File_dental_v1_billing_proto protoreflect.FileDescriptor
 
 const file_dental_v1_billing_proto_rawDesc = "" +
 	"\n" +
-	"\x17dental/v1/billing.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cdental/v1/subscription.proto\x1a\x1fgoogle/protobuf/timestamp.proto\" \n" +
+	"\x17dental/v1/billing.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x12dental/v1/ai.proto\x1a\x1cdental/v1/subscription.proto\x1a\x1fgoogle/protobuf/timestamp.proto\" \n" +
 	"\x1eBillingServiceListPlansRequest\"\x80\x01\n" +
 	"\x1fBillingServiceListPlansResponse\x12%\n" +
 	"\x05plans\x18\x01 \x03(\v2\x0f.dental.v1.PlanR\x05plans\x126\n" +
@@ -839,14 +1555,69 @@ const file_dental_v1_billing_proto_rawDesc = "" +
 	"\x14CancelPaymentRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"E\n" +
 	"\x15CancelPaymentResponse\x12,\n" +
-	"\apayment\x18\x01 \x01(\v2\x12.dental.v1.PaymentR\apayment2\xad\x04\n" +
+	"\apayment\x18\x01 \x01(\v2\x12.dental.v1.PaymentR\apayment\"?\n" +
+	"\x13GetMyAiUsageRequest\x12(\n" +
+	"\x05month\x18\x01 \x01(\v2\x12.dental.v1.AiMonthR\x05month\"\xd7\x02\n" +
+	"\x14GetMyAiUsageResponse\x12(\n" +
+	"\x05month\x18\x01 \x01(\v2\x12.dental.v1.AiMonthR\x05month\x12!\n" +
+	"\fcharge_rials\x18\x02 \x01(\x03R\vchargeRials\x12!\n" +
+	"\fbudget_rials\x18\x03 \x01(\x03R\vbudgetRials\x12.\n" +
+	"\x13budget_used_percent\x18\x04 \x01(\rR\x11budgetUsedPercent\x129\n" +
+	"\tby_clinic\x18\x06 \x03(\v2\x1c.dental.v1.AiOwnerUsageGroupR\bbyClinic\x125\n" +
+	"\aby_user\x18\a \x03(\v2\x1c.dental.v1.AiOwnerUsageGroupR\x06byUser\x12 \n" +
+	"\vprovisional\x18\b \x01(\bR\vprovisionalJ\x04\b\x05\x10\x06R\x05calls\"\x85\x01\n" +
+	"\x11AiOwnerUsageGroup\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\fR\x02id\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12!\n" +
+	"\fcharge_rials\x18\x05 \x01(\x03R\vchargeRialsJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x05callsR\x14budget_share_percent\"`\n" +
+	"\x19ListMyAiStatementsRequest\x12\x1d\n" +
+	"\x04page\x18\x01 \x01(\rB\t\xbaH\x06*\x04\x18\xa0\x8d\x06R\x04page\x12$\n" +
+	"\tpage_size\x18\x02 \x01(\rB\a\xbaH\x04*\x02\x18dR\bpageSize\"w\n" +
+	"\x1aListMyAiStatementsResponse\x128\n" +
+	"\x05items\x18\x01 \x03(\v2\".dental.v1.AiOwnerStatementSummaryR\x05items\x12\x1f\n" +
+	"\vtotal_count\x18\x02 \x01(\rR\n" +
+	"totalCount\"2\n" +
+	"\x17GetMyAiStatementRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\"U\n" +
+	"\x18GetMyAiStatementResponse\x129\n" +
+	"\tstatement\x18\x01 \x01(\v2\x1b.dental.v1.AiOwnerStatementR\tstatement\"\xdc\x02\n" +
+	"\x17AiOwnerStatementSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\fR\x02id\x12\x16\n" +
+	"\x06number\x18\x02 \x01(\tR\x06number\x12\x1d\n" +
+	"\n" +
+	"owner_name\x18\x03 \x01(\tR\townerName\x12(\n" +
+	"\x05month\x18\x04 \x01(\v2\x12.dental.v1.AiMonthR\x05month\x124\n" +
+	"\x06status\x18\x05 \x01(\x0e2\x1c.dental.v1.AiStatementStatusR\x06status\x12&\n" +
+	"\x0ftotal_due_rials\x18\x06 \x01(\x03R\rtotalDueRials\x12=\n" +
+	"\ffinalized_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vfinalizedAt\x123\n" +
+	"\apaid_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x06paidAt\"\x9d\x03\n" +
+	"\x10AiOwnerStatement\x12<\n" +
+	"\asummary\x18\x01 \x01(\v2\".dental.v1.AiOwnerStatementSummaryR\asummary\x129\n" +
+	"\aby_task\x18\x02 \x03(\v2 .dental.v1.AiOwnerStatementGroupR\x06byTask\x12=\n" +
+	"\tby_clinic\x18\x03 \x03(\v2 .dental.v1.AiOwnerStatementGroupR\bbyClinic\x129\n" +
+	"\aby_user\x18\x04 \x03(\v2 .dental.v1.AiOwnerStatementGroupR\x06byUser\x12#\n" +
+	"\rcharges_rials\x18\x05 \x01(\x03R\fchargesRials\x12>\n" +
+	"\vadjustments\x18\x06 \x03(\v2\x1c.dental.v1.AiOwnerAdjustmentR\vadjustments\x121\n" +
+	"\x15carried_to_next_rials\x18\a \x01(\x03R\x12carriedToNextRials\"m\n" +
+	"\x15AiOwnerStatementGroup\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\fR\x02id\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12!\n" +
+	"\fcharge_rials\x18\x03 \x01(\x03R\vchargeRialsJ\x04\b\x04\x10\x05R\x05calls\"\x9a\x01\n" +
+	"\x11AiOwnerAdjustment\x12/\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x1b.dental.v1.AiAdjustmentKindR\x04kind\x12!\n" +
+	"\famount_rials\x18\x02 \x01(\x03R\vamountRials\x121\n" +
+	"\n" +
+	"from_month\x18\x03 \x01(\v2\x12.dental.v1.AiMonthR\tfromMonth2\xc4\x06\n" +
 	"\x0eBillingService\x12d\n" +
 	"\tListPlans\x12).dental.v1.BillingServiceListPlansRequest\x1a*.dental.v1.BillingServiceListPlansResponse\"\x00\x12]\n" +
 	"\x10GetBillingStatus\x12\".dental.v1.GetBillingStatusRequest\x1a#.dental.v1.GetBillingStatusResponse\"\x00\x12Q\n" +
 	"\fQuotePayment\x12\x1e.dental.v1.QuotePaymentRequest\x1a\x1f.dental.v1.QuotePaymentResponse\"\x00\x12T\n" +
 	"\rCreatePayment\x12\x1f.dental.v1.CreatePaymentRequest\x1a .dental.v1.CreatePaymentResponse\"\x00\x12W\n" +
 	"\x0eListMyPayments\x12 .dental.v1.ListMyPaymentsRequest\x1a!.dental.v1.ListMyPaymentsResponse\"\x00\x12T\n" +
-	"\rCancelPayment\x12\x1f.dental.v1.CancelPaymentRequest\x1a .dental.v1.CancelPaymentResponse\"\x00B\x88\x01\n" +
+	"\rCancelPayment\x12\x1f.dental.v1.CancelPaymentRequest\x1a .dental.v1.CancelPaymentResponse\"\x00\x12Q\n" +
+	"\fGetMyAiUsage\x12\x1e.dental.v1.GetMyAiUsageRequest\x1a\x1f.dental.v1.GetMyAiUsageResponse\"\x00\x12c\n" +
+	"\x12ListMyAiStatements\x12$.dental.v1.ListMyAiStatementsRequest\x1a%.dental.v1.ListMyAiStatementsResponse\"\x00\x12]\n" +
+	"\x10GetMyAiStatement\x12\".dental.v1.GetMyAiStatementRequest\x1a#.dental.v1.GetMyAiStatementResponse\"\x00B\x88\x01\n" +
 	"\rcom.dental.v1B\fBillingProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
 	"Dental::V1b\x06proto3"
 
@@ -862,7 +1633,7 @@ func file_dental_v1_billing_proto_rawDescGZIP() []byte {
 	return file_dental_v1_billing_proto_rawDescData
 }
 
-var file_dental_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_dental_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_dental_v1_billing_proto_goTypes = []any{
 	(*BillingServiceListPlansRequest)(nil),  // 0: dental.v1.BillingServiceListPlansRequest
 	(*BillingServiceListPlansResponse)(nil), // 1: dental.v1.BillingServiceListPlansResponse
@@ -878,50 +1649,87 @@ var file_dental_v1_billing_proto_goTypes = []any{
 	(*ListMyPaymentsResponse)(nil),          // 11: dental.v1.ListMyPaymentsResponse
 	(*CancelPaymentRequest)(nil),            // 12: dental.v1.CancelPaymentRequest
 	(*CancelPaymentResponse)(nil),           // 13: dental.v1.CancelPaymentResponse
-	(*Plan)(nil),                            // 14: dental.v1.Plan
-	(*Subscription)(nil),                    // 15: dental.v1.Subscription
-	(*timestamppb.Timestamp)(nil),           // 16: google.protobuf.Timestamp
-	(*PaymentAccount)(nil),                  // 17: dental.v1.PaymentAccount
-	(*Payment)(nil),                         // 18: dental.v1.Payment
-	(PurchaseMode)(0),                       // 19: dental.v1.PurchaseMode
-	(*PaymentQuote)(nil),                    // 20: dental.v1.PaymentQuote
-	(PaymentMethod)(0),                      // 21: dental.v1.PaymentMethod
-	(*ManualTransfer)(nil),                  // 22: dental.v1.ManualTransfer
+	(*GetMyAiUsageRequest)(nil),             // 14: dental.v1.GetMyAiUsageRequest
+	(*GetMyAiUsageResponse)(nil),            // 15: dental.v1.GetMyAiUsageResponse
+	(*AiOwnerUsageGroup)(nil),               // 16: dental.v1.AiOwnerUsageGroup
+	(*ListMyAiStatementsRequest)(nil),       // 17: dental.v1.ListMyAiStatementsRequest
+	(*ListMyAiStatementsResponse)(nil),      // 18: dental.v1.ListMyAiStatementsResponse
+	(*GetMyAiStatementRequest)(nil),         // 19: dental.v1.GetMyAiStatementRequest
+	(*GetMyAiStatementResponse)(nil),        // 20: dental.v1.GetMyAiStatementResponse
+	(*AiOwnerStatementSummary)(nil),         // 21: dental.v1.AiOwnerStatementSummary
+	(*AiOwnerStatement)(nil),                // 22: dental.v1.AiOwnerStatement
+	(*AiOwnerStatementGroup)(nil),           // 23: dental.v1.AiOwnerStatementGroup
+	(*AiOwnerAdjustment)(nil),               // 24: dental.v1.AiOwnerAdjustment
+	(*Plan)(nil),                            // 25: dental.v1.Plan
+	(*Subscription)(nil),                    // 26: dental.v1.Subscription
+	(*timestamppb.Timestamp)(nil),           // 27: google.protobuf.Timestamp
+	(*PaymentAccount)(nil),                  // 28: dental.v1.PaymentAccount
+	(*Payment)(nil),                         // 29: dental.v1.Payment
+	(PurchaseMode)(0),                       // 30: dental.v1.PurchaseMode
+	(*PaymentQuote)(nil),                    // 31: dental.v1.PaymentQuote
+	(PaymentMethod)(0),                      // 32: dental.v1.PaymentMethod
+	(*ManualTransfer)(nil),                  // 33: dental.v1.ManualTransfer
+	(*AiMonth)(nil),                         // 34: dental.v1.AiMonth
+	(AiStatementStatus)(0),                  // 35: dental.v1.AiStatementStatus
+	(AiAdjustmentKind)(0),                   // 36: dental.v1.AiAdjustmentKind
 }
 var file_dental_v1_billing_proto_depIdxs = []int32{
-	14, // 0: dental.v1.BillingServiceListPlansResponse.plans:type_name -> dental.v1.Plan
+	25, // 0: dental.v1.BillingServiceListPlansResponse.plans:type_name -> dental.v1.Plan
 	2,  // 1: dental.v1.BillingServiceListPlansResponse.purchases:type_name -> dental.v1.PlanPurchases
-	15, // 2: dental.v1.GetBillingStatusResponse.current:type_name -> dental.v1.Subscription
-	15, // 3: dental.v1.GetBillingStatusResponse.upcoming:type_name -> dental.v1.Subscription
-	16, // 4: dental.v1.GetBillingStatusResponse.paid_until:type_name -> google.protobuf.Timestamp
+	26, // 2: dental.v1.GetBillingStatusResponse.current:type_name -> dental.v1.Subscription
+	26, // 3: dental.v1.GetBillingStatusResponse.upcoming:type_name -> dental.v1.Subscription
+	27, // 4: dental.v1.GetBillingStatusResponse.paid_until:type_name -> google.protobuf.Timestamp
 	5,  // 5: dental.v1.GetBillingStatusResponse.clinics:type_name -> dental.v1.ClinicUsage
-	17, // 6: dental.v1.GetBillingStatusResponse.pay_to:type_name -> dental.v1.PaymentAccount
-	18, // 7: dental.v1.GetBillingStatusResponse.pending_payment:type_name -> dental.v1.Payment
-	19, // 8: dental.v1.QuotePaymentRequest.mode:type_name -> dental.v1.PurchaseMode
-	20, // 9: dental.v1.QuotePaymentResponse.quote:type_name -> dental.v1.PaymentQuote
-	19, // 10: dental.v1.CreatePaymentRequest.mode:type_name -> dental.v1.PurchaseMode
-	21, // 11: dental.v1.CreatePaymentRequest.method:type_name -> dental.v1.PaymentMethod
-	22, // 12: dental.v1.CreatePaymentRequest.transfer:type_name -> dental.v1.ManualTransfer
-	18, // 13: dental.v1.CreatePaymentResponse.payment:type_name -> dental.v1.Payment
-	18, // 14: dental.v1.ListMyPaymentsResponse.payments:type_name -> dental.v1.Payment
-	18, // 15: dental.v1.CancelPaymentResponse.payment:type_name -> dental.v1.Payment
-	0,  // 16: dental.v1.BillingService.ListPlans:input_type -> dental.v1.BillingServiceListPlansRequest
-	3,  // 17: dental.v1.BillingService.GetBillingStatus:input_type -> dental.v1.GetBillingStatusRequest
-	6,  // 18: dental.v1.BillingService.QuotePayment:input_type -> dental.v1.QuotePaymentRequest
-	8,  // 19: dental.v1.BillingService.CreatePayment:input_type -> dental.v1.CreatePaymentRequest
-	10, // 20: dental.v1.BillingService.ListMyPayments:input_type -> dental.v1.ListMyPaymentsRequest
-	12, // 21: dental.v1.BillingService.CancelPayment:input_type -> dental.v1.CancelPaymentRequest
-	1,  // 22: dental.v1.BillingService.ListPlans:output_type -> dental.v1.BillingServiceListPlansResponse
-	4,  // 23: dental.v1.BillingService.GetBillingStatus:output_type -> dental.v1.GetBillingStatusResponse
-	7,  // 24: dental.v1.BillingService.QuotePayment:output_type -> dental.v1.QuotePaymentResponse
-	9,  // 25: dental.v1.BillingService.CreatePayment:output_type -> dental.v1.CreatePaymentResponse
-	11, // 26: dental.v1.BillingService.ListMyPayments:output_type -> dental.v1.ListMyPaymentsResponse
-	13, // 27: dental.v1.BillingService.CancelPayment:output_type -> dental.v1.CancelPaymentResponse
-	22, // [22:28] is the sub-list for method output_type
-	16, // [16:22] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	28, // 6: dental.v1.GetBillingStatusResponse.pay_to:type_name -> dental.v1.PaymentAccount
+	29, // 7: dental.v1.GetBillingStatusResponse.pending_payment:type_name -> dental.v1.Payment
+	30, // 8: dental.v1.QuotePaymentRequest.mode:type_name -> dental.v1.PurchaseMode
+	31, // 9: dental.v1.QuotePaymentResponse.quote:type_name -> dental.v1.PaymentQuote
+	30, // 10: dental.v1.CreatePaymentRequest.mode:type_name -> dental.v1.PurchaseMode
+	32, // 11: dental.v1.CreatePaymentRequest.method:type_name -> dental.v1.PaymentMethod
+	33, // 12: dental.v1.CreatePaymentRequest.transfer:type_name -> dental.v1.ManualTransfer
+	29, // 13: dental.v1.CreatePaymentResponse.payment:type_name -> dental.v1.Payment
+	29, // 14: dental.v1.ListMyPaymentsResponse.payments:type_name -> dental.v1.Payment
+	29, // 15: dental.v1.CancelPaymentResponse.payment:type_name -> dental.v1.Payment
+	34, // 16: dental.v1.GetMyAiUsageRequest.month:type_name -> dental.v1.AiMonth
+	34, // 17: dental.v1.GetMyAiUsageResponse.month:type_name -> dental.v1.AiMonth
+	16, // 18: dental.v1.GetMyAiUsageResponse.by_clinic:type_name -> dental.v1.AiOwnerUsageGroup
+	16, // 19: dental.v1.GetMyAiUsageResponse.by_user:type_name -> dental.v1.AiOwnerUsageGroup
+	21, // 20: dental.v1.ListMyAiStatementsResponse.items:type_name -> dental.v1.AiOwnerStatementSummary
+	22, // 21: dental.v1.GetMyAiStatementResponse.statement:type_name -> dental.v1.AiOwnerStatement
+	34, // 22: dental.v1.AiOwnerStatementSummary.month:type_name -> dental.v1.AiMonth
+	35, // 23: dental.v1.AiOwnerStatementSummary.status:type_name -> dental.v1.AiStatementStatus
+	27, // 24: dental.v1.AiOwnerStatementSummary.finalized_at:type_name -> google.protobuf.Timestamp
+	27, // 25: dental.v1.AiOwnerStatementSummary.paid_at:type_name -> google.protobuf.Timestamp
+	21, // 26: dental.v1.AiOwnerStatement.summary:type_name -> dental.v1.AiOwnerStatementSummary
+	23, // 27: dental.v1.AiOwnerStatement.by_task:type_name -> dental.v1.AiOwnerStatementGroup
+	23, // 28: dental.v1.AiOwnerStatement.by_clinic:type_name -> dental.v1.AiOwnerStatementGroup
+	23, // 29: dental.v1.AiOwnerStatement.by_user:type_name -> dental.v1.AiOwnerStatementGroup
+	24, // 30: dental.v1.AiOwnerStatement.adjustments:type_name -> dental.v1.AiOwnerAdjustment
+	36, // 31: dental.v1.AiOwnerAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
+	34, // 32: dental.v1.AiOwnerAdjustment.from_month:type_name -> dental.v1.AiMonth
+	0,  // 33: dental.v1.BillingService.ListPlans:input_type -> dental.v1.BillingServiceListPlansRequest
+	3,  // 34: dental.v1.BillingService.GetBillingStatus:input_type -> dental.v1.GetBillingStatusRequest
+	6,  // 35: dental.v1.BillingService.QuotePayment:input_type -> dental.v1.QuotePaymentRequest
+	8,  // 36: dental.v1.BillingService.CreatePayment:input_type -> dental.v1.CreatePaymentRequest
+	10, // 37: dental.v1.BillingService.ListMyPayments:input_type -> dental.v1.ListMyPaymentsRequest
+	12, // 38: dental.v1.BillingService.CancelPayment:input_type -> dental.v1.CancelPaymentRequest
+	14, // 39: dental.v1.BillingService.GetMyAiUsage:input_type -> dental.v1.GetMyAiUsageRequest
+	17, // 40: dental.v1.BillingService.ListMyAiStatements:input_type -> dental.v1.ListMyAiStatementsRequest
+	19, // 41: dental.v1.BillingService.GetMyAiStatement:input_type -> dental.v1.GetMyAiStatementRequest
+	1,  // 42: dental.v1.BillingService.ListPlans:output_type -> dental.v1.BillingServiceListPlansResponse
+	4,  // 43: dental.v1.BillingService.GetBillingStatus:output_type -> dental.v1.GetBillingStatusResponse
+	7,  // 44: dental.v1.BillingService.QuotePayment:output_type -> dental.v1.QuotePaymentResponse
+	9,  // 45: dental.v1.BillingService.CreatePayment:output_type -> dental.v1.CreatePaymentResponse
+	11, // 46: dental.v1.BillingService.ListMyPayments:output_type -> dental.v1.ListMyPaymentsResponse
+	13, // 47: dental.v1.BillingService.CancelPayment:output_type -> dental.v1.CancelPaymentResponse
+	15, // 48: dental.v1.BillingService.GetMyAiUsage:output_type -> dental.v1.GetMyAiUsageResponse
+	18, // 49: dental.v1.BillingService.ListMyAiStatements:output_type -> dental.v1.ListMyAiStatementsResponse
+	20, // 50: dental.v1.BillingService.GetMyAiStatement:output_type -> dental.v1.GetMyAiStatementResponse
+	42, // [42:51] is the sub-list for method output_type
+	33, // [33:42] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_billing_proto_init() }
@@ -929,6 +1737,7 @@ func file_dental_v1_billing_proto_init() {
 	if File_dental_v1_billing_proto != nil {
 		return
 	}
+	file_dental_v1_ai_proto_init()
 	file_dental_v1_subscription_proto_init()
 	file_dental_v1_billing_proto_msgTypes[8].OneofWrappers = []any{
 		(*CreatePaymentRequest_Transfer)(nil),
@@ -939,7 +1748,7 @@ func file_dental_v1_billing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_billing_proto_rawDesc), len(file_dental_v1_billing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
