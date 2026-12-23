@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 122,
+    "version": 123,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1410,6 +1410,24 @@
     "ended": "Diese Unterhaltung ist beendet",
     "startNew": "Neue Unterhaltung beginnen",
     "offline": "Smart Tooth braucht Internet und Server. Frühere Gespräche können Sie weiter lesen, und der Rest der App funktioniert.",
+    "access": {
+      "on": "Für diese Praxis eingeschaltet",
+      "off": "Smart Tooth ist für diese Praxis ausgeschaltet.",
+      "offHint": "Lesen Sie vor dem Einschalten, welche Informationen die Praxis verlassen.",
+      "readAndTurnOn": "Lesen und einschalten",
+      "read": "Text lesen",
+      "accept": "Einverstanden, einschalten",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "turnOff": "Ausschalten",
+      "turnedOn": "Smart Tooth ist jetzt für diese Praxis eingeschaltet.",
+      "turnedOff": "Ausgeschaltet. Es werden keine neuen Anfragen gesendet.",
+      "offNotSure": "Der Server hat nicht geantwortet; vielleicht ist es noch eingeschaltet. Klicken Sie erneut auf „Ausschalten“.",
+      "notYet": "Smart Tooth ist für diese Praxis noch nicht verfügbar.",
+      "paused": "Wir haben es vorübergehend angehalten; es kann gerade nicht genutzt werden.",
+      "needsServer": "Der Zustand von Smart Tooth ist nicht bekannt. Um ihn zu sehen oder zu ändern, müssen Sie mit dem Server verbunden sein.",
+      "askOwner": "Smart Tooth ist für diese Praxis ausgeschaltet. Nur der Inhaber der Praxis kann es einschalten."
+    },
     "status": {
       "stopped": "Gestoppt. Bereits Erledigtes bleibt bestehen."
     },

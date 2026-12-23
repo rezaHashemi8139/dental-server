@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 122,
+    "version": 123,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1410,6 +1410,24 @@
     "ended": "This conversation has ended",
     "startNew": "Start a new conversation",
     "offline": "Smart Tooth needs the internet and the server. You can still read earlier conversations, and the rest of the app works.",
+    "access": {
+      "on": "On for this clinic",
+      "off": "Smart Tooth is off for this clinic.",
+      "offHint": "Before you turn it on, read what information leaves the clinic.",
+      "readAndTurnOn": "Read and turn on",
+      "read": "Read the text",
+      "accept": "I agree, turn it on",
+      "cancel": "Cancel",
+      "close": "Close",
+      "turnOff": "Turn off",
+      "turnedOn": "Smart Tooth is now on for this clinic.",
+      "turnedOff": "Turned off. No new requests are sent.",
+      "offNotSure": "The server did not answer; it may still be on. Press “Turn off” again.",
+      "notYet": "Smart Tooth is not available for this clinic yet.",
+      "paused": "We have paused it for now, so it cannot be used.",
+      "needsServer": "The state of Smart Tooth is not known. To see it or turn it on or off, you must be connected to the server.",
+      "askOwner": "Smart Tooth is off for this clinic. Only the clinic's owner can turn it on."
+    },
     "status": {
       "stopped": "Stopped. Anything already done stays done."
     },
