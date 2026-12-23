@@ -20,7 +20,7 @@ var (
 	schemaChange  = regexp.MustCompile(`(?m)^\s*(CREATE|DROP) (TABLE|VIEW|SEQUENCE) (\w+)`)
 	createTable   = regexp.MustCompile(`(?ms)^CREATE TABLE (ai_\w+) \((.*?)^\);`)
 	columnLine    = regexp.MustCompile(`(?m)^    ([a-z]\w*) +[a-z]`)
-	grantLine     = regexp.MustCompile(`(?s)^GRANT (.+?)\sON\s+(?:SEQUENCE |SCHEMA )?([\w\s,]+?)\s+TO (\w+)$`)
+	grantLine     = regexp.MustCompile(`(?s)^GRANT (.+?)\s+ON\s+(?:SEQUENCE |SCHEMA )?([\w\s,]+?)\s+TO (\w+)$`)
 	columnsOf     = regexp.MustCompile(`(?s)^UPDATE \((.+)\)$`)
 	appendTrigger = regexp.MustCompile(`BEFORE UPDATE OR DELETE ON (\w+)\s+FOR EACH ROW EXECUTE FUNCTION ai_append_only`)
 )
