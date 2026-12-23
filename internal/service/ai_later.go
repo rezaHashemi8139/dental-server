@@ -29,10 +29,6 @@ func (s *AdminService) ListAiExchangeRates(context.Context, *dentalv1.ListAiExch
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }
 
-func (s *AdminService) ResolveAiHeldCost(context.Context, *dentalv1.ResolveAiHeldCostRequest) (*dentalv1.ResolveAiHeldCostResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
 func (s *AdminService) GetAiSpendCheck(context.Context, *dentalv1.GetAiSpendCheckRequest) (*dentalv1.GetAiSpendCheckResponse, error) {
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }
@@ -46,57 +42,5 @@ func (s *AdminService) ListAiSpendChecks(context.Context, *dentalv1.ListAiSpendC
 }
 
 func (s *AdminService) ListAiAuditRecords(context.Context, *dentalv1.ListAiAuditRecordsRequest) (*dentalv1.ListAiAuditRecordsResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ListAiStatements(context.Context, *dentalv1.ListAiStatementsRequest) (*dentalv1.ListAiStatementsResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) GetAiStatement(context.Context, *dentalv1.GetAiStatementRequest) (*dentalv1.GetAiStatementResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) FinalizeAiStatement(context.Context, *dentalv1.FinalizeAiStatementRequest) (*dentalv1.FinalizeAiStatementResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) MarkAiStatementPaid(context.Context, *dentalv1.MarkAiStatementPaidRequest) (*dentalv1.MarkAiStatementPaidResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) VoidAiStatement(context.Context, *dentalv1.VoidAiStatementRequest) (*dentalv1.VoidAiStatementResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ReplaceAiStatement(context.Context, *dentalv1.ReplaceAiStatementRequest) (*dentalv1.ReplaceAiStatementResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) CreateAiAdjustment(context.Context, *dentalv1.CreateAiAdjustmentRequest) (*dentalv1.CreateAiAdjustmentResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) ListAiAdjustments(context.Context, *dentalv1.ListAiAdjustmentsRequest) (*dentalv1.ListAiAdjustmentsResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) GetAiStatementClinicCopy(context.Context, *dentalv1.GetAiStatementClinicCopyRequest) (*dentalv1.GetAiStatementClinicCopyResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *AdminService) LiftAiPaymentBlock(context.Context, *dentalv1.LiftAiPaymentBlockRequest) (*dentalv1.LiftAiPaymentBlockResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *BillingService) GetMyAiUsage(context.Context, *dentalv1.GetMyAiUsageRequest) (*dentalv1.GetMyAiUsageResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *BillingService) ListMyAiStatements(context.Context, *dentalv1.ListMyAiStatementsRequest) (*dentalv1.ListMyAiStatementsResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
-func (s *BillingService) GetMyAiStatement(context.Context, *dentalv1.GetMyAiStatementRequest) (*dentalv1.GetMyAiStatementResponse, error) {
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }

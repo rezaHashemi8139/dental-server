@@ -152,8 +152,8 @@ func aiPricingFrom(terms *dentalv1.AiPricingTerms) (p aiPricing, ok bool) {
 }
 
 // belowCost reports whether these terms can charge less than a call costs. models are the
-// enabled ones and rate is the rials per USD in force, "" for none: custom rates cannot be
-// compared then, and count as below cost.
+// enabled ones and rate is the rials per USD in force, "" for none. Without a model or a rate
+// there is nothing to compare custom rates with, and they count as below cost.
 func (p aiPricing) belowCost(models []*aiModel, rate string) bool {
 	switch p.mode {
 	case "markup":
@@ -161,7 +161,7 @@ func (p aiPricing) belowCost(models []*aiModel, rate string) bool {
 	case "multiplier":
 		return rat(p.multiplier).Cmp(big.NewRat(1, 1)) < 0
 	}
-	if rate == "" {
+	if rate == "" || len(models) == 0 {
 		return true
 	}
 	less := func(own, usd string) bool { return rat(own).Cmp(new(big.Rat).Mul(rat(usd), rat(rate))) < 0 }
@@ -230,6 +230,8 @@ type aiPricingAudit struct {
 	AudioPerMinute string `json:"audio_per_minute_rials,omitempty"`
 	Image          string `json:"image_rials,omitempty"`
 	BelowCost      bool   `json:"below_cost_confirmed,omitempty"`
+	// The scheduled version that never comes into force because of this one.
+	Cancels int64 `json:"cancels_version,omitempty"`
 }
 
 func (v *aiPricingVersion) auditRow(ownerName string) aiPricingAudit {
@@ -309,6 +311,9 @@ func (s *AdminService) saveAiPricing(ctx context.Context, next newAiPricing) (*d
 		}
 		row := saved.auditRow(ownerName)
 		row.BelowCost = belowCost
+		if scheduled != nil {
+			row.Cancels = scheduled.number
+		}
 		record.new, res = row, saved.message()
 		return record, nil
 	})
@@ -378,7 +383,8 @@ func (s *AdminService) DeleteAiOwnerPricing(ctx context.Context, req *dentalv1.D
 	return &dentalv1.DeleteAiOwnerPricingResponse{Version: version}, nil
 }
 
-// ListAiOwnerPricing lists the owners with an override: the one in force, else the one that is scheduled.
+// ListAiOwnerPricing lists the owners with an override: the one in force and what will replace
+// it, else the one that is scheduled.
 func (s *AdminService) ListAiOwnerPricing(ctx context.Context, req *dentalv1.ListAiOwnerPricingRequest) (*dentalv1.ListAiOwnerPricingResponse, error) {
 	from := `
 		FROM users u CROSS JOIN LATERAL (
@@ -388,8 +394,11 @@ func (s *AdminService) ListAiOwnerPricing(ctx context.Context, req *dentalv1.Lis
 				(SELECT * FROM live WHERE owner_user_id = u.id AND valid_from > $1 ORDER BY version_no DESC LIMIT 1)) x
 			WHERE mode <> 'inherit' ORDER BY valid_from LIMIT 1) v
 		WHERE ($2 = '' OR ` + ownerMatchesSQL("$2") + `)`
-	args := []any{s.d.Now(), searchText(req.GetQuery())}
+	now := s.d.Now()
+	args := []any{now, searchText(req.GetQuery())}
 	res := &dentalv1.ListAiOwnerPricingResponse{}
+	inForce := map[pgtype.UUID]*dentalv1.AiOwnerPricing{}
+	var owners []pgtype.UUID
 	var total int64
 	if err := s.d.DB.QueryRow(ctx, liveAiPricing+` SELECT count(*)`+from, args...).Scan(&total); err != nil {
 		return nil, internal(err)
@@ -405,7 +414,21 @@ func (s *AdminService) ListAiOwnerPricing(ctx context.Context, req *dentalv1.Lis
 		v, item := new(aiPricingVersion), new(dentalv1.AiOwnerPricing)
 		err := row.Scan(append([]any{&item.OwnerName}, v.fields()...)...)
 		item.OwnerId, item.Version = uuidBytes(v.ownerID), v.message()
+		if !v.validFrom.After(now) {
+			inForce[v.ownerID], owners = item, append(owners, v.ownerID)
+		}
 		return item, err
+	}); err != nil {
+		return nil, internal(err)
+	}
+	if rows, err = s.d.DB.Query(ctx, liveAiPricing+` SELECT `+aiPricingFields+` FROM live v
+		WHERE v.owner_user_id = ANY ($1::uuid[]) AND v.valid_from > $2 ORDER BY v.version_no`, owners, now); err != nil {
+		return nil, internal(err)
+	}
+	v := new(aiPricingVersion)
+	if _, err := pgx.ForEachRow(rows, v.fields(), func() error {
+		inForce[v.ownerID].Scheduled = v.message()
+		return nil
 	}); err != nil {
 		return nil, internal(err)
 	}

@@ -292,7 +292,7 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provid
 			return refuse(reason)
 		}
 		turn.maxToolCalls = standing.limits.TurnMaxToolCalls
-		call.requestID, call.ownerID, call.reservedAt = requestID, standing.ownerID, now
+		call.requestID = requestID
 
 		// The two counters decide, also between calls at the same moment. Always in this order: owner, day.
 		month, day := billingMonth(now), billingDay(now)
@@ -381,18 +381,12 @@ func (s *dbTurnStore) settle(ctx context.Context, call *aiCall, r callResult, no
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		if cost, charge := overrun(call, r); cost.Sign() > 0 || charge.Sign() > 0 {
+		if r.costRials.Cmp(call.reservedCost) > 0 || r.chargeRials.Cmp(call.reservedCharge) > 0 {
 			slog.Error("AI call cost more than its worst case", "call", call.id, "model", call.model.Key)
-			if _, err := tx.Exec(ctx, `
-				UPDATE ai_owner_month_spend SET reserved_charge_rials = reserved_charge_rials + $3::numeric, updated_at = $4
-				WHERE owner_user_id = $1 AND period_start = $2`, call.ownerID, billingMonth(call.reservedAt), charge.FloatString(6), now); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(ctx, `
-				UPDATE ai_daily_spend SET reserved_cost_rials = reserved_cost_rials + $2::numeric, updated_at = $3 WHERE day = $1::date`,
-				billingDay(call.reservedAt), cost.FloatString(6), now); err != nil {
-				return err
-			}
+		}
+		// From here on what it cost counts, not its worst case.
+		if _, err := billCall(ctx, tx, call.id, now); err != nil {
+			return err
 		}
 		if r.requestID == "" {
 			return nil

@@ -105,13 +105,16 @@ func aiLimitsMessage(ctx context.Context, q querier, now time.Time) (*dentalv1.A
 	var l aiLimitsRow
 	var sw aiSwitch
 	var updatedAt time.Time
-	var rateSet, pricingSet bool
+	var rateSet bool
 	err := q.QueryRow(ctx, `
 		SELECT ai_enabled, ai_switched_by, ai_switched_at, updated_at,
-			EXISTS (SELECT 1 FROM ai_exchange_rates WHERE valid_from <= $1),
-			EXISTS (SELECT 1 FROM ai_pricing_versions WHERE owner_user_id IS NULL AND valid_from <= $1), `+aiLimitsFields+`
+			EXISTS (SELECT 1 FROM ai_exchange_rates WHERE valid_from <= $1), `+aiLimitsFields+`
 		FROM ai_settings`, now).
-		Scan(append([]any{&sw.enabled, &sw.by, &sw.at, &updatedAt, &rateSet, &pricingSet}, l.fields()...)...)
+		Scan(append([]any{&sw.enabled, &sw.by, &sw.at, &updatedAt, &rateSet}, l.fields()...)...)
+	if err != nil {
+		return nil, err
+	}
+	global, err := aiPricingFor(ctx, q, pgtype.UUID{}, now)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +128,7 @@ func aiLimitsMessage(ctx context.Context, q querier, now time.Time) (*dentalv1.A
 		SpendAlarmMarginRials: l.SpendAlarmMarginRials, BalanceFloorRials: l.BalanceFloorRials,
 		UnexplainedSpendTripRials: l.UnexplainedSpendTripRials, SpendCheckIntervalMinutes: uint32(l.SpendCheckIntervalMinutes),
 		ProviderRateBandPercent: uint32(l.ProviderRateBandPercent), MinStatementRials: l.MinStatementRials,
-		Missing: aiMissing(l, rateSet, pricingSet), AiSwitchedAt: optionalTimestamp(sw.at),
+		Missing: aiMissing(l, rateSet, global != nil), AiSwitchedAt: optionalTimestamp(sw.at),
 	}
 	switch sw.by.String {
 	case "admin":

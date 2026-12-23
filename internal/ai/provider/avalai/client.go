@@ -51,6 +51,7 @@ type Client struct {
 	key     secure.Secret
 	allowed func(context.Context) bool
 	http    *http.Client
+	account *accountLimit
 }
 
 var _ provider.Provider = (*Client)(nil)
@@ -67,7 +68,7 @@ func New(baseURL string, key secure.Secret, allowed func(context.Context) bool) 
 
 func newClient(baseURL string, key secure.Secret, allowed func(context.Context) bool, dial func(context.Context, string, string) (net.Conn, error)) *Client {
 	return &Client{
-		baseURL: baseURL, key: key, allowed: allowed,
+		baseURL: baseURL, key: key, allowed: allowed, account: &accountLimit{now: time.Now},
 		http: &http.Client{
 			// A redirect is an answer like any other, and not a good one: see categoryOf.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

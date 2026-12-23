@@ -37,8 +37,8 @@ type aiStanding struct {
 	rateID, pricingID pgtype.UUID
 	rate              string
 	pricing           aiPricing
-	// Charges of the month and cost of the day so far, with the worst case of every call
-	// whose exact cost is not known.
+	// Charges of the month and cost of the day so far, with the worst case of every call that
+	// is still running.
 	monthUsed, dayUsed string
 }
 
@@ -144,16 +144,26 @@ func loadAiStanding(ctx context.Context, q querier, clinicID pgtype.UUID, now ti
 	return s, nil
 }
 
-// GetAssistantAccess tells everyone whether the assistant can be used, and only that: the
-// owner's figures of the month stay 0 until statements are built, and there is no disclosure
-// text to show before one is approved.
+// GetAssistantAccess tells everyone whether the assistant can be used, and the owner what the
+// month costs so far. There is no disclosure text to show before one is approved.
 func (s *AssistantService) GetAssistantAccess(ctx context.Context, _ *dentalv1.GetAssistantAccessRequest) (*dentalv1.GetAssistantAccessResponse, error) {
-	standing, err := loadAiStanding(ctx, s.d.DB, sessionFrom(ctx).ClinicID, s.d.Now())
+	d, now := s.d.DB, s.d.Now()
+	standing, err := loadAiStanding(ctx, d, sessionFrom(ctx).ClinicID, now)
 	if err != nil {
 		return nil, internal(err)
 	}
 	reason := standing.refusal(pgtype.UUID{})
-	return &dentalv1.GetAssistantAccessResponse{Available: reason == "", Reason: reason, ClinicEnabled: standing.clinicOptIn}, nil
+	res := &dentalv1.GetAssistantAccessResponse{Available: reason == "", Reason: reason, ClinicEnabled: standing.clinicOptIn}
+	if s := sessionFrom(ctx); s.IsOwner {
+		lines, err := ownerMonthLines(ctx, d, s.UserID, billingMonth(now))
+		if err != nil {
+			return nil, internal(err)
+		}
+		if res.MonthChargeRials, res.MonthlyBudgetRials, res.BudgetUsedPercent, err = ownerBudgetUse(ctx, d, s.UserID, lines); err != nil {
+			return nil, internal(err)
+		}
+	}
+	return res, nil
 }
 
 // aiClinicSwitch is the clinic's opt-in as in the audit.

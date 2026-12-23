@@ -62,7 +62,7 @@ func (s *AssistantService) step(ctx context.Context, turn *storedTurn, state *tu
 
 // paidCall is the only code that sends a paid request. It reserves the worst case first, in
 // one transaction with every check (turnStore.reserve), sends exactly one request, never
-// again, and records what came of it. The reservation stays counted until exact costs exist.
+// again, and records what came of it.
 //
 // reason is why the turn ends; err is a problem of this server.
 func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (reply provider.ChatReply, reason string, err error) {
@@ -182,9 +182,6 @@ type aiCall struct {
 	rate        *big.Rat // rials per USD, set by an administrator
 	// Worst case.
 	reservedCost, reservedCharge *big.Rat
-	// Whose month and which day they are counted in.
-	ownerID    pgtype.UUID
-	reservedAt time.Time
 }
 
 // planCall decides whether the next call of a turn may be made, with which model, and what
@@ -235,18 +232,6 @@ type callResult struct {
 	costUSD       *big.Rat
 	costRials     *big.Rat
 	chargeRials   *big.Rat
-}
-
-// overrun is what a call cost above its worst case, because the model did not keep its limit;
-// 0 as a rule. The caps count it too.
-func overrun(call *aiCall, r callResult) (cost, charge *big.Rat) {
-	above := func(value, reserved *big.Rat) *big.Rat {
-		if value.Cmp(reserved) <= 0 {
-			return new(big.Rat)
-		}
-		return roundUp(new(big.Rat).Sub(value, reserved))
-	}
-	return above(r.costRials, call.reservedCost), above(r.chargeRials, call.reservedCharge)
 }
 
 // callResultOf estimates the cost from the usage. Where the provider may have done the work

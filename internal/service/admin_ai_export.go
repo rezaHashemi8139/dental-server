@@ -22,13 +22,17 @@ const reasonAiExportTooLarge = "ai_export_too_large"
 const maxAiExportRows = 100_000
 
 // csvText makes a text cell harmless: a spreadsheet would run one that starts like a formula.
-// For texts only; a number of ours may start with a minus sign.
+// Where the list separator is a semicolon, one in the text would start another cell. For texts
+// only; a number of ours may start with a minus sign.
 func csvText(text string) string {
-	if text != "" && strings.ContainsRune("=+-@\t\r", rune(text[0])) {
+	text = csvSeparators.Replace(text)
+	if start := strings.TrimLeft(text, " "); start != "" && strings.ContainsRune("=+-@", rune(start[0])) {
 		return "'" + text
 	}
 	return text
 }
+
+var csvSeparators = strings.NewReplacer(";", " ", "\t", " ", "\r", " ", "\n", " ")
 
 // csvBOM tells spreadsheets that the file is UTF-8.
 const csvBOM = "\ufeff"

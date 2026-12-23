@@ -30,7 +30,7 @@ func (d *Deps) clocksAgree(ctx context.Context, q querier) (bool, error) {
 // GetAiDashboard shows one month, and what needs an administrator's attention now.
 func (s *AdminService) GetAiDashboard(ctx context.Context, req *dentalv1.GetAiDashboardRequest) (*dentalv1.GetAiDashboardResponse, error) {
 	filter, ok := aiUsageFilterFrom(&dentalv1.AiUsageFilter{Month: req.GetMonth()})
-	if !ok || req.GetMonth() == nil {
+	if !ok {
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
 	res := &dentalv1.GetAiDashboardResponse{}

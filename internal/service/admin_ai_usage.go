@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -59,10 +60,12 @@ var aiTurnOutcomes = map[string]dentalv1.AiTurnOutcome{
 
 // aiUsageFrom is what every query of this file selects from: the finished calls c with
 // their turn t, model m and stored exact cost x (none until the provider's figures arrive).
+// A call always has a turn and a model; LEFT, because then a query that asks for nothing of
+// them does not read them.
 const aiUsageFrom = `
 	FROM ai_provider_calls c
-	JOIN ai_turns t ON t.id = c.turn_id
-	JOIN ai_models m ON m.id = c.model_id
+	LEFT JOIN ai_turns t ON t.id = c.turn_id
+	LEFT JOIN ai_models m ON m.id = c.model_id
 	LEFT JOIN ai_provider_costs x ON x.provider_call_id = c.id
 	WHERE c.status <> 'in_flight'`
 
@@ -80,8 +83,9 @@ func (f *aiUsageFilter) add(name, condition string, value any, shown string) {
 	f.shown[name] = shown
 }
 
-// aiUsageFilterFrom reads a filter. ok is false for a month together with a range, and for a
-// range that ends before it begins.
+// aiUsageFilterFrom reads a filter. ok is false without a period, because such a report reads
+// every call there ever was; for a month together with a range; and for a range that ends
+// before it begins.
 func aiUsageFilterFrom(in *dentalv1.AiUsageFilter) (f *aiUsageFilter, ok bool) {
 	f = &aiUsageFilter{shown: map[string]string{}}
 	from, to := in.GetFrom(), in.GetTo()
@@ -94,7 +98,7 @@ func aiUsageFilterFrom(in *dentalv1.AiUsageFilter) (f *aiUsageFilter, ok bool) {
 		f.add("month", "c.created_at >= $%d", start, f.period)
 		f.add("month", "c.created_at < $%d", end, f.period)
 	}
-	if from != nil && to != nil && !from.AsTime().Before(to.AsTime()) {
+	if in.GetMonth() == nil && (from == nil || to == nil || !from.AsTime().Before(to.AsTime())) {
 		return nil, false
 	}
 	for _, bound := range []struct {
@@ -307,26 +311,17 @@ func addAiHeldCosts(ctx context.Context, q querier, records []*dentalv1.AiUsageR
 	version := new(aiPricingVersion)
 	_, err = pgx.ForEachRow(rows, append([]any{&id, &reasons, &cost, &rate, &source, &adminRate}, version.fields()...), func() error {
 		r := held[id]
-		h := &dentalv1.AiHeldCost{CostRialsDec: decimalText(rat(cost), 6), ChargeRialsDec: "0", ExchangeRateDec: rate,
+		h := &dentalv1.AiHeldCost{CostRialsDec: decimalText(rat(cost), 6), ExchangeRateDec: rate,
 			ExchangeRateSource: aiRateSource(source), AdminRateDec: adminRate, CanAccept: true}
 		for _, reason := range reasons {
 			h.Reasons = append(h.Reasons, aiHoldReasons[reason])
 			h.CanAccept = h.CanAccept && reason != "negative"
 		}
-		if r.GetSucceeded() {
-			charge, _ := version.pricing.charge(rat(cost), aiRecordUse(r))
-			h.ChargeRialsDec = decimalText(charge, 6)
-		}
+		h.ChargeRialsDec = decimalText(version.pricing.exactCharge(rat(cost), r.GetSucceeded(), r.GetChargeRialsDec()), 6)
 		r.Held = h
 		return nil
 	})
 	return err
-}
-
-func aiRecordUse(r *dentalv1.AiUsageRecord) aiUse {
-	t := r.GetTokens()
-	return aiUse{input: int64(t.GetInput()), cached: int64(t.GetCachedInput()), output: int64(t.GetOutput()),
-		audioSeconds: int64(r.GetAudioSeconds()), images: int64(r.GetImages())}
 }
 
 func (s *AdminService) ListAiUsage(ctx context.Context, req *dentalv1.ListAiUsageRequest) (*dentalv1.ListAiUsageResponse, error) {
@@ -443,10 +438,12 @@ func aiPercentOf(amount string, budget int64) uint32 {
 	return uint32(whole.Int64())
 }
 
-// wholeRials rounds an amount half up.
+// wholeRials rounds an amount as PostgreSQL's round() does: a half away from zero. The database
+// checks the totals of a statement with it.
 func wholeRials(amount *big.Rat) int64 {
-	doubled := new(big.Rat).Add(new(big.Rat).Add(amount, amount), big.NewRat(1, 1)) // floor((2a + 1) / 2)
-	return new(big.Int).Div(doubled.Num(), new(big.Int).Mul(doubled.Denom(), big.NewInt(2))).Int64()
+	text := amount.FloatString(0)
+	whole, _ := strconv.ParseInt(text, 10, 64)
+	return whole
 }
 
 // addAiOwnerMonth fills in what an owner used this month, his price and his credits.

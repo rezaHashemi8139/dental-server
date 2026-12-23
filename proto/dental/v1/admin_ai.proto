@@ -1145,7 +1145,11 @@ message ListAiOwnerPricingResponse {
 message AiOwnerPricing {
   bytes owner_id = 1;
   string owner_name = 2;
+  // the price in force, or the scheduled one when none is in force
   AiPricingVersion version = 3;
+  // Set only beside a price in force: what will replace it (terms unset = the override ends then). A new save
+  // for the owner cancels it.
+  AiPricingVersion scheduled = 4;
 }
 
 message SetAiOwnerPricingRequest {
@@ -1192,11 +1196,15 @@ message AiStatementSummary {
 
 message AiStatementGroup {
   bytes id = 1;
+  // Readable text, never a code: the model's, clinic's, device's or user's name as it was, or empty when there
+  // was none.
   string label = 2;
   string charge_rials_dec = 3;
   uint32 calls = 4;
   string provider_cost_rials_dec = 5;
   string margin_rials_dec = 6;
+  // by_model_task only: the client words it beside the label
+  AiTaskType task = 7;
 }
 
 // amount_rials is signed in every message that returns it: above 0 = the owner owes more, below 0 = less. (In
@@ -1244,6 +1252,10 @@ message AiStatement {
   uint32 failed_lines = 20;
   // moved to the next statement as a negative CARRY_OVER
   int64 unused_credit_rials = 21;
+  // PAID only: the bank's or gateway's number that the admin gave. Admins only, never in the clinic copy.
+  string payment_reference = 22;
+  // VOID only. Admins only, never in the clinic copy.
+  string void_reason = 23;
 }
 
 // Rounding, one Go function for every statement message (deterministic, ties by line order):

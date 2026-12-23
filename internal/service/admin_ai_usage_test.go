@@ -30,7 +30,10 @@ func TestAiUsageFilter(t *testing.T) {
 	for name, wrong := range map[string]*dentalv1.AiUsageFilter{
 		"month and range": {Month: month, From: moment("2026-12-01T00:00:00Z")},
 		"empty range":     {From: moment("2026-12-01T00:00:00Z"), To: moment("2026-12-01T00:00:00Z")},
-		"no such time":    {From: &timestamppb.Timestamp{Nanos: -1}},
+		"no such time":    {From: &timestamppb.Timestamp{Nanos: -1}, To: moment("2026-12-01T00:00:00Z")},
+		"no period":       {OwnerId: bytes.Repeat([]byte{7}, 16)},
+		"no end":          {From: moment("2026-12-01T00:00:00Z")},
+		"no beginning":    {To: moment("2026-12-01T00:00:00Z")},
 	} {
 		if _, ok := aiUsageFilterFrom(wrong); ok {
 			t.Errorf("%s: accepted", name)
@@ -44,9 +47,6 @@ func TestAiUsageFilter(t *testing.T) {
 		all.shown["task"] != "vision" || all.shown["turn_status"] != "open" || all.shown["cost_status"] != "held" {
 		t.Errorf("filter = %+v, %v", all, ok)
 	}
-	if none, ok := aiUsageFilterFrom(&dentalv1.AiUsageFilter{}); !ok || none.where != "" || len(none.args) != 0 {
-		t.Errorf("empty filter = %+v, %v", none, ok)
-	}
 }
 
 func TestPercentAndRounding(t *testing.T) {
@@ -59,7 +59,7 @@ func TestPercentAndRounding(t *testing.T) {
 			t.Errorf("%s of %d: %d %%, want %d", test.amount, test.budget, got, test.want)
 		}
 	}
-	for in, want := range map[string]int64{"0": 0, "0.499999": 0, "0.5": 1, "2.5": 3, "-0.5": 0, "-0.500001": -1, "-3": -3} {
+	for in, want := range map[string]int64{"0": 0, "0.499999": 0, "0.5": 1, "2.5": 3, "-0.5": -1, "-0.499999": 0, "-2.5": -3, "-3": -3} {
 		if got := wholeRials(rat(in)); got != want {
 			t.Errorf("wholeRials(%s) = %d, want %d", in, got, want)
 		}
@@ -67,7 +67,8 @@ func TestPercentAndRounding(t *testing.T) {
 }
 
 func TestCSVCells(t *testing.T) {
-	for in, want := range map[string]string{"": "", "Ali": "Ali", "=1+1": "'=1+1", "+1": "'+1", "-1": "'-1", "@a": "'@a", "\tx": "'\tx", "\rx": "'\rx", "a=1": "a=1", "کلینیک": "کلینیک"} {
+	for in, want := range map[string]string{"": "", "Ali": "Ali", "=1+1": "'=1+1", "+1": "'+1", "-1": "'-1", "@a": "'@a", "\t=1": "' =1", "a\r\nb\tc": "a  b c", "a=1": "a=1",
+		"x;=HYPERLINK(1)": "x =HYPERLINK(1)", ";=1": "' =1", "کلینیک": "کلینیک"} {
 		if got := csvText(in); got != want {
 			t.Errorf("csvText(%q) = %q, want %q", in, got, want)
 		}
@@ -95,7 +96,10 @@ type aiSeed struct {
 	usd, cost, charge  string
 	turnStatus         string // completed
 	turnFailure        string
-	exactUSD, heldText string // stored exact cost, paid from dollar credit; reasons why it is held
+	exactUSD, heldText string      // stored exact cost, paid from dollar credit; reasons why it is held
+	pricing            string      // mode of the version; the oldest one
+	noUsage            bool        // the reply had no token counts
+	account            pgtype.UUID // the owner's account, if owner is not one of its own
 }
 
 // seedAiCall stores a turn with one call, as the assistant would, and returns the call's id.
@@ -108,6 +112,9 @@ func (e *assistantDB) seedAiCall(s aiSeed) pgtype.UUID {
 		return value
 	}
 	owner, conversation := aiTestID(s.owner), randomUUID()
+	if s.account.Valid {
+		owner = s.account
+	}
 	e.exec(`INSERT INTO ai_conversations (id, installation_id, user_id, created_at, last_turn_at) VALUES ($1, $2, $3, $4, $4)`, conversation, aiTestID(s.owner+1), aiTestID(s.owner+2), s.at)
 	var id pgtype.UUID
 	err := e.deps.DB.QueryRow(context.Background(), `
@@ -123,24 +130,28 @@ func (e *assistantDB) seedAiCall(s aiSeed) pgtype.UUID {
 			reserved_charge_rials, status, error_category, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens, total_tokens, est_cost_usd, est_cost_rials,
 			cost_status, cost_rials, charge_rials, rials_per_usd, rate_source, created_at, completed_at)
 		SELECT turn.id, 1, $2, $3, $4, $5, $6, 'avalai', m.id, $11, 'chat', '{"stage":"answer","reason":"fixed","candidates":2,"estimated_cost_usd":"0.0050"}',
-			gen_random_uuid(), 'seed-' || turn.id, 2048, p.id, (SELECT id FROM ai_exchange_rates ORDER BY valid_from LIMIT 1), (SELECT id FROM ai_pricing_versions ORDER BY version_no LIMIT 1),
-			1000, 1200, $12, CASE WHEN $12 = 'failed' THEN 'timeout' END, 1000, 200, 100, 40, 1100, $13::numeric, $14::numeric, $15, $14::numeric, $16::numeric,
+			gen_random_uuid(), 'seed-' || turn.id, 2048, m.price, (SELECT id FROM ai_exchange_rates ORDER BY valid_from LIMIT 1), (SELECT id FROM ai_pricing_versions WHERE $17 IN ('', mode) ORDER BY version_no LIMIT 1),
+			1000, 1200, $12, CASE WHEN $12 = 'failed' THEN 'timeout' END, 1000 * u.n, 200 * u.n, 100 * u.n, 40 * u.n, 1100 * u.n, $13::numeric, $14::numeric, $15, $14::numeric, $16::numeric,
 			(SELECT rials_per_usd FROM ai_exchange_rates ORDER BY valid_from LIMIT 1), 'admin', $10::timestamptz, $10::timestamptz
-		FROM turn, ai_models m JOIN ai_model_prices p ON p.model_id = m.id
+		FROM turn, (SELECT CASE WHEN NOT $18::boolean THEN 1 END AS n) u,
+			(SELECT m.id, p.id AS price FROM ai_models m JOIN ai_model_prices p ON p.model_id = m.id ORDER BY m.id, p.valid_from LIMIT 1) m
 		RETURNING id`,
 		conversation, owner, aiTestID(s.owner+3), aiTestID(s.owner+4), aiTestID(s.owner+1), aiTestID(s.owner+2), s.ownerName,
 		or(s.turnStatus, turnCompleted), s.turnFailure, s.at, or(s.task, taskAssistantText), or(s.status, "succeeded"), or(s.usd, "0.00015"), s.cost,
-		or(s.costStatus, "estimated"), s.charge).Scan(&id)
+		or(s.costStatus, "estimated"), s.charge, s.pricing, s.noUsage).Scan(&id)
 	if err != nil {
 		e.t.Fatal(err)
 	}
 	if s.exactUSD != "" {
-		reasons := []string{}
+		reasons, source := []string{}, "credit"
 		if s.heldText != "" {
 			reasons = strings.Split(s.heldText, ",")
 		}
+		if slices.Contains(reasons, "unknown_source") {
+			source = "voucher"
+		}
 		e.exec(`INSERT INTO ai_provider_costs (provider_call_id, amount_usd, currency, paid_irt, paid_grant_irt, paid_source, rate_source, rials_per_usd, cost_rials, hold_reasons, fetched_at)
-			SELECT id, $2::numeric, 'UNIT', 0, 0, 'credit', 'admin', rials_per_usd, round($2::numeric * rials_per_usd, 6), $3, now() FROM ai_provider_calls WHERE id = $1`, id, s.exactUSD, reasons)
+			SELECT id, $2::numeric, 'UNIT', 0, 0, $4, 'admin', rials_per_usd, round($2::numeric * rials_per_usd, 6), $3, now() FROM ai_provider_calls WHERE id = $1`, id, s.exactUSD, reasons, source)
 	}
 	return id
 }
@@ -149,11 +160,6 @@ func (e *assistantDB) seedAiCall(s aiSeed) pgtype.UUID {
 func (e *assistantDB) usageAdmin() dentalv1connect.AdminServiceClient {
 	e.deps.AdminSessionTTL = 100_000 * time.Hour
 	return e.admin(e.newAdmin("root"))
-}
-
-func persianMonthMessage(at time.Time) *dentalv1.AiMonth {
-	year, month, _ := persianMonth(at)
-	return &dentalv1.AiMonth{Year: uint32(year), Month: uint32(month)}
 }
 
 // A real turn of two calls, as the administrators see it.
@@ -165,7 +171,7 @@ func TestAiUsageOfTurn(t *testing.T) {
 		t.Fatalf("turn = %v", done)
 	}
 	admin := e.usageAdmin()
-	list, err := admin.ListAiUsage(ctx, &dentalv1.ListAiUsageRequest{Filter: &dentalv1.AiUsageFilter{Month: persianMonthMessage(time.Now())}})
+	list, err := admin.ListAiUsage(ctx, &dentalv1.ListAiUsageRequest{Filter: &dentalv1.AiUsageFilter{Month: aiMonthOf(time.Now())}})
 	if err != nil || len(list.GetItems()) != 2 || list.GetTotalCount() != 2 || list.GetTotals().GetTurns() != 1 {
 		t.Fatalf("list = %v, %v", list, err)
 	}
@@ -263,7 +269,7 @@ func TestAiUsageReports(t *testing.T) {
 		"failed turns": {&dentalv1.AiUsageFilter{Month: month, TurnOutcome: dentalv1.AiTurnOutcome_AI_TURN_OUTCOME_FAILED}, 1},
 		"held":         {&dentalv1.AiUsageFilter{Month: month, CostStatus: dentalv1.AiCostStatus_AI_COST_STATUS_HELD}, 1},
 		"range":        {&dentalv1.AiUsageFilter{From: timestamppb.New(at), To: timestamppb.New(at.Add(time.Hour))}, 2},
-		"everything":   {&dentalv1.AiUsageFilter{}, 7},
+		"all of it":    {&dentalv1.AiUsageFilter{From: timestamppb.New(start.Add(-time.Hour)), To: timestamppb.New(end.Add(time.Hour))}, 7},
 	} {
 		if got := list(test.filter); got.GetTotalCount() != test.want || got.GetTotals().GetCalls() != test.want || len(got.GetItems()) != int(test.want) {
 			t.Errorf("%s: %d calls, want %d", name, got.GetTotalCount(), test.want)
@@ -340,7 +346,7 @@ func TestAiDashboard(t *testing.T) {
 	now := time.Now()
 	get := func() (*dentalv1.GetAiDashboardResponse, map[dentalv1.AiAlertKind]uint32) {
 		t.Helper()
-		res, err := admin.GetAiDashboard(ctx, &dentalv1.GetAiDashboardRequest{Month: persianMonthMessage(now)})
+		res, err := admin.GetAiDashboard(ctx, &dentalv1.GetAiDashboardRequest{Month: aiMonthOf(now)})
 		if err != nil {
 			t.Fatal(err)
 		}

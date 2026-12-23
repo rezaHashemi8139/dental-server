@@ -7670,10 +7670,14 @@ func (x *ListAiOwnerPricingResponse) GetTotalCount() uint32 {
 }
 
 type AiOwnerPricing struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OwnerId       []byte                 `protobuf:"bytes,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	OwnerName     string                 `protobuf:"bytes,2,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
-	Version       *AiPricingVersion      `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	OwnerId   []byte                 `protobuf:"bytes,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	OwnerName string                 `protobuf:"bytes,2,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	// the price in force, or the scheduled one when none is in force
+	Version *AiPricingVersion `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	// Set only beside a price in force: what will replace it (terms unset = the override ends then). A new save
+	// for the owner cancels it.
+	Scheduled     *AiPricingVersion `protobuf:"bytes,4,opt,name=scheduled,proto3" json:"scheduled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7725,6 +7729,13 @@ func (x *AiOwnerPricing) GetOwnerName() string {
 func (x *AiOwnerPricing) GetVersion() *AiPricingVersion {
 	if x != nil {
 		return x.Version
+	}
+	return nil
+}
+
+func (x *AiOwnerPricing) GetScheduled() *AiPricingVersion {
+	if x != nil {
+		return x.Scheduled
 	}
 	return nil
 }
@@ -8062,15 +8073,19 @@ func (x *AiStatementSummary) GetPaidAt() *timestamppb.Timestamp {
 }
 
 type AiStatementGroup struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	Id                   []byte                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Label                string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
-	ChargeRialsDec       string                 `protobuf:"bytes,3,opt,name=charge_rials_dec,json=chargeRialsDec,proto3" json:"charge_rials_dec,omitempty"`
-	Calls                uint32                 `protobuf:"varint,4,opt,name=calls,proto3" json:"calls,omitempty"`
-	ProviderCostRialsDec string                 `protobuf:"bytes,5,opt,name=provider_cost_rials_dec,json=providerCostRialsDec,proto3" json:"provider_cost_rials_dec,omitempty"`
-	MarginRialsDec       string                 `protobuf:"bytes,6,opt,name=margin_rials_dec,json=marginRialsDec,proto3" json:"margin_rials_dec,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    []byte                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Readable text, never a code: the model's, clinic's, device's or user's name as it was, or empty when there
+	// was none.
+	Label                string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	ChargeRialsDec       string `protobuf:"bytes,3,opt,name=charge_rials_dec,json=chargeRialsDec,proto3" json:"charge_rials_dec,omitempty"`
+	Calls                uint32 `protobuf:"varint,4,opt,name=calls,proto3" json:"calls,omitempty"`
+	ProviderCostRialsDec string `protobuf:"bytes,5,opt,name=provider_cost_rials_dec,json=providerCostRialsDec,proto3" json:"provider_cost_rials_dec,omitempty"`
+	MarginRialsDec       string `protobuf:"bytes,6,opt,name=margin_rials_dec,json=marginRialsDec,proto3" json:"margin_rials_dec,omitempty"`
+	// by_model_task only: the client words it beside the label
+	Task          AiTaskType `protobuf:"varint,7,opt,name=task,proto3,enum=dental.v1.AiTaskType" json:"task,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AiStatementGroup) Reset() {
@@ -8143,6 +8158,13 @@ func (x *AiStatementGroup) GetMarginRialsDec() string {
 		return x.MarginRialsDec
 	}
 	return ""
+}
+
+func (x *AiStatementGroup) GetTask() AiTaskType {
+	if x != nil {
+		return x.Task
+	}
+	return AiTaskType_AI_TASK_TYPE_UNSPECIFIED
 }
 
 // amount_rials is signed in every message that returns it: above 0 = the owner owes more, below 0 = less. (In
@@ -8280,8 +8302,12 @@ type AiStatement struct {
 	FailedLines uint32 `protobuf:"varint,20,opt,name=failed_lines,json=failedLines,proto3" json:"failed_lines,omitempty"`
 	// moved to the next statement as a negative CARRY_OVER
 	UnusedCreditRials int64 `protobuf:"varint,21,opt,name=unused_credit_rials,json=unusedCreditRials,proto3" json:"unused_credit_rials,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// PAID only: the bank's or gateway's number that the admin gave. Admins only, never in the clinic copy.
+	PaymentReference string `protobuf:"bytes,22,opt,name=payment_reference,json=paymentReference,proto3" json:"payment_reference,omitempty"`
+	// VOID only. Admins only, never in the clinic copy.
+	VoidReason    string `protobuf:"bytes,23,opt,name=void_reason,json=voidReason,proto3" json:"void_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AiStatement) Reset() {
@@ -8459,6 +8485,20 @@ func (x *AiStatement) GetUnusedCreditRials() int64 {
 		return x.UnusedCreditRials
 	}
 	return 0
+}
+
+func (x *AiStatement) GetPaymentReference() string {
+	if x != nil {
+		return x.PaymentReference
+	}
+	return ""
+}
+
+func (x *AiStatement) GetVoidReason() string {
+	if x != nil {
+		return x.VoidReason
+	}
+	return ""
 }
 
 // Rounding, one Go function for every statement message (deterministic, ties by line order):
@@ -10452,12 +10492,13 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x1aListAiOwnerPricingResponse\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.dental.v1.AiOwnerPricingR\x05items\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\rR\n" +
-	"totalCount\"\x81\x01\n" +
+	"totalCount\"\xbc\x01\n" +
 	"\x0eAiOwnerPricing\x12\x19\n" +
 	"\bowner_id\x18\x01 \x01(\fR\aownerId\x12\x1d\n" +
 	"\n" +
 	"owner_name\x18\x02 \x01(\tR\townerName\x125\n" +
-	"\aversion\x18\x03 \x01(\v2\x1b.dental.v1.AiPricingVersionR\aversion\"\x88\x02\n" +
+	"\aversion\x18\x03 \x01(\v2\x1b.dental.v1.AiPricingVersionR\aversion\x129\n" +
+	"\tscheduled\x18\x04 \x01(\v2\x1b.dental.v1.AiPricingVersionR\tscheduled\"\x88\x02\n" +
 	"\x18SetAiOwnerPricingRequest\x12\"\n" +
 	"\bowner_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\aownerId\x127\n" +
 	"\x05terms\x18\x02 \x01(\v2\x19.dental.v1.AiPricingTermsB\x06\xbaH\x03\xc8\x01\x01R\x05terms\x12=\n" +
@@ -10484,14 +10525,15 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x06status\x18\x06 \x01(\x0e2\x1c.dental.v1.AiStatementStatusR\x06status\x12&\n" +
 	"\x0ftotal_due_rials\x18\a \x01(\x03R\rtotalDueRials\x12=\n" +
 	"\ffinalized_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\vfinalizedAt\x123\n" +
-	"\apaid_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x06paidAt\"\xd9\x01\n" +
+	"\apaid_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x06paidAt\"\x84\x02\n" +
 	"\x10AiStatementGroup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12(\n" +
 	"\x10charge_rials_dec\x18\x03 \x01(\tR\x0echargeRialsDec\x12\x14\n" +
 	"\x05calls\x18\x04 \x01(\rR\x05calls\x125\n" +
 	"\x17provider_cost_rials_dec\x18\x05 \x01(\tR\x14providerCostRialsDec\x12(\n" +
-	"\x10margin_rials_dec\x18\x06 \x01(\tR\x0emarginRialsDec\"\xb6\x02\n" +
+	"\x10margin_rials_dec\x18\x06 \x01(\tR\x0emarginRialsDec\x12)\n" +
+	"\x04task\x18\a \x01(\x0e2\x15.dental.v1.AiTaskTypeR\x04task\"\xb6\x02\n" +
 	"\fAiAdjustment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\fR\aownerId\x12/\n" +
@@ -10502,7 +10544,7 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x121\n" +
 	"\n" +
-	"from_month\x18\b \x01(\v2\x12.dental.v1.AiMonthR\tfromMonth\"\xf0\a\n" +
+	"from_month\x18\b \x01(\v2\x12.dental.v1.AiMonthR\tfromMonth\"\xbe\b\n" +
 	"\vAiStatement\x127\n" +
 	"\asummary\x18\x01 \x01(\v2\x1d.dental.v1.AiStatementSummaryR\asummary\x12)\n" +
 	"\x10subscription_ids\x18\x02 \x03(\fR\x0fsubscriptionIds\x12?\n" +
@@ -10528,7 +10570,10 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x0ereplaced_by_id\x18\x12 \x01(\fR\freplacedById\x121\n" +
 	"\x15carried_to_next_rials\x18\x13 \x01(\x03R\x12carriedToNextRials\x12!\n" +
 	"\ffailed_lines\x18\x14 \x01(\rR\vfailedLines\x12.\n" +
-	"\x13unused_credit_rials\x18\x15 \x01(\x03R\x11unusedCreditRials\"\x97\x03\n" +
+	"\x13unused_credit_rials\x18\x15 \x01(\x03R\x11unusedCreditRials\x12+\n" +
+	"\x11payment_reference\x18\x16 \x01(\tR\x10paymentReference\x12\x1f\n" +
+	"\vvoid_reason\x18\x17 \x01(\tR\n" +
+	"voidReason\"\x97\x03\n" +
 	"\x15AiStatementClinicCopy\x128\n" +
 	"\asummary\x18\x01 \x01(\v2\x1e.dental.v1.AiClinicCopySummaryR\asummary\x125\n" +
 	"\aby_task\x18\x02 \x03(\v2\x1c.dental.v1.AiClinicCopyGroupR\x06byTask\x129\n" +
@@ -11058,54 +11103,56 @@ var file_dental_v1_admin_ai_proto_depIdxs = []int32{
 	143, // 128: dental.v1.PreviewAiPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
 	110, // 129: dental.v1.ListAiOwnerPricingResponse.items:type_name -> dental.v1.AiOwnerPricing
 	101, // 130: dental.v1.AiOwnerPricing.version:type_name -> dental.v1.AiPricingVersion
-	100, // 131: dental.v1.SetAiOwnerPricingRequest.terms:type_name -> dental.v1.AiPricingTerms
-	143, // 132: dental.v1.SetAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
-	101, // 133: dental.v1.SetAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
-	143, // 134: dental.v1.DeleteAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
-	101, // 135: dental.v1.DeleteAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
-	146, // 136: dental.v1.AiStatementSummary.month:type_name -> dental.v1.AiMonth
-	148, // 137: dental.v1.AiStatementSummary.status:type_name -> dental.v1.AiStatementStatus
-	143, // 138: dental.v1.AiStatementSummary.finalized_at:type_name -> google.protobuf.Timestamp
-	143, // 139: dental.v1.AiStatementSummary.paid_at:type_name -> google.protobuf.Timestamp
-	149, // 140: dental.v1.AiAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
-	143, // 141: dental.v1.AiAdjustment.created_at:type_name -> google.protobuf.Timestamp
-	146, // 142: dental.v1.AiAdjustment.from_month:type_name -> dental.v1.AiMonth
-	115, // 143: dental.v1.AiStatement.summary:type_name -> dental.v1.AiStatementSummary
-	116, // 144: dental.v1.AiStatement.by_model_task:type_name -> dental.v1.AiStatementGroup
-	116, // 145: dental.v1.AiStatement.by_clinic:type_name -> dental.v1.AiStatementGroup
-	116, // 146: dental.v1.AiStatement.by_installation:type_name -> dental.v1.AiStatementGroup
-	116, // 147: dental.v1.AiStatement.by_user:type_name -> dental.v1.AiStatementGroup
-	117, // 148: dental.v1.AiStatement.adjustments:type_name -> dental.v1.AiAdjustment
-	120, // 149: dental.v1.AiStatementClinicCopy.summary:type_name -> dental.v1.AiClinicCopySummary
-	121, // 150: dental.v1.AiStatementClinicCopy.by_task:type_name -> dental.v1.AiClinicCopyGroup
-	121, // 151: dental.v1.AiStatementClinicCopy.by_clinic:type_name -> dental.v1.AiClinicCopyGroup
-	121, // 152: dental.v1.AiStatementClinicCopy.by_user:type_name -> dental.v1.AiClinicCopyGroup
-	122, // 153: dental.v1.AiStatementClinicCopy.adjustments:type_name -> dental.v1.AiClinicCopyAdjustment
-	146, // 154: dental.v1.AiClinicCopySummary.month:type_name -> dental.v1.AiMonth
-	148, // 155: dental.v1.AiClinicCopySummary.status:type_name -> dental.v1.AiStatementStatus
-	143, // 156: dental.v1.AiClinicCopySummary.finalized_at:type_name -> google.protobuf.Timestamp
-	143, // 157: dental.v1.AiClinicCopySummary.paid_at:type_name -> google.protobuf.Timestamp
-	149, // 158: dental.v1.AiClinicCopyAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
-	146, // 159: dental.v1.AiClinicCopyAdjustment.from_month:type_name -> dental.v1.AiMonth
-	146, // 160: dental.v1.ListAiStatementsRequest.month:type_name -> dental.v1.AiMonth
-	148, // 161: dental.v1.ListAiStatementsRequest.status:type_name -> dental.v1.AiStatementStatus
-	115, // 162: dental.v1.ListAiStatementsResponse.items:type_name -> dental.v1.AiStatementSummary
-	118, // 163: dental.v1.GetAiStatementResponse.statement:type_name -> dental.v1.AiStatement
-	126, // 164: dental.v1.FinalizeAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	143, // 165: dental.v1.MarkAiStatementPaidRequest.paid_at:type_name -> google.protobuf.Timestamp
-	126, // 166: dental.v1.MarkAiStatementPaidResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	126, // 167: dental.v1.VoidAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	126, // 168: dental.v1.ReplaceAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	149, // 169: dental.v1.CreateAiAdjustmentRequest.kind:type_name -> dental.v1.AiAdjustmentKind
-	117, // 170: dental.v1.CreateAiAdjustmentResponse.adjustment:type_name -> dental.v1.AiAdjustment
-	117, // 171: dental.v1.ListAiAdjustmentsResponse.items:type_name -> dental.v1.AiAdjustment
-	119, // 172: dental.v1.GetAiStatementClinicCopyResponse.copy:type_name -> dental.v1.AiStatementClinicCopy
-	56,  // 173: dental.v1.LiftAiPaymentBlockResponse.owner:type_name -> dental.v1.AiOwner
-	174, // [174:174] is the sub-list for method output_type
-	174, // [174:174] is the sub-list for method input_type
-	174, // [174:174] is the sub-list for extension type_name
-	174, // [174:174] is the sub-list for extension extendee
-	0,   // [0:174] is the sub-list for field type_name
+	101, // 131: dental.v1.AiOwnerPricing.scheduled:type_name -> dental.v1.AiPricingVersion
+	100, // 132: dental.v1.SetAiOwnerPricingRequest.terms:type_name -> dental.v1.AiPricingTerms
+	143, // 133: dental.v1.SetAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
+	101, // 134: dental.v1.SetAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
+	143, // 135: dental.v1.DeleteAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
+	101, // 136: dental.v1.DeleteAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
+	146, // 137: dental.v1.AiStatementSummary.month:type_name -> dental.v1.AiMonth
+	148, // 138: dental.v1.AiStatementSummary.status:type_name -> dental.v1.AiStatementStatus
+	143, // 139: dental.v1.AiStatementSummary.finalized_at:type_name -> google.protobuf.Timestamp
+	143, // 140: dental.v1.AiStatementSummary.paid_at:type_name -> google.protobuf.Timestamp
+	144, // 141: dental.v1.AiStatementGroup.task:type_name -> dental.v1.AiTaskType
+	149, // 142: dental.v1.AiAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
+	143, // 143: dental.v1.AiAdjustment.created_at:type_name -> google.protobuf.Timestamp
+	146, // 144: dental.v1.AiAdjustment.from_month:type_name -> dental.v1.AiMonth
+	115, // 145: dental.v1.AiStatement.summary:type_name -> dental.v1.AiStatementSummary
+	116, // 146: dental.v1.AiStatement.by_model_task:type_name -> dental.v1.AiStatementGroup
+	116, // 147: dental.v1.AiStatement.by_clinic:type_name -> dental.v1.AiStatementGroup
+	116, // 148: dental.v1.AiStatement.by_installation:type_name -> dental.v1.AiStatementGroup
+	116, // 149: dental.v1.AiStatement.by_user:type_name -> dental.v1.AiStatementGroup
+	117, // 150: dental.v1.AiStatement.adjustments:type_name -> dental.v1.AiAdjustment
+	120, // 151: dental.v1.AiStatementClinicCopy.summary:type_name -> dental.v1.AiClinicCopySummary
+	121, // 152: dental.v1.AiStatementClinicCopy.by_task:type_name -> dental.v1.AiClinicCopyGroup
+	121, // 153: dental.v1.AiStatementClinicCopy.by_clinic:type_name -> dental.v1.AiClinicCopyGroup
+	121, // 154: dental.v1.AiStatementClinicCopy.by_user:type_name -> dental.v1.AiClinicCopyGroup
+	122, // 155: dental.v1.AiStatementClinicCopy.adjustments:type_name -> dental.v1.AiClinicCopyAdjustment
+	146, // 156: dental.v1.AiClinicCopySummary.month:type_name -> dental.v1.AiMonth
+	148, // 157: dental.v1.AiClinicCopySummary.status:type_name -> dental.v1.AiStatementStatus
+	143, // 158: dental.v1.AiClinicCopySummary.finalized_at:type_name -> google.protobuf.Timestamp
+	143, // 159: dental.v1.AiClinicCopySummary.paid_at:type_name -> google.protobuf.Timestamp
+	149, // 160: dental.v1.AiClinicCopyAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
+	146, // 161: dental.v1.AiClinicCopyAdjustment.from_month:type_name -> dental.v1.AiMonth
+	146, // 162: dental.v1.ListAiStatementsRequest.month:type_name -> dental.v1.AiMonth
+	148, // 163: dental.v1.ListAiStatementsRequest.status:type_name -> dental.v1.AiStatementStatus
+	115, // 164: dental.v1.ListAiStatementsResponse.items:type_name -> dental.v1.AiStatementSummary
+	118, // 165: dental.v1.GetAiStatementResponse.statement:type_name -> dental.v1.AiStatement
+	126, // 166: dental.v1.FinalizeAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	143, // 167: dental.v1.MarkAiStatementPaidRequest.paid_at:type_name -> google.protobuf.Timestamp
+	126, // 168: dental.v1.MarkAiStatementPaidResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	126, // 169: dental.v1.VoidAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	126, // 170: dental.v1.ReplaceAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	149, // 171: dental.v1.CreateAiAdjustmentRequest.kind:type_name -> dental.v1.AiAdjustmentKind
+	117, // 172: dental.v1.CreateAiAdjustmentResponse.adjustment:type_name -> dental.v1.AiAdjustment
+	117, // 173: dental.v1.ListAiAdjustmentsResponse.items:type_name -> dental.v1.AiAdjustment
+	119, // 174: dental.v1.GetAiStatementClinicCopyResponse.copy:type_name -> dental.v1.AiStatementClinicCopy
+	56,  // 175: dental.v1.LiftAiPaymentBlockResponse.owner:type_name -> dental.v1.AiOwner
+	176, // [176:176] is the sub-list for method output_type
+	176, // [176:176] is the sub-list for method input_type
+	176, // [176:176] is the sub-list for extension type_name
+	176, // [176:176] is the sub-list for extension extendee
+	0,   // [0:176] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_admin_ai_proto_init() }

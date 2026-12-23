@@ -123,10 +123,9 @@ func (e *assistantDB) clean(now time.Time) {
 }
 
 const (
-	countedDay    = `SELECT coalesce(sum(cost_rials + reserved_cost_rials), 0)::text FROM ai_daily_spend`
-	countedMonth  = `SELECT coalesce(sum(charge_rials + reserved_charge_rials), 0)::text FROM ai_owner_month_spend`
-	reservedCost  = `SELECT coalesce(sum(reserved_cost_rials), 0)::text FROM ai_provider_calls`
-	reservedOwner = `SELECT coalesce(sum(reserved_charge_rials), 0)::text FROM ai_provider_calls`
+	countedDay   = `SELECT coalesce(sum(cost_rials + reserved_cost_rials), 0)::text FROM ai_daily_spend`
+	countedMonth = `SELECT coalesce(sum(charge_rials + reserved_charge_rials), 0)::text FROM ai_owner_month_spend`
+	reservedCost = `SELECT coalesce(sum(reserved_cost_rials), 0)::text FROM ai_provider_calls`
 )
 
 func answerDone(int, provider.ChatRequest) (provider.ChatReply, error) { return says("Done"), nil }
@@ -168,12 +167,13 @@ func TestAssistantTurnInDatabase(t *testing.T) {
 		AND owner_name = 'Dr. owner' AND clinic_name = 'Clinic owner' AND installation_name = 'clinic-pc' AND user_is_owner`); n != 1 {
 		t.Error("the record of the turn is wrong")
 	}
-	// Both counters keep the worst case.
-	if day, want := e.text(countedDay), e.text(reservedCost); day != want || rat(day).Cmp(rat("2000")) < 0 {
-		t.Errorf("counted today: %s, reserved %s", day, want)
+	// What the calls cost counts, not what they could have cost; each is in the ledger once.
+	if day, month := rat(e.text(countedDay)), rat(e.text(countedMonth)); day.Cmp(rat("300")) != 0 || month.Cmp(rat("360")) != 0 {
+		t.Errorf("counted %s today and %s this month", day.FloatString(6), month.FloatString(6))
 	}
-	if month, want := e.text(countedMonth), e.text(reservedOwner); month != want || rat(month).Cmp(rat("2400")) < 0 {
-		t.Errorf("counted this month: %s, reserved %s", month, want)
+	if n := e.count(`ai_ledger l JOIN ai_statements s USING (owner_user_id, period_start) WHERE l.entry_type = 'charge' AND l.charge_rials = 180
+		AND l.provider_cost_rials = 150 AND s.status = 'draft' AND s.owner_full_name = 'Dr. owner'`); n != 2 {
+		t.Errorf("%d charges on the month's statement, want 2", n)
 	}
 
 	e.clean(time.Now().Add(11 * time.Minute))
@@ -234,13 +234,22 @@ func TestReserveInDatabase(t *testing.T) {
 
 // Two calls at the same moment cannot both take the last room below the cap.
 func TestTwoReservationsInDatabase(t *testing.T) {
-	e := newAssistantDB(t, answerDone)
+	// The call that goes out runs until the other turn has its answer: a finished call no
+	// longer counts with its worst case.
+	otherEnded := make(chan struct{})
+	e := newAssistantDB(t, func(n int, _ provider.ChatRequest) (provider.ChatReply, error) {
+		if n == 1 {
+			<-otherEnded
+		}
+		return says("Done"), nil
+	})
 	e.start(startRequest(1, "Hello"))
 	one := rat(e.text(reservedCost))
-	cap := new(big.Rat).Mul(one, big.NewRat(5, 2)) // room for one more, not for two
+	cap := new(big.Rat).Mul(one, big.NewRat(3, 2)) // room for one more, not for two
 	e.exec(`UPDATE ai_settings SET daily_cost_cap_rials = floor($1::numeric)`, cap.FloatString(6))
 
 	var both sync.WaitGroup
+	var end sync.Once
 	turns := make([]*dentalv1.AssistantTurn, 2)
 	for i := range turns {
 		both.Go(func() {
@@ -249,6 +258,7 @@ func TestTwoReservationsInDatabase(t *testing.T) {
 				t.Error(err)
 			}
 			turns[i] = res.GetTurn()
+			end.Do(func() { close(otherEnded) })
 		})
 	}
 	both.Wait()

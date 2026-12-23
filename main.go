@@ -170,6 +170,8 @@ func run() error {
 		connect.WithReadMaxBytes(1<<20)))
 	// Deletes the content of turns that are over.
 	go service.CleanAssistantTurns(ctx, deps, db.NotReady)
+	// The ledger, the exact costs and the monthly statements.
+	go service.RunAiBilling(ctx, deps, db.NotReady)
 	// The desktop app's updater: release info and installers (plain HTTP, no session).
 	releases.Register(mux, appReleases)
 	// The admin panel has its own sessions: AdminSessionInterceptor instead of SessionInterceptor.

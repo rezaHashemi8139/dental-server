@@ -588,22 +588,9 @@ func TestProviderFailures(t *testing.T) {
 		if roundUp(r.costRials).Cmp(want) != 0 {
 			t.Errorf("%s: cost %s, want %s", test.name, r.costRials.FloatString(6), want.FloatString(6))
 		}
-		// The counter keeps the worst case in every case.
+		// What a call reserved stays counted here: only the database replaces it (billCall).
 		if e.store.day.Cmp(worst(e)) != 0 {
 			t.Errorf("%s: counted %s", test.name, e.store.day.FloatString(6))
-		}
-	}
-}
-
-// A model that ignores its limit is counted in full.
-func TestOverrun(t *testing.T) {
-	call := &aiCall{reservedCost: rat("100"), reservedCharge: rat("120")}
-	for _, test := range []struct{ cost, charge, wantCost, wantCharge string }{
-		{"100", "120", "0", "0"}, {"99.5", "119", "0", "0"}, {"150.5", "180.6", "50.5", "60.6"}, {"150", "0", "50", "0"},
-	} {
-		cost, charge := overrun(call, callResult{costRials: rat(test.cost), chargeRials: rat(test.charge)})
-		if cost.Cmp(rat(test.wantCost)) != 0 || charge.Cmp(rat(test.wantCharge)) != 0 {
-			t.Errorf("%s and %s: over by %s and %s", test.cost, test.charge, cost.FloatString(6), charge.FloatString(6))
 		}
 	}
 }

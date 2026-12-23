@@ -297,7 +297,7 @@ func AIDevCost(ctx context.Context, d *Deps) (string, error) {
 	rows, err := d.DB.Query(ctx, `
 		SELECT c.attempt_no::integer, m.model_key, c.status, c.created_at, coalesce(c.input_tokens, 0), coalesce(c.cached_input_tokens, 0),
 			coalesce(c.output_tokens, 0), coalesce(c.reasoning_tokens, 0), coalesce(c.est_cost_usd, 0)::text, coalesce(c.cost_rials, 0)::text,
-			c.reserved_cost_rials::text
+			(CASE WHEN c.status = 'in_flight' THEN c.reserved_cost_rials ELSE coalesce(c.cost_rials, 0) END)::text
 		FROM ai_provider_calls c JOIN ai_models m ON m.id = c.model_id
 		WHERE c.turn_id = (SELECT turn_id FROM ai_provider_calls ORDER BY created_at DESC, id DESC LIMIT 1) ORDER BY c.attempt_no`)
 	if err != nil {
@@ -306,14 +306,14 @@ func AIDevCost(ctx context.Context, d *Deps) (string, error) {
 	var b strings.Builder
 	usd, rials, counted := new(big.Rat), new(big.Rat), new(big.Rat)
 	var attempt, input, cached, output, reasoning int
-	var model, status, callUSD, callRials, reserved string
+	var model, status, callUSD, callRials, counts string
 	var at time.Time
-	tag, err := pgx.ForEachRow(rows, []any{&attempt, &model, &status, &at, &input, &cached, &output, &reasoning, &callUSD, &callRials, &reserved}, func() error {
+	tag, err := pgx.ForEachRow(rows, []any{&attempt, &model, &status, &at, &input, &cached, &output, &reasoning, &callUSD, &callRials, &counts}, func() error {
 		fmt.Fprintf(&b, "Call %d at %s: %s, %s. Tokens: %d in (%d cached), %d out (reasoning: %s). Cost: USD %s, %s toman\n",
 			attempt, at.In(tehran).Format("2006-01-02 15:04:05"), model, status, input, cached, output, reasoningText(reasoning), rat(callUSD).FloatString(6), tomanText(rat(callRials)))
 		usd.Add(usd, rat(callUSD))
 		rials.Add(rials, rat(callRials))
-		counted.Add(counted, rat(reserved))
+		counted.Add(counted, rat(counts))
 		return nil
 	})
 	if err != nil {
@@ -338,7 +338,7 @@ func AIDevCost(ctx context.Context, d *Deps) (string, error) {
 		fmt.Fprintf(&b, "Visible answer: about %d bytes, in Persian about %d characters; the last call wrote it with %d tokens.\n"+
 			"Clearly more tokens than characters means hidden reasoning.\n", length, length/2, output)
 	}
-	fmt.Fprintf(&b, "Latest turn, estimated from the tokens and AvalAI's price list: USD %s, %s toman.\nCounted against the daily cap (worst case): %s toman.",
+	fmt.Fprintf(&b, "Latest turn, estimated from the tokens and AvalAI's price list: USD %s, %s toman.\nCounted against the daily cap: %s toman (a call that is still running counts with its worst case).",
 		usd.FloatString(6), tomanText(rials), tomanText(counted))
 	return b.String(), nil
 }

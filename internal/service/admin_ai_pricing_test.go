@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -58,6 +59,13 @@ func TestAiPricingBelowCost(t *testing.T) {
 		if got := p.belowCost(models, test.rate); !ok || got != test.want {
 			t.Errorf("%v at %q: below cost = %v", test.terms, test.rate, got)
 		}
+	}
+	// Without an enabled model there is nothing to compare with.
+	if p, _ := aiPricingFrom(customRates("9999999", "9999999", "9999999")); !p.belowCost(nil, "1000") {
+		t.Error("custom rates without a model need no confirmation")
+	}
+	if p, _ := aiPricingFrom(markup("0")); p.belowCost(nil, "1000") {
+		t.Error("a markup of 0 without a model counts as below cost")
 	}
 }
 
@@ -146,6 +154,17 @@ func TestGlobalAiPricing(t *testing.T) {
 		t.Fatal(err)
 	}
 	now = now.Add(50 * time.Hour)
+	missing := func() []dentalv1.AiSetupItem {
+		t.Helper()
+		limits, err := admin.GetAiLimits(ctx, &dentalv1.GetAiLimitsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return limits.GetLimits().GetMissing()
+	}
+	if slices.Contains(missing(), dentalv1.AiSetupItem_AI_SETUP_ITEM_PRICING_POLICY) {
+		t.Error("the limits page misses a price that is in force")
+	}
 	if got, err = admin.GetAiPricing(ctx, &dentalv1.GetAiPricingRequest{}); err != nil || got.GetCurrent().GetVersion() != 1 || got.GetScheduled().GetVersion() != 3 {
 		t.Errorf("after the cancelled version's time: %v, %v", got, err)
 	}
@@ -154,11 +173,37 @@ func TestGlobalAiPricing(t *testing.T) {
 		got.GetCurrent().GetTerms().GetCustomRates().GetCachedInputPerMtokDec() != "750000" {
 		t.Errorf("after the last version's time: %v, %v", got, err)
 	}
+	if n := e.count(`ai_audit WHERE object_type = 'pricing' AND new_value->>'version' = '3' AND new_value->>'cancels_version' = '2'`); n != 1 || e.count(`ai_audit WHERE new_value ? 'cancels_version'`) != 1 {
+		t.Error("the audit does not name the version that was cancelled")
+	}
 	if n := e.count(`ai_pricing_versions WHERE below_cost_confirmed`); n != 1 { // cached input is cheaper than the model's input
 		t.Errorf("%d versions confirmed below cost, want 1", n)
 	}
 	if n := e.count(`ai_audit WHERE object_type = 'pricing' AND action = 'set' AND reason = 'raise' AND new_value->>'version' = '2' AND old_value->>'markup_percent' = '30.5'`); n != 1 || e.aiAudits("set", "pricing") != 3 {
 		t.Errorf("audit of the second version: %d, of all: %d", n, e.aiAudits("set", "pricing"))
+	}
+}
+
+// A version that was cancelled before its time never was a price (N-5).
+func TestLimitsWithCancelledPricing(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	admin, _ := e.aiAdmin()
+	now := time.Now()
+	e.deps.Now = func() time.Time { return now }
+	for _, days := range []time.Duration{1, 30} {
+		if _, err := admin.CreateAiPricingPolicy(ctx, &dentalv1.CreateAiPricingPolicyRequest{Terms: markup("20"), EffectiveAt: timestamppb.New(now.Add(days * 24 * time.Hour)), Reason: "test"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for days, want := range map[time.Duration]bool{2: true, 31: false} {
+		at := now
+		now = now.Add(days * 24 * time.Hour)
+		limits, err := admin.GetAiLimits(ctx, &dentalv1.GetAiLimitsRequest{})
+		if err != nil || slices.Contains(limits.GetLimits().GetMissing(), dentalv1.AiSetupItem_AI_SETUP_ITEM_PRICING_POLICY) != want {
+			t.Errorf("after %d days: missing %v (%v), want the price in it: %v", days, limits.GetLimits().GetMissing(), err, want)
+		}
+		now = at
 	}
 }
 
@@ -228,6 +273,16 @@ func TestOwnerAiPricing(t *testing.T) {
 		one.GetItems()[0].GetOwnerName() == "" || string(one.GetItems()[0].GetOwnerId()) != string(second.GetId()) {
 		t.Errorf("search = %v", one)
 	}
+	// What a new save would cancel: only beside a price in force.
+	if one := list("OWNER2").GetItems()[0]; one.Scheduled != nil {
+		t.Errorf("a price scheduled behind itself: %v", one)
+	}
+	if err := set(first.GetId(), markup("15"), tomorrow); err != nil {
+		t.Fatal(err)
+	}
+	if one := list("OWNER1").GetItems()[0]; one.GetVersion().GetTerms().GetMarkupPercentDec() != "10" || one.GetScheduled().GetTerms().GetMarkupPercentDec() != "15" {
+		t.Errorf("price in force with one behind it: %v", one)
+	}
 	if now, later := preview(nil, markup("50"), nil), preview(nil, markup("50"), tomorrow); now.GetAffectedOwners() != 1 || later.GetAffectedOwners() != 0 {
 		t.Errorf("affected owners now %d, tomorrow %d", now.GetAffectedOwners(), later.GetAffectedOwners())
 	}
@@ -263,7 +318,7 @@ func TestOwnerAiPricing(t *testing.T) {
 	if got, err := admin.GetAiPricing(ctx, &dentalv1.GetAiPricingRequest{}); err != nil || len(got.GetHistory()) != 1 {
 		t.Errorf("history = %v, %v", got, err)
 	}
-	if set, deleted := e.aiAudits("set", "pricing"), e.aiAudits("delete", "pricing"); set != 3 || deleted != 1 {
+	if set, deleted := e.aiAudits("set", "pricing"), e.aiAudits("delete", "pricing"); set != 4 || deleted != 1 {
 		t.Errorf("audits: %d set, %d deleted", set, deleted)
 	}
 }
