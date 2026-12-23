@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 118,
+    "version": 119,
     "currency": {
       "default": "EUR",
       "minorUnit": true
