@@ -289,7 +289,7 @@ type aiOwnerRow struct {
 }
 
 // aiOwnerMessage is the owner's switch, budget, month to date and price, and the clinics' opt-ins.
-func aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID, now time.Time) (*dentalv1.AiOwner, error) {
+func (d *Deps) aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID, now time.Time) (*dentalv1.AiOwner, error) {
 	res := &dentalv1.AiOwner{UserId: uuidBytes(userID)}
 	err := q.QueryRow(ctx, `
 		SELECT u.full_name, coalesce(o.ai_enabled, false), o.monthly_budget_rials, coalesce(b.budget_rials, 0)
@@ -303,14 +303,15 @@ func aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID, now time
 	if err != nil {
 		return nil, err
 	}
-	// A yes counts only while the person who gave it owns the clinic.
+	// A yes counts only while the person who gave it owns the clinic, and only for the current text.
+	current, test := d.disclosureVersions()
 	rows, err := q.Query(ctx, `
-		SELECT c.id, c.name, coalesce(a.ai_enabled AND a.changed_by = c.owner_id, false), coalesce(a.changed_by_name, ''), a.changed_at,
+		SELECT c.id, c.name, coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version IN ($2::bigint, $3::bigint), false), coalesce(a.changed_by_name, ''), a.changed_at,
 			coalesce(a.disclosure_version, 0),
-			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.voice_enabled AND a.voice_changed_by = c.owner_id, false),
+			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version IN ($2::bigint, $3::bigint) AND a.voice_enabled AND a.voice_changed_by = c.owner_id, false),
 			coalesce(a.voice_changed_by_name, ''), a.voice_changed_at, coalesce(a.voice_disclosure_version, 0)
 		FROM clinics c LEFT JOIN ai_clinic_settings a ON a.clinic_id = c.id
-		WHERE c.owner_id = $1 ORDER BY c.name, c.id`, userID)
+		WHERE c.owner_id = $1 ORDER BY c.name, c.id`, userID, current, test)
 	if err != nil {
 		return nil, err
 	}
@@ -336,7 +337,7 @@ func (s *AdminService) GetAiOwner(ctx context.Context, req *dentalv1.GetAiOwnerR
 	if !ok {
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
-	owner, err := aiOwnerMessage(ctx, s.d.DB, id, s.d.Now())
+	owner, err := s.d.aiOwnerMessage(ctx, s.d.DB, id, s.d.Now())
 	if err != nil {
 		return nil, clientError(err)
 	}
@@ -374,7 +375,7 @@ func (s *AdminService) UpdateAiOwner(ctx context.Context, req *dentalv1.UpdateAi
 			id, next.AIEnabled, next.MonthlyBudgetRials, now, adminSessionFrom(ctx).AdminID); err != nil {
 			return aiAudit{}, err
 		}
-		res.Owner, err = aiOwnerMessage(ctx, tx, id, now)
+		res.Owner, err = s.d.aiOwnerMessage(ctx, tx, id, now)
 		return aiAudit{action: "update", objectType: "owner", objectID: id.String(), old: old, new: next}, err
 	})
 	if err != nil {

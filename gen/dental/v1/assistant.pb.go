@@ -1211,10 +1211,14 @@ type GetAssistantAccessResponse struct {
 	// Usable now: global switch, owner switch, clinic opt-in, subscription and clinic cover all fine.
 	Available bool `protobuf:"varint,1,opt,name=available,proto3" json:"available,omitempty"`
 	// When not available: the reason StartTurn would give ("ai_disabled", "ai_clinic_not_enabled", ...).
+	// For the owner "ai_disclosure_outdated" comes before all of them: he accepted an earlier text.
 	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
-	// The clinic's opt-in.
+	// The clinic's opt-in: its present owner accepted the current text and did not disable AI
+	// since. Also true while AI cannot be used for another reason, so that he can disable it.
 	ClinicEnabled bool `protobuf:"varint,3,opt,name=clinic_enabled,json=clinicEnabled,proto3" json:"clinic_enabled,omitempty"`
-	// Owner only (0 for staff): the current disclosure version to show before enabling.
+	// Owner only (0 for staff): the current disclosure version to show before enabling. 0 also
+	// while no text is approved, and for a clinic that is not allowed to use AI unless its
+	// owner accepted this version: he can always read it again.
 	DisclosureVersion uint32 `protobuf:"varint,4,opt,name=disclosure_version,json=disclosureVersion,proto3" json:"disclosure_version,omitempty"`
 	// Owner only (0 for staff): this month's AI charges and budget, final whole rials
 	//. Charges are what the owner is billed; never provider cost, markup,

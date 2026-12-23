@@ -188,6 +188,7 @@ func TestAiUsageOfTurn(t *testing.T) {
 	turn, err := admin.GetAiTurn(ctx, &dentalv1.GetAiTurnRequest{TurnId: answer.GetTurnId()})
 	if err != nil || turn.GetOutcome() != dentalv1.AiTurnOutcome_AI_TURN_OUTCOME_COMPLETED || turn.GetSteps() != 2 || len(turn.GetCalls()) != 2 ||
 		turn.GetCalls()[0].GetAttempt() != 1 || len(turn.GetRouting()) != 2 || turn.GetRouting()[0].GetReasonCode() != "fixed" ||
+		turn.GetRouting()[0].GetStage() != "rules" || turn.GetRouting()[0].GetFallbackUsed() ||
 		turn.GetRouting()[0].GetChosenModelId() != "m" || rat(turn.GetRouting()[0].GetEstimatedCostDec()).Sign() <= 0 || turn.GetTotals().GetCalls() != 2 {
 		t.Errorf("turn = %v, %v", turn, err)
 	}
@@ -337,6 +338,25 @@ func TestAiUsageReports(t *testing.T) {
 	}
 	_, err = admin.ListAiUsage(ctx, &dentalv1.ListAiUsageRequest{Filter: &dentalv1.AiUsageFilter{Month: month, To: timestamppb.New(at)}})
 	wantReason(t, "month and range", err, "invalid_argument")
+}
+
+// A rate that was never set is a missing setting, not one that is out of date.
+func TestAiDashboardWithoutRate(t *testing.T) {
+	e := newTestEnv(t)
+	res, err := e.admin(e.newAdmin("root")).GetAiDashboard(context.Background(), &dentalv1.GetAiDashboardRequest{Month: aiMonthOf(time.Now())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	setup := false
+	for _, a := range res.GetAlerts() {
+		setup = setup || a.GetKind() == dentalv1.AiAlertKind_AI_ALERT_KIND_SETUP_INCOMPLETE
+		if a.GetKind() == dentalv1.AiAlertKind_AI_ALERT_KIND_RATE_NOT_SET_THIS_MONTH {
+			t.Error("an alert about this month's rate, but none was ever set")
+		}
+	}
+	if !setup {
+		t.Error("no alert about missing settings")
+	}
 }
 
 func TestAiDashboard(t *testing.T) {

@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 121,
+    "version": 122,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -112,6 +112,7 @@
       "offlineExpired": "Der Offline-Zugang ist abgelaufen. Verbinden Sie sich mit dem Internet, um sich anzumelden.",
       "offlineNotAvailable": "Der Server ist nicht erreichbar, und dieser Kollege hat sich auf diesem Computer noch nie mit Internetverbindung angemeldet.",
       "databaseUnavailable": "Die Praxisdatenbank konnte nicht geöffnet werden. Melden Sie sich einmal mit Internetverbindung an.",
+      "databaseNotOpened": "Die Praxisdatenbank konnte auf diesem Computer nicht geöffnet werden. Es wurden keine Daten gelöscht. Prüfen Sie den freien Speicherplatz und melden Sie sich erneut an. Wenn es weiterhin nicht klappt, wenden Sie sich an den Support.",
       "noClinic": "Dieser Computer wurde eingerichtet, bevor Praxen registriert wurden, und muss neu eingerichtet werden. Wenden Sie sich an den Support.",
       "passwordChangeRequired": "Dieses Konto hat ein vorläufiges Passwort, das vor der Anmeldung geändert werden muss.",
       "subscriptionInactive": "Das Abonnement des Praxisinhabers ist nicht aktiv. Wenden Sie sich zur Verlängerung an den Support.",

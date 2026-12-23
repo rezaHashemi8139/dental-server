@@ -141,7 +141,7 @@ func (s *dbTurnStore) start(ctx context.Context, next *newTurn, now time.Time) (
 		if turn, err = loadTurn(ctx, tx, next.session, next.clientTurnID, now); err != nil || turn != nil {
 			return err
 		}
-		standing, err := loadAiStanding(ctx, tx, next.session.ClinicID, now)
+		standing, err := loadAiStanding(ctx, s.d, tx, next.session.ClinicID, now)
 		if err != nil {
 			return err
 		}
@@ -260,8 +260,9 @@ func (s *dbTurnStore) answer(ctx context.Context, turn *storedTurn, sealed []byt
 
 // aiRouting is ai_provider_calls.routing: why this model was used.
 type aiRouting struct {
-	Stage            string `json:"stage"`
+	Stage            string `json:"stage"` // "rules"; "decision_engine" once that is built
 	Reason           string `json:"reason"`
+	FallbackUsed     bool   `json:"fallback_used"`
 	Candidates       int    `json:"candidates"`
 	MaxInputTokens   int    `json:"max_input_tokens"`
 	EstimatedCostUSD string `json:"estimated_cost_usd"`
@@ -274,7 +275,7 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provid
 	}
 	var call *aiCall
 	err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
-		standing, err := loadAiStanding(ctx, tx, turn.clinicID, now)
+		standing, err := loadAiStanding(ctx, s.d, tx, turn.clinicID, now)
 		if err != nil {
 			return err
 		}
@@ -282,13 +283,13 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provid
 		if err != nil {
 			return err
 		}
-		var fixed pgtype.UUID
-		if err := tx.QueryRow(ctx, `SELECT fixed_model_id FROM ai_routing_policies WHERE task_type = $1`, taskName).Scan(&fixed); err != nil {
+		route, fixedListed, err := loadAiRoute(ctx, tx, taskName)
+		if err != nil {
 			return err
 		}
 		models := eligibleAiModels(usable, task)
 		var reason string
-		if call, reason = planCall(standing, turn, models, fixed, req); reason != "" {
+		if call, reason = planCall(standing, turn, models, route, fixedListed, req); reason != "" {
 			return refuse(reason)
 		}
 		turn.maxToolCalls = standing.limits.TurnMaxToolCalls
@@ -334,7 +335,7 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provid
 		if tag.RowsAffected() == 0 {
 			return refuse(reasonAiTurnLimit)
 		}
-		routing, err := json.Marshal(aiRouting{Stage: "answer", Reason: "fixed", Candidates: len(models), MaxInputTokens: call.maxInput,
+		routing, err := json.Marshal(aiRouting{Stage: "rules", Reason: call.routedBy, FallbackUsed: call.routedBy == routedFallbackForUnused, Candidates: len(models), MaxInputTokens: call.maxInput,
 			EstimatedCostUSD: new(big.Rat).Quo(call.reservedCost, call.rate).FloatString(12)})
 		if err != nil {
 			return err

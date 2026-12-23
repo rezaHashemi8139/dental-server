@@ -1,0 +1,53 @@
+package disclosure
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+func TestApproval(t *testing.T) {
+	for _, test := range []struct {
+		name, file      string
+		valid, approved bool
+	}{
+		{"placeholder", `{"version": 1, "approval": "", "texts": {"fa": "PLACEHOLDER"}}`, true, false},
+		{"finished but not approved", `{"version": 1, "approval": " ", "texts": {"fa": "Text"}}`, true, false},
+		{"approved", `{"version": 1, "approval": "D-1", "texts": {"fa": "Text", "en": "Text"}}`, true, true},
+		{"approved placeholder", `{"version": 1, "approval": "D-1", "texts": {"fa": "Text", "en": "PLACEHOLDER. Text"}}`, false, false},
+		{"approved without Persian", `{"version": 1, "approval": "D-1", "texts": {"en": "Text"}}`, false, false},
+		{"approved with an empty text", `{"version": 1, "approval": "D-1", "texts": {"fa": "Text", "de": " "}}`, false, false},
+		{"approved, too long", `{"version": 1, "approval": "D-1", "texts": {"fa": "` + strings.Repeat("x", maxCharacters+1) + `"}}`, false, false},
+		{"approved with Windows line ends", `{"version": 1, "approval": "D-1", "texts": {"fa": "Text\r\nText"}}`, false, false},
+		{"no version", `{"approval": "D-1", "texts": {"fa": "Text"}}`, false, false},
+		{"unknown field", `{"version": 1, "approved": true, "texts": {"fa": "Text"}}`, false, false},
+	} {
+		d, approved, err := parse([]byte(test.file))
+		if (err == nil) != test.valid || approved != test.approved || (d != nil) != test.valid {
+			t.Errorf("%s: %+v, approved %v, %v", test.name, d, approved, err)
+		}
+	}
+}
+
+// The built-in files are the same bytes in every checkout (.gitattributes).
+func TestFilesHaveNoWindowsLineEnds(t *testing.T) {
+	entries, err := files.ReadDir(".")
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("%d files, %v", len(entries), err)
+	}
+	for _, entry := range entries {
+		data, err := files.ReadFile(entry.Name())
+		if err != nil || bytes.Contains(data, []byte(carriageReturn)) {
+			t.Errorf("%s has Windows line ends, or %v", entry.Name(), err)
+		}
+	}
+}
+
+func TestTextFallsBackToPersian(t *testing.T) {
+	d := &Disclosure{Version: 1, Texts: map[string]string{"fa": "Persian", "en": "English"}}
+	for language, want := range map[string][2]string{"en": {"English", "en"}, "fa": {"Persian", "fa"}, "lrc": {"Persian", "fa"}, "": {"Persian", "fa"}} {
+		if text, shown := d.Text(language); text != want[0] || shown != want[1] {
+			t.Errorf("%q: %q in %q", language, text, shown)
+		}
+	}
+}

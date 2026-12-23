@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math/big"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -24,7 +26,12 @@ type aiStanding struct {
 	ownerID      pgtype.UUID
 	ownerEnabled bool
 	ownerBudget  *int64 // nil: the default budget
-	clinicOptIn  bool
+	// The clinic is one of AI_ALLOWED_CLINICS.
+	clinicAllowed bool
+	// The clinic's present owner accepted the current disclosure text and did not switch AI off since.
+	clinicOptIn bool
+	// He accepted an earlier text instead, so AI is off until he accepts the current one.
+	acceptedEarlier bool
 	// The owner's subscriptions in force: exactly one is needed.
 	subscriptions []pgtype.UUID
 	maxClinics    int64
@@ -57,6 +64,8 @@ func (s *aiStanding) refusal(turnSubscription pgtype.UUID) string {
 		return reasonAiDisabled
 	case !s.clinicOptIn:
 		return reasonAiClinicNotEnabled
+	case !s.clinicAllowed:
+		return reasonAiDisabled // the owner's yes stands, the operator stopped it
 	case len(s.subscriptions) != 1 || (turnSubscription.Valid && turnSubscription != s.subscriptions[0]):
 		return reasonAiNoSubscription
 	case s.clinicRank > s.maxClinics:
@@ -80,8 +89,22 @@ func aiTask(name string) dentalv1.AiTaskType {
 	return dentalv1.AiTaskType_AI_TASK_TYPE_UNSPECIFIED
 }
 
-func loadAiStanding(ctx context.Context, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
-	s := new(aiStanding)
+// testDisclosureVersion is the version of an opt-in made for a test. 0 in every usual build:
+// there no such opt-in counts.
+var testDisclosureVersion int64
+
+// disclosureVersions are the versions of an opt-in that count: the current text's (0: none is
+// approved) and that of a test (0 in every usual build). No opt-in has version 0.
+func (d *Deps) disclosureVersions() (current, test int64) {
+	if d.AIDisclosure != nil {
+		current = int64(d.AIDisclosure.Version)
+	}
+	return current, testDisclosureVersion
+}
+
+func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
+	s := &aiStanding{clinicAllowed: d.AIAllowedClinics[clinicID.Bytes]}
+	current, test := d.disclosureVersions()
 	seconds := [4]int64{}
 	if err := q.QueryRow(ctx, `
 		SELECT ai_enabled, extract(epoch FROM turn_state_idle_ttl)::bigint, extract(epoch FROM turn_state_max_ttl)::bigint,
@@ -94,10 +117,12 @@ func loadAiStanding(ctx context.Context, q querier, clinicID pgtype.UUID, now ti
 		*target = time.Duration(seconds[i]) * time.Second
 	}
 
-	// The opt-in counts only while the person who gave it owns the clinic.
+	// The opt-in counts only while the person who gave it owns the clinic, and only for the
+	// current text: nobody agreed to a newer one.
 	if err := q.QueryRow(ctx, `
 		SELECT c.owner_id, coalesce(o.ai_enabled, false), o.monthly_budget_rials,
-			coalesce(a.ai_enabled AND a.changed_by = c.owner_id, false),
+			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version IN ($6::bigint, $7::bigint), false),
+			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version < $6::bigint, false),
 			(SELECT count(*) FROM clinics x WHERE x.owner_id = c.owner_id AND (x.created_at, x.id) <= (c.created_at, c.id)),
 			EXISTS (SELECT 1 FROM ai_statements st
 				WHERE st.owner_user_id = c.owner_id AND st.status = 'finalized' AND st.total_due_rials > 0
@@ -109,8 +134,8 @@ func loadAiStanding(ctx context.Context, q querier, clinicID pgtype.UUID, now ti
 		FROM clinics c
 		LEFT JOIN ai_owner_settings o ON o.owner_user_id = c.owner_id
 		LEFT JOIN ai_clinic_settings a ON a.clinic_id = c.id
-		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now)).
-		Scan(&s.ownerID, &s.ownerEnabled, &s.ownerBudget, &s.clinicOptIn, &s.clinicRank, &s.overdue, &s.monthUsed, &s.dayUsed); err != nil {
+		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now), current, test).
+		Scan(&s.ownerID, &s.ownerEnabled, &s.ownerBudget, &s.clinicOptIn, &s.acceptedEarlier, &s.clinicRank, &s.overdue, &s.monthUsed, &s.dayUsed); err != nil {
 		return nil, err
 	}
 
@@ -144,10 +169,11 @@ func loadAiStanding(ctx context.Context, q querier, clinicID pgtype.UUID, now ti
 }
 
 // GetAssistantAccess tells everyone whether the assistant can be used, and the owner what the
-// month costs so far. There is no disclosure text to show before one is approved.
-func (s *AssistantService) GetAssistantAccess(ctx context.Context, _ *dentalv1.GetAssistantAccessRequest) (*dentalv1.GetAssistantAccessResponse, error) {
-	d, now := s.d.DB, s.d.Now()
-	standing, err := loadAiStanding(ctx, d, sessionFrom(ctx).ClinicID, now)
+// month costs so far. The disclosure text, once one is approved, goes only to the owner of an
+// allowed clinic, or to one whose yes is valid: he can always read again what he accepted.
+func (s *AssistantService) GetAssistantAccess(ctx context.Context, req *dentalv1.GetAssistantAccessRequest) (*dentalv1.GetAssistantAccessResponse, error) {
+	d, now, text := s.d.DB, s.d.Now(), s.d.AIDisclosure
+	standing, err := loadAiStanding(ctx, s.d, d, sessionFrom(ctx).ClinicID, now)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -161,6 +187,14 @@ func (s *AssistantService) GetAssistantAccess(ctx context.Context, _ *dentalv1.G
 		if res.MonthChargeRials, res.MonthlyBudgetRials, res.BudgetUsedPercent, err = ownerBudgetUse(ctx, d, s.UserID, lines); err != nil {
 			return nil, internal(err)
 		}
+		if (standing.clinicAllowed || standing.clinicOptIn) && text != nil {
+			res.DisclosureVersion = text.Version
+			res.DisclosureText, res.DisclosureLanguage = text.Text(req.GetLanguage())
+			if standing.acceptedEarlier {
+				// Before any other reason: he sees that the text changed.
+				res.Available, res.Reason = false, reasonAiDisclosureOutdated
+			}
+		}
 	}
 	return res, nil
 }
@@ -170,20 +204,26 @@ type aiClinicSwitch struct {
 	ClinicName   string `json:"clinic_name"`
 	AIEnabled    bool   `json:"ai_enabled"`
 	VoiceEnabled bool   `json:"voice_enabled"`
+	// The text the owner accepted.
+	DisclosureVersion  int64  `json:"disclosure_version,omitempty"`
+	DisclosureLanguage string `json:"disclosure_language,omitempty"`
 }
 
-// SetClinicAiEnabled lets the owner switch AI off for the clinic. Switching it on needs an
-// approved disclosure text, and this build has none, so every version counts as outdated.
+// SetClinicAiEnabled lets the owner switch AI on or off for the session's clinic. On needs a
+// clinic of AI_ALLOWED_CLINICS and the current disclosure text; off is always possible. A
+// billing-only session never gets here (SessionInterceptor).
 func (s *AssistantService) SetClinicAiEnabled(ctx context.Context, req *dentalv1.SetClinicAiEnabledRequest) (*dentalv1.SetClinicAiEnabledResponse, error) {
 	ownerID, err := ownerOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if req.GetEnabled() {
-		slog.Warn("AI not enabled for a clinic: this build has no approved disclosure text")
-		return nil, refuse(reasonAiDisclosureOutdated)
-	}
 	clinicID, now := sessionFrom(ctx).ClinicID, s.d.Now()
+	if req.GetEnabled() {
+		if err := s.enableClinicAI(ctx, clinicID, ownerID, req, now); err != nil {
+			return nil, clientError(err)
+		}
+		return &dentalv1.SetClinicAiEnabledResponse{Enabled: true}, nil
+	}
 	err = pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
 		old := aiClinicSwitch{}
 		err := tx.QueryRow(ctx, `
@@ -203,6 +243,76 @@ func (s *AssistantService) SetClinicAiEnabled(ctx context.Context, req *dentalv1
 	return &dentalv1.SetClinicAiEnabledResponse{}, nil
 }
 
+// enableClinicAI stores that the clinic's owner accepted the current disclosure text, with
+// the text itself, so that it stays provable.
+func (s *AssistantService) enableClinicAI(ctx context.Context, clinicID, ownerID pgtype.UUID, req *dentalv1.SetClinicAiEnabledRequest, now time.Time) error {
+	if req.GetVoiceEnabled() {
+		return refuse(reasonAiVoiceNotEnabled) // not built yet
+	}
+	if !s.d.AIAllowedClinics[clinicID.Bytes] {
+		return refuse(reasonAiClinicNotEnabled)
+	}
+	current := s.d.AIDisclosure
+	if current == nil {
+		slog.Warn("AI not enabled for a clinic: this build has no approved disclosure text")
+		return refuse(reasonAiDisclosureOutdated)
+	}
+	text, language := current.Text(req.GetDisclosureLanguage())
+	if req.GetDisclosureVersion() != current.Version || (req.GetDisclosureLanguage() != "" && req.GetDisclosureLanguage() != language) {
+		return refuse(reasonAiDisclosureOutdated)
+	}
+	version := int64(current.Version)
+	return pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
+		// Still the owner, and one change of the switch at a time.
+		next := aiClinicSwitch{AIEnabled: true, DisclosureVersion: version, DisclosureLanguage: language}
+		err := tx.QueryRow(ctx, `SELECT name FROM clinics WHERE id = $1 AND owner_id = $2 FOR NO KEY UPDATE`, clinicID, ownerID).Scan(&next.ClinicName)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fail(connect.CodePermissionDenied, reasonNotClinicOwner)
+		}
+		if err != nil {
+			return err
+		}
+		old, changedBy := aiClinicSwitch{ClinicName: next.ClinicName}, pgtype.UUID{}
+		err = tx.QueryRow(ctx, `
+			SELECT ai_enabled, voice_enabled, coalesce(disclosure_version, 0), coalesce(disclosure_language, ''), changed_by
+			FROM ai_clinic_settings WHERE clinic_id = $1 FOR UPDATE`, clinicID).
+			Scan(&old.AIEnabled, &old.VoiceEnabled, &old.DisclosureVersion, &old.DisclosureLanguage, &changedBy)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if old.AIEnabled && old.DisclosureVersion == version && changedBy == ownerID {
+			return nil // already on: the earlier record stays
+		}
+
+		if _, err := tx.Exec(ctx, `INSERT INTO ai_disclosures (version, language, body, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+			version, language, text, now); err != nil {
+			return err
+		}
+		var stored string
+		if err := tx.QueryRow(ctx, `SELECT body FROM ai_disclosures WHERE version = $1 AND language = $2`, version, language).Scan(&stored); err != nil {
+			return err
+		}
+		if stored != text {
+			return fmt.Errorf("disclosure version %d in %q was stored with other words: new words need a new version", version, language)
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO ai_clinic_settings AS s (clinic_id, ai_enabled, disclosure_version, disclosure_language, changed_by, changed_by_name, changed_at)
+			SELECT $1, true, $2, $3, u.id, left(u.full_name, 200), $5 FROM users u WHERE u.id = $4
+			ON CONFLICT (clinic_id) DO UPDATE SET ai_enabled = true, disclosure_version = excluded.disclosure_version,
+				disclosure_language = excluded.disclosure_language, changed_by = excluded.changed_by,
+				changed_by_name = excluded.changed_by_name, changed_at = excluded.changed_at,
+				-- This text is not about voice: an earlier yes to voice ends, as the audit record says.
+				voice_enabled = false,
+				voice_changed_by = CASE WHEN s.voice_enabled THEN excluded.changed_by ELSE s.voice_changed_by END,
+				voice_changed_by_name = CASE WHEN s.voice_enabled THEN excluded.changed_by_name ELSE s.voice_changed_by_name END,
+				voice_changed_at = CASE WHEN s.voice_enabled THEN excluded.changed_at ELSE s.voice_changed_at END`,
+			clinicID, version, language, ownerID, now); err != nil {
+			return err
+		}
+		return auditClinicSwitch(ctx, tx, "enable", clinicID, ownerID, old, next, now)
+	})
+}
+
 // disableClinicAI switches AI, and with it voice, off for a clinic, and records that its owner did it.
 func disableClinicAI(ctx context.Context, tx pgx.Tx, clinicID, ownerID pgtype.UUID, old aiClinicSwitch, now time.Time) error {
 	if _, err := tx.Exec(ctx, `
@@ -214,18 +324,23 @@ func disableClinicAI(ctx context.Context, tx pgx.Tx, clinicID, ownerID pgtype.UU
 		FROM users u WHERE ai_clinic_settings.clinic_id = $1 AND u.id = $2`, clinicID, ownerID, now); err != nil {
 		return err
 	}
+	return auditClinicSwitch(ctx, tx, "disable", clinicID, ownerID, old, aiClinicSwitch{ClinicName: old.ClinicName}, now)
+}
+
+// auditClinicSwitch records what the clinic's owner did to its switch.
+func auditClinicSwitch(ctx context.Context, tx pgx.Tx, action string, clinicID, ownerID pgtype.UUID, old, next aiClinicSwitch, now time.Time) error {
 	before, err := json.Marshal(old)
 	if err != nil {
 		return err
 	}
-	after, err := json.Marshal(aiClinicSwitch{ClinicName: old.ClinicName})
+	after, err := json.Marshal(next)
 	if err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO ai_audit (occurred_at, actor_type, actor_id, actor_name, action, object_type, object_id, old_value, new_value)
-		SELECT $1::timestamptz, 'owner', u.id, left(u.full_name, 200), 'disable', 'clinic', $3::text, $4::jsonb, $5::jsonb FROM users u WHERE u.id = $2`,
-		now, ownerID, clinicID.String(), before, after)
+		SELECT $1::timestamptz, 'owner', u.id, left(u.full_name, 200), $6::text, 'clinic', $3::text, $4::jsonb, $5::jsonb FROM users u WHERE u.id = $2`,
+		now, ownerID, clinicID.String(), before, after, action)
 	return err
 }
 

@@ -760,7 +760,7 @@ func TestLiftAiPaymentBlock(t *testing.T) {
 	}
 	overdue := func(what string, want bool) {
 		t.Helper()
-		standing, err := loadAiStanding(ctx, e.deps.DB, e.clinicID, e.now)
+		standing, err := loadAiStanding(ctx, e.deps, e.deps.DB, e.clinicID, e.now)
 		if err != nil || standing.overdue != want {
 			t.Errorf("%s: overdue %v, %v", what, standing.overdue, err)
 		}

@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 121,
+    "version": 122,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -112,6 +112,7 @@
       "offlineExpired": "Offline access has expired. Connect to the internet to log in.",
       "offlineNotAvailable": "The server cannot be reached, and this colleague has not logged in on this computer with an internet connection before.",
       "databaseUnavailable": "The clinic database could not be opened. Log in once with an internet connection.",
+      "databaseNotOpened": "The clinic database could not be opened on this computer. No data has been deleted. Check the free disk space and log in again. If it still does not work, contact support.",
       "noClinic": "This computer was set up before clinics were registered and must be set up again. Contact support.",
       "passwordChangeRequired": "This account has a temporary password that must be changed before logging in.",
       "subscriptionInactive": "The clinic owner's subscription is not active. Contact support to renew it.",

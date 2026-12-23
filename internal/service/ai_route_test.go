@@ -40,7 +40,7 @@ func TestAiModelCan(t *testing.T) {
 		"nothing stated":       {nil, []dentalv1.AiTaskType{text}},
 		"everything denied":    {func(m *aiModel) { m.Vision, m.FunctionCalling, m.ResponseSchema = &no, &no, &no }, []dentalv1.AiTaskType{text}},
 		"everything":           {func(m *aiModel) { m.Vision, m.FunctionCalling, m.ResponseSchema = &yes, &yes, &yes }, []dentalv1.AiTaskType{text, tools, vision, structured}},
-		"free":                 {func(m *aiModel) { m.Price = provider.Price{InputPer1M: "0", OutputPer1M: "0"} }, []dentalv1.AiTaskType{text}},
+		"free":                 {func(m *aiModel) { m.Price = provider.Price{InputPer1M: "0", OutputPer1M: "0"} }, nil},
 		"no output price":      {func(m *aiModel) { m.Price.OutputPer1M = "" }, nil},
 		"no price":             {func(m *aiModel) { m.Price = provider.Price{} }, nil},
 		"embedding":            {func(m *aiModel) { m.Mode = "embedding" }, nil},

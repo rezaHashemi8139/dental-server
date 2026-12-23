@@ -18,7 +18,7 @@ func key(b byte) string {
 func setBase(t *testing.T) {
 	for _, name := range []string{"ADDR", "DATABASE_URL", "TLS_CERT_FILE", "TLS_KEY_FILE", "PLAIN_HTTP", "CLIENT_IP_HEADER",
 		"KEY_ENCRYPTION_KEY", "PREVIOUS_KEY_ENCRYPTION_KEYS", "SIGNING_KEY", "ADMIN_TOKEN_KEY", "SESSION_TTL", "UPDATES_DIR",
-		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL"} {
+		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL", "AI_ALLOWED_CLINICS"} {
 		t.Setenv(name, "")
 		t.Setenv(name+"_FILE", "")
 	}
@@ -126,7 +126,7 @@ func TestBrokenEnvFileIsNotQuoted(t *testing.T) {
 func TestNoAISettings(t *testing.T) {
 	setBase(t)
 	cfg, err := Load()
-	if err != nil || cfg.AvalAIKey.IsSet() || cfg.MigrationDatabaseURL != "" || cfg.AvalAIBaseURL != "https://api.avalai.ir" {
+	if err != nil || cfg.AvalAIKey.IsSet() || cfg.MigrationDatabaseURL != "" || cfg.AvalAIBaseURL != "https://api.avalai.ir" || len(cfg.AIAllowedClinics) != 0 {
 		t.Fatalf("config = %+v, %v", cfg, err)
 	}
 }
@@ -168,6 +168,27 @@ func TestAvalAIKey(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "AVALAI_API_KEY") || strings.Contains(err.Error(), bad) {
 			t.Errorf("%q: error = %v, want one that names the variable and not the value", bad, err)
 		}
+	}
+}
+
+func TestAIAllowedClinics(t *testing.T) {
+	setBase(t)
+	const first, second = "019b4c3e-1a2b-7c3d-8e4f-0123456789ab", "019B4C3E-1A2B-7C3D-8E4F-0123456789AC"
+	for value, want := range map[string]int{"": 0, " ,\n": 0, first: 1, first + ", " + second: 2, first + "\n" + first: 1} {
+		t.Setenv("AI_ALLOWED_CLINICS", value)
+		cfg, err := Load()
+		if err != nil || len(cfg.AIAllowedClinics) != want {
+			t.Errorf("%q: %v, %v", value, cfg.AIAllowedClinics, err)
+		}
+		if want > 0 && !cfg.AIAllowedClinics[[16]byte{0x01, 0x9b, 0x4c, 0x3e, 0x1a, 0x2b, 0x7c, 0x3d, 0x8e, 0x4f, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab}] {
+			t.Errorf("%q: the first clinic is missing: %v", value, cfg.AIAllowedClinics)
+		}
+	}
+	// One wrong value stops the start, also beside a right one.
+	for _, bad := range []string{"all", "*", "true", "1", first + ",all", first + ";" + second, first[:35], first + "0", "{" + first + "}",
+		strings.ReplaceAll(first, "-", ""), "019b4c3e1a2b-7c3d-8e4f-0123-456789ab", "00000000-0000-0000-0000-000000000000"} {
+		t.Setenv("AI_ALLOWED_CLINICS", bad)
+		wantError(t, "AI_ALLOWED_CLINICS")
 	}
 }
 

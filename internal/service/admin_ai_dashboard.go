@@ -148,9 +148,10 @@ func (s *AdminService) aiAlerts(ctx context.Context, filter *aiUsageFilter) ([]*
 			`SELECT count(*), min(created_at) FROM ai_provider_calls WHERE cost_status = 'held'`, nil},
 		{dentalv1.AiAlertKind_AI_ALERT_KIND_PROVIDER_ERROR,
 			`SELECT count(*), min(last_check_at) FROM ai_providers WHERE enabled AND last_check_status = 'connection_error'`, nil},
+		// A rate that was never set is one of the missing settings (SETUP_INCOMPLETE below).
 		{dentalv1.AiAlertKind_AI_ALERT_KIND_RATE_NOT_SET_THIS_MONTH, `
 			SELECT count(*), max(valid_from) FROM (SELECT max(valid_from) AS valid_from FROM ai_exchange_rates WHERE valid_from <= $1) r
-			WHERE valid_from IS NULL OR valid_from < $2`, []any{now, billingMonth(now)}},
+			WHERE valid_from < $2`, []any{now, billingMonth(now)}},
 		{dentalv1.AiAlertKind_AI_ALERT_KIND_KILL_SWITCH_TRIPPED,
 			`SELECT count(*), min(ai_switched_at) FROM ai_settings WHERE NOT ai_enabled AND ai_switched_by = 'system'`, nil},
 		{dentalv1.AiAlertKind_AI_ALERT_KIND_BALANCE_LOW, `
