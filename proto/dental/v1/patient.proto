@@ -183,6 +183,18 @@ message Treatment {
   }];
 }
 
+// Whether a patient's visit for an appointment was closed.
+enum AppointmentStatus {
+  // Sent by installations that do not know the status yet: the server keeps the
+  // status it has (a new appointment gets SCHEDULED). The server never sends it.
+  APPOINTMENT_STATUS_UNSPECIFIED = 0;
+  // Booked; not marked done. For a past appointment: nobody marked it.
+  APPOINTMENT_STATUS_SCHEDULED = 1;
+  // The patient's visit was closed out from this appointment.
+  APPOINTMENT_STATUS_DONE = 2;
+  // 3 is meant for NO_SHOW, later.
+}
+
 // One appointment, booked by a clinic for one of its patients. Belongs to the
 // clinic that booked it (the session's): only that clinic's installations receive
 // or change it; other clinics never see it (PatientService leaves appointments out).
@@ -217,6 +229,8 @@ message Appointment {
     message: "must be empty or 16 bytes"
     expression: "size(this) == 0 || size(this) == 16"
   }];
+  // Latest change wins, like the other fields; UNSPECIFIED keeps the server's.
+  AppointmentStatus status = 8 [(buf.validate.field).enum.defined_only = true];
 }
 
 enum MedicalAlertCategory {

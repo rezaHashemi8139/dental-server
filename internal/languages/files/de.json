@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 112,
+    "version": 115,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -572,7 +572,9 @@
       "identityTaken": "Ein Patient mit diesem Identifikationscode existiert bereits.",
       "historyNotFound": "Keine Praxis hat einen Patienten mit diesem Identifikationscode.",
       "historyNeedsServer": "Für die Behandlungshistorie aus anderen Praxen ist eine Verbindung zum Server nötig."
-    }
+    },
+    "fatherShort": "Kind von {{name}}",
+    "fileShort": "Akte {{number}}"
   },
   "pagination": {
     "label": "Seitennavigation",
@@ -658,6 +660,7 @@
     "edit": "Termin bearbeiten",
     "cancel": "Termin absagen",
     "today": "Termine heute",
+    "todayAt": "Heutiger Termin um {{time}}",
     "onDay": "Termine am {{date}}",
     "homeDescription": "Die Termine dieser Praxis an dem im Kalender gewählten Tag.",
     "patientDescription": "Die Termine des Patienten in dieser Praxis, ab heute.",
@@ -686,6 +689,155 @@
       "inPast": "Ein Termin kann nicht vor dem jetzigen Zeitpunkt liegen.",
       "invalidDoctor": "Der/die gewählte Arzt/Ärztin ist ungültig.",
       "notFound": "Dieser Termin wurde nicht gefunden."
+    },
+    "status": {
+      "done": "Erledigt"
+    },
+    "closeVisit": "Besuch von {{name}} abschließen",
+    "setNotDone": "Auf nicht erledigt zurücksetzen",
+    "setNotDoneHint": "Beim Speichern ist dieser Termin wieder nicht erledigt. Bereits erfasste Behandlungen, Gebühren und Zahlungen bleiben unverändert."
+  },
+  "visitCloseout": {
+    "title": "Besuch abschließen",
+    "save": "Besuch speichern",
+    "saving": "Wird gespeichert...",
+    "saveShortcut": "Alle Teile zusammen speichern (Strg+Enter)",
+    "cancel": "Abbrechen",
+    "fromAppointment": "Termin {{date}} um {{time}}, {{doctor}}",
+    "back": {
+      "home": "Zurück zur Startseite aus dem Besuch von {{name}}",
+      "patient": "Zurück zur Akte von {{name}}"
+    },
+    "hiddenParts": "Ihre Rolle erfasst nicht: {{parts}}.",
+    "parts": {
+      "treatments": "Behandlungen",
+      "payment": "Zahlungen",
+      "next": "den nächsten Termin",
+      "done": "Markieren des heutigen Termins als erledigt"
+    },
+    "today": {
+      "title": "Heute bereits erfasst",
+      "noFeeHere": "Keine Gebühr auf diesem Computer",
+      "noCharge": "Kostenlos",
+      "upcoming": "Kommender Termin:",
+      "payment": "Bezahlt {{amount}}, {{method}}"
+    },
+    "treatments": "Behandlungen",
+    "row": "Behandlung {{n}}",
+    "addRow": "Behandlung hinzufügen",
+    "removeRow": "Behandlung {{n}} entfernen",
+    "maxRows": "Ein Besuch erfasst höchstens {{max}} Behandlungen.",
+    "toothHint": "FDI-Nummer, z. B. 36 oder 11,12. Oder im Schema wählen.",
+    "toothInvalid": "Zahn als FDI-Nummer eingeben, z. B. 36 oder 11,12.",
+    "timeInvalid": "Uhrzeit im 24-Stunden-Format eingeben, z. B. 17:30.",
+    "chartToggle": "Im Zahnschema wählen",
+    "chartHint": "Die rechte Seite des Patienten ist links im Bild. Zum Entfernen den Zahn erneut wählen.",
+    "noCharge": "Kostenlos",
+    "feeOrNoCharge": "Gebühr eingeben oder „Kostenlos“ ankreuzen.",
+    "feeByOthers": "Die Gebühr erfasst eine Kollegin oder ein Kollege mit Finanzzugriff.",
+    "discountToggle": "Rabatt",
+    "details": "Beschreibung und Notizen",
+    "duplicate": "Mögliches Duplikat: „{{type}}“ für Zahn {{tooth}} wurde heute schon erfasst. Falls es eine andere Behandlung ist, fortfahren.",
+    "pay": {
+      "title": "Zahlung",
+      "question": "Wie viel hat der Patient heute bezahlt?",
+      "full": "Gesamtbetrag",
+      "todayOnly": "Nur heutige Gebühren",
+      "none": "Keine Zahlung",
+      "other": "Anderer Betrag",
+      "noneSub": "Der ganze Betrag bleibt offen",
+      "otherSub": "Betrag selbst eingeben",
+      "required": "Dieser Besuch hat Gebühren; eine Option wählen.",
+      "optionalHint": "Dieser Besuch hat keine Gebühren; leer lassen, wenn nichts bezahlt wurde.",
+      "nothingOwed": "Der Patient schuldet nichts.",
+      "nothingOwedCredit": "Der Patient schuldet nichts und hat ein Guthaben von {{amount}}.",
+      "over": "Das sind {{extra}} mehr als die Gesamtschuld.",
+      "advance": "Überschuss als Vorauszahlung erfassen",
+      "advanceRequired": "Zum Speichern dieses Betrags ankreuzen oder den Betrag senken.",
+      "more": "Zahlungsdatum, Uhrzeit und Notizen"
+    },
+    "bill": {
+      "debtBefore": "Bisherige Schuld",
+      "creditBefore": "Bisheriges Guthaben",
+      "visitFees": "Gebühren dieses Besuchs",
+      "paidNow": "Heute bezahlt",
+      "due": "Fällig",
+      "remaining": "Restschuld nach dem Speichern",
+      "credit": "Guthaben nach dem Speichern",
+      "settled": "Saldo nach dem Speichern: 0, beglichen",
+      "notChosen": "Nicht gewählt"
+    },
+    "next": {
+      "title": "Nächster Termin",
+      "note": "Optional. Ohne Datum wird kein Termin gebucht. Uhrzeit selbst eingeben; die Liste daneben zeigt die Termine dieses Tages.",
+      "in1w": "In 1 Woche",
+      "in2w": "In 2 Wochen",
+      "in1m": "In 1 Monat",
+      "quickGroup": "Schnellauswahl ab heute",
+      "friday": "Es ist Freitag; Speichern ist möglich, aber prüfen, ob die Praxis geöffnet ist.",
+      "holiday": "Es ist ein Feiertag; Speichern ist möglich, aber prüfen, ob die Praxis geöffnet ist.",
+      "timeRequired": "Uhrzeit eingeben oder Datum löschen.",
+      "dateRequired": "Datum wählen oder Uhrzeit löschen.",
+      "clash": "{{doctor}} hat an diesem Tag um {{time}} schon einen Termin. Falls gewollt, fortfahren.",
+      "hasFuture": "Dieser Patient hat schon einen Termin: {{when}}. Ein weiterer ist möglich."
+    },
+    "day": {
+      "title": "Termine von {{doctor}}, {{date}}",
+      "allTitle": "Alle Termine, {{date}}",
+      "pick": "Datum wählen, um die Termine dieses Tages hier zu sehen.",
+      "empty": "{{doctor}} hat an diesem Tag keinen weiteren Termin.",
+      "emptyAll": "An diesem Tag gibt es keinen weiteren Termin.",
+      "new": "Neuer Termin",
+      "offline": "Keine Serververbindung; Termine anderer Computer fehlen eventuell."
+    },
+    "sum": {
+      "toggle": "Zusammenfassung",
+      "pending": "{{count}} unvollständig",
+      "treatments": "{{count}} Behandlungen",
+      "treatmentsAmount": "{{count}} Behandlungen, {{amount}}",
+      "noTreatments": "Behandlung: wird nicht gespeichert",
+      "payNotChosen": "Zahlung: noch nicht gewählt",
+      "payNotSaved": "Zahlung: wird nicht gespeichert",
+      "payOwed": "Keine Zahlung; offen {{amount}}",
+      "paid": "Bezahlt {{amount}}, {{method}}",
+      "paidAdvance": "Bezahlt {{amount}}, {{method}}, davon {{extra}} Vorauszahlung",
+      "next": "Nächster Termin: {{date}} um {{time}}, {{doctor}}",
+      "nextIncomplete": "Nächster Termin: unvollständig",
+      "noNext": "Nächster Termin: wird nicht gebucht",
+      "done": "Termin {{time}} ({{doctor}}): „Erledigt“"
+    },
+    "nothing": "Noch nichts eingegeben. Mindestens eine Behandlung, Zahlung oder den nächsten Termin eingeben.",
+    "onlyDone": "Sonst nichts eingegeben; nur der Termin wird als erledigt markiert.",
+    "markDone": "Heutigen Termin um {{time}} ({{doctor}}) als erledigt markieren",
+    "markDoneShort": "Termin {{time}} ({{doctor}}) erledigt",
+    "alreadyDone": "Der Termin um {{time}} ist bereits erledigt.",
+    "errorsBar": "Nicht gespeichert: {{count}} Angaben korrigieren. Nichts wurde gespeichert.",
+    "firstError": "Zur ersten",
+    "saveFailed": "Der Besuch wurde nicht gespeichert; kein Teil wurde gespeichert.",
+    "leave": {
+      "title": "Besuchsabschluss verlassen?",
+      "desc": "Ihre Eingaben werden nicht gespeichert: {{parts}}.",
+      "keep": "Weiter bearbeiten",
+      "discard": "Verwerfen"
+    },
+    "saved": {
+      "title": "Besuch von {{name}} gespeichert",
+      "openRecord": "Akte öffnen",
+      "close": "Schließen"
+    }
+  },
+  "closeout": {
+    "errors": {
+      "denied": "Ihre Rolle hat „{{permission}}“ nicht. Bitten Sie die Inhaberin oder den Inhaber der Praxis, Ihrer Rolle diese Berechtigung zu geben.",
+      "expired": "Diese Seite ist nicht mehr gültig. Schließen und erneut öffnen; nichts wurde gespeichert.",
+      "patientGone": "Dieser Patient ist auf diesem Computer nicht mehr vorhanden.",
+      "tooManyTreatments": "Ein Besuch erfasst höchstens {{max}} Behandlungen.",
+      "feeOrNoCharge": "Gebühr eingeben oder „Kostenlos“ ankreuzen.",
+      "advanceRequired": "Der Betrag ist höher als die Schuld; Vorauszahlung ankreuzen oder den Betrag senken.",
+      "noVisitAppointment": "Dieser Besuch ist mit keinem Termin verbunden; es gibt keinen Termin zu markieren.",
+      "appointmentAfterToday": "Ein Termin, dessen Tag noch nicht gekommen ist, kann nicht als erledigt markiert werden.",
+      "alreadyDone": "Dieser Termin ist bereits erledigt und sonst wurde nichts eingegeben.",
+      "empty": "Es wurde nichts zum Speichern eingegeben."
     }
   },
   "payments": {
@@ -1796,7 +1948,7 @@
       },
       "receptionist": {
         "name": "Empfang",
-        "description": "Nimmt Patienten auf, verwaltet Termine und erfasst Zahlungen."
+        "description": "Nimmt Patienten auf, verwaltet Termine, erfasst Behandlungen nach den Notizen der Ärztin oder des Arztes und erfasst Zahlungen."
       },
       "accountant": {
         "name": "Buchhaltung",

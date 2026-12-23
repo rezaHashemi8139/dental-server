@@ -7,6 +7,7 @@ import (
 	"math"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -99,6 +100,35 @@ func bloodTypeFromName(name string) dentalv1.BloodType {
 	return dentalv1.BloodType_BLOOD_TYPE_UNSPECIFIED
 }
 
+// appointmentStatusNames maps Appointment.status to appointments.status. UNSPECIFIED maps to "": the
+// installation does not know the status, and the server keeps the one it has.
+var appointmentStatusNames = map[dentalv1.AppointmentStatus]string{
+	dentalv1.AppointmentStatus_APPOINTMENT_STATUS_UNSPECIFIED: "",
+	dentalv1.AppointmentStatus_APPOINTMENT_STATUS_SCHEDULED:   "scheduled",
+	dentalv1.AppointmentStatus_APPOINTMENT_STATUS_DONE:        "done",
+}
+
+// errUnknownAppointmentStatus refuses a status missing from appointmentStatusNames, so a value added to the
+// enum without a stored name is never taken for UNSPECIFIED.
+var errUnknownAppointmentStatus = errors.New("unknown appointment status")
+
+func appointmentStatusName(status dentalv1.AppointmentStatus) (string, error) {
+	name, ok := appointmentStatusNames[status]
+	if !ok {
+		return "", errUnknownAppointmentStatus
+	}
+	return name, nil
+}
+
+func appointmentStatusFromName(name string) dentalv1.AppointmentStatus {
+	for s, n := range appointmentStatusNames {
+		if n != "" && n == name {
+			return s
+		}
+	}
+	return dentalv1.AppointmentStatus_APPOINTMENT_STATUS_SCHEDULED
+}
+
 // clientTime is a time set on a client's clock, never later than the server's:
 // a clock running ahead must not let its changes win forever.
 func clientTime(t *timestamppb.Timestamp, now time.Time) time.Time {
@@ -166,6 +196,8 @@ func (s *SyncService) Push(ctx context.Context, req *dentalv1.PushRequest) (*den
 	for _, a := range req.GetAppointments() {
 		reason, err := pushAppointment(ctx, tx, session, a, now)
 		switch {
+		case errors.Is(err, errUnknownAppointmentStatus):
+			return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 		case err != nil:
 			return nil, internal(err)
 		case reason != "":
@@ -326,8 +358,14 @@ func pushTreatment(ctx context.Context, tx pgx.Tx, session Session, t *dentalv1.
 // the server's copy. Returns a reject reason, or "". Who booked it is set only when
 // the server first receives it, and an unknown booker is left empty rather than
 // rejected, as for treatments (see pushTreatment); so is the installation it was
-// booked on, which only the admin panel sees.
+// booked on, which only the admin panel sees. The status follows the same latest-change rule,
+// except that UNSPECIFIED (an installation that does not know it) keeps the stored one; it is
+// written only by this guarded statement, so another clinic's appointment is never touched.
 func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv1.Appointment, now time.Time) (string, error) {
+	status, err := appointmentStatusName(a.GetStatus())
+	if err != nil {
+		return "", err
+	}
 	id := optionalUUID(a.GetId())
 	patient := optionalUUID(a.GetPatientId())
 	doctor := optionalUUID(a.GetDoctorId())
@@ -337,7 +375,7 @@ func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv
 	}
 
 	var patientKnown, userKnown bool
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM patients WHERE id = $1),
 		       $2::uuid IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = $2)`,
 		patient, doctor,
@@ -358,19 +396,21 @@ func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv
 	var stored bool
 	err = tx.QueryRow(ctx, `
 		INSERT INTO appointments (id, patient_id, clinic_id, doctor_id, scheduled_at, updated_at, deleted_at,
-		                          updated_by, recorded_by, recorded_installation_id, recorded_installation_name)
+		                          updated_by, recorded_by, recorded_installation_id, recorded_installation_name, status)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
 		        (SELECT id FROM users WHERE id = $9),
-		        $10, coalesce((SELECT hostname FROM installations WHERE id = $10), ''))
+		        $10, coalesce((SELECT hostname FROM installations WHERE id = $10), ''),
+		        coalesce(nullif($11::text, ''), 'scheduled'))
 		ON CONFLICT (id) DO UPDATE SET
 			patient_id = EXCLUDED.patient_id, doctor_id = EXCLUDED.doctor_id,
 			scheduled_at = EXCLUDED.scheduled_at, updated_at = EXCLUDED.updated_at,
 			deleted_at = EXCLUDED.deleted_at, updated_by = EXCLUDED.updated_by,
+			status = CASE WHEN $11::text = '' THEN appointments.status ELSE EXCLUDED.status END,
 			revision = nextval('sync_revision_seq')
 		WHERE appointments.clinic_id = EXCLUDED.clinic_id AND appointments.updated_at < EXCLUDED.updated_at
 		RETURNING true`,
 		id, patient, session.ClinicID, doctor, a.GetScheduledAt().AsTime(),
-		clientTime(a.GetUpdatedAt(), now), deletedAt, session.UserID, recordedBy, session.InstallationID,
+		clientTime(a.GetUpdatedAt(), now), deletedAt, session.UserID, recordedBy, session.InstallationID, status,
 	).Scan(&stored)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not stored: the server's copy is newer, or it is another clinic's appointment.
@@ -668,7 +708,8 @@ func scanTreatment(row pgx.Row, extra ...any) (*dentalv1.Treatment, error) {
 	return t, nil
 }
 
-const appointmentColumns = `a.id, a.patient_id, a.doctor_id, a.scheduled_at, a.updated_at, a.deleted_at, a.recorded_by`
+const appointmentColumns = `a.id, a.patient_id, a.doctor_id, a.scheduled_at, a.updated_at, a.deleted_at, a.recorded_by,
+	a.status`
 
 // queryAppointments runs a query selecting appointmentColumns plus one bigint (a revision).
 func queryAppointments(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Appointment, []int64, error) {
@@ -696,7 +737,8 @@ func scanAppointment(row pgx.Row, extra ...any) (*dentalv1.Appointment, error) {
 	var id, patient, doctor, recordedBy pgtype.UUID
 	var scheduledAt, updatedAt time.Time
 	var deletedAt pgtype.Timestamptz
-	dest := append([]any{&id, &patient, &doctor, &scheduledAt, &updatedAt, &deletedAt, &recordedBy}, extra...)
+	var status string
+	dest := append([]any{&id, &patient, &doctor, &scheduledAt, &updatedAt, &deletedAt, &recordedBy, &status}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
@@ -705,6 +747,7 @@ func scanAppointment(row pgx.Row, extra ...any) (*dentalv1.Appointment, error) {
 		PatientId:   uuidBytes(patient),
 		ScheduledAt: timestamppb.New(scheduledAt),
 		UpdatedAt:   timestamppb.New(updatedAt),
+		Status:      appointmentStatusFromName(status),
 	}
 	if doctor.Valid {
 		a.DoctorId = uuidBytes(doctor)
