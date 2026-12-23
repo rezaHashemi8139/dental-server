@@ -96,14 +96,16 @@ type AssistantServiceClient interface {
 	// Fails with NOT_FOUND "ai_turn_not_found".
 	CancelTurn(context.Context, *v1.CancelTurnRequest) (*v1.CancelTurnResponse, error)
 	// Whether this clinic can use the assistant now, and for the owner the disclosure
-	// version to show before enabling it. Never refused for AI reasons; staff see no costs.
+	// text to show before enabling it. Never refused for AI reasons; staff see no costs.
 	GetAssistantAccess(context.Context, *v1.GetAssistantAccessRequest) (*v1.GetAssistantAccessResponse, error)
 	// The clinic owner enables or disables AI for the session's clinic. Owner
 	// check (ownerOf) in the handler; the clinic comes from the session only; one owner
 	// audit record (actor owner) in the same transaction. Disabling needs no disclosure.
 	// Voice has its own switch, default off, with the same disclosure rule.
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
-	// "ai_disclosure_outdated" (enabling with a version other than the current one).
+	// "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
+	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
+	// text is approved) or "ai_voice_not_enabled" (enabling voice, which is not built yet).
 	SetClinicAiEnabled(context.Context, *v1.SetClinicAiEnabledRequest) (*v1.SetClinicAiEnabledResponse, error)
 }
 
@@ -251,14 +253,16 @@ type AssistantServiceHandler interface {
 	// Fails with NOT_FOUND "ai_turn_not_found".
 	CancelTurn(context.Context, *v1.CancelTurnRequest) (*v1.CancelTurnResponse, error)
 	// Whether this clinic can use the assistant now, and for the owner the disclosure
-	// version to show before enabling it. Never refused for AI reasons; staff see no costs.
+	// text to show before enabling it. Never refused for AI reasons; staff see no costs.
 	GetAssistantAccess(context.Context, *v1.GetAssistantAccessRequest) (*v1.GetAssistantAccessResponse, error)
 	// The clinic owner enables or disables AI for the session's clinic. Owner
 	// check (ownerOf) in the handler; the clinic comes from the session only; one owner
 	// audit record (actor owner) in the same transaction. Disabling needs no disclosure.
 	// Voice has its own switch, default off, with the same disclosure rule.
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
-	// "ai_disclosure_outdated" (enabling with a version other than the current one).
+	// "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
+	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
+	// text is approved) or "ai_voice_not_enabled" (enabling voice, which is not built yet).
 	SetClinicAiEnabled(context.Context, *v1.SetClinicAiEnabledRequest) (*v1.SetClinicAiEnabledResponse, error)
 }
 

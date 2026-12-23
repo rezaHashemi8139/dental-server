@@ -66,6 +66,7 @@ const (
 	reasonAiToolResultsMismatch  = "ai_tool_results_mismatch"
 	reasonAiInvalidToolResult    = "ai_invalid_tool_result"
 	reasonAiDisclosureOutdated   = "ai_disclosure_outdated"
+	reasonAiVoiceNotEnabled      = "ai_voice_not_enabled"
 	reasonAiNoModel              = "ai_no_model"
 	reasonAiTurnLimit            = "ai_turn_limit"
 	reasonAiInvalidModelOutput   = "ai_invalid_model_output"

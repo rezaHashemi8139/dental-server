@@ -84,6 +84,10 @@ func TestAIDevOnAndOff(t *testing.T) {
 	if err := e.deps.DB.QueryRow(ctx, `SELECT id FROM clinics`).Scan(&clinicID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := AIDevOn(ctx, e.deps, aiDevTestOptions(nil)); err == nil || !strings.Contains(err.Error(), "AI_ALLOWED_CLINICS") {
+		t.Errorf("a clinic that is not allowed: %v", err)
+	}
+	e.deps.AIAllowedClinics = map[[16]byte]bool{clinicID.Bytes: true}
 	if n := e.count(`subscriptions WHERE canceled_at IS NULL AND ends_at > now()`); n == 0 {
 		e.subscribe("owner", 1, 1, 30)
 	}
@@ -115,7 +119,7 @@ func TestAIDevOnAndOff(t *testing.T) {
 	if cost, err := AIDevCost(ctx, e.deps); err != nil || !strings.Contains(cost, "No paid call") {
 		t.Errorf("cost = %q, %v", cost, err)
 	}
-	standing, err := loadAiStanding(ctx, e.deps.DB, clinicID, e.deps.Now())
+	standing, err := loadAiStanding(ctx, e.deps, e.deps.DB, clinicID, e.deps.Now())
 	if err != nil || standing.refusal(pgtype.UUID{}) != "" {
 		t.Fatalf("standing = %+v, %v", standing, err)
 	}

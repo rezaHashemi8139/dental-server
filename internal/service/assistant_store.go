@@ -141,7 +141,7 @@ func (s *dbTurnStore) start(ctx context.Context, next *newTurn, now time.Time) (
 		if turn, err = loadTurn(ctx, tx, next.session, next.clientTurnID, now); err != nil || turn != nil {
 			return err
 		}
-		standing, err := loadAiStanding(ctx, tx, next.session.ClinicID, now)
+		standing, err := loadAiStanding(ctx, s.d, tx, next.session.ClinicID, now)
 		if err != nil {
 			return err
 		}
@@ -274,7 +274,7 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provid
 	}
 	var call *aiCall
 	err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
-		standing, err := loadAiStanding(ctx, tx, turn.clinicID, now)
+		standing, err := loadAiStanding(ctx, s.d, tx, turn.clinicID, now)
 		if err != nil {
 			return err
 		}

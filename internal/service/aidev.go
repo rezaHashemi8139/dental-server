@@ -77,6 +77,9 @@ const (
 	aiDevDisclosureText    = "LOCAL TEST, INVENTED DATA ONLY. This is not a disclosure text and nobody agreed to it."
 )
 
+// Only this build counts the opt-in that aiDevOptIn stores.
+func init() { testDisclosureVersion = aiDevDisclosureVersion }
+
 // aiDevAdmin returns ctx as the named administrator's session would carry it.
 func aiDevAdmin(ctx context.Context, d *Deps, username string) (context.Context, error) {
 	var id pgtype.UUID
@@ -112,6 +115,9 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	clinicID, clinic, ownerID, err := aiDevClinic(ctx, d, o.ClinicID)
 	if err != nil {
 		return "", err
+	}
+	if !d.AIAllowedClinics[clinicID.Bytes] {
+		return "", fmt.Errorf("the clinic %q is not in AI_ALLOWED_CLINICS: add its id %s there", clinic, clinicID)
 	}
 	s := NewAdminService(d)
 	defer func() {
@@ -170,7 +176,7 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 		return "", err
 	}
 
-	standing, err := loadAiStanding(ctx, d.DB, clinicID, d.Now())
+	standing, err := loadAiStanding(ctx, d, d.DB, clinicID, d.Now())
 	if err != nil {
 		return "", err
 	}

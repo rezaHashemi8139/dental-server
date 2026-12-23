@@ -174,7 +174,7 @@ func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) 
 	e := &assistantEnv{t: t, clock: time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC),
 		session: Session{UserID: aiTestID(20), InstallationID: aiTestID(21), ClinicID: aiTestID(22), IsOwner: true},
 		store: &memoryTurns{models: []*aiModel{model}, fixed: model.id, month: new(big.Rat), day: new(big.Rat), standing: &aiStanding{
-			aiEnabled: true, ownerEnabled: true, clinicOptIn: true, ownerID: aiTestID(20),
+			aiEnabled: true, ownerEnabled: true, clinicAllowed: true, clinicOptIn: true, ownerID: aiTestID(20),
 			limits: aiLimitsRow{DefaultMonthlyBudgetRials: &budget, DailyCostCapRials: &cap, UserTurnsPerMinute: 6, InstallationOpenTurns: 2,
 				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
 				SpendAlarmMarginRials: &amount, BalanceFloorRials: &amount, UnexplainedSpendTripRials: &amount},
@@ -469,6 +469,8 @@ func TestStandingRefusals(t *testing.T) {
 		{reasonAiDisabled, func(s *aiStanding) { s.limits.BalanceFloorRials = nil }},
 		{reasonAiDisabled, func(s *aiStanding) { s.rateID.Valid = false }},
 		{reasonAiDisabled, func(s *aiStanding) { s.pricingID.Valid = false }},
+		{reasonAiDisabled, func(s *aiStanding) { s.clinicAllowed = false }},
+		{reasonAiClinicNotEnabled, func(s *aiStanding) { s.clinicAllowed, s.clinicOptIn = false, false }},
 		{reasonAiClinicNotEnabled, func(s *aiStanding) { s.clinicOptIn = false }},
 		{reasonAiNoSubscription, func(s *aiStanding) { s.subscriptions = nil }},
 		{reasonAiNoSubscription, func(s *aiStanding) { s.subscriptions = append(s.subscriptions, aiTestID(40)) }},

@@ -74,6 +74,7 @@ buf and the protoc plugins are pinned in `go.mod` as tools, so nothing needs to 
 ```
 proto/dental/v1/        API definitions (shared with the desktop app)
 gen/                    generated code — do not edit
+internal/ai/disclosure/ what a clinic's owner reads before switching AI on, one file per version
 internal/ai/provider/   AI companies: the interface, AvalAI's client (allow-list of calls), a fake for tests
 internal/config/        settings from environment / .env
 internal/database/      PostgreSQL connection, migrations, rights of the server's database login
@@ -123,6 +124,17 @@ every start. While `DATABASE_URL` is the owner, nothing of this is needed.
 off until an administrator switches it on (`AdminService.SetAiEnabled`), and that switch also stops every other use of
 the key. The key is sent only to `https://api.avalai.ir`, only for the calls listed in
 `internal/ai/provider/avalai/client.go`, and never appears in a log, an error or an answer.
+
+`AI_ALLOWED_CLINICS` holds the ids of the only clinics that may use AI, separated by commas. Empty or missing: no
+clinic. There is no value for "all", the admin panel can neither show nor change it, and a wrong value stops the start.
+A clinic's id is the last part of its page's address in the admin panel (`/clinics/<id>`). It is a list of clinics, not
+of owners: another clinic of the same owner stays without AI. Taking an id out and restarting ends AI for that clinic.
+Its owner's acceptance stays: if the id comes back, AI runs again unless he switched it off meanwhile.
+
+In an allowed clinic, only its owner can switch AI on, after reading the current disclosure text
+(`internal/ai/disclosure/v<version>.json`). The server keeps the exact text with who accepted it and when. A text counts
+only once its `approval` names the decision that approved it; until then nobody can switch AI on. An approved file never
+changes: new words are a new file, and every owner must accept it before AI works again.
 
 ### Replacing KEY_ENCRYPTION_KEY
 
