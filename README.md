@@ -20,7 +20,8 @@ First time only (never overwrite an existing `.env`: its keys can't be recovered
 Or by hand: copy `.env.example` to `.env`, generate `KEY_ENCRYPTION_KEY`, `SIGNING_KEY` and
 `ADMIN_TOKEN_KEY` with the command noted there, set `DATABASE_URL`, then `go run .`.
 
-Migrations in `internal/database/migrations/` are applied automatically on startup.
+Migrations in `internal/database/migrations/` are applied automatically on startup, as long as
+`DATABASE_URL` is the login that owns the tables (see [Database login of the server](#database-login-of-the-server)).
 If PostgreSQL is unreachable the server still starts, retries in the background and
 answers RPCs with `Unavailable` until the database is ready. Open http://localhost:8080/
 for a status page that shows what is wrong.
@@ -73,14 +74,17 @@ buf and the protoc plugins are pinned in `go.mod` as tools, so nothing needs to 
 ```
 proto/dental/v1/        API definitions (shared with the desktop app)
 gen/                    generated code — do not edit
+internal/ai/provider/   AI companies: the interface, AvalAI's client (allow-list of calls), a fake for tests
 internal/config/        settings from environment / .env
-internal/database/      PostgreSQL connection + migrations
+internal/database/      PostgreSQL connection, migrations, rights of the server's database login
 internal/languages/     downloadable interface languages for the app (see its README)
+internal/logging/       the log: every line is searched for secrets before it is written
 internal/releases/      desktop app updates: release.json + installer from UPDATES_DIR, forced updates
 internal/service/       RPC implementations
 internal/statuspage/    HTML status page at / (server + database health)
 main.go                 server setup, interceptors, graceful shutdown
 createadmin.go          `create-admin` command: the first administrator of the admin panel
+migrate.go              `migrate` command: migrations and rights, with the login that owns the tables
 rewrapkeys.go           `rewrap-keys` command: moves stored keys to a new KEY_ENCRYPTION_KEY
 ```
 
@@ -94,8 +98,31 @@ header it sets to the client's address (e.g. `X-Real-IP`), so password guessing 
 client (see `AuthService` in `proto/dental/v1/auth.proto`).
 
 Keep the secrets out of the environment: set `DATABASE_URL_FILE`, `KEY_ENCRYPTION_KEY_FILE`,
-`SIGNING_KEY_FILE` and `ADMIN_TOKEN_KEY_FILE` to files only the server's user can read (e.g.
+`SIGNING_KEY_FILE`, `ADMIN_TOKEN_KEY_FILE` and `AVALAI_API_KEY_FILE` to files only the server's user can read (e.g.
 Docker or systemd secrets) instead of the variables themselves.
+
+### Database login of the server
+
+The server can run with a login of its own, `dental_app`, that owns nothing: it cannot change the
+schema, nor change or delete logs and billing records. An administrator of PostgreSQL creates it once
+with `internal/database/roles.sql` (how is written in that file). From then on:
+
+1. `DATABASE_URL` is `dental_app`. This server never migrates: with migrations pending it answers
+   `Unavailable` and says so on the status page until they are applied.
+2. Each release runs `dental-server migrate` before the new server starts, with `MIGRATION_DATABASE_URL_FILE`
+   set to the login that owns the tables. It applies the migrations and the rights in
+   `internal/database/grants.sql`, and needs no other setting. Give that login only to this step: the server
+   refuses to start with it.
+
+In development `ALLOW_MIGRATIONS_AT_START=true` together with `MIGRATION_DATABASE_URL` lets the server do both at
+every start. While `DATABASE_URL` is the owner, nothing of this is needed.
+
+### AI assistant
+
+`AVALAI_API_KEY_FILE` holds the key of AvalAI. Without it the server runs as usual, without AI. With it, AI is still
+off until an administrator switches it on (`AdminService.SetAiEnabled`), and that switch also stops every other use of
+the key. The key is sent only to `https://api.avalai.ir`, only for the calls listed in
+`internal/ai/provider/avalai/client.go`, and never appears in a log, an error or an answer.
 
 ### Replacing KEY_ENCRYPTION_KEY
 

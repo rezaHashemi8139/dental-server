@@ -18,9 +18,12 @@ import (
 	"connectrpc.com/connect"
 
 	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/ai/provider"
+	"dental-server/internal/ai/provider/avalai"
 	"dental-server/internal/config"
 	"dental-server/internal/database"
 	"dental-server/internal/languages"
+	"dental-server/internal/logging"
 	"dental-server/internal/releases"
 	"dental-server/internal/secure"
 	"dental-server/internal/service"
@@ -31,6 +34,16 @@ import (
 var version = "0.1.0-dev"
 
 func main() {
+	// Before anything is logged: no secret may reach the log.
+	logging.Setup(os.Stderr)
+	defer logging.ExitOnPanic("main")
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		if err := migrate(); err != nil {
+			slog.Error("migrate failed", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "create-admin" {
 		if err := createAdmin(os.Args[2:]); err != nil {
 			slog.Error("create-admin failed", "error", err)
@@ -51,19 +64,26 @@ func main() {
 	}
 }
 
+// loadConfig reads the settings and keeps the AI key out of the log from then on.
+func loadConfig() (config.Config, error) {
+	cfg, err := config.Load()
+	logging.Protect(cfg.AvalAIKey)
+	return cfg, err
+}
+
 func run() error {
 	started := time.Now()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
 		return err
 	}
 
 	// Does not wait for PostgreSQL: the server comes up anyway, keeps retrying in the
 	// background and reports the problem on the status page until the database is ready.
-	db, err := database.Start(ctx, cfg.DatabaseURL)
+	db, err := database.Start(ctx, cfg.DatabaseURL, database.WithMigrationURL(cfg.MigrationDatabaseURL))
 	if err != nil {
 		return err
 	}
@@ -100,9 +120,17 @@ func run() error {
 		return err
 	}
 
+	// Without a key the provider is listed as "missing credentials" and nothing is ever sent.
+	aiGate := service.NewAIGate(db.Pool)
+	avalAI, err := avalai.New(cfg.AvalAIBaseURL, cfg.AvalAIKey, aiGate.Open)
+	if err != nil {
+		return err
+	}
+
 	deps := &service.Deps{
 		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, AdminSessionTTL: cfg.AdminSessionTTL,
 		Attempts: service.NewAttempts(), Now: time.Now,
+		AIProviders: []provider.Provider{avalAI}, AIGate: aiGate,
 	}
 
 	// Outermost first: log everything, note the caller's address (for the limit on
@@ -157,6 +185,7 @@ func run() error {
 
 	errs := make(chan error, 1)
 	go func() {
+		defer logging.ExitOnPanic("listener")
 		slog.Info("server listening", "addr", cfg.Addr, "tls", cfg.TLS(), "version", version)
 		if cfg.TLS() {
 			errs <- server.ListenAndServeTLS(cfg.TLSCertFile, cfg.TLSKeyFile)

@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package dental.v1;
+
+import "buf/validate/validate.proto";
+
+// A Persian (Solar Hijri) month, Tehran time.
+message AiMonth {
+  uint32 year = 1 [(buf.validate.field).uint32 = {
+    gte: 1400
+    lte: 1500
+  }];
+  uint32 month = 2 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 12
+  }];
+}
+
+enum AiTaskType {
+  AI_TASK_TYPE_UNSPECIFIED = 0;
+  AI_TASK_TYPE_ASSISTANT_TEXT = 1;
+  AI_TASK_TYPE_ASSISTANT_TOOLS = 2;
+  AI_TASK_TYPE_VISION = 3;
+  AI_TASK_TYPE_TRANSCRIPTION = 4;
+  AI_TASK_TYPE_STRUCTURED_OUTPUT = 5;
+  AI_TASK_TYPE_DECISION = 6;
+}
+
+enum AiCostStatus {
+  AI_COST_STATUS_UNSPECIFIED = 0;
+  AI_COST_STATUS_PENDING = 1;
+  AI_COST_STATUS_EXACT = 2;
+  AI_COST_STATUS_ESTIMATED = 3;
+  AI_COST_STATUS_FAILED = 4;
+  AI_COST_STATUS_HELD = 5;
+}
+
+// Enums only below: no message is used by both owner and admin RPCs.
+enum AiStatementStatus {
+  AI_STATEMENT_STATUS_UNSPECIFIED = 0;
+  AI_STATEMENT_STATUS_DRAFT = 1;
+  // by the worker, from 5 minutes after the month ends
+  AI_STATEMENT_STATUS_PROVISIONAL = 2;
+  AI_STATEMENT_STATUS_FINALIZED = 3;
+  AI_STATEMENT_STATUS_PAID = 4;
+  AI_STATEMENT_STATUS_VOID = 5;
+  // finalized below min_statement_rials; nothing due, total moved to the next
+  // statement as a CARRY_OVER debit; never overdue; cannot be paid or voided.
+  AI_STATEMENT_STATUS_CARRIED_OVER = 6;
+}
+
+// Owner labels: credit, debit, trial credit, correction for <month>, carried from <month>.
+enum AiAdjustmentKind {
+  AI_ADJUSTMENT_KIND_UNSPECIFIED = 0;
+  AI_ADJUSTMENT_KIND_CREDIT = 1;
+  AI_ADJUSTMENT_KIND_DEBIT = 2;
+  // admin grant; applied to statements until used up
+  AI_ADJUSTMENT_KIND_TRIAL_CREDIT = 3;
+  // by the worker: charge change of a call costed after finalization
+  AI_ADJUSTMENT_KIND_LATE_CORRECTION = 4;
+  // by finalization: a CARRIED_OVER statement's total, above 0, or the unused part of a credit, below 0
+  AI_ADJUSTMENT_KIND_CARRY_OVER = 5;
+}

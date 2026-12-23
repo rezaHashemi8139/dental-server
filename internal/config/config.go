@@ -1,7 +1,7 @@
 // Package config reads server settings from environment variables.
 // In development they come from the .env file next to the binary (see .env.example).
 //
-// Secrets (DATABASE_URL and the keys) can instead be read from a file: set NAME_FILE
+// Secrets (DATABASE_URL, MIGRATION_DATABASE_URL and the keys) can instead be read from a file: set NAME_FILE
 // to its path (e.g. a Docker or systemd secret) instead of NAME. Environment variables
 // are easier to leak (process listings, crash reports, child processes) than a file
 // only the server's user can read.
@@ -11,11 +11,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
+
+	"dental-server/internal/secure"
 )
 
 type Config struct {
@@ -23,6 +26,10 @@ type Config struct {
 	Addr string
 	// PostgreSQL connection string.
 	DatabaseURL string
+	// Connection string of the tables' owner, used only to apply migrations and grants at
+	// start, then closed. Development only: Load refuses it without ALLOW_MIGRATIONS_AT_START.
+	// Production runs `dental-server migrate` instead (see LoadMigration). Empty: none.
+	MigrationDatabaseURL string
 	// Encrypts local-database keys stored in PostgreSQL (32 bytes).
 	KeyEncryptionKey []byte
 	// Key-encryption keys used before KeyEncryptionKey (32 bytes each): they only unwrap
@@ -46,11 +53,52 @@ type Config struct {
 	ClientIPHeader string
 	// Folder with the desktop app release on offer (release.json + installer), see internal/releases.
 	UpdatesDir string
+	// The one key of the AI company AvalAI, for AI calls and for looking up their cost. Not
+	// set: the server runs as usual, without AI.
+	AvalAIKey secure.Secret
+	// AvalAI's address, always avalAIBaseURL.
+	AvalAIBaseURL string
+}
+
+// avalAIBaseURL is the only address the AvalAI key is ever sent to.
+const avalAIBaseURL = "https://api.avalai.ir"
+
+// minAvalAIKeyLength refuses a placeholder: the log filter replaces the key wherever it
+// appears, so a word like "test" as the key would blank it out everywhere.
+const minAvalAIKeyLength = 16
+
+// loadEnvFile reads .env. A missing one is fine: in production the variables come from the environment.
+func loadEnvFile() error {
+	err := godotenv.Load()
+	if err == nil || errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if _, ok := errors.AsType[*os.PathError](err); ok {
+		return err
+	}
+	// Not the error itself: it quotes the file, secrets included.
+	return errors.New(".env is not valid: check the names, quotes and '=' of every line")
+}
+
+// LoadMigration returns MIGRATION_DATABASE_URL for `dental-server migrate`. It reads nothing
+// else, so the release step needs none of the server's keys, and it never falls back to
+// DATABASE_URL.
+func LoadMigration() (string, error) {
+	if err := loadEnvFile(); err != nil {
+		return "", err
+	}
+	migrationURL, err := secret("MIGRATION_DATABASE_URL")
+	if err != nil {
+		return "", err
+	}
+	if migrationURL == "" {
+		return "", errors.New("MIGRATION_DATABASE_URL is not set")
+	}
+	return migrationURL, nil
 }
 
 func Load() (Config, error) {
-	// A missing .env is fine: in production the variables come from the environment.
-	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := loadEnvFile(); err != nil {
 		return Config{}, err
 	}
 
@@ -69,15 +117,14 @@ func Load() (Config, error) {
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is not set")
 	}
+	if cfg.MigrationDatabaseURL, err = migrationAtStart(); err != nil {
+		return Config{}, err
+	}
 	if (cfg.TLSCertFile == "") != (cfg.TLSKeyFile == "") {
 		return Config{}, errors.New("TLS_CERT_FILE and TLS_KEY_FILE must be set together")
 	}
-	switch plain := strings.TrimSpace(os.Getenv("PLAIN_HTTP")); plain {
-	case "", "false":
-	case "true":
-		cfg.PlainHTTP = true
-	default:
-		return Config{}, fmt.Errorf("PLAIN_HTTP must be true or false, not %q", plain)
+	if cfg.PlainHTTP, err = boolean("PLAIN_HTTP"); err != nil {
+		return Config{}, err
 	}
 	switch {
 	case cfg.PlainHTTP && cfg.TLS():
@@ -102,7 +149,74 @@ func Load() (Config, error) {
 	if cfg.AdminSessionTTL, err = time.ParseDuration(getenv("SESSION_TTL", "12h")); err != nil || cfg.AdminSessionTTL <= 0 {
 		return Config{}, fmt.Errorf("SESSION_TTL: invalid duration %q", os.Getenv("SESSION_TTL"))
 	}
+	if cfg.AvalAIKey, err = avalAIKey(); err != nil {
+		return Config{}, err
+	}
+	if cfg.AvalAIBaseURL, err = checkAvalAIBaseURL(getenv("AVALAI_BASE_URL", avalAIBaseURL)); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
+}
+
+// migrationAtStart returns the owner's connection for migrations at start. The running server
+// would hold the owner's password for good, so this needs a second, explicit setting.
+func migrationAtStart() (string, error) {
+	allowed, err := boolean("ALLOW_MIGRATIONS_AT_START")
+	if err != nil {
+		return "", err
+	}
+	migrationURL, err := secret("MIGRATION_DATABASE_URL")
+	if err != nil {
+		return "", err
+	}
+	if migrationURL != "" && !allowed {
+		return "", errors.New("MIGRATION_DATABASE_URL is set: the running server must not hold the database owner's password. " +
+			"Run `dental-server migrate` with it and leave it unset here. Only for development: ALLOW_MIGRATIONS_AT_START=true")
+	}
+	return migrationURL, nil
+}
+
+// avalAIKey reads AVALAI_API_KEY (see secret). Its errors never contain the value.
+func avalAIKey() (secure.Secret, error) {
+	value, err := secret("AVALAI_API_KEY")
+	if err != nil {
+		return secure.Secret{}, err
+	}
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return secure.Secret{}, nil
+	}
+	if len(value) < minAvalAIKeyLength {
+		return secure.Secret{}, errors.New("AVALAI_API_KEY is too short to be a key; leave it empty to run without AI")
+	}
+	// It goes into a header: one word of printable ASCII.
+	if strings.ContainsFunc(value, func(r rune) bool { return r <= ' ' || r > '~' }) {
+		return secure.Secret{}, errors.New("AVALAI_API_KEY contains a space or another character that no key has")
+	}
+	return secure.NewSecret(value), nil
+}
+
+// checkAvalAIBaseURL accepts only avalAIBaseURL (a final slash is fine), so that no setting
+// can send the key to another host.
+func checkAvalAIBaseURL(value string) (string, error) {
+	u, err := url.Parse(strings.TrimSuffix(strings.TrimSpace(value), "/"))
+	if err != nil || !strings.EqualFold(u.Scheme+"://"+u.Host, avalAIBaseURL) || u.User != nil ||
+		u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", errors.New("AVALAI_BASE_URL must be " + avalAIBaseURL)
+	}
+	return avalAIBaseURL, nil
+}
+
+// boolean reads a setting that is true or false (the default).
+func boolean(name string) (bool, error) {
+	switch value := strings.TrimSpace(os.Getenv(name)); value {
+	case "", "false":
+		return false, nil
+	case "true":
+		return true, nil
+	default:
+		return false, fmt.Errorf("%s must be true or false, not %q", name, value)
+	}
 }
 
 // secret reads a secret from the variable name, or from the file that name_FILE

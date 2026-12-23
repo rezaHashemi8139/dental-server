@@ -1,0 +1,426 @@
+syntax = "proto3";
+
+package dental.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// The desktop app's AI assistant. The server routes each turn to a model, returns an
+// answer or tool calls for the desktop to run, and records the cost. It never runs a
+// tool, never confirms one and never resolves a date.
+//
+// Every call needs a normal desktop session; a billing-only session gets the existing
+// refusal. User, installation, clinic (the installation's only clinic), owner and the
+// subscription in force come from the session only: no request carries a clinic, owner
+// or subscription id, and SessionInterceptor rechecks membership, installation and
+// subscription on every call.
+//
+// A turn belongs to the user and installation that started it: turn_id is the
+// desktop's id, unique per (installation, user), and is looked up only with the
+// session's installation and user; anyone else gets NOT_FOUND "ai_turn_not_found".
+// Turn state (attachments, tool results) is encrypted on the server (subkey derived
+// with HKDF, label "dental/ai-turn-state/v1") and lives 30 minutes without activity,
+// 60 minutes at most. When the turn ends its working content is deleted at once; only
+// the final reply stays sealed until min(end + 10 minutes, hard expiry), for retries (a
+// failed turn keeps no content, only what is needed to recognise a retry).
+// AssistantTurn.expires_at always gives the real time.
+service AssistantService {
+  // Starts a turn: one user message, until an answer, tool calls or a failure.
+  //
+  // A turn with audio is only a transcription: it ends COMPLETED with
+  // AssistantTurn.transcript, an empty assistant_message and no chat or tool call. The user
+  // sees, corrects and confirms the text; the desktop then sends it as a new turn, with the
+  // text and photos that belong to it.
+  //
+  // Idempotent on turn_id while its state lives: the same turn_id with the same content
+  // (keyed request HMAC) returns the stored latest reply and calls no model; with
+  // different content it fails with ALREADY_EXISTS "ai_turn_id_conflict". Once the state
+  // is gone, any StartTurn with that turn_id fails with FAILED_PRECONDITION
+  // "ai_turn_expired", whatever its content.
+  //
+  // Refused before any model call (nothing charged) with:
+  // - INVALID_ARGUMENT "invalid_argument" (any rule below), "ai_unsupported_media_type",
+  //   "ai_attachment_too_large", "ai_too_many_attachments", "ai_context_too_large",
+  //   "ai_unknown_tool";
+  // - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
+  //   "ai_voice_not_enabled" (audio only),
+  //   "ai_no_subscription", "ai_clinic_not_covered", "ai_payment_overdue",
+  //   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
+  //   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
+  // - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_budget_reached", "ai_daily_cap_reached".
+  // Once accepted, model-side problems come back as ASSISTANT_TURN_STATUS_FAILED with
+  // failure_reason, and the calls made are recorded.
+  rpc StartTurn(StartTurnRequest) returns (StartTurnResponse) {}
+
+  // Answers the tool calls of one step and continues the turn.
+  //
+  // Idempotent on (turn_id, step): repeating an answered step returns the stored reply.
+  // Fails with NOT_FOUND "ai_turn_not_found", FAILED_PRECONDITION "ai_turn_expired",
+  // FAILED_PRECONDITION "ai_step_mismatch" (step is not the turn's latest
+  // TOOL_CALLS_REQUIRED step, or the turn has ended), INVALID_ARGUMENT
+  // "ai_tool_results_mismatch" (not exactly one result per call_id of that step) or
+  // INVALID_ARGUMENT "ai_invalid_tool_result" (result_json does not match the tool's
+  // result schema: unknown field, wrong type, value outside its pattern, enum or range,
+  // too large). A refused request leaves no trace (nothing sealed, forwarded or logged;
+  // the error names no field or value) and the step does not advance: the turn then
+  // ends at expiry or by CancelTurn.
+  rpc SubmitToolResults(SubmitToolResultsRequest) returns (SubmitToolResultsResponse) {}
+
+  // Ends a turn and deletes its state; no further model call. Cancelling an ended or
+  // expired turn changes nothing and returns it as it ended.
+  // Fails with NOT_FOUND "ai_turn_not_found".
+  rpc CancelTurn(CancelTurnRequest) returns (CancelTurnResponse) {}
+
+  // Whether this clinic can use the assistant now, and for the owner the disclosure
+  // version to show before enabling it. Never refused for AI reasons; staff see no costs.
+  rpc GetAssistantAccess(GetAssistantAccessRequest) returns (GetAssistantAccessResponse) {}
+
+  // The clinic owner enables or disables AI for the session's clinic. Owner
+  // check (ownerOf) in the handler; the clinic comes from the session only; one owner
+  // audit record (actor owner) in the same transaction. Disabling needs no disclosure.
+  // Voice has its own switch, default off, with the same disclosure rule.
+  // Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
+  // "ai_disclosure_outdated" (enabling with a version other than the current one).
+  rpc SetClinicAiEnabled(SetClinicAiEnabledRequest) returns (SetClinicAiEnabledResponse) {}
+}
+
+message StartTurnRequest {
+  option (buf.validate.message).cel = {
+    id: "text_or_attachment"
+    message: "a turn needs text or an attachment"
+    expression: "size(this.text) > 0 || size(this.attachments) > 0"
+  };
+  option (buf.validate.message).cel = {
+    id: "attachment_counts"
+    message: "at most 4 images and 1 audio file"
+    expression: "this.attachments.filter(a, a.mime_type.startsWith('image/')).size() <= 4 && this.attachments.filter(a, a.mime_type.startsWith('audio/')).size() <= 1"
+  };
+
+  // An audio turn needs only the recording: text, context and images sent with it go to
+  // no model and are discarded at once, not even sealed. The desktop should not send them; it
+  // sends them with the confirmed text.
+
+  // 16 raw UUID bytes (UUIDv7), made once per user send and reused on every retry.
+  bytes turn_id = 1 [(buf.validate.field).bytes.len = 16];
+  // 16 raw UUID bytes, made by the desktop: one id per handle space, never
+  // reused once that space is dropped. The first turn binds it to the session's user and
+  // installation.
+  bytes conversation_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user's message, sent to the model as typed: it can contain patient names.
+  // At most 4,000 characters; may be empty with an attachment.
+  string text = 3 [(buf.validate.field).string.max_len = 4000];
+  // At most 4 images and 1 audio file (an admin cap may allow fewer: "ai_too_many_attachments").
+  repeated AssistantAttachment attachments = 4 [(buf.validate.field).repeated.max_items = 5];
+  // Recent messages of the conversation, oldest first, text only. At most 20, and 8,000
+  // characters in all (checked in Go: "ai_context_too_large").
+  repeated AssistantContextMessage context = 5 [(buf.validate.field).repeated.max_items = 20];
+  // Names of the tools this user may use now (Rust: app permission AND AI permission).
+  // Only names: descriptions and schemas come from the server's catalog. A name not in
+  // tool_catalog_version fails with "ai_unknown_tool". Empty: answer without tools.
+  repeated string allowed_tools = 6 [(buf.validate.field).repeated = {
+    max_items: 64
+    unique: true
+    items: {
+      string: {pattern: "^[a-z][a-z0-9_]{0,63}$"}
+    }
+  }];
+  // The catalog version this desktop build implements.
+  uint32 tool_catalog_version = 7 [(buf.validate.field).uint32.gte = 1];
+  // Client-reported, audit only: never used for any access decision.
+  AssistantRoleSnapshot role = 8 [(buf.validate.field).required = true];
+  // The desktop's clock and calendar, passed to the model as text. The server does no
+  // date logic with it.
+  AssistantClientContext client_context = 9 [(buf.validate.field).required = true];
+}
+
+message StartTurnResponse {
+  AssistantTurn turn = 1;
+}
+
+// Images: image/jpeg, image/png, image/webp, at most 2 MiB each (resized by the desktop),
+// each side at most 4,096 px and at most 16 megapixels, read from the header without a
+// full decode (JPEG/PNG: image.DecodeConfig; WebP: hand-read VP8/VP8L/VP8X header, no
+// new dependency).
+// Audio: exactly three formats: audio/webm (the desktop's recorder: one
+// Opus track), audio/mpeg (MP3, picked files) and audio/wav (phone voice notes) in one form
+// only: PCM, 16 bit, mono, 16,000 Hz, plain 44-byte header, every field compared, both length
+// fields equal to the bytes received, data length even and above 0. At most 10 MiB and at most
+// 3 minutes (WAV: 5,760,044 bytes). No conversion.
+// Length, measured by the server and used for the cost reservation: WAV from its header;
+// MP3 by adding up its frames (accepted only when several in a row are valid; ID3 tags are cut
+// off and not forwarded); WebM as the larger of the last block's end time and the sum of the
+// Opus packet lengths, because a client can write false times. A length that cannot be read,
+// or a WebM with a track that is not Opus audio: "ai_unsupported_media_type". Over 3 minutes:
+// "ai_attachment_too_large". The WebM reader is hand-written, with limits on depth, element
+// size and element count, and has a fuzz test.
+// Checked in Go before any model call: sniffed type on the list and equal to mime_type,
+// no video track ("ai_unsupported_media_type"); size and pixels
+// ("ai_attachment_too_large"). ReadMaxBytes (24 MiB) applies to the decompressed body.
+// Attachments go to the model as they are (a photo or a recording can show or say a name).
+// They are never stored beyond the turn state and never logged.
+message AssistantAttachment {
+  // Without parameters ("audio/webm", not "audio/webm;codecs=opus").
+  string mime_type = 1 [(buf.validate.field).string = {
+    in: [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "audio/webm",
+      "audio/mpeg",
+      "audio/wav"
+    ]
+  }];
+  bytes data = 2 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 10485760
+  }];
+}
+
+message AssistantContextMessage {
+  AssistantContextRole role = 1 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  string text = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+}
+
+// Only user and assistant text: the server owns the system prompt and tool messages.
+// Sent in handle form: assistant text is the server's original, with handles;
+// the desktop does not put in the names it shows. User text is sent as typed and can
+// contain names, and assistant text can repeat a name the user typed.
+enum AssistantContextRole {
+  ASSISTANT_CONTEXT_ROLE_UNSPECIFIED = 0;
+  ASSISTANT_CONTEXT_ROLE_USER = 1;
+  ASSISTANT_CONTEXT_ROLE_ASSISTANT = 2;
+}
+
+// Stored on the turn next to the installation id as an unverified audit snapshot; never
+// joined or compared across installations, never shown to another owner, never put in
+// the prompt.
+message AssistantRoleSnapshot {
+  // "manager", "staff" or 32 hex digits; unique only on this computer.
+  string role_id = 1 [(buf.validate.field).string.pattern = "^(manager|staff|[0-9a-f]{32})$"];
+  // Always sent empty; whatever arrives is ignored and never stored.
+  string role_name = 2 [(buf.validate.field).string.max_len = 60];
+}
+
+message AssistantClientContext {
+  // The desktop's local date and time now, Gregorian, "YYYY-MM-DDTHH:MM". The model uses
+  // it so it never proposes a time already past; Rust still refuses past times.
+  string local_date_time = 1 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"];
+  // Offset of local_date_time from UTC, in minutes (Iran: 210).
+  int32 utc_offset_minutes = 2 [(buf.validate.field).int32 = {
+    gte: -840
+    lte: 840
+  }];
+  // IANA name if the web view gives one ("Asia/Tehran"); a hint for the model only.
+  string time_zone = 3 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_+/-]{0,64}$"];
+  // ISO weekday of local_date_time: 1 Monday .. 7 Sunday.
+  uint32 iso_weekday = 4 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 7
+  }];
+  // The user's display calendar and today's date in it ("1405-09-29"), computed by the
+  // desktop, so the server never converts dates.
+  AssistantCalendar calendar = 5 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  string calendar_date = 6 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  // UI language code, e.g. "fa": the reply language. Pattern here; Go also checks it is
+  // a LanguageService code ("invalid_argument" otherwise).
+  string language = 7 [(buf.validate.field).string.pattern = "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$"];
+}
+
+enum AssistantCalendar {
+  ASSISTANT_CALENDAR_UNSPECIFIED = 0;
+  ASSISTANT_CALENDAR_PERSIAN = 1;
+  ASSISTANT_CALENDAR_GREGORIAN = 2;
+  ASSISTANT_CALENDAR_ISLAMIC = 3;
+}
+
+// The state of a turn after its latest step.
+message AssistantTurn {
+  // 16 raw UUID bytes.
+  bytes turn_id = 1;
+  AssistantTurnStatus status = 2;
+  // 1 for StartTurn's reply, +1 for every later model reply. SubmitToolResults answers this step.
+  uint32 step = 3;
+  // COMPLETED: the final text (may be a clarifying question). Plain text. Empty for an audio
+  // turn.
+  string assistant_message = 4;
+  // TOOL_CALLS_REQUIRED: 1 to 5 calls, run in order; at most one of them writes. Each
+  // has a name from allowed_tools and arguments that passed the catalog's strict schema
+  // (shape only; dates are structured objects, never timestamps).
+  repeated AssistantToolCall tool_calls = 5;
+  // FAILED: a stable ai_ reason code.
+  string failure_reason = 6;
+  // Audio turn: the recognised text, at most 4,000 characters (cut there), for the user to
+  // check. Empty when nothing was understood. Never used by the server as a request.
+  string transcript = 7;
+  // When the turn state is deleted: min(last activity + 30 min, start + 60 min) while
+  // open; min(end + 10 min, start + 60 min) once ended. Never extended by a replay. The
+  // desktop must not run a confirmed write after expires_at minus its margin.
+  google.protobuf.Timestamp expires_at = 8;
+  // The catalog version the turn uses (the request's).
+  uint32 tool_catalog_version = 9;
+}
+
+enum AssistantTurnStatus {
+  ASSISTANT_TURN_STATUS_UNSPECIFIED = 0;
+  ASSISTANT_TURN_STATUS_COMPLETED = 1;
+  ASSISTANT_TURN_STATUS_TOOL_CALLS_REQUIRED = 2;
+  ASSISTANT_TURN_STATUS_FAILED = 3;
+  // Ended by CancelTurn.
+  ASSISTANT_TURN_STATUS_CANCELLED = 4;
+}
+
+message AssistantToolCall {
+  // Made by the server, unique in the turn, at most 64 characters.
+  string call_id = 1;
+  string name = 2;
+  // A JSON object, at most 16 KiB. Rust parses it again with deny_unknown_fields.
+  string arguments_json = 3;
+}
+
+message SubmitToolResultsRequest {
+  // 16 raw UUID bytes.
+  bytes turn_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The step being answered (AssistantTurn.step).
+  uint32 step = 2 [(buf.validate.field).uint32.gte = 1];
+  // Exactly one per call_id of that step ("ai_tool_results_mismatch" otherwise).
+  repeated AssistantToolResult results = 3 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 5
+  }];
+}
+
+message SubmitToolResultsResponse {
+  AssistantTurn turn = 1;
+}
+
+// No patient fields, ever: a result carries only counts,
+// random per-conversation handles, match strength and non-identifying values the tool's
+// result schema allows. The desktop puts names back locally.
+message AssistantToolResult {
+  option (buf.validate.message).cel = {
+    id: "result_only_on_success"
+    message: "result_json is set only for a succeeded call"
+    expression: "this.status == 1 || this.result_json == ''"
+  };
+
+  string call_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  AssistantToolResultStatus status = 2 [
+    (buf.validate.field).enum.defined_only = true,
+    (buf.validate.field).enum.not_in = 0
+  ];
+  // SUCCEEDED only: a JSON object matching the tool's result schema exactly, at most
+  // 32 KiB. Anything else fails the whole request with "ai_invalid_tool_result".
+  string result_json = 3 [(buf.validate.field).string.max_len = 32768];
+  // Stable code from the desktop: the missing permission key for DENIED (e.g.
+  // "ai.appointments.autoCreate"), "skipped" for a call not run because an earlier one
+  // stopped the step, "slot_taken", "date_ambiguous", "unknown_handle",
+  // "invalid_arguments", ... Never forwarded raw: the server maps it through the catalog
+  // version's allow-list (permission keys of the offered tools + fixed codes); an
+  // unknown code becomes a generic "failed" for the model and is neither stored nor logged.
+  string error_code = 4 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_.:-]{0,64}$"];
+  // No free-text message: it could carry patient data. The server turns error_code into
+  // the text the model reads.
+  reserved 5;
+  reserved "message";
+}
+
+enum AssistantToolResultStatus {
+  ASSISTANT_TOOL_RESULT_STATUS_UNSPECIFIED = 0;
+  // Run (and, for a write, confirmed in the desktop dialog); result_json is the real result.
+  ASSISTANT_TOOL_RESULT_STATUS_SUCCEEDED = 1;
+  // The user lacks the permission (error_code = key). Never retried by the server.
+  ASSISTANT_TOOL_RESULT_STATUS_DENIED = 2;
+  // Not run: more input needed (ambiguous patient or date, target changed). The model
+  // asks the user and the turn ends COMPLETED; the answer is a new turn.
+  ASSISTANT_TOOL_RESULT_STATUS_CONFIRMATION_REQUIRED = 3;
+  // Not run: the user said no, or "skipped" after an earlier call stopped the step.
+  ASSISTANT_TOOL_RESULT_STATUS_CANCELLED = 4;
+  // Run and failed, or arguments did not parse ("invalid_arguments").
+  ASSISTANT_TOOL_RESULT_STATUS_FAILED = 5;
+}
+
+message CancelTurnRequest {
+  // 16 raw UUID bytes.
+  bytes turn_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message CancelTurnResponse {
+  AssistantTurn turn = 1;
+}
+
+message GetAssistantAccessRequest {
+  // UI language code for disclosure_text, as AssistantClientContext.language; empty, or a
+  // language without a text = "fa".
+  string language = 1 [(buf.validate.field).string.pattern = "^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$"];
+}
+
+message GetAssistantAccessResponse {
+  // Usable now: global switch, owner switch, clinic opt-in, subscription and clinic cover all fine.
+  bool available = 1;
+  // When not available: the reason StartTurn would give ("ai_disabled", "ai_clinic_not_enabled", ...).
+  string reason = 2;
+  // The clinic's opt-in.
+  bool clinic_enabled = 3;
+  // Owner only (0 for staff): the current disclosure version to show before enabling.
+  uint32 disclosure_version = 4;
+  // Owner only (0 for staff): this month's AI charges and budget, final whole rials
+  //. Charges are what the owner is billed; never provider cost, markup,
+  // margin or exchange rate.
+  int64 month_charge_rials = 5;
+  int64 monthly_budget_rials = 6;
+  // Attachment caps in force now (admin setting under the contract ceilings), so the
+  // composer refuses a 4th photo before sending instead of "ai_too_many_attachments".
+  uint32 max_images = 7;
+  uint32 max_image_bytes = 8;
+  uint32 max_audio_files = 9;
+  uint32 max_audio_bytes = 10;
+  // Owner only (0 for staff): percent of this month's budget used by charges.
+  uint32 budget_used_percent = 11;
+  // The clinic's voice opt-in. Audio can be sent when available and voice_enabled.
+  bool voice_enabled = 12;
+  // Longest audio accepted, in seconds (180).
+  uint32 max_audio_seconds = 13;
+  // Owner only (empty for staff): the exact text of disclosure_version, voice included, and
+  // its language. The desktop shows these words unchanged before it enables.
+  string disclosure_text = 14;
+  string disclosure_language = 15;
+}
+
+message SetClinicAiEnabledRequest {
+  option (buf.validate.message).cel = {
+    id: "enable_needs_disclosure"
+    message: "enabling needs the disclosure version shown"
+    expression: "!this.enabled || this.disclosure_version > 0"
+  };
+  option (buf.validate.message).cel = {
+    id: "voice_needs_ai"
+    message: "voice can be enabled only together with AI"
+    expression: "!has(this.voice_enabled) || !this.voice_enabled || this.enabled"
+  };
+  bool enabled = 1;
+  // The disclosure version the owner saw; required to enable AI or voice.
+  uint32 disclosure_version = 2;
+  // Voice opt-in. Unset = unchanged. true needs enabled and the current disclosure version.
+  // Disabling AI also turns voice off, and voice then needs a new yes. The desktop asks for it
+  // in a step of its own; a value that does not change keeps its earlier record.
+  optional bool voice_enabled = 3;
+  // The language of the text the owner saw (disclosure_language); empty = "fa".
+  string disclosure_language = 4 [(buf.validate.field).string.pattern = "^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$"];
+}
+
+message SetClinicAiEnabledResponse {
+  bool enabled = 1;
+  bool voice_enabled = 2;
+}

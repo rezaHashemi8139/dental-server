@@ -11,8 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 )
 
 // Schema changes live in migrations/ as numbered SQL files and are applied on startup.
@@ -20,13 +18,37 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+// Option changes how Open and Start get the schema up to date.
+type Option func(*options)
+
+type options struct {
+	migrationURL string
+}
+
+// WithMigrationURL runs Migrate with the login that owns the tables before the server's
+// own login is used. Only for development (ALLOW_MIGRATIONS_AT_START): in production
+// `dental-server migrate` does it, and the server never holds that password. Nothing
+// changes when url is empty.
+func WithMigrationURL(url string) Option {
+	return func(o *options) { o.migrationURL = url }
+}
+
+func newOptions(opts []Option) options {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return o
+}
+
 // Open connects to PostgreSQL and applies any pending migrations, or fails right away.
-func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
+// A login that may not migrate fails with ErrMigrationsPending instead.
+func Open(ctx context.Context, url string, opts ...Option) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		return nil, fmt.Errorf("connect to database: %w", err)
 	}
-	if err := setup(ctx, pool); err != nil {
+	if err := setup(ctx, pool, newOptions(opts)); err != nil {
 		pool.Close()
 		return nil, err
 	}
@@ -45,13 +67,13 @@ type DB struct {
 
 // Start creates the pool and begins getting it ready in the background until ctx ends.
 // It only fails on an invalid connection string.
-func Start(ctx context.Context, url string) (*DB, error) {
+func Start(ctx context.Context, url string, opts ...Option) (*DB, error) {
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		return nil, fmt.Errorf("connect to database: %w", err)
 	}
 	db := &DB{Pool: pool, notReady: errors.New("connecting to the database")}
-	go db.prepare(ctx)
+	go db.prepare(ctx, newOptions(opts))
 	return db, nil
 }
 
@@ -62,11 +84,11 @@ func (d *DB) NotReady() error {
 	return d.notReady
 }
 
-func (d *DB) prepare(ctx context.Context) {
+func (d *DB) prepare(ctx context.Context, o options) {
 	const maxDelay = 30 * time.Second
 	delay := time.Second
 	for {
-		err := setup(ctx, d.Pool)
+		err := setup(ctx, d.Pool, o)
 		d.mu.Lock()
 		d.notReady = err
 		d.mu.Unlock()
@@ -88,26 +110,24 @@ func (d *DB) prepare(ctx context.Context) {
 	}
 }
 
-// setup checks that PostgreSQL answers, then applies pending migrations.
-func setup(ctx context.Context, pool *pgxpool.Pool) error {
+// setup checks that PostgreSQL answers, then gets the schema up to date (see migrate.go).
+func setup(ctx context.Context, pool *pgxpool.Pool, o options) error {
+	if o.migrationURL != "" {
+		if err := Migrate(ctx, o.migrationURL); err != nil {
+			return err
+		}
+	}
+	if err := ping(ctx, pool); err != nil {
+		return err
+	}
+	return ensureMigrated(ctx, pool)
+}
+
+func ping(ctx context.Context, pool *pgxpool.Pool) error {
 	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
 		return fmt.Errorf("reach database: %w", err)
-	}
-	return migrate(ctx, pool)
-}
-
-func migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
-
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, mustSub(migrations, "migrations"))
-	if err != nil {
-		return fmt.Errorf("load migrations: %w", err)
-	}
-	if _, err := provider.Up(ctx); err != nil {
-		return fmt.Errorf("apply migrations: %w", err)
 	}
 	return nil
 }

@@ -1,0 +1,498 @@
+package service
+
+import (
+	"context"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	dentalv1 "dental-server/gen/dental/v1"
+	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/ai/catalog"
+	"dental-server/internal/ai/provider"
+	"dental-server/internal/languages"
+	"dental-server/internal/secure"
+)
+
+// AssistantService runs the turns of the desktop app's AI assistant (text only so far).
+//
+// This file: the calls and what they refuse. The paid call: assistant_call.go. When AI may
+// be used, and the owner's switch: assistant_access.go. The database: assistant_store.go.
+type AssistantService struct {
+	d         *Deps
+	store     turnStore
+	keys      *secure.TurnKeys
+	languages map[string]bool
+	// How often a repeated request looks whether the first one is done.
+	poll time.Duration
+}
+
+var _ dentalv1connect.AssistantServiceHandler = (*AssistantService)(nil)
+
+// NewAssistantService: all are the languages of LanguageService.
+func NewAssistantService(d *Deps, keys *secure.TurnKeys, all []languages.Language) *AssistantService {
+	s := &AssistantService{d: d, store: &dbTurnStore{d: d}, keys: keys, languages: map[string]bool{"fa": true}, poll: 500 * time.Millisecond}
+	for _, l := range all {
+		s.languages[l.Code] = true
+	}
+	return s
+}
+
+const (
+	reasonAiClinicNotEnabled     = "ai_clinic_not_enabled"
+	reasonAiNoSubscription       = "ai_no_subscription"
+	reasonAiClinicNotCovered     = "ai_clinic_not_covered"
+	reasonAiPaymentOverdue       = "ai_payment_overdue"
+	reasonAiBudgetReached        = "ai_budget_reached"
+	reasonAiDailyCapReached      = "ai_daily_cap_reached"
+	reasonAiRateLimited          = "ai_rate_limited"
+	reasonAiConversationMismatch = "ai_conversation_mismatch"
+	reasonAiConversationExpired  = "ai_conversation_expired"
+	reasonAiContextTooLarge      = "ai_context_too_large"
+	reasonAiTooManyAttachments   = "ai_too_many_attachments"
+	reasonAiUnknownTool          = "ai_unknown_tool"
+	reasonAiToolCatalogOutdated  = "ai_tool_catalog_outdated"
+	reasonAiTurnIDConflict       = "ai_turn_id_conflict"
+	reasonAiTurnNotFound         = "ai_turn_not_found"
+	reasonAiTurnExpired          = "ai_turn_expired"
+	reasonAiStepMismatch         = "ai_step_mismatch"
+	reasonAiToolResultsMismatch  = "ai_tool_results_mismatch"
+	reasonAiInvalidToolResult    = "ai_invalid_tool_result"
+	reasonAiDisclosureOutdated   = "ai_disclosure_outdated"
+	reasonAiNoModel              = "ai_no_model"
+	reasonAiTurnLimit            = "ai_turn_limit"
+	reasonAiInvalidModelOutput   = "ai_invalid_model_output"
+	reasonAiContentRejected      = "ai_content_rejected"
+	maxContextCharacters         = 8000
+	maxStepCalls                 = 5
+	assistantWait                = 115 * time.Second // the desktop's own limit for one request
+	turnRepeatable               = 10 * time.Minute  // how long an ended turn answers a repeat
+	turnOpen, turnAwaitingTools  = "open", "awaiting_tools"
+	turnCompleted, turnFailed    = "completed", "failed"
+	turnCancelled, turnExpired   = "cancelled", "expired"
+	statesWorking, statesFinal   = "working", "final_reply"
+	statesFailed                 = "failed"
+	taskAssistantText            = "assistant_text"
+	taskAssistantTools           = "assistant_tools"
+)
+
+// refuse is the error for a request that is refused before anything is charged.
+func refuse(reason string) error {
+	switch reason {
+	case reasonAiBudgetReached, reasonAiDailyCapReached, reasonAiRateLimited:
+		return fail(connect.CodeResourceExhausted, reason)
+	default:
+		return fail(connect.CodeFailedPrecondition, reason)
+	}
+}
+
+// turnState is the content of a turn. It exists in memory and, sealed, in ai_turn_states;
+// nowhere else, and it is never logged.
+type turnState struct {
+	Client *turnClient `json:"client,omitempty"`
+	// The tools the user may use.
+	Tools []string `json:"tools,omitempty"`
+	// Everything said so far, without the system prompt.
+	Messages []provider.Message `json:"messages,omitempty"`
+	// The next answer must be in words: the app is waiting for the user.
+	WordsOnly bool `json:"words_only,omitempty"`
+	// The latest reply: tool calls, or the final text.
+	Calls []provider.ToolCall `json:"calls,omitempty"`
+	Text  string              `json:"text,omitempty"`
+}
+
+// turnClient is the desktop's clock and calendar, for the model.
+type turnClient struct {
+	LocalDateTime    string `json:"local_date_time"`
+	UTCOffsetMinutes int32  `json:"utc_offset_minutes"`
+	TimeZone         string `json:"time_zone"`
+	ISOWeekday       uint32 `json:"iso_weekday"`
+	Calendar         string `json:"calendar"`
+	CalendarDate     string `json:"calendar_date"`
+	Language         string `json:"language"`
+}
+
+func (s *AssistantService) StartTurn(ctx context.Context, req *dentalv1.StartTurnRequest) (*dentalv1.StartTurnResponse, error) {
+	session := sessionFrom(ctx)
+	tools, err := s.checkStart(req)
+	if err != nil {
+		return nil, err
+	}
+	content := requestFields(req)
+	state := newTurnState(req)
+	next := &newTurn{
+		session: session, clientTurnID: optionalUUID(req.GetTurnId()), conversationID: optionalUUID(req.GetConversationId()),
+		roleID: req.GetRole().GetRoleId(), catalogVersion: req.GetToolCatalogVersion(), hasText: req.GetText() != "",
+		requestMAC: s.keys.RequestMAC(content...),
+		seal:       func(turnID []byte) ([]byte, error) { return s.seal(state, turnID, session) },
+	}
+
+	turn, created, err := s.store.start(ctx, next, s.d.Now())
+	if err != nil {
+		return nil, clientError(err)
+	}
+	if !created {
+		// A repeat, or the same id for something else.
+		if turn.holds == "" {
+			return nil, refuse(reasonAiTurnExpired)
+		}
+		if !s.keys.IsRequest(turn.requestMAC, content...) {
+			return nil, fail(connect.CodeAlreadyExists, reasonAiTurnIDConflict)
+		}
+		reply, err := s.finished(ctx, session, turn)
+		return &dentalv1.StartTurnResponse{Turn: reply}, err
+	}
+	reply, err := s.step(ctx, turn, state, tools)
+	return &dentalv1.StartTurnResponse{Turn: reply}, err
+}
+
+// checkStart checks what the proto file cannot say, and returns the tools offered to the model.
+func (s *AssistantService) checkStart(req *dentalv1.StartTurnRequest) (*offer, error) {
+	invalid := func(reason string) error { return fail(connect.CodeInvalidArgument, reason) }
+	client := req.GetClientContext()
+	if _, err := time.Parse("2006-01-02T15:04", client.GetLocalDateTime()); err != nil || !s.languages[client.GetLanguage()] {
+		return nil, invalid(reasonInvalidArgument)
+	}
+	// Photos and voice are not built yet: GetAssistantAccess allows none.
+	if len(req.GetAttachments()) > 0 {
+		return nil, invalid(reasonAiTooManyAttachments)
+	}
+	characters := 0
+	for _, m := range req.GetContext() {
+		characters += utf8.RuneCountInString(m.GetText())
+	}
+	if characters > maxContextCharacters {
+		return nil, invalid(reasonAiContextTooLarge)
+	}
+	version := catalog.All[req.GetToolCatalogVersion()]
+	if version == nil {
+		return nil, refuse(reasonAiToolCatalogOutdated)
+	}
+	tools := offered(version, req.GetAllowedTools())
+	if tools == nil {
+		return nil, invalid(reasonAiUnknownTool)
+	}
+	return tools, nil
+}
+
+// requestFields are the fields that make two requests the same, in a fixed order. The role's
+// name is ignored everywhere, so it does not count here either.
+func requestFields(req *dentalv1.StartTurnRequest) [][]byte {
+	number := func(n int64) []byte { return binary.BigEndian.AppendUint64(nil, uint64(n)) }
+	client := req.GetClientContext()
+	fields := [][]byte{req.GetConversationId(), []byte(req.GetText()), number(int64(req.GetToolCatalogVersion())), []byte(req.GetRole().GetRoleId()),
+		[]byte(client.GetLocalDateTime()), number(int64(client.GetUtcOffsetMinutes())), []byte(client.GetTimeZone()),
+		number(int64(client.GetIsoWeekday())), number(int64(client.GetCalendar())), []byte(client.GetCalendarDate()), []byte(client.GetLanguage()),
+		number(int64(len(req.GetContext())))}
+	for _, m := range req.GetContext() {
+		fields = append(fields, number(int64(m.GetRole())), []byte(m.GetText()))
+	}
+	tools := slices.Sorted(slices.Values(req.GetAllowedTools()))
+	for _, name := range tools {
+		fields = append(fields, []byte(name))
+	}
+	return fields
+}
+
+func newTurnState(req *dentalv1.StartTurnRequest) *turnState {
+	client := req.GetClientContext()
+	calendar := "Solar Hijri"
+	switch client.GetCalendar() {
+	case dentalv1.AssistantCalendar_ASSISTANT_CALENDAR_GREGORIAN:
+		calendar = "Gregorian"
+	case dentalv1.AssistantCalendar_ASSISTANT_CALENDAR_ISLAMIC:
+		calendar = "Lunar Hijri"
+	}
+	state := &turnState{Tools: req.GetAllowedTools(), Client: &turnClient{
+		LocalDateTime: client.GetLocalDateTime(), UTCOffsetMinutes: client.GetUtcOffsetMinutes(), TimeZone: client.GetTimeZone(),
+		ISOWeekday: client.GetIsoWeekday(), Calendar: calendar, CalendarDate: client.GetCalendarDate(), Language: client.GetLanguage(),
+	}}
+	for _, m := range req.GetContext() {
+		role := "user"
+		if m.GetRole() == dentalv1.AssistantContextRole_ASSISTANT_CONTEXT_ROLE_ASSISTANT {
+			role = "assistant"
+		}
+		state.Messages = append(state.Messages, provider.Message{Role: role, Content: m.GetText()})
+	}
+	state.Messages = append(state.Messages, provider.Message{Role: "user", Content: req.GetText()})
+	return state
+}
+
+func (s *AssistantService) SubmitToolResults(ctx context.Context, req *dentalv1.SubmitToolResultsRequest) (*dentalv1.SubmitToolResultsResponse, error) {
+	session := sessionFrom(ctx)
+	turn, err := s.ownTurn(ctx, session, req.GetTurnId())
+	if err != nil {
+		return nil, err
+	}
+	if turn.holds == "" {
+		return nil, refuse(reasonAiTurnExpired)
+	}
+	step := int(req.GetStep())
+	if turn.step == step && turn.status == turnAwaitingTools {
+		state, err := s.open(turn, session)
+		if err != nil {
+			return nil, refuse(reasonAiTurnExpired)
+		}
+		// Nothing of a refused request is kept, and the step does not advance.
+		if err := addToolResults(state, turn, req.GetResults()); err != nil {
+			return nil, err
+		}
+		sealed, err := s.seal(state, uuidBytes(turn.id), session)
+		if err != nil {
+			return nil, internal(err)
+		}
+		taken, err := s.store.answer(ctx, turn, sealed, s.d.Now())
+		if err != nil {
+			return nil, internal(err)
+		}
+		if taken {
+			tools := offered(catalog.All[turn.catalogVersion], state.Tools)
+			if tools == nil { // a server without this version was started in between
+				return nil, refuse(reasonAiToolCatalogOutdated)
+			}
+			reply, err := s.step(ctx, turn, state, tools)
+			return &dentalv1.SubmitToolResultsResponse{Turn: reply}, err
+		}
+		// The same results came twice at once: the other request is at work.
+		turn.status = turnOpen
+	}
+	// A repeat: of the step being answered now, or of the one before the latest reply.
+	if (turn.status == turnOpen && turn.step == step) || (turn.status != turnOpen && turn.step == step+1) {
+		reply, err := s.finished(ctx, session, turn)
+		if err == nil && int(reply.GetStep()) != step+1 {
+			err = refuse(reasonAiStepMismatch)
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &dentalv1.SubmitToolResultsResponse{Turn: reply}, nil
+	}
+	return nil, refuse(reasonAiStepMismatch)
+}
+
+// addToolResults checks the desktop's results against the calls of the latest step and adds
+// them to the conversation. The model gets the server's words for an error code, never the
+// code itself.
+func addToolResults(state *turnState, turn *storedTurn, results []*dentalv1.AssistantToolResult) error {
+	mismatch := fail(connect.CodeInvalidArgument, reasonAiToolResultsMismatch)
+	if len(results) != len(state.Calls) {
+		return mismatch
+	}
+	byCall := map[string]*dentalv1.AssistantToolResult{}
+	for _, r := range results {
+		byCall[r.GetCallId()] = r
+	}
+	version := catalog.All[turn.catalogVersion]
+	if version == nil {
+		return refuse(reasonAiToolCatalogOutdated)
+	}
+	var messages []provider.Message
+	for _, call := range state.Calls {
+		r := byCall[call.ID]
+		if r == nil {
+			return mismatch
+		}
+		answer := struct {
+			Status string          `json:"status"`
+			Result json.RawMessage `json:"result,omitempty"`
+			Reason string          `json:"reason,omitempty"`
+		}{}
+		switch r.GetStatus() {
+		case dentalv1.AssistantToolResultStatus_ASSISTANT_TOOL_RESULT_STATUS_SUCCEEDED:
+			tool := version.Find(call.Name)
+			if tool == nil {
+				return fail(connect.CodeInvalidArgument, reasonAiInvalidToolResult)
+			}
+			checked, ok := tool.Result(r.GetResultJson(), state.Client.LocalDateTime[:len(time.DateOnly)])
+			if !ok {
+				return fail(connect.CodeInvalidArgument, reasonAiInvalidToolResult)
+			}
+			answer.Status, answer.Result = "succeeded", json.RawMessage(checked)
+		case dentalv1.AssistantToolResultStatus_ASSISTANT_TOOL_RESULT_STATUS_DENIED:
+			answer.Status = "denied"
+		case dentalv1.AssistantToolResultStatus_ASSISTANT_TOOL_RESULT_STATUS_CONFIRMATION_REQUIRED:
+			answer.Status, state.WordsOnly = "confirmation_required", true
+		case dentalv1.AssistantToolResultStatus_ASSISTANT_TOOL_RESULT_STATUS_CANCELLED:
+			answer.Status = "cancelled"
+		default:
+			answer.Status = "failed"
+		}
+		if r.GetErrorCode() != "" {
+			answer.Reason = version.ErrorText(r.GetErrorCode())
+		}
+		text, err := json.Marshal(answer)
+		if err != nil {
+			return internal(err)
+		}
+		messages = append(messages, provider.Message{Role: "tool", ToolCallID: call.ID, Content: string(text)})
+	}
+	state.Messages, state.Calls = append(state.Messages, messages...), nil
+	return nil
+}
+
+func (s *AssistantService) CancelTurn(ctx context.Context, req *dentalv1.CancelTurnRequest) (*dentalv1.CancelTurnResponse, error) {
+	session := sessionFrom(ctx)
+	turn, err := s.ownTurn(ctx, session, req.GetTurnId())
+	if err != nil {
+		return nil, err
+	}
+	cancelled, err := s.store.cancel(ctx, turn, s.d.Now())
+	if err != nil {
+		return nil, internal(err)
+	}
+	if cancelled {
+		turn.status, turn.holds = turnCancelled, ""
+	} else if turn, err = s.ownTurn(ctx, session, req.GetTurnId()); err != nil { // it has just ended by itself
+		return nil, err
+	}
+	reply, err := s.reply(turn, session)
+	if err != nil {
+		return nil, err
+	}
+	return &dentalv1.CancelTurnResponse{Turn: reply}, nil
+}
+
+// ownTurn returns the turn with the desktop's id, only if this user started it on this installation.
+func (s *AssistantService) ownTurn(ctx context.Context, session Session, clientTurnID []byte) (*storedTurn, error) {
+	turn, err := s.store.load(ctx, session, optionalUUID(clientTurnID), s.d.Now())
+	if err != nil {
+		return nil, internal(err)
+	}
+	if turn == nil {
+		return nil, fail(connect.CodeNotFound, reasonAiTurnNotFound)
+	}
+	return turn, nil
+}
+
+// finished waits until the request that is working on the turn is done, and returns its reply.
+func (s *AssistantService) finished(ctx context.Context, session Session, turn *storedTurn) (*dentalv1.AssistantTurn, error) {
+	ctx, cancel := context.WithTimeout(ctx, assistantWait)
+	defer cancel()
+	for turn.status == turnOpen {
+		select {
+		case <-ctx.Done():
+			return nil, fail(connect.CodeUnavailable, reasonUnavailable)
+		case <-time.After(s.poll):
+		}
+		var err error
+		if turn, err = s.ownTurn(ctx, session, uuidBytes(turn.clientTurnID)); err != nil {
+			return nil, err
+		}
+	}
+	if turn.holds == "" && turn.status != turnCancelled {
+		return nil, refuse(reasonAiTurnExpired)
+	}
+	return s.reply(turn, session)
+}
+
+// reply is the state of a turn as the desktop gets it.
+func (s *AssistantService) reply(turn *storedTurn, session Session) (*dentalv1.AssistantTurn, error) {
+	res := &dentalv1.AssistantTurn{TurnId: uuidBytes(turn.clientTurnID), Step: uint32(turn.step), ToolCatalogVersion: turn.catalogVersion}
+	if turn.holds != "" {
+		res.ExpiresAt = timestamppb.New(turn.expiresAt)
+	}
+	switch turn.status {
+	case turnCancelled:
+		res.Status = dentalv1.AssistantTurnStatus_ASSISTANT_TURN_STATUS_CANCELLED
+		return res, nil
+	case turnFailed:
+		res.Status, res.FailureReason = dentalv1.AssistantTurnStatus_ASSISTANT_TURN_STATUS_FAILED, turn.failureReason
+		return res, nil
+	case turnCompleted:
+		res.Status = dentalv1.AssistantTurnStatus_ASSISTANT_TURN_STATUS_COMPLETED
+	case turnAwaitingTools:
+		res.Status = dentalv1.AssistantTurnStatus_ASSISTANT_TURN_STATUS_TOOL_CALLS_REQUIRED
+	default: // expired
+		res.Status, res.FailureReason = dentalv1.AssistantTurnStatus_ASSISTANT_TURN_STATUS_FAILED, reasonAiTurnExpired
+		return res, nil
+	}
+	if turn.holds == "" { // the text is gone; only CancelTurn asks for such a turn
+		return res, nil
+	}
+	state, err := s.open(turn, session)
+	if err != nil {
+		return nil, refuse(reasonAiTurnExpired)
+	}
+	res.AssistantMessage = state.Text
+	for _, call := range state.Calls {
+		res.ToolCalls = append(res.ToolCalls, &dentalv1.AssistantToolCall{CallId: call.ID, Name: call.Name, ArgumentsJson: call.Arguments})
+	}
+	return res, nil
+}
+
+func (s *AssistantService) seal(state *turnState, turnID []byte, session Session) ([]byte, error) {
+	plain, err := json.Marshal(state)
+	if err != nil {
+		return nil, err
+	}
+	defer secure.Wipe(plain)
+	return s.keys.Seal(plain, turnID, uuidBytes(session.InstallationID), uuidBytes(session.UserID)), nil
+}
+
+func (s *AssistantService) open(turn *storedTurn, session Session) (*turnState, error) {
+	plain, err := s.keys.Open(turn.sealed, uuidBytes(turn.id), uuidBytes(session.InstallationID), uuidBytes(session.UserID))
+	if err != nil {
+		return nil, err
+	}
+	defer secure.Wipe(plain)
+	state := new(turnState)
+	if json.Unmarshal(plain, state) != nil {
+		return nil, errors.New("turn state is not readable") // the cause would quote the content
+	}
+	return state, nil
+}
+
+// offer is what the model may use in this turn.
+type offer struct {
+	catalog *catalog.Catalog
+	tools   []*catalog.Tool
+	writes  bool // one of them changes data
+}
+
+// offered returns nil when a name is not in the catalogue version.
+func offered(version *catalog.Catalog, names []string) *offer {
+	if version == nil {
+		return nil
+	}
+	o := &offer{catalog: version}
+	for _, name := range names {
+		tool := version.Find(name)
+		if tool == nil {
+			return nil
+		}
+		o.tools, o.writes = append(o.tools, tool), o.writes || tool.Writes
+	}
+	return o
+}
+
+func (o *offer) find(name string) *catalog.Tool {
+	for _, t := range o.tools {
+		if t.Name == name {
+			return t
+		}
+	}
+	return nil
+}
+
+// systemPrompt adds the desktop's clock to the rules. Nothing here names the user, the
+// clinic or the role.
+func (o *offer) systemPrompt(c *turnClient) string {
+	weekdays := [...]string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
+	var b strings.Builder
+	b.WriteString(o.catalog.SystemPrompt)
+	b.WriteString("\n\nNow: " + strings.Replace(c.LocalDateTime, "T", " ", 1) + ", " + weekdays[(c.ISOWeekday+6)%7])
+	offset := time.FixedZone("", int(c.UTCOffsetMinutes)*60)
+	b.WriteString(" (UTC" + time.Time{}.In(offset).Format("-07:00"))
+	if c.TimeZone != "" {
+		b.WriteString(", " + c.TimeZone)
+	}
+	b.WriteString(").\nThe user's calendar is " + c.Calendar + "; today is " + c.CalendarDate + " in it.\nThe user's language: " + c.Language + ".")
+	return b.String()
+}

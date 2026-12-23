@@ -1,0 +1,1436 @@
+syntax = "proto3";
+
+package dental.v1;
+
+import "buf/validate/validate.proto";
+import "dental/v1/ai.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+// ---- providers ----
+
+message AiProvider {
+  // "avalai"
+  string id = 1;
+  string name = 2;
+  AiProviderStatus status = 3;
+  bool enabled = 4;
+  bool is_default = 5;
+  // Never used: there is one key only (key_configured).
+  reserved 6;
+  reserved "cost_lookup_configured";
+  google.protobuf.Timestamp checked_at = 7;
+  // the one key is loaded from the environment; never any part of it
+  bool key_configured = 8;
+}
+
+enum AiProviderStatus {
+  AI_PROVIDER_STATUS_UNSPECIFIED = 0;
+  AI_PROVIDER_STATUS_CONFIGURED = 1;
+  AI_PROVIDER_STATUS_MISSING_CREDENTIALS = 2;
+  AI_PROVIDER_STATUS_DISABLED = 3;
+  AI_PROVIDER_STATUS_CONNECTION_ERROR = 4;
+}
+
+message ListAiProvidersRequest {}
+
+message ListAiProvidersResponse {
+  repeated AiProvider providers = 1;
+}
+
+message UpdateAiProviderRequest {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
+  bool enabled = 2;
+  bool is_default = 3;
+  string reason = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message UpdateAiProviderResponse {
+  AiProvider provider = 1;
+}
+
+message CheckAiProviderRequest {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
+}
+
+message CheckAiProviderResponse {
+  AiProvider provider = 1;
+}
+
+// ---- models ----
+
+enum AiSupport {
+  AI_SUPPORT_UNSPECIFIED = 0;
+  AI_SUPPORT_UNKNOWN = 1;
+  AI_SUPPORT_YES = 2;
+  AI_SUPPORT_NO = 3;
+}
+
+// UNKNOWN is treated as NO by the router
+message AiModelCapabilities {
+  AiSupport vision = 1;
+  AiSupport function_calling = 2;
+  AiSupport parallel_function_calling = 3;
+  AiSupport structured_output = 4;
+  AiSupport prompt_caching = 5;
+  AiSupport transcription = 6;
+}
+
+// Prices as published, USD; empty when not given.
+message AiModelPrice {
+  string input_usd_per_mtok_dec = 1;
+  string cached_input_usd_per_mtok_dec = 2;
+  string output_usd_per_mtok_dec = 3;
+  string audio_usd_per_minute_dec = 4;
+  string image_usd_dec = 5;
+  google.protobuf.Timestamp valid_from = 6;
+  string audio_input_usd_per_mtok_dec = 7;
+  string image_input_usd_per_mtok_dec = 8;
+}
+
+message AiModel {
+  // 16 raw UUID bytes
+  bytes id = 1;
+  string provider_id = 2;
+  // the provider's id
+  string model_id = 3;
+  string owned_by = 4;
+  string mode = 5;
+  AiModelCapabilities capabilities = 6;
+  uint32 context_tokens = 7;
+  uint32 max_output_tokens = 8;
+  string min_tier = 9;
+  AiModelPrice price = 10;
+  // enabled = approved for clinic requests
+  bool enabled = 11;
+  // Never used: enabling a model is the approval.
+  reserved 12, 13;
+  reserved "cleared", "cleared_reference";
+  // still in the provider's catalogue
+  bool listed = 14;
+  // transcription models; empty = none accepted
+  repeated string accepted_audio_formats = 15;
+  google.protobuf.Timestamp refreshed_at = 16;
+}
+
+enum AiModelFilter {
+  AI_MODEL_FILTER_UNSPECIFIED = 0;
+  AI_MODEL_FILTER_ENABLED = 1;
+  reserved 2;
+  reserved "AI_MODEL_FILTER_CLEARED";
+  AI_MODEL_FILTER_NOT_LISTED = 3;
+}
+
+message ListAiModelsRequest {
+  string provider_id = 1 [(buf.validate.field).string.max_len = 32];
+  // model id contains
+  string query = 2 [(buf.validate.field).string.max_len = 100];
+  AiModelFilter filter = 3 [(buf.validate.field).enum.defined_only = true];
+  uint32 page = 4 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 5 [(buf.validate.field).uint32.lte = 100];
+  // exact upstream owner; empty = all
+  string owned_by = 6 [(buf.validate.field).string.max_len = 64];
+  // models that state YES; 0 = all
+  AiCapability capability = 7 [(buf.validate.field).enum.defined_only = true];
+}
+
+// One per field of AiModelCapabilities.
+enum AiCapability {
+  AI_CAPABILITY_UNSPECIFIED = 0;
+  AI_CAPABILITY_VISION = 1;
+  AI_CAPABILITY_FUNCTION_CALLING = 2;
+  AI_CAPABILITY_PARALLEL_FUNCTION_CALLING = 3;
+  AI_CAPABILITY_STRUCTURED_OUTPUT = 4;
+  AI_CAPABILITY_PROMPT_CACHING = 5;
+  AI_CAPABILITY_TRANSCRIPTION = 6;
+}
+
+message ListAiModelsResponse {
+  repeated AiModel models = 1;
+  uint32 total_count = 2;
+  // every upstream owner in the catalogue, for the filter's list
+  repeated string owned_by_values = 3;
+}
+
+message GetAiModelRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetAiModelResponse {
+  AiModel model = 1;
+  repeated AiModelPrice price_history = 2;
+}
+
+message RefreshAiModelsRequest {
+  string provider_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
+}
+
+message RefreshAiModelsResponse {
+  uint32 added = 1;
+  uint32 changed = 2;
+  uint32 removed = 3;
+  uint32 skipped_invalid = 4;
+  // at most 200, `changed` counts all
+  repeated AiModelPriceChange price_changes = 5;
+}
+
+message AiModelPriceChange {
+  bytes model_id = 1;
+  string model_key = 2;
+  AiModelPrice old = 3;
+  AiModelPrice new = 4;
+}
+
+message UpdateAiModelRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  bool enabled = 2;
+  repeated string accepted_audio_formats = 3 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      string: {
+        in: [
+          "audio/webm",
+          "audio/mpeg",
+          "audio/wav"
+        ]
+      }
+    }
+  }];
+  string reason = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message UpdateAiModelResponse {
+  AiModel model = 1;
+}
+
+// ---- routing ----
+
+enum AiRouteMode {
+  AI_ROUTE_MODE_UNSPECIFIED = 0;
+  AI_ROUTE_MODE_AUTOMATIC = 1;
+  AI_ROUTE_MODE_FIXED = 2;
+}
+
+message AiRoute {
+  AiTaskType task = 1;
+  AiRouteMode mode = 2;
+  // FIXED only
+  bytes fixed_model_id = 3;
+  // empty = no fallback
+  bytes fallback_model_id = 4;
+  // what the router would use now; empty = none ("ai_no_model")
+  bytes effective_model_id = 5;
+  // e.g. "ai_model_not_listed": fixed model gone, automatic used
+  string warning = 6;
+}
+
+message GetAiRoutingRequest {}
+
+message GetAiRoutingResponse {
+  repeated AiRoute routes = 1;
+  bool decision_engine_enabled = 2;
+  bytes decision_model_id = 3;
+}
+
+message UpdateAiRouteRequest {
+  option (buf.validate.message).cel = {
+    id: "fixed_model_matches_mode"
+    message: "a fixed route needs a model, an automatic one none"
+    expression: "(this.mode == 2) == (size(this.fixed_model_id) == 16)"
+  };
+  AiTaskType task = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  AiRouteMode mode = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // empty or 16 bytes
+  bytes fixed_model_id = 3 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  // empty or 16 bytes
+  bytes fallback_model_id = 4 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  string reason = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message UpdateAiRouteResponse {
+  AiRoute route = 1;
+}
+
+message UpdateAiDecisionEngineRequest {
+  bool enabled = 1;
+  // 16 bytes when enabled
+  bytes model_id = 2 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  string reason = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message UpdateAiDecisionEngineResponse {
+  GetAiRoutingResponse routing = 1;
+}
+
+message ListAiToolCatalogsRequest {}
+
+message ListAiToolCatalogsResponse {
+  repeated AiToolCatalog catalogs = 1;
+}
+
+message AiToolCatalog {
+  uint32 version = 1;
+  repeated AiToolDefinition tools = 2;
+}
+
+message AiToolDefinition {
+  string name = 1;
+  string description = 2;
+  string arguments_schema_json = 3;
+  string result_schema_json = 4;
+  bool writes = 5;
+}
+
+// ---- switches, caps, limits ----
+
+// "optional" money fields: unset = not set yet (db NULL). While any item of `missing` is
+// open, every turn is refused "ai_disabled". Once set, a value cannot be cleared.
+// Every range below equals the db CHECK. Not editable, so not here: the 24 h
+// reconciliation give-up time and the daily catalogue refresh.
+message AiLimits {
+  // global kill switch; default false
+  bool ai_enabled = 1;
+  // per owner, charges (what owners are billed)
+  optional int64 default_monthly_budget_rials = 2;
+  // default 80, 1..100
+  uint32 budget_warning_percent = 3;
+  // global provider cost, Tehran day
+  optional int64 daily_cost_cap_rials = 4;
+  // default 6, 1..600
+  uint32 turns_per_minute_per_user = 5;
+  // default 2, 1..50
+  uint32 concurrent_turns_per_installation = 6;
+  // default 10, 1..20
+  uint32 max_provider_calls_per_turn = 7;
+  // default 8, 0..50
+  uint32 max_tool_calls_per_turn = 8;
+  // default 3, 0..4
+  uint32 max_images_per_turn = 9;
+  // default 1, 0..1
+  uint32 max_audio_per_turn = 10;
+  // default and maximum 110 s (= handler deadline), minimum 5 s
+  google.protobuf.Duration turn_time_limit = 11;
+  // default 4096, 256..32768
+  uint32 max_output_tokens_per_call = 12;
+  // default 15, 1..365
+  uint32 overdue_days = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  // ---- spend check, all in rials ----
+  // Tolerated gap per check window between the AvalAI balance drop and the gateway's
+  // recorded provider cost (rounding, calls in flight).
+  optional int64 spend_alarm_margin_rials = 15;
+  // Alert when the AvalAI balance (remaining_irt x 10) falls below this.
+  optional int64 balance_floor_rials = 16;
+  // Unexplained spend in one window above this switches the kill switch off by itself.
+  optional int64 unexplained_spend_trip_rials = 17;
+  // default 15, 5..120
+  uint32 spend_check_interval_minutes = 18;
+  // ---- costs and statements ----
+  // default 20, 1..100
+  uint32 provider_rate_band_percent = 19;
+  // default 0 = off, >= 0
+  int64 min_statement_rials = 20;
+  // ---- read only ----
+  // why turns are still refused; empty = ready
+  repeated AiSetupItem missing = 21;
+  // who last changed ai_enabled
+  AiSwitchActor ai_switched_by = 22;
+  google.protobuf.Timestamp ai_switched_at = 23;
+}
+
+enum AiSetupItem {
+  AI_SETUP_ITEM_UNSPECIFIED = 0;
+  AI_SETUP_ITEM_DEFAULT_BUDGET = 1;
+  AI_SETUP_ITEM_DAILY_CAP = 2;
+  AI_SETUP_ITEM_EXCHANGE_RATE = 3;
+  AI_SETUP_ITEM_PRICING_POLICY = 4;
+  AI_SETUP_ITEM_SPEND_THRESHOLDS = 5;
+}
+
+// SYSTEM = the spend check tripped the kill switch; the audit record has actor "system".
+enum AiSwitchActor {
+  AI_SWITCH_ACTOR_UNSPECIFIED = 0;
+  AI_SWITCH_ACTOR_ADMIN = 1;
+  AI_SWITCH_ACTOR_SYSTEM = 2;
+}
+
+message GetAiLimitsRequest {}
+
+message GetAiLimitsResponse {
+  AiLimits limits = 1;
+}
+
+message SetAiEnabledRequest {
+  bool enabled = 1;
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  // "Was the key replaced?" Required when switching on after an automatic trip (otherwise "invalid_argument"),
+  // ignored in other cases; goes into the audit record. The dialog shows GetAiSpendCheckResponse.last_trip.
+  optional bool key_replaced = 3;
+}
+
+message SetAiEnabledResponse {
+  AiLimits limits = 1;
+}
+
+// Every non-optional field required and range-checked in Go ("ai_value_out_of_range"); an
+// unset optional field keeps the stored value; a set one is >= 0 (> 0 for the daily cap
+// and the trip amount). ai_enabled, updated_at and the read-only fields are ignored
+// (use SetAiEnabled).
+message UpdateAiLimitsRequest {
+  AiLimits limits = 1 [(buf.validate.field).required = true];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message UpdateAiLimitsResponse {
+  AiLimits limits = 1;
+}
+
+message AiClinicOptIn {
+  bytes clinic_id = 1;
+  string clinic_name = 2;
+  bool enabled = 3;
+  // the owner, as stored at the time
+  string changed_by_name = 4;
+  google.protobuf.Timestamp changed_at = 5;
+  uint32 disclosure_version = 6;
+  // both flags are false when the clinic's owner has changed since
+  bool voice_enabled = 7;
+  string voice_changed_by_name = 8;
+  google.protobuf.Timestamp voice_changed_at = 9;
+  uint32 voice_disclosure_version = 10;
+}
+
+message AiOwner {
+  bytes user_id = 1;
+  string full_name = 2;
+  // default false
+  bool ai_enabled = 3;
+  // unset = AiLimits.default_monthly_budget_rials
+  optional int64 monthly_budget_rials = 4;
+  int64 effective_budget_rials = 5;
+  // month to date, rounded
+  int64 month_charge_rials = 6;
+  uint32 budget_used_percent = 7;
+  repeated AiClinicOptIn clinics = 8;
+  // unset = global policy (admin only: holds the markup)
+  AiPricingVersion pricing_override = 9;
+  bool payment_block_lifted = 10;
+  // AI refused now with "ai_payment_overdue"
+  bool payment_blocked = 11;
+  // 0 = not granted; the panel then offers the grant
+  int64 trial_credit_granted_rials = 12;
+  // still to apply to the owner's next statements
+  int64 trial_credit_remaining_rials = 13;
+  // month_charge_rials by cost state
+  AiAmountSplit month_charge_split = 14;
+}
+
+message GetAiOwnerRequest {
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetAiOwnerResponse {
+  AiOwner owner = 1;
+}
+
+message UpdateAiOwnerRequest {
+  bytes user_id = 1 [(buf.validate.field).bytes.len = 16];
+  bool ai_enabled = 2;
+  optional int64 monthly_budget_rials = 3 [(buf.validate.field).int64.gte = 0];
+  string reason = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message UpdateAiOwnerResponse {
+  AiOwner owner = 1;
+}
+
+message AiExchangeRate {
+  string usd_to_rial_dec = 1;
+  google.protobuf.Timestamp valid_from = 2;
+  string set_by_name = 3;
+}
+
+message ListAiExchangeRatesRequest {
+  uint32 page = 1 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 2 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListAiExchangeRatesResponse {
+  repeated AiExchangeRate rates = 1;
+  uint32 total_count = 2;
+}
+
+message SetAiExchangeRateRequest {
+  // db numeric(20,6); Go: > 0 ("ai_value_out_of_range").
+  string usd_to_rial_dec = 1 [(buf.validate.field).string.pattern = "^[0-9]{1,14}(\\.[0-9]{1,6})?$"];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message SetAiExchangeRateResponse {
+  AiExchangeRate rate = 1;
+}
+
+// ---- usage and reconciliation ----
+
+message AiUsageFilter {
+  // or the range below, not both
+  AiMonth month = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  bytes owner_id = 4 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  bytes subscription_id = 5 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  bytes clinic_id = 6 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  bytes installation_id = 7 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  bytes user_id = 8 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  bytes model_id = 9 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  string provider_id = 10 [(buf.validate.field).string.max_len = 32];
+  AiTaskType task = 11 [(buf.validate.field).enum.defined_only = true];
+  AiTurnOutcome turn_outcome = 12 [(buf.validate.field).enum.defined_only = true];
+  AiCostStatus cost_status = 13 [(buf.validate.field).enum.defined_only = true];
+}
+
+enum AiTurnOutcome {
+  AI_TURN_OUTCOME_UNSPECIFIED = 0;
+  AI_TURN_OUTCOME_COMPLETED = 1;
+  AI_TURN_OUTCOME_FAILED = 2;
+  AI_TURN_OUTCOME_CANCELLED = 3;
+  AI_TURN_OUTCOME_EXPIRED = 4;
+  AI_TURN_OUTCOME_OPEN = 5;
+}
+
+enum AiOperation {
+  AI_OPERATION_UNSPECIFIED = 0;
+  AI_OPERATION_DECISION = 1;
+  AI_OPERATION_TRANSCRIPTION = 2;
+  AI_OPERATION_CHAT = 3;
+}
+
+message AiTokens {
+  uint64 input = 1;
+  uint64 cached_input = 2;
+  uint64 output = 3;
+  uint64 reasoning = 4;
+  uint64 total = 5;
+}
+
+message AiUsageTotals {
+  uint32 turns = 1;
+  uint32 calls = 2;
+  uint32 exact_calls = 3;
+  // calls priced in USD
+  string provider_cost_usd_dec = 4;
+  string provider_cost_rials_dec = 5;
+  string charge_rials_dec = 6;
+  // admin only, like every usage message
+  string margin_rials_dec = 7;
+  // of provider_cost_rials_dec
+  AiAmountSplit provider_cost_split = 8;
+  // of charge_rials_dec
+  AiAmountSplit charge_split = 9;
+}
+
+// An amount in rials by the state of the costs behind it. The parts add up to the amount exactly.
+// PENDING, FAILED and HELD calls count with their estimate. Admin only. A statement gives the same
+// information as line counts.
+message AiAmountSplit {
+  string exact_rials_dec = 1;
+  string estimated_rials_dec = 2;
+  string pending_rials_dec = 3;
+  string failed_rials_dec = 4;
+  string held_rials_dec = 5;
+}
+
+// One provider call. Names as stored at the time. No content, ever.
+message AiUsageRecord {
+  bytes id = 1;
+  // turn_id = internal ai_turns.id, never the desktop's id
+  bytes turn_id = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp completed_at = 4;
+  bytes owner_id = 5;
+  string owner_name = 6;
+  bytes subscription_id = 7;
+  bytes clinic_id = 8;
+  string clinic_name = 9;
+  bytes installation_id = 10;
+  bytes user_id = 11;
+  string user_name = 12;
+  // client-reported
+  string role_id = 13;
+  reserved 14;
+  // not sent, not stored
+  reserved "role_name";
+  string provider_id = 15;
+  string model_id = 16;
+  AiTaskType task = 17;
+  AiOperation operation = 18;
+  // a retry is a new record
+  uint32 attempt = 19;
+  bool succeeded = 20;
+  // db list ("timeout", "unavailable", "content_rejected", ...); "unknown_outcome" = the reply was lost,
+  // cost booked as the worst case
+  string error_category = 21;
+  string provider_request_id = 22;
+  AiTokens tokens = 23;
+  uint32 audio_seconds = 24;
+  uint32 images = 25;
+  AiCostStatus cost_status = 26;
+  string estimated_cost_dec = 27;
+  string exact_cost_dec = 28;
+  // "UNIT" or "USD", as returned
+  string provider_currency = 29;
+  string exchange_rate_dec = 30;
+  AiRateSource exchange_rate_source = 31;
+  string provider_cost_rials_dec = 32;
+  // 0 for a failed call or a lost reply
+  string charge_rials_dec = 33;
+  uint32 pricing_version = 34;
+  // ours, one per attempt
+  bytes client_request_id = 35;
+  // set only while cost_status is HELD
+  AiHeldCost held = 36;
+}
+
+// Everything an admin needs to accept or reject a held cost. While it is held, the record's own cost and charge stay
+// the estimate; these are the figures that would replace them. Admin only.
+message AiHeldCost {
+  // at least one, as found when the cost arrived
+  repeated AiHoldReason reasons = 1;
+  // provider cost if accepted; mixed: unit x the admin rate
+  string cost_rials_dec = 2;
+  // charge if accepted, under the record's own pricing version
+  string charge_rials_dec = 3;
+  string exchange_rate_dec = 4;
+  // the rate behind cost_rials_dec
+  AiRateSource exchange_rate_source = 5;
+  // the admin rate at the call, to compare with
+  string admin_rate_dec = 6;
+  // false for a negative amount: it can only be rejected
+  bool can_accept = 7;
+}
+
+enum AiHoldReason {
+  AI_HOLD_REASON_UNSPECIFIED = 0;
+  AI_HOLD_REASON_NEGATIVE = 1;
+  // more than 10 times the estimate
+  AI_HOLD_REASON_OVER_ESTIMATE = 2;
+  // derived rate too far from the admin rate (provider_rate_band_percent)
+  AI_HOLD_REASON_RATE_OUTSIDE_BAND = 3;
+  // source "credit", but toman was paid too
+  AI_HOLD_REASON_MIXED_PAYMENT = 4;
+  // toman paid, but unit is 0; accepting books 0
+  AI_HOLD_REASON_NO_UNIT = 5;
+  // source is not one of the four documented values
+  AI_HOLD_REASON_UNKNOWN_SOURCE = 6;
+}
+
+// PROVIDER = AvalAI's rate for this call, derived from the toman it actually charged;
+// ADMIN = the admin-set monthly rate in force at the call.
+enum AiRateSource {
+  AI_RATE_SOURCE_UNSPECIFIED = 0;
+  AI_RATE_SOURCE_PROVIDER = 1;
+  AI_RATE_SOURCE_ADMIN = 2;
+}
+
+message AiRoutingDecision {
+  // "rules" or "decision_engine"
+  string stage = 1;
+  string category = 2;
+  uint32 candidates = 3;
+  string chosen_model_id = 4;
+  string estimated_cost_dec = 5;
+  string reason_code = 6;
+  bool fallback_used = 7;
+}
+
+message GetAiDashboardRequest {
+  AiMonth month = 1 [(buf.validate.field).required = true];
+}
+
+message GetAiDashboardResponse {
+  AiUsageTotals totals = 1;
+  repeated AiCostStatusCount cost_statuses = 2;
+  google.protobuf.Timestamp oldest_pending_at = 3;
+  // top 10 by charge
+  repeated AiOwnerTotal top_owners = 4;
+  // >= budget_warning_percent
+  repeated AiOwnerTotal owners_near_budget = 5;
+  repeated AiAlert alerts = 6;
+  bool ai_enabled = 7;
+}
+
+message AiCostStatusCount {
+  AiCostStatus status = 1;
+  uint32 calls = 2;
+}
+
+message AiOwnerTotal {
+  bytes owner_id = 1;
+  string owner_name = 2;
+  string charge_rials_dec = 3;
+  uint32 budget_used_percent = 4;
+  AiAmountSplit charge_split = 5;
+}
+
+message AiAlert {
+  AiAlertKind kind = 1;
+  uint32 count = 2;
+  google.protobuf.Timestamp since = 3;
+}
+
+enum AiAlertKind {
+  AI_ALERT_KIND_UNSPECIFIED = 0;
+  AI_ALERT_KIND_DAILY_CAP_REACHED = 1;
+  AI_ALERT_KIND_PENDING_OVER_1H = 2;
+  AI_ALERT_KIND_RECONCILIATION_FAILED = 3;
+  AI_ALERT_KIND_COST_HELD = 4;
+  AI_ALERT_KIND_PROVIDER_ERROR = 5;
+  AI_ALERT_KIND_RATE_NOT_SET_THIS_MONTH = 6;
+  AI_ALERT_KIND_BALANCE_LOW = 7;
+  AI_ALERT_KIND_SPEND_UNEXPLAINED = 8;
+  AI_ALERT_KIND_FOREIGN_TRANSACTION = 9;
+  AI_ALERT_KIND_KILL_SWITCH_TRIPPED = 10;
+  AI_ALERT_KIND_SPEND_CHECK_FAILED = 11;
+  AI_ALERT_KIND_SETUP_INCOMPLETE = 12;
+  AI_ALERT_KIND_SPEND_LIST_FAILED = 13;
+  AI_ALERT_KIND_SPEND_LIST_CAPPED = 14;
+  AI_ALERT_KIND_CLOCK_DIFFERENCE = 15;
+}
+
+message ListAiUsageRequest {
+  AiUsageFilter filter = 1 [(buf.validate.field).required = true];
+  uint32 page = 2 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 3 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListAiUsageResponse {
+  repeated AiUsageRecord items = 1;
+  uint32 total_count = 2;
+  AiUsageTotals totals = 3;
+}
+
+enum AiUsageDimension {
+  AI_USAGE_DIMENSION_UNSPECIFIED = 0;
+  AI_USAGE_DIMENSION_OWNER = 1;
+  AI_USAGE_DIMENSION_SUBSCRIPTION = 2;
+  AI_USAGE_DIMENSION_CLINIC = 3;
+  AI_USAGE_DIMENSION_INSTALLATION = 4;
+  AI_USAGE_DIMENSION_USER = 5;
+  AI_USAGE_DIMENSION_MODEL = 6;
+}
+
+message GetAiUsageBreakdownRequest {
+  AiUsageFilter filter = 1 [(buf.validate.field).required = true];
+  AiUsageDimension dimension = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message GetAiUsageBreakdownResponse {
+  repeated AiUsageGroup groups = 1;
+  AiUsageTotals totals = 2;
+}
+
+message AiUsageGroup {
+  bytes id = 1;
+  string label = 2;
+  AiUsageTotals totals = 3;
+}
+
+// turn_id: the internal ai_turns.id (unique), never the desktop's client turn id.
+message GetAiTurnRequest {
+  bytes turn_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetAiTurnResponse {
+  bytes turn_id = 1;
+  AiTurnOutcome outcome = 2;
+  string failure_reason = 3;
+  uint32 steps = 4;
+  string role_id = 5;
+  reserved 6;
+  reserved "role_name";
+  uint32 tool_catalog_version = 7;
+  repeated AiRoutingDecision routing = 8;
+  repeated AiUsageRecord calls = 9;
+  AiUsageTotals totals = 10;
+}
+
+message ResolveAiHeldCostRequest {
+  bytes usage_id = 1 [(buf.validate.field).bytes.len = 16];
+  // false = keep the estimate
+  bool accept = 2;
+  string reason = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message ResolveAiHeldCostResponse {
+  AiUsageRecord record = 1;
+}
+
+message ExportAiUsageRequest {
+  AiUsageFilter filter = 1 [(buf.validate.field).required = true];
+}
+
+message ExportAiUsageResponse {
+  string file_name = 1;
+  bytes csv = 2;
+}
+
+// ---- audit ----
+
+enum AiAuditObject {
+  AI_AUDIT_OBJECT_UNSPECIFIED = 0;
+  AI_AUDIT_OBJECT_PROVIDER = 1;
+  AI_AUDIT_OBJECT_MODEL = 2;
+  AI_AUDIT_OBJECT_ROUTING = 3;
+  AI_AUDIT_OBJECT_LIMITS = 4;
+  AI_AUDIT_OBJECT_OWNER = 5;
+  AI_AUDIT_OBJECT_EXCHANGE_RATE = 6;
+  AI_AUDIT_OBJECT_USAGE = 7;
+  AI_AUDIT_OBJECT_EXPORT = 8;
+  AI_AUDIT_OBJECT_PRICING = 9;
+  AI_AUDIT_OBJECT_STATEMENT = 10;
+  AI_AUDIT_OBJECT_ADJUSTMENT = 11;
+  AI_AUDIT_OBJECT_SPEND_CHECK = 12;
+  AI_AUDIT_OBJECT_PAYMENT_BLOCK = 13;
+  // the owner's opt-in for a clinic (SetClinicAiEnabled)
+  AI_AUDIT_OBJECT_CLINIC = 14;
+}
+
+// Who acted. OWNER = a clinic owner's opt-in; SYSTEM = the spend check's automatic trip.
+enum AiAuditActor {
+  AI_AUDIT_ACTOR_UNSPECIFIED = 0;
+  AI_AUDIT_ACTOR_ADMIN = 1;
+  AI_AUDIT_ACTOR_OWNER = 2;
+  AI_AUDIT_ACTOR_SYSTEM = 3;
+}
+
+message AiAuditRecord {
+  bytes id = 1;
+  google.protobuf.Timestamp at = 2;
+  bytes actor_id = 3;
+  // admin or owner, name as stored then; empty for the system
+  string actor_name = 4;
+  AiAuditObject object = 5;
+  string object_id = 6;
+  // e.g. "trip_kill_switch", "finalize"
+  string action = 7;
+  string old_value_json = 8;
+  string new_value_json = 9;
+  // empty for an owner, the system, checks, refreshes and exports
+  string reason = 10;
+  AiAuditActor actor = 11;
+  // e.g. the clinic's name as stored then; empty when none
+  string object_name = 12;
+}
+
+// ---- spend check ----
+
+enum AiSpendCheckOutcome {
+  AI_SPEND_CHECK_OUTCOME_UNSPECIFIED = 0;
+  AI_SPEND_CHECK_OUTCOME_OK = 1;
+  // balance low, gap over the margin or a foreign transaction; also when the first check after AI is
+  // switched on finds unexplained spend, however large
+  AI_SPEND_CHECK_OUTCOME_ALERT = 2;
+  // kill switch switched off; why: trip_reason
+  AI_SPEND_CHECK_OUTCOME_TRIPPED = 3;
+  // the balance could not be read: no conclusion
+  AI_SPEND_CHECK_OUTCOME_FAILED = 4;
+}
+
+// Why a check switched AI off.
+enum AiTripReason {
+  AI_TRIP_REASON_UNSPECIFIED = 0;
+  // this check
+  AI_TRIP_REASON_UNEXPLAINED = 1;
+  // the last 24 hours together
+  AI_TRIP_REASON_UNEXPLAINED_24H = 2;
+  // 4 checks in a row rate-limited or refused
+  AI_TRIP_REASON_CHECKS_BLOCKED = 3;
+}
+
+// One check. Money in rials (AvalAI toman x 10), decimals as text. No AvalAI body, no
+// key, no api_key_suffix, no ip_address.
+message AiSpendCheck {
+  bytes id = 1;
+  google.protobuf.Timestamp checked_at = 2;
+  // window_to of the last check with a list; unset on the first
+  google.protobuf.Timestamp window_from = 3;
+  AiSpendCheckOutcome outcome = 4;
+  // SYSTEM = the worker, ADMIN = RunAiSpendCheck
+  AiSwitchActor run_by = 5;
+  // remaining_irt x 10
+  string balance_rials_dec = 6;
+  // remaining_unit
+  string balance_usd_dec = 7;
+  // AvalAI's account rate is not read, stored or shown
+  reserved 8;
+  reserved "avalai_rate_rials_per_usd_dec";
+  // previous balance - this balance (top-ups make it negative); empty on the first
+  string balance_drop_rials_dec = 9;
+  // the gateway's own provider calls between the two balance reads
+  string recorded_cost_rials_dec = 10;
+  // AvalAI transactions in the window with no gateway provider call
+  uint32 foreign_transactions = 11;
+  string foreign_cost_rials_dec = 12;
+  // max(foreign_cost, balance_drop - recorded_cost - margin), never below 0.
+  string unexplained_rials_dec = 13;
+  // BALANCE_LOW, SPEND_UNEXPLAINED, FOREIGN_TRANSACTION, KILL_SWITCH_TRIPPED
+  repeated AiAlertKind alerts = 14;
+  // FAILED only: "unavailable", "rate_limited", "refused"
+  string error_category = 15;
+  // checked_at - 120 s, not included; the next window starts here
+  google.protobuf.Timestamp window_to = 16;
+  // The thresholds at that moment, so a trip can still be explained after they change.
+  optional int64 margin_rials = 17;
+  optional int64 balance_floor_rials = 18;
+  optional int64 trip_rials = 19;
+  // the last 24 hours since the last switch-on, this check included
+  string unexplained_24h_rials_dec = 20;
+  // TRIPPED only
+  AiTripReason trip_reason = 21;
+  // The transaction list failed: "rate_limited", "refused" or "unavailable"; empty otherwise. Then the balance alone
+  // was judged and window_to is unset. A list cut at 20 pages has the alert SPEND_LIST_CAPPED instead.
+  string list_error_category = 22;
+}
+
+message GetAiSpendCheckRequest {}
+
+message GetAiSpendCheckResponse {
+  // unset = never run
+  AiSpendCheck latest = 1;
+  // unset while the kill switch is off; within 1 minute of switching on
+  google.protobuf.Timestamp next_run_at = 2;
+  // the check behind the last automatic stop, for the switch-on dialog
+  AiSpendCheck last_trip = 3;
+}
+
+message RunAiSpendCheckRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message RunAiSpendCheckResponse {
+  AiSpendCheck check = 1;
+}
+
+message ListAiSpendChecksRequest {
+  // 0 = all
+  AiSpendCheckOutcome outcome = 1 [(buf.validate.field).enum.defined_only = true];
+  uint32 page = 2 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 3 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListAiSpendChecksResponse {
+  repeated AiSpendCheck checks = 1;
+  uint32 total_count = 2;
+}
+
+message ListAiAuditRecordsRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  // empty or 16 bytes; an admin's or an owner's id
+  bytes actor_id = 3 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  AiAuditObject object = 4 [(buf.validate.field).enum.defined_only = true];
+  uint32 page = 5 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 6 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListAiAuditRecordsResponse {
+  repeated AiAuditRecord records = 1;
+  uint32 total_count = 2;
+}
+
+// ---- pricing ----
+
+enum AiPricingMode {
+  AI_PRICING_MODE_UNSPECIFIED = 0;
+  AI_PRICING_MODE_MARKUP = 1;
+  AI_PRICING_MODE_MULTIPLIER = 2;
+  AI_PRICING_MODE_CUSTOM_RATES = 3;
+}
+
+// Rials; all required in mode C (0 allowed, explicit). db numeric(24,6): at most 18
+// integer and 6 fraction digits; Go: >= 0.
+message AiCustomRates {
+  string input_per_mtok_dec = 1 [(buf.validate.field).string.pattern = "^[0-9]{1,18}(\\.[0-9]{1,6})?$"];
+  string cached_input_per_mtok_dec = 2 [(buf.validate.field).string.pattern = "^[0-9]{1,18}(\\.[0-9]{1,6})?$"];
+  string output_per_mtok_dec = 3 [(buf.validate.field).string.pattern = "^[0-9]{1,18}(\\.[0-9]{1,6})?$"];
+  string audio_per_minute_dec = 4 [(buf.validate.field).string.pattern = "^[0-9]{1,18}(\\.[0-9]{1,6})?$"];
+  string image_dec = 5 [(buf.validate.field).string.pattern = "^[0-9]{1,18}(\\.[0-9]{1,6})?$"];
+}
+
+message AiPricingTerms {
+  option (buf.validate.message).cel = {
+    id: "only_active_mode"
+    message: "only the active mode's values may be set"
+    expression: "((this.mode == 1) == (this.markup_percent_dec != '')) && ((this.mode == 2) == (this.multiplier_dec != '')) && ((this.mode == 3) == has(this.custom_rates))"
+  };
+  AiPricingMode mode = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A: charge = cost x (1 + p / 100). db numeric(9,4); Go: > -100 and <= 10000.
+  string markup_percent_dec = 2 [(buf.validate.field).string.pattern = "^(-?[0-9]{1,5}(\\.[0-9]{1,4})?)?$"];
+  // B: charge = cost x m. db numeric(12,6); Go: > 0 and <= 1000.
+  string multiplier_dec = 3 [(buf.validate.field).string.pattern = "^([0-9]{1,6}(\\.[0-9]{1,6})?)?$"];
+  // C: charge = usage x rates
+  AiCustomRates custom_rates = 4;
+  // There is no included use and no fixed fee.
+  reserved 5, 6;
+  reserved "fixed_fee_per_turn_rials", "included_monthly_credit_rials";
+}
+
+// MARKUP is the default. Admin only, whatever the mode.
+message AiPricingVersion {
+  // one sequence for global and overrides
+  uint32 version = 1;
+  // empty = global policy
+  bytes owner_id = 2;
+  // unset = end of an override
+  AiPricingTerms terms = 3;
+  google.protobuf.Timestamp effective_at = 4;
+  google.protobuf.Timestamp created_at = 5;
+  string created_by_name = 6;
+  string reason = 7;
+}
+
+message GetAiPricingRequest {}
+
+message GetAiPricingResponse {
+  AiPricingVersion current = 1;
+  AiPricingVersion scheduled = 2;
+  repeated AiPricingVersion history = 3;
+}
+
+message CreateAiPricingPolicyRequest {
+  AiPricingTerms terms = 1 [(buf.validate.field).required = true];
+  // unset = now
+  google.protobuf.Timestamp effective_at = 2;
+  bool confirm_below_cost = 3;
+  string reason = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message CreateAiPricingPolicyResponse {
+  AiPricingVersion version = 1;
+}
+
+message PreviewAiPricingRequest {
+  AiPricingTerms terms = 1 [(buf.validate.field).required = true];
+  bytes model_id = 2 [(buf.validate.field).bytes.len = 16];
+  AiTokens tokens = 3;
+  uint32 audio_seconds = 4;
+  uint32 images = 5;
+  // empty or 16 bytes: empty = the global policy, set = that owner's override
+  bytes owner_id = 6 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  // unset = now
+  google.protobuf.Timestamp effective_at = 7;
+}
+
+message PreviewAiPricingResponse {
+  string provider_cost_usd_dec = 1;
+  string provider_cost_rials_dec = 2;
+  string charge_rials_dec = 3;
+  bool below_cost = 4;
+  // Owners whose price would change at effective_at. Global: owners with AI switched on and no override in
+  // force then. One owner's override: 1.
+  uint32 affected_owners = 5;
+  // the same call under the price in force now; empty when there is none
+  string current_charge_rials_dec = 6;
+}
+
+message ListAiOwnerPricingRequest {
+  string query = 1 [(buf.validate.field).string.max_len = 100];
+  uint32 page = 2 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 3 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListAiOwnerPricingResponse {
+  repeated AiOwnerPricing items = 1;
+  uint32 total_count = 2;
+}
+
+message AiOwnerPricing {
+  bytes owner_id = 1;
+  string owner_name = 2;
+  AiPricingVersion version = 3;
+}
+
+message SetAiOwnerPricingRequest {
+  bytes owner_id = 1 [(buf.validate.field).bytes.len = 16];
+  AiPricingTerms terms = 2 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp effective_at = 3;
+  bool confirm_below_cost = 4;
+  string reason = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message SetAiOwnerPricingResponse {
+  AiPricingVersion version = 1;
+}
+
+message DeleteAiOwnerPricingRequest {
+  bytes owner_id = 1 [(buf.validate.field).bytes.len = 16];
+  google.protobuf.Timestamp effective_at = 2;
+  string reason = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message DeleteAiOwnerPricingResponse {
+  AiPricingVersion version = 1;
+}
+
+// ---- statements ----
+
+message AiStatementSummary {
+  bytes id = 1;
+  string number = 2;
+  bytes owner_id = 3;
+  string owner_name = 4;
+  AiMonth month = 5;
+  AiStatementStatus status = 6;
+  int64 total_due_rials = 7;
+  google.protobuf.Timestamp finalized_at = 8;
+  google.protobuf.Timestamp paid_at = 9;
+}
+
+message AiStatementGroup {
+  bytes id = 1;
+  string label = 2;
+  string charge_rials_dec = 3;
+  uint32 calls = 4;
+  string provider_cost_rials_dec = 5;
+  string margin_rials_dec = 6;
+}
+
+// amount_rials is signed in every message that returns it: above 0 = the owner owes more, below 0 = less. (In
+// CreateAiAdjustmentRequest it is always above 0 and the kind gives the sign.)
+// LATE_CORRECTION is stored per call with fractions and returned as one line per statement and source month:
+// summed, then made whole by the rounding rule below. Such a line has no id, and created_at is its newest entry.
+// TRIAL_CREDIT: on a statement, the part used there; in ListAiAdjustments, the grant. No id in both cases.
+message AiAdjustment {
+  bytes id = 1;
+  bytes owner_id = 2;
+  AiAdjustmentKind kind = 3;
+  int64 amount_rials = 4;
+  string reason = 5;
+  bytes statement_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+  // LATE_CORRECTION, CARRY_OVER: the month it comes from
+  AiMonth from_month = 8;
+}
+
+// The panel's statement page (admins): every figure.
+message AiStatement {
+  AiStatementSummary summary = 1;
+  repeated bytes subscription_ids = 2;
+  // admins only
+  repeated AiStatementGroup by_model_task = 3;
+  repeated AiStatementGroup by_clinic = 4;
+  repeated AiStatementGroup by_installation = 5;
+  repeated AiStatementGroup by_user = 6;
+  string charges_rials_dec = 7;
+  string provider_cost_rials_dec = 8;
+  string margin_rials_dec = 9;
+  // with reasons
+  repeated AiAdjustment adjustments = 10;
+  uint32 exact_lines = 11;
+  uint32 estimated_lines = 12;
+  uint32 pending_lines = 13;
+  uint32 held_lines = 14;
+  repeated uint32 pricing_versions = 15;
+  bool finalized_with_estimates = 16;
+  bytes replaces_id = 17;
+  bytes replaced_by_id = 18;
+  // CARRIED_OVER only
+  int64 carried_to_next_rials = 19;
+  // they block finalizing; their charge is an estimate
+  uint32 failed_lines = 20;
+  // moved to the next statement as a negative CARRY_OVER
+  int64 unused_credit_rials = 21;
+}
+
+// Rounding, one Go function for every statement message (deterministic, ties by line order):
+//   total_due + carried_to_next = max(round_half_up(charges + adjustments), 0) - trial credit used
+//   charges_rials = round_half_up(charges); groups of a breakdown: largest remainder, summing to charges_rials
+//   late-correction lines: largest remainder, so that charges_rials + all adjustment lines except the
+//   trial credit = round_half_up(charges + adjustments), the total before the floor
+// Open statements (DRAFT, PROVISIONAL): the totals are what finalizing now would give before the minimum
+//   amount, so credits and what is left of the trial credit already count and finalizing causes no jump. An
+//   owner's open statements are computed oldest first, so the trial credit is never counted twice.
+// So the lines always add up to the total due (or to the unused credit), and no line is more than 1 rial from its exact value.
+// The clinic copy: the same fields as the owner's AiOwnerStatement in
+// messages of its own, so no message is shared between owner and admin RPCs.
+// One Go function builds both; a test asserts equal field names, numbers and types.
+message AiStatementClinicCopy {
+  AiClinicCopySummary summary = 1;
+  // Two groups only, as in AiOwnerStatement.by_task.
+  repeated AiClinicCopyGroup by_task = 2;
+  repeated AiClinicCopyGroup by_clinic = 3;
+  repeated AiClinicCopyGroup by_user = 4;
+  int64 charges_rials = 5;
+  repeated AiClinicCopyAdjustment adjustments = 6;
+  int64 carried_to_next_rials = 7;
+}
+
+message AiClinicCopySummary {
+  bytes id = 1;
+  string number = 2;
+  string owner_name = 3;
+  AiMonth month = 4;
+  AiStatementStatus status = 5;
+  int64 total_due_rials = 6;
+  google.protobuf.Timestamp finalized_at = 7;
+  google.protobuf.Timestamp paid_at = 8;
+}
+
+// No call count, as in the owner's messages.
+message AiClinicCopyGroup {
+  bytes id = 1;
+  string label = 2;
+  int64 charge_rials = 3;
+  reserved 4;
+  reserved "calls";
+}
+
+message AiClinicCopyAdjustment {
+  AiAdjustmentKind kind = 1;
+  int64 amount_rials = 2;
+  AiMonth from_month = 3;
+}
+
+message ListAiStatementsRequest {
+  AiMonth month = 1;
+  AiStatementStatus status = 2 [(buf.validate.field).enum.defined_only = true];
+  // owner name, username, code, statement number
+  string query = 3 [(buf.validate.field).string.max_len = 100];
+  uint32 page = 4 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 5 [(buf.validate.field).uint32.lte = 100];
+  // empty or 16 bytes: one owner's statements, voided ones too
+  bytes owner_id = 6 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+}
+
+message ListAiStatementsResponse {
+  repeated AiStatementSummary items = 1;
+  uint32 total_count = 2;
+}
+
+message GetAiStatementRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetAiStatementResponse {
+  AiStatement statement = 1;
+  // false: the panel disables finalize, "ai_database_role_required"
+  bool database_role_active = 2;
+}
+
+message FinalizeAiStatementRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  bool with_estimates = 2;
+  string reason = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message FinalizeAiStatementResponse {
+  GetAiStatementResponse statement = 1;
+}
+
+message MarkAiStatementPaidRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  int64 amount_rials = 2 [(buf.validate.field).int64.gt = 0];
+  google.protobuf.Timestamp paid_at = 3 [(buf.validate.field).required = true];
+  string reference = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string reason = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message MarkAiStatementPaidResponse {
+  GetAiStatementResponse statement = 1;
+}
+
+message VoidAiStatementRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message VoidAiStatementResponse {
+  GetAiStatementResponse statement = 1;
+}
+
+message ReplaceAiStatementRequest {
+  bytes voided_id = 1 [(buf.validate.field).bytes.len = 16];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message ReplaceAiStatementResponse {
+  GetAiStatementResponse statement = 1;
+}
+
+message CreateAiAdjustmentRequest {
+  bytes owner_id = 1 [(buf.validate.field).bytes.len = 16];
+  AiAdjustmentKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    in: [
+      1,
+      2,
+      3
+    ]
+  }];
+  int64 amount_rials = 3 [(buf.validate.field).int64.gt = 0];
+  string reason = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message CreateAiAdjustmentResponse {
+  AiAdjustment adjustment = 1;
+}
+
+message ListAiAdjustmentsRequest {
+  bytes owner_id = 1 [(buf.validate.field).bytes.len = 16];
+  uint32 page = 2 [(buf.validate.field).uint32.lte = 100000];
+  uint32 page_size = 3 [(buf.validate.field).uint32.lte = 100];
+}
+
+message ListAiAdjustmentsResponse {
+  repeated AiAdjustment items = 1;
+  uint32 total_count = 2;
+}
+
+message GetAiStatementClinicCopyRequest {
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message GetAiStatementClinicCopyResponse {
+  AiStatementClinicCopy copy = 1;
+  string csv_file_name = 2;
+  // the same content as CSV, formula cells neutralised
+  bytes csv = 3;
+}
+
+message LiftAiPaymentBlockRequest {
+  bytes owner_id = 1 [(buf.validate.field).bytes.len = 16];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+message LiftAiPaymentBlockResponse {
+  AiOwner owner = 1;
+}

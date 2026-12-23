@@ -11,15 +11,18 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/joho/godotenv"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/ai/provider"
+	"dental-server/internal/ai/provider/fake"
 	"dental-server/internal/database"
 	"dental-server/internal/secure"
 )
@@ -32,6 +35,8 @@ type testEnv struct {
 	installation dentalv1connect.InstallationServiceClient
 	auth         dentalv1connect.AuthServiceClient
 	signerPublic ed25519.PublicKey
+	// The only AI provider of the server.
+	aiProvider *fake.Provider
 	// The key-encryption key deps.Keys started with.
 	keyEncryptionKey []byte
 	// Distinct identification codes for signUp, above the range used by registerRequest.
@@ -40,38 +45,56 @@ type testEnv struct {
 
 func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
-	_ = godotenv.Load("../../.env")
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
+	ownerURL := testDatabaseURL(t, "TEST_DATABASE_URL")
+	if ownerURL == "" {
+		t.Skip("TEST_DATABASE_URL not set in the environment")
+	}
+	// The server runs with its own login, as in production, so a missing right shows up here.
+	appURL := testDatabaseURL(t, "TEST_APP_DATABASE_URL")
+	if appURL == "" {
+		t.Fatal("TEST_APP_DATABASE_URL not set in the environment: the login dental_app on the same test database (internal/database/roles.sql)")
 	}
 
+	// The owner of the tables migrates and resets; the server never gets this pool.
 	ctx := context.Background()
-	db, err := database.Open(ctx, url)
+	if err := database.Migrate(ctx, ownerURL); err != nil {
+		t.Fatal(err)
+	}
+	owner, err := pgxpool.New(ctx, ownerURL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(db.Close)
-	if _, err := db.Exec(ctx, `TRUNCATE users, clinics, installations, clinic_members, installation_keys, sessions,
+	t.Cleanup(owner.Close)
+	if _, err := owner.Exec(ctx, `TRUNCATE users, clinics, installations, clinic_members, installation_keys, sessions,
 		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, admin_patient_views, admin_treatment_views, appointments, admin_appointment_views, suppliers, clinic_suppliers, treatment_types
 		CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 	// The treatment type of testTreatment: every new treatment needs one.
-	if _, err := db.Exec(ctx, `INSERT INTO treatment_types (id, name, name_key) VALUES ($1, 'Test treatment', 'test treatment')`,
+	if _, err := owner.Exec(ctx, `INSERT INTO treatment_types (id, name, name_key) VALUES ($1, 'Test treatment', 'test treatment')`,
 		optionalUUID(testTreatmentTypeID)); err != nil {
 		t.Fatal(err)
 	}
 	// The single settings row is kept: back to its default.
-	if _, err := db.Exec(ctx, `UPDATE server_settings SET offline_access = DEFAULT, session_ttl = DEFAULT, updated_at = DEFAULT`); err != nil {
+	if _, err := owner.Exec(ctx, `UPDATE server_settings SET offline_access = DEFAULT, session_ttl = DEFAULT, updated_at = DEFAULT`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := owner.Exec(ctx, resetAI); err != nil {
+		t.Fatal(err)
+	}
+	db, err := database.Open(ctx, appURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
 
 	keyEncryptionKey := secure.RandomBytes(32)
 	keys, _ := secure.NewKeyWrapper(keyEncryptionKey)
 	signer, _ := secure.NewSigner(secure.RandomBytes(32))
 	adminTokens, _ := secure.NewTokenSigner(secure.RandomBytes(32))
 	deps := &Deps{DB: db, Keys: keys, Signer: signer, AdminTokens: adminTokens, AdminSessionTTL: time.Hour, Attempts: NewAttempts(), Now: time.Now}
+	aiProvider := &fake.Provider{ID: "avalai"}
+	deps.AIProviders, deps.AIGate = []provider.Provider{aiProvider}, NewAIGate(db)
 
 	interceptors := connect.WithInterceptors(ClientAddressInterceptor(""), ValidateInterceptor(), SessionInterceptor(deps))
 	mux := http.NewServeMux()
@@ -92,13 +115,49 @@ func newTestEnv(t *testing.T) *testEnv {
 
 	return &testEnv{
 		t: t, deps: deps, server: server,
-		installation: dentalv1connect.NewInstallationServiceClient(server.Client(), server.URL, connect.WithGRPC()),
-		auth:         dentalv1connect.NewAuthServiceClient(server.Client(), server.URL, connect.WithGRPC()),
+		installation:     dentalv1connect.NewInstallationServiceClient(server.Client(), server.URL, connect.WithGRPC()),
+		auth:             dentalv1connect.NewAuthServiceClient(server.Client(), server.URL, connect.WithGRPC()),
 		signerPublic:     signer.PublicKey(),
 		keyEncryptionKey: keyEncryptionKey,
+		aiProvider:       aiProvider,
 		nextPerson:       1_000_000,
 	}
 }
+
+// testDatabaseURL reads a connection string from the environment only: a .env file also names
+// the development database. Any database without "test" in its name is refused, because
+// newTestEnv empties the tables.
+func testDatabaseURL(t *testing.T, name string) string {
+	t.Helper()
+	url := os.Getenv(name)
+	if url == "" {
+		return ""
+	}
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("%s is not a connection string", name)
+	}
+	if !strings.Contains(cfg.ConnConfig.Database, "test") {
+		t.Fatalf("%s: refusing a database without \"test\" in its name", name)
+	}
+	return url
+}
+
+// resetAI empties the AI tables and keeps the rows that come from the migrations. The same
+// SQL as resetAI in internal/database/ai_triggers_test.go. Not TRUNCATE ai_models CASCADE:
+// that would empty ai_routing_policies too.
+const resetAI = `
+	TRUNCATE ai_audit, ai_exchange_rates, ai_model_prices, ai_pricing_versions, ai_conversations, ai_turns,
+		ai_turn_states, ai_provider_calls, ai_provider_costs, ai_cost_queue, ai_owner_month_spend, ai_daily_spend,
+		ai_spend_checks, ai_statements, ai_statement_items, ai_ledger, ai_trial_credits, ai_trial_credit_uses,
+		ai_payment_block_lifts, ai_clinic_settings, ai_disclosures RESTART IDENTITY;
+	UPDATE ai_routing_policies SET mode = 'auto', fixed_model_id = NULL, fallback_model_id = NULL;
+	DELETE FROM ai_models;
+	UPDATE ai_providers SET enabled = false, is_default = false, last_check_status = 'missing_credentials',
+		last_check_at = NULL, last_refresh_at = NULL, last_refresh_result = NULL;
+	DELETE FROM ai_settings;
+	INSERT INTO ai_settings DEFAULT VALUES;
+	ALTER SEQUENCE ai_statement_number_seq RESTART;`
 
 // adminSession is what an AdminService client sends: the JWT that Login set as
 // a cookie and the CSRF token it returned. Empty values are not sent.
