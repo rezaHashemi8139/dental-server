@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	dentalv1 "dental-server/gen/dental/v1"
+	"dental-server/internal/ai/provider"
 )
 
 // aiTasks are the rows of ai_routing_policies, in the order shown.
@@ -48,12 +49,20 @@ func aiModelCan(m *aiModel, task dentalv1.AiTaskType) bool {
 	case dentalv1.AiTaskType_AI_TASK_TYPE_STRUCTURED_OUTPUT:
 		return chat && yes(m.ResponseSchema)
 	case dentalv1.AiTaskType_AI_TASK_TYPE_TRANSCRIPTION:
-		return m.Mode == "transcription" && m.Price.AudioPerMinute != "" && len(m.audioFormats) > 0
+		return m.Mode == "transcription" && aiCostsByLength(m.Price) && len(m.audioFormats) > 0
 	case dentalv1.AiTaskType_AI_TASK_TYPE_DECISION:
 		return m.Mode == "decision" && m.Price.InputPer1M != ""
 	default:
 		return false
 	}
+}
+
+// aiCostsByLength reports whether the length of a recording alone decides what its transcription
+// costs. Where tokens have a price too, or one that is not stated, it is not known what is billed.
+func aiCostsByLength(p provider.Price) bool {
+	free := func(price string) bool { return price != "" && rat(price).Sign() == 0 }
+	return p.AudioPerMinute != "" && !free(p.AudioPerMinute) && free(p.InputPer1M) && free(p.OutputPer1M) &&
+		(p.CachedInputPer1M == "" || free(p.CachedInputPer1M)) && (p.AudioInputPer1M == "" || free(p.AudioInputPer1M))
 }
 
 // aiReferenceCost compares models where there is no request yet: 3,000 tokens in and 500

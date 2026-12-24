@@ -40,7 +40,7 @@ func newVoiceEnv(t *testing.T, hear func(provider.TranscriptionRequest) (provide
 	e.ai.Hear = hear
 	e.store.standing.voiceOptIn = true
 	e.store.voice = []*aiModel{aiTestModel(9, "whisper-test", func(m *aiModel) {
-		m.Mode, m.Price, m.audioFormats = "transcription", provider.Price{AudioPerMinute: "0.006"}, []string{"audio/wav"}
+		m.Mode, m.Price, m.audioFormats = "transcription", perMinute("0.006"), []string{"audio/wav"}
 	})}
 	return e
 }

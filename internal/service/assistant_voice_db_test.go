@@ -19,7 +19,7 @@ func TestVoiceSwitchAndTranscription(t *testing.T) {
 	}
 	for _, sql := range []string{
 		`INSERT INTO ai_models (provider_key, model_key, mode, enabled, accepted_audio_formats) VALUES ('avalai', 'v', 'transcription', true, ARRAY['audio/wav'])`,
-		`INSERT INTO ai_model_prices (model_id, valid_from, audio_per_minute) SELECT id, now() - interval '1 hour', 0.006 FROM ai_models WHERE model_key = 'v'`,
+		`INSERT INTO ai_model_prices (model_id, valid_from, input_per_1m, output_per_1m, audio_per_minute) SELECT id, now() - interval '1 hour', 0, 0, 0.006 FROM ai_models WHERE model_key = 'v'`,
 	} {
 		e.exec(sql)
 	}

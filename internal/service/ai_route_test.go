@@ -20,6 +20,11 @@ func aiTestModel(n byte, key string, change func(*aiModel)) *aiModel {
 	return m
 }
 
+// perMinute is the price of a model that is paid by the length of a recording alone.
+func perMinute(price string) provider.Price {
+	return provider.Price{InputPer1M: "0", OutputPer1M: "0", AudioPerMinute: price}
+}
+
 func TestAiModelCan(t *testing.T) {
 	yes, no := true, false
 	const (
@@ -31,7 +36,10 @@ func TestAiModelCan(t *testing.T) {
 		decision   = dentalv1.AiTaskType_AI_TASK_TYPE_DECISION
 	)
 	audio := func(m *aiModel) {
-		m.Mode, m.Price, m.audioFormats = "transcription", provider.Price{AudioPerMinute: "0.006"}, []string{"audio/webm"}
+		m.Mode, m.Price, m.audioFormats = "transcription", perMinute("0.0045"), []string{"audio/webm"}
+	}
+	audioPrice := func(change func(*provider.Price)) func(*aiModel) {
+		return func(m *aiModel) { audio(m); change(&m.Price) }
 	}
 	for name, test := range map[string]struct {
 		change func(*aiModel)
@@ -47,7 +55,17 @@ func TestAiModelCan(t *testing.T) {
 		"decision":             {func(m *aiModel) { m.Mode = "decision" }, []dentalv1.AiTaskType{decision}},
 		"transcription":        {audio, []dentalv1.AiTaskType{transcribe}},
 		"no format accepted":   {func(m *aiModel) { audio(m); m.audioFormats = nil }, nil},
-		"audio price by token": {func(m *aiModel) { audio(m); m.Price = provider.Price{AudioInputPer1M: "1"} }, nil},
+		"audio price by token": {audioPrice(func(p *provider.Price) { *p = provider.Price{AudioInputPer1M: "1"} }), nil},
+		// What is billed is certain only when nothing but the length has a price.
+		"audio: input price":           {audioPrice(func(p *provider.Price) { p.InputPer1M = "2.5" }), nil},
+		"audio: output price":          {audioPrice(func(p *provider.Price) { p.OutputPer1M = "0.006" }), nil},
+		"audio: cached input price":    {audioPrice(func(p *provider.Price) { p.CachedInputPer1M = "1" }), nil},
+		"audio: audio input price":     {audioPrice(func(p *provider.Price) { p.AudioInputPer1M = "3" }), nil},
+		"audio: free audio input":      {audioPrice(func(p *provider.Price) { p.AudioInputPer1M = "0" }), []dentalv1.AiTaskType{transcribe}},
+		"audio: input price unknown":   {audioPrice(func(p *provider.Price) { p.InputPer1M = "" }), nil},
+		"audio: output price unknown":  {audioPrice(func(p *provider.Price) { p.OutputPer1M = "" }), nil},
+		"audio: price per time free":   {audioPrice(func(p *provider.Price) { p.AudioPerMinute = "0" }), nil},
+		"audio: price per time absent": {audioPrice(func(p *provider.Price) { p.AudioPerMinute = "" }), nil},
 	} {
 		m := aiTestModel(1, "m", test.change)
 		for _, task := range append([]dentalv1.AiTaskType{0, 99}, text, tools, vision, transcribe, structured, decision) {
