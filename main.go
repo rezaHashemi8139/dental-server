@@ -59,6 +59,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "try-topic-filter" {
+		if err := tryTopicFilter(os.Args[2:]); err != nil {
+			slog.Error("try-topic-filter failed", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 {
 		slog.Error("unknown command", "command", os.Args[1])
 		os.Exit(2)

@@ -87,6 +87,7 @@ main.go                 server setup, interceptors, graceful shutdown
 createadmin.go          `create-admin` command: the first administrator of the admin panel
 migrate.go              `migrate` command: migrations and rights, with the login that owns the tables
 rewrapkeys.go           `rewrap-keys` command: moves stored keys to a new KEY_ENCRYPTION_KEY
+topicfilter.go          `try-topic-filter` command: tries the assistant's topic filter on sentences from a file
 ```
 
 ## Production
@@ -135,6 +136,12 @@ In an allowed clinic, only its owner can switch AI on, after reading the current
 (`internal/ai/disclosure/v<version>.json`). The server keeps the exact text with who accepted it and when. A text counts
 only once its `approval` names the decision that approved it; until then nobody can switch AI on. An approved file never
 changes: new words are a new file, and every owner must accept it before AI works again.
+
+The topic filter (`internal/service/assistant_topic.go`) lets a small decision model stop a message that is clearly
+outside the app before the main model is asked. It is off until an administrator switches the decision engine on with
+a model (`AdminService.UpdateAiDecisionEngine`). Try the model first: `dental-server try-topic-filter -file <file>`
+asks it about the sentences of a file and prints the probability, the time and the cost of each. AI must be switched on
+for that and the model enabled, but not the filter. The calls are real and paid.
 
 ### Replacing KEY_ENCRYPTION_KEY
 
