@@ -42,6 +42,31 @@ func TestParseCatalogue(t *testing.T) {
 	}
 }
 
+// Values of AvalAI's public list, read on 2026-12-24. The names of the token prices are those of its chat models.
+func TestTranscriptionPrices(t *testing.T) {
+	for in, want := range map[string]provider.Price{
+		`"pricing": {"input": 0.0, "output": 0.0, "input_cost_per_second": 0.000075}`: {InputPer1M: "0", OutputPer1M: "0", AudioPerMinute: "0.0045"},
+		`"pricing": {"input": 0.0, "output": 0.0, "input_cost_per_second": 6.2e-05}`:  {InputPer1M: "0", OutputPer1M: "0", AudioPerMinute: "0.00372"},
+		`"pricing": {"output": 0.006, "input_cost_per_second": 0.0001}`:               {OutputPer1M: "0.006", AudioPerMinute: "0.006"},
+		`"pricing": {"input_cost_per_second": 0.00005}`:                               {AudioPerMinute: "0.003"},
+		`"extra": {"pricing": {"input": 0.0, "input_cost_per_second": 0.000075}}`:     {InputPer1M: "0", AudioPerMinute: "0.0045"},
+		`"pricing": {"input_cost_per_second": 0.00000000001}`:                         {AudioPerMinute: "0.0000000006"},
+		`"pricing": {"input_cost_per_second": 0}`:                                     {AudioPerMinute: "0"},
+		`"pricing": {"input_cost_per_second": null, "input": null}`:                   {},
+		`"pricing": {"input": 0.0}`:                                                   {InputPer1M: "0"},
+	} {
+		catalogue, err := parseCatalogue([]byte(`{"data": [{"id": "t", "mode": "audio_transcription", ` + in + `}]}`))
+		if err != nil || len(catalogue.Models) != 1 || catalogue.Models[0].Price != want {
+			t.Errorf("%s: %+v, %v, want %+v", in, catalogue, err, want)
+		}
+	}
+	// Of another kind of model it is not a price per minute of a recording.
+	catalogue, err := parseCatalogue([]byte(`{"data": [{"id": "c", "mode": "chat", "pricing": {"input_cost_per_second": 0.1}}]}`))
+	if err != nil || len(catalogue.Models) != 1 || catalogue.Models[0].Price != (provider.Price{}) {
+		t.Errorf("chat: %+v, %v", catalogue, err)
+	}
+}
+
 // One bad entry is left out and counted; the others stay (AC-15).
 func TestInvalidEntriesAreSkipped(t *testing.T) {
 	bad := []string{
@@ -53,6 +78,8 @@ func TestInvalidEntriesAreSkipped(t *testing.T) {
 		`{"id": "x", "max_tokens": 1.5}`, `{"id": "x", "supports_vision": "yes"}`,
 		`{"id": "x", "pricing": {"input": -1}}`, `{"id": "x", "pricing": {"input": "free"}}`, `{"id": "x", "pricing": {"output": 1e999999999}}`,
 		`{"id": "x", "pricing": {"output": 10000000000}}`, `{"id": "x", "pricing": {"output": 9999999999.99999999999}}`,
+		`{"id": "x", "mode": "audio_transcription", "pricing": {"input_cost_per_second": -0.0001}}`,
+		`{"id": "x", "mode": "audio_transcription", "pricing": {"input_cost_per_second": 200000000}}`,
 		`{"id": "x", "pricing": {"output": true}}`, `{"id": "x", "extra": {"pricing": {"input": -1}}}`, `{"id": "x", "extra": {"metadata": []}}`,
 		`{"id": "good"}`,
 	}
@@ -71,12 +98,12 @@ func TestDecimal(t *testing.T) {
 		"0": "0", "0.0": "0", "10": "10", "100.500": "100.5", "1.4": "1.4", "1e-7": "0.0000001", "2.5E+3": "2500",
 		"0.12345678904": "0.123456789", "0.00000000001": "0", "9999999999.9999999999": "9999999999.9999999999",
 	} {
-		if got, err := decimal(in); err != nil || got != want {
+		if got, err := decimal(in, 1); err != nil || got != want {
 			t.Errorf("decimal(%s) = %q, %v, want %q", in, got, err, want)
 		}
 	}
 	for _, in := range []string{"", "-1", "NaN", "Infinity", "1/3", "0x10", "1e100", "1_000", " 1", fmt.Sprint(1e10)} {
-		if got, err := decimal(in); err == nil {
+		if got, err := decimal(in, 1); err == nil {
 			t.Errorf("decimal(%q) = %q, want an error", in, got)
 		}
 	}

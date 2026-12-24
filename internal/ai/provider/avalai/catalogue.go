@@ -25,13 +25,14 @@ type metadata struct {
 	SupportsPromptCaching           *bool  `json:"supports_prompt_caching"`
 }
 
-// USD per 1 million tokens.
+// USD per 1 million tokens; for a transcription model also USD per second of a recording.
 type pricing struct {
 	Input       *json.Number `json:"input"`
 	CachedInput *json.Number `json:"cached_input"`
 	Output      *json.Number `json:"output"`
 	AudioInput  *json.Number `json:"audio_input"`
 	ImageInput  *json.Number `json:"image_input"`
+	AudioSecond *json.Number `json:"input_cost_per_second"`
 }
 
 type listedModel struct {
@@ -128,21 +129,27 @@ func parseModel(entry json.RawMessage) (provider.Model, error) {
 		outside(model.MinTier, 0, 10) || outside(model.ContextTokens, 1, 100_000_000) || outside(model.MaxOutputTokens, 1, 100_000_000) {
 		return provider.Model{}, errInvalidModel
 	}
+	if model.Mode != "transcription" {
+		// What a second of another kind of model is, is not known.
+		in.Pricing.AudioSecond = nil
+	}
 	for _, p := range []struct {
-		in  *json.Number
-		out *string
+		in    *json.Number
+		times int64
+		out   *string
 	}{
-		{in.Pricing.Input, &model.Price.InputPer1M},
-		{in.Pricing.CachedInput, &model.Price.CachedInputPer1M},
-		{in.Pricing.Output, &model.Price.OutputPer1M},
-		{in.Pricing.AudioInput, &model.Price.AudioInputPer1M},
-		{in.Pricing.ImageInput, &model.Price.ImageInputPer1M},
+		{in.Pricing.Input, 1, &model.Price.InputPer1M},
+		{in.Pricing.CachedInput, 1, &model.Price.CachedInputPer1M},
+		{in.Pricing.Output, 1, &model.Price.OutputPer1M},
+		{in.Pricing.AudioInput, 1, &model.Price.AudioInputPer1M},
+		{in.Pricing.ImageInput, 1, &model.Price.ImageInputPer1M},
+		{in.Pricing.AudioSecond, 60, &model.Price.AudioPerMinute},
 	} {
 		if p.in == nil {
 			continue
 		}
 		var err error
-		if *p.out, err = decimal(p.in.String()); err != nil {
+		if *p.out, err = decimal(p.in.String(), p.times); err != nil {
 			return provider.Model{}, err
 		}
 	}
@@ -155,9 +162,9 @@ func outside(value *int32, low, high int32) bool {
 
 var priceLimit = new(big.Rat).SetInt64(10_000_000_000)
 
-// decimal writes a JSON number as a plain decimal that fits numeric(20,10), rounded to its
-// 10 decimal places. Prices never go through a float.
-func decimal(number string) (string, error) {
+// decimal writes a JSON number, multiplied by times, as a plain decimal that fits
+// numeric(20,10), rounded to its 10 decimal places. Prices never go through a float.
+func decimal(number string, times int64) (string, error) {
 	value, ok := new(big.Rat), pricePattern.MatchString(number)
 	if ok {
 		_, ok = value.SetString(number)
@@ -165,6 +172,7 @@ func decimal(number string) (string, error) {
 	if !ok {
 		return "", errInvalidModel
 	}
+	value.Mul(value, new(big.Rat).SetInt64(times))
 	text := strings.TrimSuffix(strings.TrimRight(value.FloatString(10), "0"), ".")
 	if rounded, _ := new(big.Rat).SetString(text); rounded == nil || rounded.Cmp(priceLimit) >= 0 {
 		return "", errInvalidModel
