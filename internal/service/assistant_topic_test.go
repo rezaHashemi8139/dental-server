@@ -251,17 +251,23 @@ func TestTryTopicFilter(t *testing.T) {
 	})
 	deps := &Deps{AIProviders: []provider.Provider{filter}}
 	var out strings.Builder
-	file := "# Title\ninside: Book Ali for tomorrow\ninside: this is wrong here\ninside: Hello\noutside: " + offTopicMessage + "\r\noutside: Tell me a joke\noutside: this one is broken\nnote: ignored\n"
+	file := "# Title\ninside: Book Ali for tomorrow\ninside: this is wrong here\ninside: Hello\ninside, photo: What is this photo?\noutside: " + offTopicMessage + "\r\noutside: Tell me a joke\noutside: this one is broken\nnote: ignored\n"
 	if err := tryTopicFilter(t.Context(), deps, topicModel(), strings.NewReader(file), &out); err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"WRONGLY STOPPED  0.950", "not asked", "unavailable", "Wrongly stopped: 1 of 3 inside", "Not stopped: 1 of 3 outside", "Failed: 1.", "Cost: 0.00008400 USD"} {
+	for _, part := range []string{"WRONGLY STOPPED  0.950", "not asked", "What is this photo? [photo]", "unavailable", "Wrongly stopped: 1 of 4 inside", "Not stopped: 1 of 3 outside", "Failed: 1.", "Cost: 0.00010500 USD"} {
 		if !strings.Contains(out.String(), part) {
 			t.Errorf("no %q in\n%s", part, out.String())
 		}
 	}
-	if n := len(filter.Asked()); n != 5 {
-		t.Errorf("%d calls, want 5", n)
+	asked := filter.Asked()
+	if len(asked) != 6 {
+		t.Fatalf("%d calls, want 6", len(asked))
+	}
+	for i, req := range asked {
+		if photo := req.Input == "What is this photo?"; (req.Instructions == topicQuestion+topicPhotoNote) != photo {
+			t.Errorf("call %d, %q: asked %q", i, req.Input, req.Instructions)
+		}
 	}
 
 	filter.Judge = func(provider.DecisionRequest) (provider.DecisionReply, error) {
@@ -307,8 +313,9 @@ func TestTopicFilterAndPhotos(t *testing.T) {
 		if sent == 1 && e.ai.Requests()[0].Images() != 2 {
 			t.Errorf("%s: %d photos reached the main model, want 2", name, e.ai.Requests()[0].Images())
 		}
+		// The filter is told that there is a photo, and nothing more about it.
 		asked := filter.Asked()
-		if len(asked) != test.asked || len(asked) == 1 && asked[0].Input != test.text {
+		if len(asked) != test.asked || len(asked) == 1 && (asked[0].Input != test.text || asked[0].Instructions != topicQuestion+topicPhotoNote) {
 			t.Errorf("%s: asked %+v", name, asked)
 		}
 		if kept := e.store.turns[0]; kept.holds != statesFinal || len(kept.sealed) > 500 {

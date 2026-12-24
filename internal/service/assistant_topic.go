@@ -47,8 +47,17 @@ const topicQuestion = "The input is one message that a user typed to the assista
 	"what the assistant can do, and every message that is unclear, incomplete or only partly about something else. " +
 	"If in doubt, the answer is no."
 
-func topicRequest(text string) provider.DecisionRequest {
-	return provider.DecisionRequest{Input: text, Name: "outside_the_app", Instructions: topicQuestion}
+// topicPhotoNote goes with the question when the message has photos. The filter never gets them.
+const topicPhotoNote = " The user attached a photo to this message. You cannot see it: it may well show something of the clinic, " +
+	"such as a card, a form, a letter or an X-ray. " +
+	"If the message asks about the photo or can only be understood with it, the answer is no."
+
+func topicRequest(message provider.Message) provider.DecisionRequest {
+	question := topicQuestion
+	if len(message.Images) > 0 {
+		question += topicPhotoNote
+	}
+	return provider.DecisionRequest{Input: message.Content, Name: "outside_the_app", Instructions: question}
 }
 
 // topicText is the message that the filter may judge, "" for none. A message that follows others is
@@ -71,12 +80,11 @@ func (s *AssistantService) firstStep(ctx context.Context, turn *storedTurn, stat
 
 // offTopic reports whether the filter is sure that the message is outside the app.
 func (s *AssistantService) offTopic(ctx context.Context, turn *storedTurn, state *turnState) bool {
-	text := topicText(state.Messages)
-	if text == "" {
+	if topicText(state.Messages) == "" {
 		return false
 	}
 	ctx = context.WithoutCancel(ctx)
-	req := topicRequest(text)
+	req := topicRequest(state.Messages[0])
 	call, err := s.store.reserveDecision(ctx, turn, &req, randomUUID(), s.d.Now())
 	if err != nil {
 		if refused, ok := errors.AsType[*connect.Error](err); ok {

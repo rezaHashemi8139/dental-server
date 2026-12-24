@@ -20,7 +20,7 @@ import (
 // spend check will list them as foreign.
 //
 // A sentence is a line "inside: ..." (must never be stopped) or "outside: ..."; all other lines
-// are ignored.
+// are ignored. "inside, photo: ..." is asked about as if the message came with a photo; none is sent.
 func TryTopicFilter(ctx context.Context, d *Deps, sentences io.Reader, out io.Writer) error {
 	usable, err := loadUsableAiModels(ctx, d.DB, d)
 	if err != nil {
@@ -48,19 +48,26 @@ func tryTopicFilter(ctx context.Context, d *Deps, model *aiModel, sentences io.R
 	lines := bufio.NewScanner(sentences)
 	for lines.Scan() {
 		expected, text, ok := strings.Cut(strings.TrimSpace(lines.Text()), ": ")
+		// "inside, photo: ...": the message came with a photo.
+		expected, photo := strings.CutSuffix(expected, ", photo")
 		if text = strings.TrimSpace(text); !ok || text == "" || expected != "inside" && expected != "outside" {
 			continue
 		}
+		message := provider.Message{Role: "user", Content: text}
+		if photo {
+			message.Images = make([]provider.Image, 1)
+			text += " [photo]"
+		}
 		n++
 		counts[expected]++
-		if topicText([]provider.Message{{Role: "user", Content: text}}) == "" {
+		if topicText([]provider.Message{message}) == "" {
 			fmt.Fprintf(table, "%d\t%s\tnot asked\t-\t-\t-\t%s\n", n, expected, text)
 			if expected == "outside" {
 				missed++
 			}
 			continue
 		}
-		req := topicRequest(text)
+		req := topicRequest(message)
 		req.Model = model.Key
 		callCtx, cancel := context.WithTimeout(ctx, topicLimit)
 		started := time.Now()
