@@ -174,7 +174,7 @@ func (s *AssistantService) StartTurn(ctx context.Context, req *dentalv1.StartTur
 	}
 	var reply *dentalv1.AssistantTurn
 	if recording != nil {
-		reply, err = s.transcribe(ctx, turn, recording)
+		reply, err = s.transcribe(ctx, turn, recording, req.GetClientContext().GetLanguage())
 	} else {
 		reply, err = s.step(ctx, turn, state, tools)
 	}

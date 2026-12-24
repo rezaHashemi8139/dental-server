@@ -13,9 +13,9 @@ import (
 func TestVoiceSwitchAndTranscription(t *testing.T) {
 	e := newAssistantDB(t, answerDone)
 	ctx := context.Background()
-	e.ai.Hear = func(req provider.TranscriptionRequest) (provider.TranscriptionReply, error) {
+	e.ai.Hear = func(provider.TranscriptionRequest) (provider.TranscriptionReply, error) {
 		seconds := int32(2000)
-		return provider.TranscriptionReply{RequestID: "voice-" + req.RequestID, Text: "MARKER-HEARD", AudioMilliseconds: &seconds}, nil
+		return provider.TranscriptionReply{RequestID: "voice-1", Text: "MARKER-HEARD", AudioMilliseconds: &seconds}, nil
 	}
 	for _, sql := range []string{
 		`INSERT INTO ai_models (provider_key, model_key, mode, enabled, accepted_audio_formats) VALUES ('avalai', 'v', 'transcription', true, ARRAY['audio/wav'])`,

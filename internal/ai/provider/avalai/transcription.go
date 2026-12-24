@@ -17,6 +17,11 @@ var _ provider.Transcriber = (*Client)(nil)
 // fileNames are fixed: a user's own file name could be a patient's.
 var fileNames = map[string]string{"audio/webm": "audio.webm", "audio/mpeg": "audio.mp3", "audio/wav": "audio.wav"}
 
+// languageFields name the field for the spoken language. A model that is not here is sent none,
+// because a field that it does not know can make AvalAI refuse the recording. gpt-transcribe takes
+// a list, "languages"; how a form writes that list is not known yet.
+var languageFields = map[string]string{"whisper-1": "language", "gpt-4o-transcribe": "language", "gpt-4o-mini-transcribe": "language"}
+
 // transcriptionAnswer is what is read of the answer; the rest is ignored.
 type transcriptionAnswer struct {
 	Text  *string `json:"text"`
@@ -61,11 +66,13 @@ func transcriptionBody(req provider.TranscriptionRequest) (body []byte, contentT
 	if err == nil {
 		_, err = file.Write(req.Audio)
 	}
-	// Nothing else is sent: not every transcription model knows the other fields.
-	for _, field := range [][2]string{{"model", req.Model}, {"safety_identifier", req.RequestID}} {
-		if err == nil {
-			err = form.WriteField(field[0], field[1])
-		}
+	// Only documented fields. A safety_identifier, as chats have it, is not one here, so a
+	// transcription whose reply is lost cannot be found among AvalAI's transactions.
+	if err == nil {
+		err = form.WriteField("model", req.Model)
+	}
+	if field := languageFields[req.Model]; err == nil && field != "" && req.Language != "" {
+		err = form.WriteField(field, req.Language)
 	}
 	if err == nil {
 		err = form.Close()

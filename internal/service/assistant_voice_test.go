@@ -66,8 +66,8 @@ func TestVoiceTurnIsOnlyText(t *testing.T) {
 	if len(heard) != 1 || len(e.ai.Requests()) != 0 {
 		t.Fatalf("%d transcriptions and %d chats", len(heard), len(e.ai.Requests()))
 	}
-	if h := heard[0]; h.Model != "whisper-test" || h.MimeType != "audio/wav" || !bytes.Equal(h.Audio, req.GetAttachments()[0].GetData()) || len(h.RequestID) != 36 {
-		t.Errorf("sent %s, %s, %d bytes, id %q", h.Model, h.MimeType, len(h.Audio), h.RequestID)
+	if h := heard[0]; h.Model != "whisper-test" || h.MimeType != "audio/wav" || !bytes.Equal(h.Audio, req.GetAttachments()[0].GetData()) || h.Language != "fa" {
+		t.Errorf("sent %s, %s, %d bytes, language %q", h.Model, h.MimeType, len(h.Audio), h.Language)
 	}
 
 	// 91 started seconds at 0.006 USD per minute, 1,000,000 rials per USD, 20% markup.

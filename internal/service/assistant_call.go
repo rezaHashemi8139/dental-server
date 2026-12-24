@@ -41,9 +41,9 @@ func (s *AssistantService) step(ctx context.Context, turn *storedTurn, state *tu
 
 // transcribe turns the recording of a turn into text and ends the turn: no chat model sees
 // the recording or the text. The user checks the text, and sends it as a turn of its own.
-func (s *AssistantService) transcribe(ctx context.Context, turn *storedTurn, recording *media.Recording) (*dentalv1.AssistantTurn, error) {
+func (s *AssistantService) transcribe(ctx context.Context, turn *storedTurn, recording *media.Recording, language string) (*dentalv1.AssistantTurn, error) {
 	ctx = context.WithoutCancel(ctx)
-	req := provider.TranscriptionRequest{MimeType: recording.MimeType, Audio: recording.Data}
+	req := provider.TranscriptionRequest{MimeType: recording.MimeType, Audio: recording.Data, Language: language}
 	var reply provider.TranscriptionReply
 	reason, err := s.paidCall(ctx, turn, &aiRequest{audio: &req, length: recording.Length}, func(ctx context.Context, p provider.Provider) (callReply, error) {
 		transcriber, ok := p.(provider.Transcriber)
@@ -158,9 +158,7 @@ type callReply struct {
 func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, req *aiRequest,
 	send func(context.Context, provider.Provider) (callReply, error)) (reason string, err error) {
 	id := randomUUID()
-	if req.audio != nil {
-		req.audio.RequestID = id.String()
-	} else {
+	if req.chat != nil {
 		req.chat.RequestID = id.String()
 	}
 	call, err := s.store.reserve(ctx, turn, req, id, s.d.Now())

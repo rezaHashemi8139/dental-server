@@ -16,8 +16,8 @@ type TranscriptionRequest struct {
 	// One of the formats of internal/ai/media.
 	MimeType string
 	Audio    []byte
-	// A new random id for this request alone. It says nothing about the user.
-	RequestID string
+	// The app's language, such as "fa": a hint for models that take one.
+	Language string
 }
 
 // TranscriptionReply is what was understood; Text may be empty.
