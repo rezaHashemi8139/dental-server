@@ -26,12 +26,10 @@ const (
 // Used for local-database keys, so they stay secret even if TLS is intercepted.
 //
 // Scheme (both sides must match exactly):
-//
-//	shared  = X25519(server_ephemeral_private, client_ephemeral_public)
-//	key     = HKDF-SHA256(ikm = shared, salt = client_public || server_public,
-//	                      info = "dental/sealed-box/v1"), 32 bytes
-//	plain   = XChaCha20-Poly1305-Open(key, nonce, ciphertext, aad)
-//
+//   shared  = X25519(server_ephemeral_private, client_ephemeral_public)
+//   key     = HKDF-SHA256(ikm = shared, salt = client_public || server_public,
+//                         info = "dental/sealed-box/v1"), 32 bytes
+//   plain   = XChaCha20-Poly1305-Open(key, nonce, ciphertext, aad)
 // The AAD is the installation id (16 raw UUID bytes).
 //
 // A box from the server is also signed, so it cannot be swapped on the way even if
@@ -39,10 +37,8 @@ const (
 // middle could otherwise replace the client's one-time public key with their own,
 // read the box and seal it again to the client. The signature is Ed25519, with the
 // same server key as SignedOfflineGrant, over
-//
-//	"dental/sealed-box-signature/v1" || aad || client_public || server_public_key
-//	  || nonce || ciphertext
-//
+//   "dental/sealed-box-signature/v1" || aad || client_public || server_public_key
+//     || nonce || ciphertext
 // (fixed-length parts, then the ciphertext last). The client verifies it against the
 // public key built into the app and its own one-time public key BEFORE opening the
 // box, and refuses a box without a valid signature. Boxes the app seals locally
@@ -123,12 +119,11 @@ func (x *SealedBox) GetSignature() []byte {
 // Sent inside a SealedBox, never in plain form.
 //
 // Rotation (two-phase, so the database can never end up locked):
-//  1. The client opens the database with current_key (or with next_key, if an
-//     earlier rotation finished locally but its confirmation never reached the server).
-//  2. If it opened with current_key, it rekeys the database to next_key and
-//     verifies that next_key opens it.
-//  3. It calls AuthService.ConfirmKeyRotation(current_version + 1).
-//
+//   1. The client opens the database with current_key (or with next_key, if an
+//      earlier rotation finished locally but its confirmation never reached the server).
+//   2. If it opened with current_key, it rekeys the database to next_key and
+//      verifies that next_key opens it.
+//   3. It calls AuthService.ConfirmKeyRotation(current_version + 1).
 // Until step 3 succeeds the server keeps sending the same current_key and next_key.
 type DatabaseKeys struct {
 	state protoimpl.MessageState `protogen:"open.v1"`

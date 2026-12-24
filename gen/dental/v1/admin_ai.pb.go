@@ -8502,17 +8502,13 @@ func (x *AiStatement) GetVoidReason() string {
 }
 
 // Rounding, one Go function for every statement message (deterministic, ties by line order):
-//
-//	total_due + carried_to_next = max(round_half_up(charges + adjustments), 0) - trial credit used
-//	charges_rials = round_half_up(charges); groups of a breakdown: largest remainder, summing to charges_rials
-//	late-correction lines: largest remainder, so that charges_rials + all adjustment lines except the
-//	trial credit = round_half_up(charges + adjustments), the total before the floor
-//
+//   total_due + carried_to_next = max(round_half_up(charges + adjustments), 0) - trial credit used
+//   charges_rials = round_half_up(charges); groups of a breakdown: largest remainder, summing to charges_rials
+//   late-correction lines: largest remainder, so that charges_rials + all adjustment lines except the
+//   trial credit = round_half_up(charges + adjustments), the total before the floor
 // Open statements (DRAFT, PROVISIONAL): the totals are what finalizing now would give before the minimum
-//
-//	amount, so credits and what is left of the trial credit already count and finalizing causes no jump. An
-//	owner's open statements are computed oldest first, so the trial credit is never counted twice.
-//
+//   amount, so credits and what is left of the trial credit already count and finalizing causes no jump. An
+//   owner's open statements are computed oldest first, so the trial credit is never counted twice.
 // So the lines always add up to the total due (or to the unused credit), and no line is more than 1 rial from its exact value.
 // The clinic copy: the same fields as the owner's AiOwnerStatement in
 // messages of its own, so no message is shared between owner and admin RPCs.
