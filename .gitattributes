@@ -1,2 +1,4 @@
 # What clinic owners accept must be the same bytes in every checkout.
 internal/ai/disclosure/v1.json text eol=lf
+# What the AI model is told by a published tool catalog version, too.
+internal/ai/catalog/v*.json text eol=lf

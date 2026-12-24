@@ -101,6 +101,8 @@ type turnState struct {
 	Client *turnClient `json:"client,omitempty"`
 	// The tools the user may use.
 	Tools []string `json:"tools,omitempty"`
+	// The tools that cannot be used here, whatever the role is.
+	Unavailable []string `json:"unavailable,omitempty"`
 	// Everything said so far, without the system prompt.
 	Messages []provider.Message `json:"messages,omitempty"`
 	// The next answer must be in words: the app is waiting for the user.
@@ -178,7 +180,7 @@ func (s *AssistantService) checkStart(req *dentalv1.StartTurnRequest) (*offer, e
 		return nil, refuse(reasonAiToolCatalogOutdated)
 	}
 	tools := offered(version, req.GetAllowedTools())
-	if tools == nil {
+	if tools == nil || tools.setUnavailable(req.GetUnavailableTools()) != nil {
 		return nil, invalid(reasonAiUnknownTool)
 	}
 	return tools, nil
@@ -200,6 +202,13 @@ func requestFields(req *dentalv1.StartTurnRequest) [][]byte {
 	for _, name := range tools {
 		fields = append(fields, []byte(name))
 	}
+	if unavailable := slices.Sorted(slices.Values(req.GetUnavailableTools())); len(unavailable) > 0 {
+		// The number keeps the two lists apart: no name looks like it.
+		fields = append(fields, number(int64(len(unavailable))))
+		for _, name := range unavailable {
+			fields = append(fields, []byte(name))
+		}
+	}
 	return fields
 }
 
@@ -212,7 +221,7 @@ func newTurnState(req *dentalv1.StartTurnRequest) *turnState {
 	case dentalv1.AssistantCalendar_ASSISTANT_CALENDAR_ISLAMIC:
 		calendar = "Lunar Hijri"
 	}
-	state := &turnState{Tools: req.GetAllowedTools(), Client: &turnClient{
+	state := &turnState{Tools: req.GetAllowedTools(), Unavailable: req.GetUnavailableTools(), Client: &turnClient{
 		LocalDateTime: client.GetLocalDateTime(), UTCOffsetMinutes: client.GetUtcOffsetMinutes(), TimeZone: client.GetTimeZone(),
 		ISOWeekday: client.GetIsoWeekday(), Calendar: calendar, CalendarDate: client.GetCalendarDate(), Language: client.GetLanguage(),
 	}}
@@ -256,7 +265,7 @@ func (s *AssistantService) SubmitToolResults(ctx context.Context, req *dentalv1.
 		}
 		if taken {
 			tools := offered(catalog.All[turn.catalogVersion], state.Tools)
-			if tools == nil { // a server without this version was started in between
+			if tools == nil || tools.setUnavailable(state.Unavailable) != nil { // a server without this version was started in between
 				return nil, refuse(reasonAiToolCatalogOutdated)
 			}
 			reply, err := s.step(ctx, turn, state, tools)
@@ -456,6 +465,8 @@ type offer struct {
 	catalog *catalog.Catalog
 	tools   []*catalog.Tool
 	writes  bool // one of them changes data
+	// Not possible here, whatever the role is (assistant_unavailable.go).
+	unavailable []*catalog.Tool
 }
 
 // offered returns nil when a name is not in the catalogue version.
@@ -488,7 +499,8 @@ func (o *offer) find(name string) *catalog.Tool {
 func (o *offer) systemPrompt(c *turnClient) string {
 	weekdays := [...]string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
 	var b strings.Builder
-	b.WriteString(o.catalog.SystemPrompt)
+	pages := pageNames[c.Language]
+	b.WriteString(pages.Replace(o.catalog.SystemPrompt))
 	b.WriteString("\n\nNow: " + strings.Replace(c.LocalDateTime, "T", " ", 1) + ", " + weekdays[(c.ISOWeekday+6)%7])
 	offset := time.FixedZone("", int(c.UTCOffsetMinutes)*60)
 	b.WriteString(" (UTC" + time.Time{}.In(offset).Format("-07:00"))
@@ -497,6 +509,7 @@ func (o *offer) systemPrompt(c *turnClient) string {
 	}
 	b.WriteString(").\nThe user's calendar is " + c.Calendar + "; today is " + c.CalendarDate + " in it.\nThe user's language: " + c.Language + ".")
 	b.WriteString("\n" + topicRule + offTopicTexts[c.Language])
+	b.WriteString(pages.Replace(o.unavailableRule()))
 	if missing := o.notOffered(); len(missing) > 0 {
 		b.WriteString("\nThe user's role does not allow these actions through this assistant: " + strings.Join(missing, ", ") + ".\n" + refusalRule)
 	}
@@ -545,12 +558,12 @@ const refusalRule = "Only if the request cannot be done without one of them, do 
 	"Otherwise use the tools you have: an appointment can be booked without listing doctors or checking the time first. " +
 	"If the user named no doctor, leave the doctor out. If the user named a doctor and you cannot list doctors, do not book: say that."
 
-// notOffered are the tools of the catalogue version that the desktop did not offer: the role lacks
-// a permission for each of them.
+// notOffered are the tools of the catalogue version that the desktop did not offer and did not name as
+// unavailable: the role lacks a permission for each of them.
 func (o *offer) notOffered() []string {
 	var names []string
 	for _, t := range o.catalog.Tools {
-		if o.find(t.Name) == nil {
+		if o.find(t.Name) == nil && !slices.ContainsFunc(o.unavailable, func(u *catalog.Tool) bool { return u.Name == t.Name }) {
 			names = append(names, t.Name)
 		}
 	}

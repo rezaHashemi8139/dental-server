@@ -133,6 +133,16 @@ message StartTurnRequest {
   // The desktop's clock and calendar, passed to the model as text. The server does no
   // date logic with it.
   AssistantClientContext client_context = 9 [(buf.validate.field).required = true];
+  // Names of the tools of the catalog version that cannot be used here whatever the user's role is
+  // (on a phone, or with another currency in use), so that the model does not blame the role. A name that
+  // is also in allowed_tools, or not in the catalog version, fails with "ai_unknown_tool".
+  repeated string unavailable_tools = 10 [(buf.validate.field).repeated = {
+    max_items: 64
+    unique: true
+    items: {
+      string: {pattern: "^[a-z][a-z0-9_]{0,63}$"}
+    }
+  }];
 }
 
 message StartTurnResponse {

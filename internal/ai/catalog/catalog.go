@@ -27,6 +27,8 @@ type Catalog struct {
 type Tool struct {
 	Name        string
 	Description string
+	// Where it can be done instead, for a desktop that cannot offer it. May name pages ("{finance}").
+	Unavailable string
 	// It changes data: at most one such call per step.
 	Writes bool
 	// Sent to the model as it is in the file.
@@ -63,9 +65,9 @@ func parse(data []byte) (*Catalog, error) {
 		Version      uint32
 		SystemPrompt string
 		Tools        []struct {
-			Name, Description  string
-			Writes             bool
-			Parameters, Result json.RawMessage
+			Name, Description, Unavailable string
+			Writes                         bool
+			Parameters, Result             json.RawMessage
 		}
 		ErrorCodes map[string]string
 	}
@@ -74,7 +76,7 @@ func parse(data []byte) (*Catalog, error) {
 	}
 	c := &Catalog{Version: file.Version, SystemPrompt: file.SystemPrompt, ErrorCodes: file.ErrorCodes}
 	for _, t := range file.Tools {
-		tool := Tool{Name: t.Name, Description: t.Description, Writes: t.Writes, Parameters: compact(t.Parameters)}
+		tool := Tool{Name: t.Name, Description: t.Description, Unavailable: t.Unavailable, Writes: t.Writes, Parameters: compact(t.Parameters)}
 		var err error
 		if tool.parameters, err = parseSchema(t.Parameters); err != nil {
 			return nil, fmt.Errorf("%s: %w", t.Name, err)

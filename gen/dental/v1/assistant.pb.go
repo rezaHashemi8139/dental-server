@@ -275,8 +275,12 @@ type StartTurnRequest struct {
 	// The desktop's clock and calendar, passed to the model as text. The server does no
 	// date logic with it.
 	ClientContext *AssistantClientContext `protobuf:"bytes,9,opt,name=client_context,json=clientContext,proto3" json:"client_context,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Names of the tools of the catalog version that cannot be used here whatever the user's role is
+	// (on a phone, or with another currency in use), so that the model does not blame the role. A name that
+	// is also in allowed_tools, or not in the catalog version, fails with "ai_unknown_tool".
+	UnavailableTools []string `protobuf:"bytes,10,rep,name=unavailable_tools,json=unavailableTools,proto3" json:"unavailable_tools,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *StartTurnRequest) Reset() {
@@ -368,6 +372,13 @@ func (x *StartTurnRequest) GetRole() *AssistantRoleSnapshot {
 func (x *StartTurnRequest) GetClientContext() *AssistantClientContext {
 	if x != nil {
 		return x.ClientContext
+	}
+	return nil
+}
+
+func (x *StartTurnRequest) GetUnavailableTools() []string {
+	if x != nil {
+		return x.UnavailableTools
 	}
 	return nil
 }
@@ -1509,7 +1520,7 @@ var File_dental_v1_assistant_proto protoreflect.FileDescriptor
 
 const file_dental_v1_assistant_proto_rawDesc = "" +
 	"\n" +
-	"\x19dental/v1/assistant.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x06\n" +
+	"\x19dental/v1/assistant.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc9\a\n" +
 	"\x10StartTurnRequest\x12 \n" +
 	"\aturn_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06turnId\x120\n" +
 	"\x0fconversation_id\x18\x02 \x01(\fB\a\xbaH\x04z\x02h\x10R\x0econversationId\x12\x1c\n" +
@@ -1519,7 +1530,9 @@ const file_dental_v1_assistant_proto_rawDesc = "" +
 	"\rallowed_tools\x18\x06 \x03(\tB&\xbaH#\x92\x01 \x10@\x18\x01\"\x1ar\x182\x16^[a-z][a-z0-9_]{0,63}$R\fallowedTools\x129\n" +
 	"\x14tool_catalog_version\x18\a \x01(\rB\a\xbaH\x04*\x02(\x01R\x12toolCatalogVersion\x12<\n" +
 	"\x04role\x18\b \x01(\v2 .dental.v1.AssistantRoleSnapshotB\x06\xbaH\x03\xc8\x01\x01R\x04role\x12P\n" +
-	"\x0eclient_context\x18\t \x01(\v2!.dental.v1.AssistantClientContextB\x06\xbaH\x03\xc8\x01\x01R\rclientContext:\xc1\x02\xbaH\xbd\x02\x1ak\n" +
+	"\x0eclient_context\x18\t \x01(\v2!.dental.v1.AssistantClientContextB\x06\xbaH\x03\xc8\x01\x01R\rclientContext\x12S\n" +
+	"\x11unavailable_tools\x18\n" +
+	" \x03(\tB&\xbaH#\x92\x01 \x10@\x18\x01\"\x1ar\x182\x16^[a-z][a-z0-9_]{0,63}$R\x10unavailableTools:\xc1\x02\xbaH\xbd\x02\x1ak\n" +
 	"\x12text_or_attachment\x12\"a turn needs text or an attachment\x1a1size(this.text) > 0 || size(this.attachments) > 0\x1a\xcd\x01\n" +
 	"\x11attachment_counts\x12!at most 4 images and 1 audio file\x1a\x94\x01this.attachments.filter(a, a.mime_type.startsWith('image/')).size() <= 4 && this.attachments.filter(a, a.mime_type.startsWith('audio/')).size() <= 1\"A\n" +
 	"\x11StartTurnResponse\x12,\n" +

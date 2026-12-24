@@ -370,6 +370,9 @@ func TestRepeats(t *testing.T) {
 	for _, change := range []func(*dentalv1.StartTurnRequest){
 		func(r *dentalv1.StartTurnRequest) { r.Text = "Find someone else" },
 		func(r *dentalv1.StartTurnRequest) { r.AllowedTools = r.AllowedTools[1:] },
+		func(r *dentalv1.StartTurnRequest) {
+			r.AllowedTools, r.UnavailableTools = r.AllowedTools[1:], r.AllowedTools[:1]
+		},
 		func(r *dentalv1.StartTurnRequest) { r.ConversationId = bytes.Repeat([]byte{98}, 16) },
 		func(r *dentalv1.StartTurnRequest) { r.ClientContext.LocalDateTime = "2026-12-23T13:31" },
 	} {
@@ -444,7 +447,9 @@ func TestRefusedStarts(t *testing.T) {
 			r.Context = []*dentalv1.AssistantContextMessage{message, message, {Role: message.Role, Text: "x"}}
 		}},
 		{"unknown tool", reasonAiUnknownTool, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) { r.AllowedTools = []string{"delete_patient"} }},
-		{"unknown catalogue", reasonAiToolCatalogOutdated, connect.CodeFailedPrecondition, func(r *dentalv1.StartTurnRequest) { r.ToolCatalogVersion = 2 }},
+		{"unknown catalogue", reasonAiToolCatalogOutdated, connect.CodeFailedPrecondition, func(r *dentalv1.StartTurnRequest) { r.ToolCatalogVersion = 99 }},
+		{"unknown unavailable tool", reasonAiUnknownTool, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) { r.UnavailableTools = []string{"record_payment"} }},
+		{"offered and unavailable", reasonAiUnknownTool, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) { r.UnavailableTools = r.AllowedTools[:1] }},
 	} {
 		req := startRequest(1, "Hello")
 		test.change(req)
