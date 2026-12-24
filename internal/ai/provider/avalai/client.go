@@ -36,6 +36,7 @@ type endpoint struct {
 var endpoints = []endpoint{
 	{method: "POST", path: "/v1/chat/completions", timeout: 60 * time.Second, maxAnswer: 2 << 20},
 	{method: "POST", path: "/v1/audio/transcriptions", timeout: 60 * time.Second, maxAnswer: 2 << 20},
+	{method: "POST", path: "/v1/decisions", timeout: 15 * time.Second, maxAnswer: 1 << 20},
 	{method: "GET", path: "/v1/models", timeout: 30 * time.Second, maxAnswer: 8 << 20},
 	{method: "POST", path: "/user/v1/transactions/lookup", timeout: 20 * time.Second, maxAnswer: 8 << 20},
 	{method: "GET", path: "/user/v1/credit", timeout: 20 * time.Second, maxAnswer: 8 << 20},
