@@ -482,8 +482,8 @@ func (o *offer) find(name string) *catalog.Tool {
 	return nil
 }
 
-// systemPrompt adds the desktop's clock to the rules. Nothing here names the user, the
-// clinic or the role.
+// systemPrompt adds the desktop's clock to the rules, and what the user's role does not allow.
+// Nothing here names the user, the clinic or the role.
 func (o *offer) systemPrompt(c *turnClient) string {
 	weekdays := [...]string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
 	var b strings.Builder
@@ -495,5 +495,27 @@ func (o *offer) systemPrompt(c *turnClient) string {
 		b.WriteString(", " + c.TimeZone)
 	}
 	b.WriteString(").\nThe user's calendar is " + c.Calendar + "; today is " + c.CalendarDate + " in it.\nThe user's language: " + c.Language + ".")
+	if missing := o.notOffered(); len(missing) > 0 {
+		b.WriteString("\nThe user's role does not allow these actions through this assistant: " + strings.Join(missing, ", ") + ".\n" + refusalRule)
+	}
 	return b.String()
+}
+
+// refusalRule: without it a model that lacks a tool blames a fault, or asks for what it cannot use.
+const refusalRule = "Only if the request cannot be done without one of them, do not try another way and do not ask further questions. " +
+	"Say in one short sentence, in the user's words and never by the action's name here, " +
+	"what their role does not allow through this assistant, and that whoever manages the clinic's roles can allow it. " +
+	"Otherwise use the tools you have: an appointment can be booked without listing doctors or checking the time first. " +
+	"If the user named no doctor, leave the doctor out. If the user named a doctor and you cannot list doctors, do not book: say that."
+
+// notOffered are the tools of the catalogue version that the desktop did not offer: the role lacks
+// a permission for each of them.
+func (o *offer) notOffered() []string {
+	var names []string
+	for _, t := range o.catalog.Tools {
+		if o.find(t.Name) == nil {
+			names = append(names, t.Name)
+		}
+	}
+	return names
 }

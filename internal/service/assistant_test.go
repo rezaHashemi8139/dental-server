@@ -21,6 +21,7 @@ import (
 
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/ai/catalog"
 	"dental-server/internal/ai/provider"
 	"dental-server/internal/ai/provider/fake"
 	"dental-server/internal/secure"
@@ -530,6 +531,41 @@ func TestStopsBetweenCalls(t *testing.T) {
 		}
 		if e.store.turns[0].sealed != nil || e.store.turns[0].holds != statesFailed {
 			t.Errorf("%s: content kept after a failure", test.name)
+		}
+	}
+}
+
+// The model is told what the role does not allow, so that it can say so instead of failing or
+// blaming a fault. The tools themselves are still not offered.
+func TestModelIsToldWhatTheRoleDoesNotAllow(t *testing.T) {
+	const denied = "The user's role does not allow these actions through this assistant: "
+	every := []string{}
+	for _, tool := range catalog.All[1].Tools {
+		every = append(every, tool.Name)
+	}
+	for name, test := range map[string]struct {
+		allowed []string
+		want    string
+	}{
+		"some":       {[]string{"search_patients", "choose_patient", "get_patient_details", "create_appointment"}, "list_doctors, list_patient_appointments, list_day_appointments, check_time, update_appointment, cancel_appointment"},
+		"nothing":    {nil, strings.Join(every, ", ")},
+		"everything": {every, ""},
+	} {
+		e := newAssistantEnv(t, func(int, provider.ChatRequest) (provider.ChatReply, error) { return says("Hi"), nil })
+		req := startRequest(1, "Hello")
+		req.AllowedTools = test.allowed
+		e.start(req)
+		sent := e.ai.Requests()[0]
+		if len(sent.Tools) != len(test.allowed) {
+			t.Errorf("%s: %d tools offered", name, len(sent.Tools))
+		}
+		system := sent.Messages[0].Content
+		if test.want == "" {
+			if strings.Contains(system, denied) {
+				t.Errorf("%s: %s", name, system)
+			}
+		} else if !strings.Contains(system, denied+test.want+".\n"+refusalRule) {
+			t.Errorf("%s: %s", name, system)
 		}
 	}
 }
