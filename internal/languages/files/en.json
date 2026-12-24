@@ -1413,6 +1413,7 @@
     "ended": "This conversation has ended",
     "startNew": "Start a new conversation",
     "offline": "Smart Tooth needs the internet and the server. You can still read earlier conversations, and the rest of the app works.",
+    "offTopic": "I have no information about these topics.",
     "access": {
       "on": "On for this clinic",
       "off": "Smart Tooth is off for this clinic.",

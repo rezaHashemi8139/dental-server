@@ -24,6 +24,7 @@ import (
 	"dental-server/internal/ai/catalog"
 	"dental-server/internal/ai/provider"
 	"dental-server/internal/ai/provider/fake"
+	"dental-server/internal/languages"
 	"dental-server/internal/secure"
 )
 
@@ -531,6 +532,31 @@ func TestStopsBetweenCalls(t *testing.T) {
 		}
 		if e.store.turns[0].sealed != nil || e.store.turns[0].holds != statesFailed {
 			t.Errorf("%s: content kept after a failure", test.name)
+		}
+	}
+}
+
+// The model is kept to the app, and its answer to anything else is a fixed sentence in the
+// language of the app (D-137). The rule about the role comes after it.
+func TestModelIsKeptToTheApp(t *testing.T) {
+	for language, sentence := range map[string]string{
+		"fa": "من در مورد این موضوعات اطلاعی ندارم.",
+		"en": "I have no information about these topics.",
+		"de": "Zu diesen Themen habe ich keine Informationen.",
+	} {
+		prompt := offered(catalog.All[1], nil).systemPrompt(&turnClient{Language: language, ISOWeekday: 1})
+		topic := strings.Index(prompt, topicRule+sentence+"\n")
+		if topic < 0 || strings.Index(prompt, refusalRule) < topic {
+			t.Errorf("%s: %s", language, prompt)
+		}
+	}
+	all, err := languages.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range all {
+		if offTopicTexts[l.Code] == "" {
+			t.Errorf("%s: no fixed sentence", l.Code)
 		}
 	}
 }

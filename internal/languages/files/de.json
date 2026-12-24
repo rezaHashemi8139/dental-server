@@ -1413,6 +1413,7 @@
     "ended": "Diese Unterhaltung ist beendet",
     "startNew": "Neue Unterhaltung beginnen",
     "offline": "Smart Tooth braucht Internet und Server. Frühere Gespräche können Sie weiter lesen, und der Rest der App funktioniert.",
+    "offTopic": "Zu diesen Themen habe ich keine Informationen.",
     "access": {
       "on": "Für diese Praxis eingeschaltet",
       "off": "Smart Tooth ist für diese Praxis ausgeschaltet.",

@@ -27,7 +27,8 @@ separate index to keep in sync:
 - Raise `version` whenever the file changes: installed copies are updated when it goes up.
 
 The server itself uses one section, `aiStatement` in Persian, for the CSV file of an AI statement that clinics get
-(`texts.go`). Like every other text it must be in the desktop app's `fa.json` too, or `pnpm sync-locales` removes it.
+(`texts.go`), and one text, `assistant.offTopic` in every language: the sentence with which the assistant answers what has nothing
+to do with the app. Like every other text they must be in the desktop app's `fa.json` too, or `pnpm sync-locales` removes them.
 
 ## Adding or updating a language
 
