@@ -36,6 +36,7 @@ type memoryTurns struct {
 	models   []*aiModel
 	route    aiRoute
 	voice    []*aiModel // for transcription
+	vision   []*aiModel // for photos
 	unlisted bool       // the fixed model left the provider's catalogue
 	turns    []*storedTurn
 	calls    []*aiCall
@@ -77,6 +78,9 @@ func (m *memoryTurns) start(ctx context.Context, next *newTurn, now time.Time) (
 	if reason := m.standing.refusal(pgtype.UUID{}); reason != "" {
 		return nil, false, refuse(reason)
 	}
+	if reason := m.standing.photoRefusal(next.images); reason != "" {
+		return nil, false, refuse(reason)
+	}
 	if reason := m.standing.voiceRefusal(); next.hasAudio && reason != "" {
 		return nil, false, refuse(reason)
 	}
@@ -109,6 +113,9 @@ func (m *memoryTurns) reserve(_ context.Context, turn *storedTurn, req *aiReques
 	models, route := m.models, m.route
 	if req.audio != nil {
 		models, route = m.voice, aiRoute{}
+	}
+	if req.task() == taskVision {
+		models, route = m.vision, aiRoute{}
 	}
 	call, reason := planCall(m.standing, turn, models, route, !m.unlisted, req)
 	if reason != "" {
@@ -187,7 +194,7 @@ func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) 
 		store: &memoryTurns{models: []*aiModel{model}, route: aiRoute{fixed: model.id}, month: new(big.Rat), day: new(big.Rat), standing: &aiStanding{
 			aiEnabled: true, ownerEnabled: true, clinicAllowed: true, clinicOptIn: true, ownerID: aiTestID(20),
 			limits: aiLimitsRow{DefaultMonthlyBudgetRials: &budget, DailyCostCapRials: &cap, UserTurnsPerMinute: 6, InstallationOpenTurns: 2,
-				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxAudio: 1, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
+				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxAudio: 1, TurnMaxImages: 3, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
 				SpendAlarmMarginRials: &amount, BalanceFloorRials: &amount, UnexplainedSpendTripRials: &amount},
 			stateIdle: 30 * time.Minute, stateMax: time.Hour, conversationIdle: time.Hour, conversationMax: 12 * time.Hour,
 			subscriptions: []pgtype.UUID{aiTestID(30)}, maxClinics: 1, clinicRank: 1,
@@ -445,8 +452,8 @@ func TestRefusedStarts(t *testing.T) {
 		{"text too long", reasonInvalidArgument, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) { r.Text = long + "ا" }},
 		{"unknown language", reasonInvalidArgument, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) { r.ClientContext.Language = "xx" }},
 		{"impossible date", reasonInvalidArgument, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) { r.ClientContext.LocalDateTime = "2026-13-40T99:99" }},
-		{"a photo", reasonAiTooManyAttachments, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) {
-			r.Attachments = []*dentalv1.AssistantAttachment{{MimeType: "image/png", Data: []byte{1}}}
+		{"a photo, and no text covers photos", reasonAiTooManyAttachments, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) {
+			r.Attachments = photoRequest(1, "", jpegOf(t, 10, 10, "")).Attachments
 		}},
 		{"context too large", reasonAiContextTooLarge, connect.CodeInvalidArgument, func(r *dentalv1.StartTurnRequest) {
 			r.Context = []*dentalv1.AssistantContextMessage{message, message, {Role: message.Role, Text: "x"}}

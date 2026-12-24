@@ -48,6 +48,21 @@ func TestVoice(t *testing.T) {
 	}
 }
 
+// The same for photos: under version 1 none is ever sent.
+func TestPhotos(t *testing.T) {
+	d, _, err := parse([]byte(`{"version": 2, "approval": "D-1", "photos": true, "texts": {"fa": "Text"}}`))
+	if err != nil || !d.Photos || d.Voice {
+		t.Errorf("%+v, %v", d, err)
+	}
+	data, err := files.ReadFile("v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _, err := parse(data); err != nil || d.Photos {
+		t.Errorf("version 1: %v, %v", d, err)
+	}
+}
+
 // The built-in files are the same bytes in every checkout (.gitattributes).
 func TestFilesHaveNoWindowsLineEnds(t *testing.T) {
 	entries, err := files.ReadDir(".")

@@ -45,7 +45,7 @@ func aiModelCan(m *aiModel, task dentalv1.AiTaskType) bool {
 	case dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TOOLS:
 		return chat && yes(m.FunctionCalling)
 	case dentalv1.AiTaskType_AI_TASK_TYPE_VISION:
-		return chat && yes(m.Vision)
+		return chat && yes(m.Vision) && aiPhotosCostAsText(m.Price)
 	case dentalv1.AiTaskType_AI_TASK_TYPE_STRUCTURED_OUTPUT:
 		return chat && yes(m.ResponseSchema)
 	case dentalv1.AiTaskType_AI_TASK_TYPE_TRANSCRIPTION:
@@ -55,6 +55,12 @@ func aiModelCan(m *aiModel, task dentalv1.AiTaskType) bool {
 	default:
 		return false
 	}
+}
+
+// aiPhotosCostAsText reports whether a photo costs no more than its tokens would as text: a call's
+// usage does not say how many of its tokens were of photos.
+func aiPhotosCostAsText(p provider.Price) bool {
+	return rat(p.PerImage).Sign() == 0 && rat(p.ImageInputPer1M).Cmp(rat(p.InputPer1M)) <= 0
 }
 
 // aiCostsByLength reports whether the length of a recording alone decides what its transcription

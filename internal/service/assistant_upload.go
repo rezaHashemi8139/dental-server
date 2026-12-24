@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	// A recording and the rest of a request. Photos will need more.
+	// 4 photos of 2 MiB, or a recording of 10 MiB, and the rest of a request.
 	maxStartBytes  = 11 << 20
 	maxResultBytes = 512 << 10
 	maxOtherBytes  = 64 << 10

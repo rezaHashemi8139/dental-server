@@ -99,7 +99,7 @@ message StartTurnRequest {
     expression: "this.attachments.filter(a, a.mime_type.startsWith('image/')).size() <= 4 && this.attachments.filter(a, a.mime_type.startsWith('audio/')).size() <= 1"
   };
 
-  // An audio turn needs only the recording: text, context and images sent with it go to
+  // An audio turn needs only the recording: text and context sent with it go to
   // no model and are discarded at once, not even sealed. The desktop should not send them; it
   // sends them with the confirmed text.
 
@@ -112,7 +112,8 @@ message StartTurnRequest {
   // The user's message, sent to the model as typed: it can contain patient names.
   // At most 4,000 characters; may be empty with an attachment.
   string text = 3 [(buf.validate.field).string.max_len = 4000];
-  // At most 4 images and 1 audio file (an admin cap may allow fewer: "ai_too_many_attachments").
+  // At most 4 images, or 1 audio file alone. An admin cap may allow fewer; no image at all while
+  // the owner has not accepted a text that covers photos: "ai_too_many_attachments".
   repeated AssistantAttachment attachments = 4 [(buf.validate.field).repeated.max_items = 5];
   // Recent messages of the conversation, oldest first, text only. At most 20, and 8,000
   // characters in all (checked in Go: "ai_context_too_large").
@@ -158,7 +159,7 @@ message StartTurnResponse {
 // size and element count, and has a fuzz test.
 // Checked in Go before any model call: sniffed type on the list and equal to mime_type,
 // no video track ("ai_unsupported_media_type"); size and pixels
-// ("ai_attachment_too_large"). ReadMaxBytes (11 MiB, more once there are photos) applies to the decompressed body.
+// ("ai_attachment_too_large"). ReadMaxBytes (11 MiB) applies to the decompressed body.
 // Attachments go to the model as they are (a photo or a recording can show or say a name).
 // They are never stored beyond the turn state and never logged.
 message AssistantAttachment {
@@ -390,7 +391,8 @@ message GetAssistantAccessResponse {
   // Attachment caps in force now (admin setting under the contract ceilings), so the
   // composer refuses a 4th photo before sending instead of "ai_too_many_attachments".
   // 0 audio files: voice cannot be used or switched on, because the current disclosure text does not
-  // cover it or an administrator allows no recordings. 0 images: photos are not built yet.
+  // cover it or an administrator allows no recordings. 0 images: no photo can be sent now, because
+  // the owner has not accepted a text that covers photos or an administrator allows none.
   uint32 max_images = 7;
   uint32 max_image_bytes = 8;
   uint32 max_audio_files = 9;

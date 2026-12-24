@@ -40,6 +40,7 @@ type newTurn struct {
 	roleID         string
 	catalogVersion uint32
 	hasText        bool
+	images         int
 	hasAudio       bool
 	requestMAC     []byte
 	seal           func(turnID []byte) ([]byte, error)
@@ -147,6 +148,9 @@ func (s *dbTurnStore) start(ctx context.Context, next *newTurn, now time.Time) (
 		if reason := standing.refusal(pgtype.UUID{}); reason != "" {
 			return refuse(reason)
 		}
+		if reason := standing.photoRefusal(next.images); reason != "" {
+			return refuse(reason)
+		}
 		if next.hasAudio {
 			if reason := standing.voiceRefusal(); reason != "" {
 				return refuse(reason)
@@ -213,14 +217,14 @@ func insertTurn(ctx context.Context, tx pgx.Tx, next *newTurn, standing *aiStand
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO ai_turns (client_turn_id, conversation_id, owner_user_id, subscription_id, clinic_id, installation_id, user_id,
 			owner_name, clinic_name, installation_name, user_name, client_role_id, user_is_owner, user_is_clinic_admin, user_is_doctor,
-			request_hmac, tool_catalog_version, has_text, audio_count, created_at, updated_at)
+			request_hmac, tool_catalog_version, has_text, audio_count, image_count, created_at, updated_at)
 		SELECT $1::uuid, $2::uuid, o.id, $4::uuid, c.id, i.id, u.id, left(o.full_name, 255), left(c.name, 255), left(i.hostname, 255), left(u.full_name, 255),
-			$8::text, $9::boolean, $10::boolean, u.is_doctor, $11::bytea, $12::bigint, $13::boolean, $15::boolean::integer, $14::timestamptz, $14::timestamptz
+			$8::text, $9::boolean, $10::boolean, u.is_doctor, $11::bytea, $12::bigint, $13::boolean, $15::boolean::integer, $16::smallint, $14::timestamptz, $14::timestamptz
 		FROM users o, clinics c, installations i, users u
 		WHERE o.id = $3 AND c.id = $5 AND i.id = $6 AND u.id = $7
 		RETURNING id`,
 		next.clientTurnID, next.conversationID, t.ownerID, t.subscriptionID, t.clinicID, t.installationID, t.userID,
-		next.roleID, session.IsOwner, session.IsAdmin, next.requestMAC, int64(next.catalogVersion), next.hasText, now, next.hasAudio).Scan(&t.id); err != nil {
+		next.roleID, session.IsOwner, session.IsAdmin, next.requestMAC, int64(next.catalogVersion), next.hasText, now, next.hasAudio, next.images).Scan(&t.id); err != nil {
 		return nil, err
 	}
 	var err error
@@ -344,13 +348,13 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *aiRequ
 		return tx.QueryRow(ctx, `
 			INSERT INTO ai_provider_calls (turn_id, attempt_no, owner_user_id, subscription_id, clinic_id, installation_id, user_id,
 				provider_key, model_id, task_type, operation, routing, client_request_id, max_output_tokens,
-				model_price_id, admin_rate_id, pricing_version_id, reserved_cost_rials, reserved_charge_rials, created_at, input_audio_ms)
+				model_price_id, admin_rate_id, pricing_version_id, reserved_cost_rials, reserved_charge_rials, created_at, input_audio_ms, image_count)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $20, $11, $12, $13,
-				(SELECT id FROM ai_model_prices WHERE model_id = $9 AND valid_from = $14), $15, $16, $17::numeric, $18::numeric, $19, $21)
+				(SELECT id FROM ai_model_prices WHERE model_id = $9 AND valid_from = $14), $15, $16, $17::numeric, $18::numeric, $19, $21, nullif($22::smallint, 0))
 			RETURNING id`,
 			turn.id, turn.providerCalls+1, turn.ownerID, turn.subscriptionID, turn.clinicID, turn.installationID, turn.userID,
 			call.providerKey, call.model.id, taskName, routing, requestID, call.maxOutput,
-			call.model.pricedAt, standing.rateID, standing.pricingID, cost, charge, now, req.operation(), req.inputMilliseconds()).Scan(&call.id)
+			call.model.pricedAt, standing.rateID, standing.pricingID, cost, charge, now, req.operation(), req.inputMilliseconds(), req.images()).Scan(&call.id)
 	})
 	if err != nil {
 		return nil, err

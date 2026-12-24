@@ -47,13 +47,13 @@ func TestAiCharge(t *testing.T) {
 		t.Errorf("custom rates: %v, %v", got, ok)
 	}
 	// Here cached input is the dearer one, so the worst case takes all of it as cached.
-	if got, ok := custom.worstCharge(rat("1"), 1_000_000, 100_000); !ok || got.FloatString(6) != "4000.000000" {
+	if got, ok := custom.worstCharge(rat("1"), aiUse{input: 1_000_000, output: 100_000}); !ok || got.FloatString(6) != "4000.000000" {
 		t.Errorf("worst case: %v, %v", got, ok)
 	}
-	if got, ok := (aiPricing{mode: "markup", markup: "25"}).worstCharge(rat("100"), 1, 1); !ok || got.FloatString(6) != "125.000000" {
+	if got, ok := (aiPricing{mode: "markup", markup: "25"}).worstCharge(rat("100"), aiUse{input: 1, output: 1}); !ok || got.FloatString(6) != "125.000000" {
 		t.Errorf("worst case with a markup: %v, %v", got, ok)
 	}
-	if _, ok := (aiPricing{}).worstCharge(rat("100"), 1, 1); ok {
+	if _, ok := (aiPricing{}).worstCharge(rat("100"), aiUse{input: 1, output: 1}); ok {
 		t.Error("a worst case without a price")
 	}
 }

@@ -98,9 +98,10 @@ func (p aiPricing) charge(cost *big.Rat, use aiUse) (charge *big.Rat, ok bool) {
 
 // worstCharge is the most a call can be charged that costs at most cost: how much of the
 // input will be cached is not known before.
-func (p aiPricing) worstCharge(cost *big.Rat, input, output int64) (charge *big.Rat, ok bool) {
-	charge, ok = p.charge(cost, aiUse{input: input, output: output})
-	if cached, _ := p.charge(cost, aiUse{input: input, cached: input, output: output}); ok && cached.Cmp(charge) > 0 {
+func (p aiPricing) worstCharge(cost *big.Rat, use aiUse) (charge *big.Rat, ok bool) {
+	charge, ok = p.charge(cost, use)
+	use.cached = use.input
+	if cached, _ := p.charge(cost, use); ok && cached.Cmp(charge) > 0 {
 		charge = cached
 	}
 	return charge, ok

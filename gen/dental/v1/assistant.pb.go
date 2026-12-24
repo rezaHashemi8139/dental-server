@@ -259,7 +259,8 @@ type StartTurnRequest struct {
 	// The user's message, sent to the model as typed: it can contain patient names.
 	// At most 4,000 characters; may be empty with an attachment.
 	Text string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
-	// At most 4 images and 1 audio file (an admin cap may allow fewer: "ai_too_many_attachments").
+	// At most 4 images, or 1 audio file alone. An admin cap may allow fewer; no image at all while
+	// the owner has not accepted a text that covers photos: "ai_too_many_attachments".
 	Attachments []*AssistantAttachment `protobuf:"bytes,4,rep,name=attachments,proto3" json:"attachments,omitempty"`
 	// Recent messages of the conversation, oldest first, text only. At most 20, and 8,000
 	// characters in all (checked in Go: "ai_context_too_large").
@@ -434,7 +435,7 @@ func (x *StartTurnResponse) GetTurn() *AssistantTurn {
 // size and element count, and has a fuzz test.
 // Checked in Go before any model call: sniffed type on the list and equal to mime_type,
 // no video track ("ai_unsupported_media_type"); size and pixels
-// ("ai_attachment_too_large"). ReadMaxBytes (11 MiB, more once there are photos) applies to the decompressed body.
+// ("ai_attachment_too_large"). ReadMaxBytes (11 MiB) applies to the decompressed body.
 // Attachments go to the model as they are (a photo or a recording can show or say a name).
 // They are never stored beyond the turn state and never logged.
 type AssistantAttachment struct {
@@ -1228,7 +1229,8 @@ type GetAssistantAccessResponse struct {
 	// Attachment caps in force now (admin setting under the contract ceilings), so the
 	// composer refuses a 4th photo before sending instead of "ai_too_many_attachments".
 	// 0 audio files: voice cannot be used or switched on, because the current disclosure text does not
-	// cover it or an administrator allows no recordings. 0 images: photos are not built yet.
+	// cover it or an administrator allows no recordings. 0 images: no photo can be sent now, because
+	// the owner has not accepted a text that covers photos or an administrator allows none.
 	MaxImages     uint32 `protobuf:"varint,7,opt,name=max_images,json=maxImages,proto3" json:"max_images,omitempty"`
 	MaxImageBytes uint32 `protobuf:"varint,8,opt,name=max_image_bytes,json=maxImageBytes,proto3" json:"max_image_bytes,omitempty"`
 	MaxAudioFiles uint32 `protobuf:"varint,9,opt,name=max_audio_files,json=maxAudioFiles,proto3" json:"max_audio_files,omitempty"`

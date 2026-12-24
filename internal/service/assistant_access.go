@@ -34,6 +34,8 @@ type aiStanding struct {
 	acceptedEarlier bool
 	// He also switched voice on, with a text that covers it.
 	voiceOptIn bool
+	// The text he accepted is the current one and covers photos. They have no switch of their own (AC-39).
+	photoOptIn bool
 	// The owner's subscriptions in force: exactly one is needed.
 	subscriptions []pgtype.UUID
 	maxClinics    int64
@@ -93,6 +95,22 @@ func (s *aiStanding) voiceRefusal() string {
 	return ""
 }
 
+// photoRefusal is why this many photos may not be sent now, or "". It comes after refusal.
+func (s *aiStanding) photoRefusal(photos int) string {
+	if int64(photos) > s.maxPhotos() {
+		return reasonAiTooManyAttachments
+	}
+	return ""
+}
+
+// maxPhotos is how many photos a turn may have now. Without a yes to a text that covers them it is none.
+func (s *aiStanding) maxPhotos() int64 {
+	if !s.photoOptIn {
+		return 0
+	}
+	return s.limits.TurnMaxImages
+}
+
 func aiTask(name string) dentalv1.AiTaskType {
 	for _, t := range aiTasks {
 		if t.name == name {
@@ -118,6 +136,9 @@ func (d *Deps) disclosureVersions() (current, test int64) {
 // voiceOffered reports whether the current text covers voice, so that it can be switched on.
 func (d *Deps) voiceOffered() bool { return d.AIDisclosure != nil && d.AIDisclosure.Voice }
 
+// photosCovered reports whether the current text tells that photos are sent.
+func (d *Deps) photosCovered() bool { return d.AIDisclosure != nil && d.AIDisclosure.Photos }
+
 func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
 	s := &aiStanding{clinicAllowed: d.AIAllowedClinics[clinicID.Bytes]}
 	current, test := d.disclosureVersions()
@@ -140,6 +161,7 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version IN ($6::bigint, $7::bigint), false),
 			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version < $6::bigint, false),
 			coalesce($8::boolean AND a.voice_enabled AND a.voice_changed_by = c.owner_id AND a.voice_disclosure_version = $6::bigint, false),
+			coalesce($9::boolean AND a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version = $6::bigint, false),
 			(SELECT count(*) FROM clinics x WHERE x.owner_id = c.owner_id AND (x.created_at, x.id) <= (c.created_at, c.id)),
 			EXISTS (SELECT 1 FROM ai_statements st
 				WHERE st.owner_user_id = c.owner_id AND st.status = 'finalized' AND st.total_due_rials > 0
@@ -151,8 +173,8 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 		FROM clinics c
 		LEFT JOIN ai_owner_settings o ON o.owner_user_id = c.owner_id
 		LEFT JOIN ai_clinic_settings a ON a.clinic_id = c.id
-		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now), current, test, d.voiceOffered()).
-		Scan(&s.ownerID, &s.ownerEnabled, &s.ownerBudget, &s.clinicOptIn, &s.acceptedEarlier, &s.voiceOptIn, &s.clinicRank, &s.overdue, &s.monthUsed, &s.dayUsed); err != nil {
+		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now), current, test, d.voiceOffered(), d.photosCovered()).
+		Scan(&s.ownerID, &s.ownerEnabled, &s.ownerBudget, &s.clinicOptIn, &s.acceptedEarlier, &s.voiceOptIn, &s.photoOptIn, &s.clinicRank, &s.overdue, &s.monthUsed, &s.dayUsed); err != nil {
 		return nil, err
 	}
 	s.voiceOptIn = s.voiceOptIn && s.clinicOptIn // off with AI, always
@@ -199,6 +221,9 @@ func (s *AssistantService) GetAssistantAccess(ctx context.Context, req *dentalv1
 	res := &dentalv1.GetAssistantAccessResponse{Available: reason == "", Reason: reason, ClinicEnabled: standing.clinicOptIn, VoiceEnabled: standing.voiceOptIn}
 	if s.d.voiceOffered() && standing.limits.TurnMaxAudio > 0 {
 		res.MaxAudioFiles, res.MaxAudioBytes, res.MaxAudioSeconds = uint32(standing.limits.TurnMaxAudio), maxAudioBytes, uint32(maxAudioLength/time.Second)
+	}
+	if photos := standing.maxPhotos(); photos > 0 {
+		res.MaxImages, res.MaxImageBytes = uint32(photos), maxImageBytes
 	}
 	if s := sessionFrom(ctx); s.IsOwner {
 		lines, err := ownerMonthLines(ctx, d, s.UserID, billingMonth(now))

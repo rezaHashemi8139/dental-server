@@ -118,11 +118,21 @@ func (r *aiRequest) task() string {
 	switch {
 	case r.audio != nil:
 		return taskTranscription
+	case r.images() > 0:
+		return taskVision
 	case len(r.chat.Tools) > 0:
 		return taskAssistantTools
 	default:
 		return taskAssistantText
 	}
+}
+
+// images counts the photos of a chat. They go with every request of their turn, and are paid each time.
+func (r *aiRequest) images() int {
+	if r.chat == nil {
+		return 0
+	}
+	return r.chat.Images()
 }
 
 // operation is the one of ai_provider_calls.
@@ -206,6 +216,9 @@ func chatRequestFor(state *turnState, tools *offer) provider.ChatRequest {
 		// At most one change per step: a model may not write two calls when one of them could be a change.
 		ParallelTools: !tools.writes,
 	}
+	if req.Images() > 0 {
+		req.Messages[0].Content += "\n" + photoRule
+	}
 	for _, t := range tools.tools {
 		req.Tools = append(req.Tools, provider.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
 	}
@@ -269,6 +282,7 @@ type aiCall struct {
 	maxOutput   int
 	audio       bool
 	seconds     int64  // of the recording, a started one counts in full
+	images      int64  // photos of a chat
 	routedBy    string // why this model: aiRouteReason
 	pricing     aiPricing
 	rate        *big.Rat // rials per USD, set by an administrator
@@ -290,8 +304,15 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 			return nil, reason
 		}
 	}
+	if reason := standing.photoRefusal(req.images()); reason != "" {
+		return nil, reason
+	}
 	if int64(turn.providerCalls) >= limits.TurnMaxProviderCalls {
 		return nil, reasonAiTurnLimit
+	}
+	if req.images() > 0 && len(req.chat.Tools) > 0 {
+		// The models that see photos; here they must know tools too.
+		models = slices.DeleteFunc(slices.Clone(models), func(m *aiModel) bool { return !aiModelCan(m, dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TOOLS) })
 	}
 	// One model per call. After a failed call no other is tried: AC-23 is not built.
 	model, warning := effectiveAiModel(route, models, fixedListed)
@@ -323,7 +344,7 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 		if int64(turn.providerCalls)+1 >= limits.TurnMaxProviderCalls {
 			req.chat.NoToolCalls = true
 		}
-		call.maxInput = req.chat.MaxInputTokens()
+		call.maxInput, call.images = req.chat.MaxInputTokens(), int64(req.images())
 		call.worstUSD = chatCostUSD(model.Price, int64(call.maxInput), 0, int64(maxOutput))
 	}
 	cost := new(big.Rat).Mul(call.worstUSD, call.rate)
@@ -340,7 +361,7 @@ func (c *aiCall) worstCharge(cost *big.Rat) (charge *big.Rat, ok bool) {
 	if c.audio {
 		return c.pricing.charge(cost, aiUse{audioSeconds: c.seconds})
 	}
-	return c.pricing.worstCharge(cost, int64(c.maxInput), int64(c.maxOutput))
+	return c.pricing.worstCharge(cost, aiUse{input: int64(c.maxInput), output: int64(c.maxOutput), images: c.images})
 }
 
 // callResult is how a call ended, as in ai_provider_calls.
@@ -385,7 +406,7 @@ func callResultOf(call *aiCall, reply callReply, callErr error) callResult {
 	r.costRials = new(big.Rat).Mul(r.costUSD, call.rate)
 	if r.status == "succeeded" {
 		if u := r.usage; u != nil && !call.audio {
-			r.chargeRials, _ = call.pricing.charge(r.costRials, aiUse{input: int64(u.Input), cached: int64(u.Cached), output: int64(u.Output)})
+			r.chargeRials, _ = call.pricing.charge(r.costRials, aiUse{input: int64(u.Input), cached: int64(u.Cached), output: int64(u.Output), images: call.images})
 		} else {
 			r.chargeRials, _ = call.worstCharge(r.costRials)
 		}
