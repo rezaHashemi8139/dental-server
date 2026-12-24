@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 123,
+    "version": 124,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1402,6 +1402,9 @@
     "noConversations": "Sie haben noch keine Unterhaltungen.",
     "untitled": "Unterhaltung ohne Titel",
     "deleteConversation": "Unterhaltung löschen",
+    "deleteDialog": {
+      "description": "„{{title}}“ wird von diesem Computer gelöscht und kann nicht wiederhergestellt werden. Termine, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten."
+    },
     "placeholder": "Schreiben Sie Ihre Nachricht…",
     "send": "Senden",
     "stop": "Stopp",

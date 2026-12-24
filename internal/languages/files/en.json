@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 123,
+    "version": 124,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1402,6 +1402,9 @@
     "noConversations": "You have no conversations yet.",
     "untitled": "Untitled conversation",
     "deleteConversation": "Delete conversation",
+    "deleteDialog": {
+      "description": "“{{title}}” is deleted from this computer and cannot be brought back. Appointments made from this conversation stay. Backups made earlier may still contain it."
+    },
     "placeholder": "Write your message…",
     "send": "Send",
     "stop": "Stop",
