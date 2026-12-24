@@ -104,6 +104,18 @@ func TestVoiceTurnIsOnlyText(t *testing.T) {
 	}
 }
 
+// The longest recording of a phone: exactly 3 minutes, 5,760,044 bytes.
+func TestThreeMinutesAreAllowed(t *testing.T) {
+	e := newVoiceEnv(t, hears("ok"))
+	req := voiceRequest(1, 3*time.Minute)
+	if size := len(req.GetAttachments()[0].GetData()); size != 5760044 {
+		t.Fatalf("%d bytes", size)
+	}
+	if turn := e.start(req); turn.GetStatus() != completed || turn.GetTranscript() != "ok" {
+		t.Errorf("reply: %v", turn)
+	}
+}
+
 func TestVoiceTranscripts(t *testing.T) {
 	for name, test := range map[string]struct{ heard, want string }{
 		"nothing understood": {" ", ""},
