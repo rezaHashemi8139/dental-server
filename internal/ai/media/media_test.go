@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"os"
 	"testing"
 	"time"
 )
@@ -147,4 +148,20 @@ func FuzzReadAudio(f *testing.F) {
 			t.Errorf("%v, %v, %d of %d bytes", r.Length, err, len(r.Data), len(data))
 		}
 	})
+}
+
+// What the desktop's recorder really makes: the web view's MediaRecorder writes neither sizes nor a length.
+// The sound is the browser's test tone, no one's voice.
+func TestReadBrowserRecording(t *testing.T) {
+	data, err := os.ReadFile("testdata/browser-recording.webm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadAudio(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.MimeType != "audio/webm" || got.Length < 2*time.Second || got.Length > 3500*time.Millisecond {
+		t.Fatalf("got %s of %s, want a recording of about 3 s", got.MimeType, got.Length)
+	}
 }
