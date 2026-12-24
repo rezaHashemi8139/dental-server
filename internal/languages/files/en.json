@@ -1681,7 +1681,7 @@
       "updateBoth": "Update the app on the computer and on the phone.",
       "updateHint": "Until then, you can log in with a QR code.",
       "unexpected": "That did not work. Try again.",
-      "notArrived": "The connection was lost and nothing was saved. Try again.",
+      "notArrived": "The connection was lost. Your request did not reach the computer and was not carried out. Try again.",
       "notOpenTitle": "This account is not open on any computer of the clinic right now."
     },
     "ended": {
@@ -1817,11 +1817,12 @@
       "preparing": "Preparing the audio file...",
       "tooLong": "This file is longer than 3 minutes. Choose a shorter one.",
       "tooLarge": "This file is larger than 10 MB. Choose a smaller one.",
-      "unreadable": "This audio file could not be opened. Choose another one or record here."
+      "unreadable": "This file could not be opened or is not an audio file. Choose another audio file or record here."
     },
     "photos": {
       "max": "At most {{number}} photos per message. Remove one to add another.",
-      "count": "{{count}} of {{number}} photos"
+      "count": "{{count}} of {{number}} photos",
+      "unreadable": "{{number}} photo(s) not added: not readable or too large. Choose another photo or take one with “Camera”."
     },
     "cards": {
       "unknown": "This version of the phone app cannot show this card. See it on the computer."
