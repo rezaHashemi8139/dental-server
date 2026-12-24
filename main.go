@@ -170,9 +170,10 @@ func run() error {
 	mux.Handle(dentalv1connect.NewSupplierServiceHandler(service.NewSupplierService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewBillingServiceHandler(service.NewBillingService(deps), interceptors))
 	mux.Handle(dentalv1connect.NewLanguageServiceHandler(service.NewLanguageService(langs), interceptors))
-	// Text only so far, so a request is small.
-	mux.Handle(dentalv1connect.NewAssistantServiceHandler(service.NewAssistantService(deps, turnKeys, langs), interceptors,
-		connect.WithReadMaxBytes(1<<20)))
+	// A request can hold a recording, so the session is checked before its body is read.
+	assistantPath, assistant := dentalv1connect.NewAssistantServiceHandler(service.NewAssistantService(deps, turnKeys, langs), interceptors,
+		service.AssistantReadLimits())
+	mux.Handle(assistantPath, service.GuardUploads(deps, appReleases, db.NotReady, assistant))
 	// Deletes the content of turns that are over.
 	go service.CleanAssistantTurns(ctx, deps, db.NotReady)
 	// The ledger, the exact costs and the monthly statements.

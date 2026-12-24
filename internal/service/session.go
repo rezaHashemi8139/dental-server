@@ -73,13 +73,24 @@ func SessionInterceptor(d *Deps) connect.UnaryInterceptorFunc {
 				return next(ctx, req)
 			}
 
-			token, ok := bearerToken(req.Header())
-			if !ok {
-				return nil, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
+			s, err := loadSession(ctx, d, req.Header(), req.Spec().Procedure)
+			if err != nil {
+				return nil, err
 			}
+			return next(context.WithValue(ctx, sessionKey{}, s), req)
+		}
+	}
+}
 
-			var s Session
-			err := d.DB.QueryRow(ctx, `
+// loadSession finds the open session of a call's bearer token, and refuses a procedure that is not for it.
+func loadSession(ctx context.Context, d *Deps, header http.Header, procedure string) (Session, error) {
+	token, ok := bearerToken(header)
+	if !ok {
+		return Session{}, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
+	}
+
+	var s Session
+	err := d.DB.QueryRow(ctx, `
 				SELECT s.id, s.user_id, s.installation_id, i.clinic_id, c.owner_id = s.user_id, m.is_admin, s.billing_only
 				FROM sessions s
 				JOIN users u ON u.id = s.user_id
@@ -93,21 +104,18 @@ func SessionInterceptor(d *Deps) connect.UnaryInterceptorFunc {
 				      SELECT 1 FROM subscriptions p
 				      WHERE p.user_id = c.owner_id AND p.canceled_at IS NULL
 				        AND p.starts_at <= $2 AND p.ends_at > $2))`,
-				secure.HashToken(token), d.Now(),
-			).Scan(&s.ID, &s.UserID, &s.InstallationID, &s.ClinicID, &s.IsOwner, &s.IsAdmin, &s.BillingOnly)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
-			}
-			if err != nil {
-				return nil, internal(err)
-			}
-			if s.BillingOnly && !allowedBillingOnly(req.Spec().Procedure) {
-				return nil, fail(connect.CodePermissionDenied, reasonSubscriptionRequired)
-			}
-
-			return next(context.WithValue(ctx, sessionKey{}, s), req)
-		}
+		secure.HashToken(token), d.Now(),
+	).Scan(&s.ID, &s.UserID, &s.InstallationID, &s.ClinicID, &s.IsOwner, &s.IsAdmin, &s.BillingOnly)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
 	}
+	if err != nil {
+		return Session{}, internal(err)
+	}
+	if s.BillingOnly && !allowedBillingOnly(procedure) {
+		return Session{}, fail(connect.CodePermissionDenied, reasonSubscriptionRequired)
+	}
+	return s, nil
 }
 
 // sessionFrom returns the session set by SessionInterceptor.

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"net/http"
 
 	"connectrpc.com/connect"
 
@@ -31,11 +32,18 @@ func AppVersionInterceptor(store *releases.Store) connect.UnaryInterceptorFunc {
 			if anyVersionProcedures[req.Spec().Procedure] {
 				return next(ctx, req)
 			}
-			version, _ := releases.ParseVersion(req.Header().Get(AppVersionHeader))
-			if store.Current().Requires(version) {
-				return nil, fail(connect.CodeFailedPrecondition, reasonUpdateRequired)
+			if err := checkAppVersion(store, req.Header()); err != nil {
+				return nil, err
 			}
 			return next(ctx, req)
 		}
 	}
+}
+
+func checkAppVersion(store *releases.Store, header http.Header) error {
+	version, _ := releases.ParseVersion(header.Get(AppVersionHeader))
+	if store.Current().Requires(version) {
+		return fail(connect.CodeFailedPrecondition, reasonUpdateRequired)
+	}
+	return nil
 }
