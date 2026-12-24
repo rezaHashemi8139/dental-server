@@ -275,6 +275,48 @@ func TestTryTopicFilter(t *testing.T) {
 	}
 }
 
+// Of a message with photos the filter judges the text alone, by the same rules. The photos never
+// reach it, and too few words beside a photo say nothing about what the photo is.
+func TestTopicFilterAndPhotos(t *testing.T) {
+	photo := jpegOf(t, 40, 30, "MARKER-PHOTO")
+	for name, test := range map[string]struct {
+		text        string
+		probability float64
+		asked       int
+		stopped     bool
+	}{
+		"no text":              {probability: 1},
+		"two words":            {text: "this one", probability: 1},
+		"a text outside":       {text: offTopicMessage, probability: 1, asked: 1, stopped: true},
+		"a text inside":        {text: "Book this patient tomorrow", probability: 0, asked: 1},
+		"a text in some doubt": {text: "What is in this photo?", probability: topicThreshold - 0.01, asked: 1},
+	} {
+		e := newPhotoEnv(t, func(int, provider.ChatRequest) (provider.ChatReply, error) { return says("Main"), nil })
+		filter := fake.NewDecisions(e.ai, sure(test.probability))
+		e.service.d.AIProviders = []provider.Provider{filter}
+		e.store.decision = topicModel()
+
+		turn := e.start(photoRequest(1, test.text, photo, photo))
+		want, sent := "Main", 1
+		if test.stopped {
+			want, sent = offTopicTexts["fa"], 0
+		}
+		if turn.GetStatus() != completed || turn.GetAssistantMessage() != want || len(e.ai.Requests()) != sent {
+			t.Errorf("%s: %d calls of the main model, %v", name, len(e.ai.Requests()), turn)
+		}
+		if sent == 1 && e.ai.Requests()[0].Images() != 2 {
+			t.Errorf("%s: %d photos reached the main model, want 2", name, e.ai.Requests()[0].Images())
+		}
+		asked := filter.Asked()
+		if len(asked) != test.asked || len(asked) == 1 && asked[0].Input != test.text {
+			t.Errorf("%s: asked %+v", name, asked)
+		}
+		if kept := e.store.turns[0]; kept.holds != statesFinal || len(kept.sealed) > 500 {
+			t.Errorf("%s: %d bytes kept after the end", name, len(kept.sealed))
+		}
+	}
+}
+
 // A recording is only turned into text. The text that the user sends after checking it is judged
 // like a typed message.
 func TestTopicFilterAndVoice(t *testing.T) {
