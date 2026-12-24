@@ -1532,6 +1532,7 @@
       "formOnly": "Check and record this in the form.",
       "formOnlyPhoto": "The message had an attachment. Check and record the amount in the form.",
       "recorded": "Payment recorded",
+      "todayAt": "Today at {{time}}",
       "refundRecorded": "Refund recorded",
       "notRecorded": "Payment not recorded",
       "undone": "Payment taken back",

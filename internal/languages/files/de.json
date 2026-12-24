@@ -1532,6 +1532,7 @@
       "formOnly": "Prüfen und erfassen Sie dies im Formular.",
       "formOnlyPhoto": "Die Nachricht hatte einen Anhang. Prüfen und erfassen Sie den Betrag im Formular.",
       "recorded": "Zahlung erfasst",
+      "todayAt": "Heute um {{time}}",
       "refundRecorded": "Erstattung erfasst",
       "notRecorded": "Zahlung nicht erfasst",
       "undone": "Zahlung zurückgenommen",
