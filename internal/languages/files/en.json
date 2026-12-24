@@ -2326,6 +2326,12 @@
           "edit": "Move appointments with Smart Tooth",
           "cancel": "Cancel appointments with Smart Tooth"
         },
+        "payments": {
+          "record": "Record patient payments with Smart Tooth (with confirmation)"
+        },
+        "employees": {
+          "add": "Open the new colleague form with Smart Tooth"
+        },
         "audit": "View the Smart Tooth activity log"
       },
       "mobile": {

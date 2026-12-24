@@ -2326,6 +2326,12 @@
           "edit": "Termine mit Smart Tooth verschieben",
           "cancel": "Termine mit Smart Tooth absagen"
         },
+        "payments": {
+          "record": "Zahlungen von Patienten mit Smart Tooth erfassen (mit Bestätigung)"
+        },
+        "employees": {
+          "add": "Formular für neue Kollegen mit Smart Tooth öffnen"
+        },
         "audit": "Smart-Tooth-Protokoll ansehen"
       },
       "mobile": {
