@@ -63,6 +63,45 @@ func TestPhotos(t *testing.T) {
 	}
 }
 
+// Version 2 (D-140) covers voice and photos, and only adds to version 1: every line of it is still
+// there, in its order, at most with more sentences behind it.
+func TestVersion2OnlyAddsToVersion1(t *testing.T) {
+	read := func(name string) *Disclosure {
+		data, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, approved, err := parse(data)
+		if err != nil || !approved {
+			t.Fatalf("%s: approved %v, %v", name, approved, err)
+		}
+		return d
+	}
+	first, second := read("v1.json"), read("v2.json")
+	if !second.Voice || !second.Photos || len(second.Texts) != len(first.Texts) {
+		t.Errorf("version 2: voice %v, photos %v, %d languages", second.Voice, second.Photos, len(second.Texts))
+	}
+	if d := Current(); d.Version != second.Version {
+		t.Errorf("this build has version %d", d.Version)
+	}
+	for language, text := range first.Texts {
+		lines, kept, added := strings.Split(text, "\n"), 0, 0
+		for _, line := range strings.Split(second.Texts[language], "\n") {
+			if kept < len(lines) && (line == lines[kept] || (lines[kept] != "" && strings.HasPrefix(line, lines[kept]+" "))) {
+				if line != lines[kept] {
+					added++
+				}
+				kept++
+			} else {
+				added++
+			}
+		}
+		if kept != len(lines) || added != 5 {
+			t.Errorf("%s: %d of %d lines of version 1, %d additions, want 5", language, kept, len(lines), added)
+		}
+	}
+}
+
 // The built-in files are the same bytes in every checkout (.gitattributes).
 func TestFilesHaveNoWindowsLineEnds(t *testing.T) {
 	entries, err := files.ReadDir(".")
