@@ -329,7 +329,7 @@ message AiToolDefinition {
 message AiLimits {
   // global kill switch; default false
   bool ai_enabled = 1;
-  // per owner, charges (what owners are billed)
+  // Stored, but no longer a limit: the owner's prepaid balance is (AiOwner.balance_rials).
   optional int64 default_monthly_budget_rials = 2;
   // default 80, 1..100
   uint32 budget_warning_percent = 3;
@@ -379,6 +379,7 @@ message AiLimits {
 
 enum AiSetupItem {
   AI_SETUP_ITEM_UNSPECIFIED = 0;
+  // no longer given: AI needs no budget
   AI_SETUP_ITEM_DEFAULT_BUDGET = 1;
   AI_SETUP_ITEM_DAILY_CAP = 2;
   AI_SETUP_ITEM_EXCHANGE_RATE = 3;
@@ -448,9 +449,9 @@ message AiClinicOptIn {
 message AiOwner {
   bytes user_id = 1;
   string full_name = 2;
-  // default false
+  // default true: an administrator can stop AI for one owner
   bool ai_enabled = 3;
-  // unset = AiLimits.default_monthly_budget_rials
+  // Not a limit any more, like the next one and budget_used_percent. Unset = AiLimits.default_monthly_budget_rials
   optional int64 monthly_budget_rials = 4;
   int64 effective_budget_rials = 5;
   // month to date, rounded
@@ -460,7 +461,8 @@ message AiOwner {
   // unset = global policy (admin only: holds the markup)
   AiPricingVersion pricing_override = 9;
   bool payment_block_lifted = 10;
-  // AI refused now with "ai_payment_overdue"
+  // A finalized statement is unpaid longer than overdue_days. AI does not stop for it: what is owed is
+  // taken from balance_rials.
   bool payment_blocked = 11;
   // 0 = not granted; the panel then offers the grant
   int64 trial_credit_granted_rials = 12;
@@ -468,6 +470,10 @@ message AiOwner {
   int64 trial_credit_remaining_rials = 13;
   // month_charge_rials by cost state
   AiAmountSplit month_charge_split = 14;
+  // What the owner can still use: top-ups, credits, the trial credit and paid statements, less all charges
+  // and debits and the worst case of calls that are running. Whole rials, rounded down; can be below 0. At 0
+  // or less AI is refused with "ai_balance_empty".
+  int64 balance_rials = 15;
 }
 
 message GetAiOwnerRequest {
@@ -1399,10 +1405,12 @@ message CreateAiAdjustmentRequest {
     in: [
       1,
       2,
-      3
+      3,
+      6
     ]
   }];
   int64 amount_rials = 3 [(buf.validate.field).int64.gt = 0];
+  // Of a top-up: how it was paid, with the reference of the transfer.
   string reason = 4 [(buf.validate.field).string = {
     min_len: 1
     max_len: 500

@@ -1220,7 +1220,7 @@ func (x *GetAssistantAccessRequest) GetLanguage() string {
 
 type GetAssistantAccessResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Usable now: global switch, owner switch, clinic opt-in, subscription and clinic cover all fine.
+	// Usable now: global switch, owner switch, clinic opt-in, subscription, clinic cover and balance all fine.
 	Available bool `protobuf:"varint,1,opt,name=available,proto3" json:"available,omitempty"`
 	// When not available: the reason StartTurn would give ("ai_disabled", "ai_clinic_not_enabled", ...).
 	// For the owner "ai_disclosure_outdated" comes before all of them: he accepted an earlier text.
@@ -1229,8 +1229,7 @@ type GetAssistantAccessResponse struct {
 	// since. Also true while AI cannot be used for another reason, so that he can disable it.
 	ClinicEnabled bool `protobuf:"varint,3,opt,name=clinic_enabled,json=clinicEnabled,proto3" json:"clinic_enabled,omitempty"`
 	// Owner only (0 for staff): the current disclosure version to show before enabling. 0 also
-	// while no text is approved, and for a clinic that is not allowed to use AI unless its
-	// owner accepted this version: he can always read it again.
+	// while no text is approved.
 	DisclosureVersion uint32 `protobuf:"varint,4,opt,name=disclosure_version,json=disclosureVersion,proto3" json:"disclosure_version,omitempty"`
 	// Owner only (0 for staff): this month's AI charges and budget, final whole rials
 	//. Charges are what the owner is billed; never provider cost, markup,
@@ -1256,8 +1255,11 @@ type GetAssistantAccessResponse struct {
 	// its language. The desktop shows these words unchanged before it enables.
 	DisclosureText     string `protobuf:"bytes,14,opt,name=disclosure_text,json=disclosureText,proto3" json:"disclosure_text,omitempty"`
 	DisclosureLanguage string `protobuf:"bytes,15,opt,name=disclosure_language,json=disclosureLanguage,proto3" json:"disclosure_language,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Owner only (0 for staff): the prepaid balance in whole rials, rounded down; can be below 0.
+	// At 0 or less none of the owner's clinics can use AI ("ai_balance_empty") until it is topped up.
+	BalanceRials  int64 `protobuf:"varint,16,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetAssistantAccessResponse) Reset() {
@@ -1393,6 +1395,13 @@ func (x *GetAssistantAccessResponse) GetDisclosureLanguage() string {
 		return x.DisclosureLanguage
 	}
 	return ""
+}
+
+func (x *GetAssistantAccessResponse) GetBalanceRials() int64 {
+	if x != nil {
+		return x.BalanceRials
+	}
+	return 0
 }
 
 type SetClinicAiEnabledRequest struct {
@@ -1605,7 +1614,7 @@ const file_dental_v1_assistant_proto_rawDesc = "" +
 	"\x12CancelTurnResponse\x12,\n" +
 	"\x04turn\x18\x01 \x01(\v2\x18.dental.v1.AssistantTurnR\x04turn\"c\n" +
 	"\x19GetAssistantAccessRequest\x12F\n" +
-	"\blanguage\x18\x01 \x01(\tB*\xbaH'r%2#^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$R\blanguage\"\xfa\x04\n" +
+	"\blanguage\x18\x01 \x01(\tB*\xbaH'r%2#^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$R\blanguage\"\x9f\x05\n" +
 	"\x1aGetAssistantAccessResponse\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12%\n" +
@@ -1623,7 +1632,8 @@ const file_dental_v1_assistant_proto_rawDesc = "" +
 	"\rvoice_enabled\x18\f \x01(\bR\fvoiceEnabled\x12*\n" +
 	"\x11max_audio_seconds\x18\r \x01(\rR\x0fmaxAudioSeconds\x12'\n" +
 	"\x0fdisclosure_text\x18\x0e \x01(\tR\x0edisclosureText\x12/\n" +
-	"\x13disclosure_language\x18\x0f \x01(\tR\x12disclosureLanguage\"\xf9\x03\n" +
+	"\x13disclosure_language\x18\x0f \x01(\tR\x12disclosureLanguage\x12#\n" +
+	"\rbalance_rials\x18\x10 \x01(\x03R\fbalanceRials\"\xf9\x03\n" +
 	"\x19SetClinicAiEnabledRequest\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12-\n" +
 	"\x12disclosure_version\x18\x02 \x01(\rR\x11disclosureVersion\x12(\n" +

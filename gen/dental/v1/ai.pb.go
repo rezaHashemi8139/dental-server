@@ -206,7 +206,7 @@ func (AiStatementStatus) EnumDescriptor() ([]byte, []int) {
 	return file_dental_v1_ai_proto_rawDescGZIP(), []int{2}
 }
 
-// Owner labels: credit, debit, trial credit, correction for <month>, carried from <month>.
+// Owner labels: top-up, credit, debit, trial credit, correction for <month>, carried from <month>.
 type AiAdjustmentKind int32
 
 const (
@@ -219,6 +219,8 @@ const (
 	AiAdjustmentKind_AI_ADJUSTMENT_KIND_LATE_CORRECTION AiAdjustmentKind = 4
 	// by finalization: a CARRIED_OVER statement's total, above 0, or the unused part of a credit, below 0
 	AiAdjustmentKind_AI_ADJUSTMENT_KIND_CARRY_OVER AiAdjustmentKind = 5
+	// money the owner paid in advance, recorded by an administrator; below 0 like a credit
+	AiAdjustmentKind_AI_ADJUSTMENT_KIND_TOP_UP AiAdjustmentKind = 6
 )
 
 // Enum value maps for AiAdjustmentKind.
@@ -230,6 +232,7 @@ var (
 		3: "AI_ADJUSTMENT_KIND_TRIAL_CREDIT",
 		4: "AI_ADJUSTMENT_KIND_LATE_CORRECTION",
 		5: "AI_ADJUSTMENT_KIND_CARRY_OVER",
+		6: "AI_ADJUSTMENT_KIND_TOP_UP",
 	}
 	AiAdjustmentKind_value = map[string]int32{
 		"AI_ADJUSTMENT_KIND_UNSPECIFIED":     0,
@@ -238,6 +241,7 @@ var (
 		"AI_ADJUSTMENT_KIND_TRIAL_CREDIT":    3,
 		"AI_ADJUSTMENT_KIND_LATE_CORRECTION": 4,
 		"AI_ADJUSTMENT_KIND_CARRY_OVER":      5,
+		"AI_ADJUSTMENT_KIND_TOP_UP":          6,
 	}
 )
 
@@ -353,14 +357,15 @@ const file_dental_v1_ai_proto_rawDesc = "" +
 	"\x1dAI_STATEMENT_STATUS_FINALIZED\x10\x03\x12\x1c\n" +
 	"\x18AI_STATEMENT_STATUS_PAID\x10\x04\x12\x1c\n" +
 	"\x18AI_STATEMENT_STATUS_VOID\x10\x05\x12$\n" +
-	" AI_STATEMENT_STATUS_CARRIED_OVER\x10\x06*\xe3\x01\n" +
+	" AI_STATEMENT_STATUS_CARRIED_OVER\x10\x06*\x82\x02\n" +
 	"\x10AiAdjustmentKind\x12\"\n" +
 	"\x1eAI_ADJUSTMENT_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19AI_ADJUSTMENT_KIND_CREDIT\x10\x01\x12\x1c\n" +
 	"\x18AI_ADJUSTMENT_KIND_DEBIT\x10\x02\x12#\n" +
 	"\x1fAI_ADJUSTMENT_KIND_TRIAL_CREDIT\x10\x03\x12&\n" +
 	"\"AI_ADJUSTMENT_KIND_LATE_CORRECTION\x10\x04\x12!\n" +
-	"\x1dAI_ADJUSTMENT_KIND_CARRY_OVER\x10\x05B\x83\x01\n" +
+	"\x1dAI_ADJUSTMENT_KIND_CARRY_OVER\x10\x05\x12\x1d\n" +
+	"\x19AI_ADJUSTMENT_KIND_TOP_UP\x10\x06B\x83\x01\n" +
 	"\rcom.dental.v1B\aAiProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
 	"Dental::V1b\x06proto3"
 

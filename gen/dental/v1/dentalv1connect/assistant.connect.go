@@ -71,10 +71,11 @@ type AssistantServiceClient interface {
 	//   "ai_unknown_tool";
 	// - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
 	//   "ai_voice_not_enabled" (audio only),
-	//   "ai_no_subscription", "ai_clinic_not_covered", "ai_payment_overdue",
+	//   "ai_no_subscription", "ai_clinic_not_covered",
 	//   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
 	//   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
-	// - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_budget_reached", "ai_daily_cap_reached".
+	// - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_daily_cap_reached", "ai_balance_empty" (the
+	//   prepaid balance of the clinic's owner is used up, or does not cover the next call).
 	// Once accepted, model-side problems come back as ASSISTANT_TURN_STATUS_FAILED with
 	// failure_reason, and the calls made are recorded.
 	StartTurn(context.Context, *v1.StartTurnRequest) (*v1.StartTurnResponse, error)
@@ -102,8 +103,8 @@ type AssistantServiceClient interface {
 	// check (ownerOf) in the handler; the clinic comes from the session only; one owner
 	// audit record (actor owner) in the same transaction. Disabling needs no disclosure.
 	// Voice has its own switch, default off, with the same disclosure rule.
+	// Every owner can do it for every clinic of theirs.
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
-	// "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
 	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
 	// text is approved) or "ai_voice_not_enabled" (enabling voice while the current text does not
 	// cover it: max_audio_files of GetAssistantAccess is 0 then).
@@ -229,10 +230,11 @@ type AssistantServiceHandler interface {
 	//   "ai_unknown_tool";
 	// - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
 	//   "ai_voice_not_enabled" (audio only),
-	//   "ai_no_subscription", "ai_clinic_not_covered", "ai_payment_overdue",
+	//   "ai_no_subscription", "ai_clinic_not_covered",
 	//   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
 	//   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
-	// - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_budget_reached", "ai_daily_cap_reached".
+	// - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_daily_cap_reached", "ai_balance_empty" (the
+	//   prepaid balance of the clinic's owner is used up, or does not cover the next call).
 	// Once accepted, model-side problems come back as ASSISTANT_TURN_STATUS_FAILED with
 	// failure_reason, and the calls made are recorded.
 	StartTurn(context.Context, *v1.StartTurnRequest) (*v1.StartTurnResponse, error)
@@ -260,8 +262,8 @@ type AssistantServiceHandler interface {
 	// check (ownerOf) in the handler; the clinic comes from the session only; one owner
 	// audit record (actor owner) in the same transaction. Disabling needs no disclosure.
 	// Voice has its own switch, default off, with the same disclosure rule.
+	// Every owner can do it for every clinic of theirs.
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
-	// "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
 	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
 	// text is approved) or "ai_voice_not_enabled" (enabling voice while the current text does not
 	// cover it: max_audio_files of GetAssistantAccess is 0 then).

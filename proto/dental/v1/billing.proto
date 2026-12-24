@@ -182,6 +182,7 @@ message GetMyAiUsageResponse {
   AiMonth month = 1;
   // month to date, rounded once, half up
   int64 charge_rials = 2;
+  // not a limit any more, like the percentage
   int64 budget_rials = 3;
   uint32 budget_used_percent = 4;
   // no call count (it would give an average price per call)
@@ -191,6 +192,9 @@ message GetMyAiUsageResponse {
   repeated AiOwnerUsageGroup by_user = 7;
   // true until the month's statement is finalized
   bool provisional = 8;
+  // What the owner can still use now, whichever month is asked for: his prepaid balance in whole rials,
+  // rounded down; can be below 0.
+  int64 balance_rials = 9;
 }
 
 // The owner's own clinics and staff only. Groups sum to charge_rials (largest remainder).

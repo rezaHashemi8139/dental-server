@@ -44,10 +44,11 @@ service AssistantService {
   //   "ai_unknown_tool";
   // - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
   //   "ai_voice_not_enabled" (audio only),
-  //   "ai_no_subscription", "ai_clinic_not_covered", "ai_payment_overdue",
+  //   "ai_no_subscription", "ai_clinic_not_covered",
   //   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
   //   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
-  // - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_budget_reached", "ai_daily_cap_reached".
+  // - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_daily_cap_reached", "ai_balance_empty" (the
+  //   prepaid balance of the clinic's owner is used up, or does not cover the next call).
   // Once accepted, model-side problems come back as ASSISTANT_TURN_STATUS_FAILED with
   // failure_reason, and the calls made are recorded.
   rpc StartTurn(StartTurnRequest) returns (StartTurnResponse) {}
@@ -79,8 +80,8 @@ service AssistantService {
   // check (ownerOf) in the handler; the clinic comes from the session only; one owner
   // audit record (actor owner) in the same transaction. Disabling needs no disclosure.
   // Voice has its own switch, default off, with the same disclosure rule.
+  // Every owner can do it for every clinic of theirs.
   // Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
-  // "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
   // "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
   // text is approved) or "ai_voice_not_enabled" (enabling voice while the current text does not
   // cover it: max_audio_files of GetAssistantAccess is 0 then).
@@ -381,7 +382,7 @@ message GetAssistantAccessRequest {
 }
 
 message GetAssistantAccessResponse {
-  // Usable now: global switch, owner switch, clinic opt-in, subscription and clinic cover all fine.
+  // Usable now: global switch, owner switch, clinic opt-in, subscription, clinic cover and balance all fine.
   bool available = 1;
   // When not available: the reason StartTurn would give ("ai_disabled", "ai_clinic_not_enabled", ...).
   // For the owner "ai_disclosure_outdated" comes before all of them: he accepted an earlier text.
@@ -390,8 +391,7 @@ message GetAssistantAccessResponse {
   // since. Also true while AI cannot be used for another reason, so that he can disable it.
   bool clinic_enabled = 3;
   // Owner only (0 for staff): the current disclosure version to show before enabling. 0 also
-  // while no text is approved, and for a clinic that is not allowed to use AI unless its
-  // owner accepted this version: he can always read it again.
+  // while no text is approved.
   uint32 disclosure_version = 4;
   // Owner only (0 for staff): this month's AI charges and budget, final whole rials
   //. Charges are what the owner is billed; never provider cost, markup,
@@ -417,6 +417,9 @@ message GetAssistantAccessResponse {
   // its language. The desktop shows these words unchanged before it enables.
   string disclosure_text = 14;
   string disclosure_language = 15;
+  // Owner only (0 for staff): the prepaid balance in whole rials, rounded down; can be below 0.
+  // At 0 or less none of the owner's clinics can use AI ("ai_balance_empty") until it is topped up.
+  int64 balance_rials = 16;
 }
 
 message SetClinicAiEnabledRequest {

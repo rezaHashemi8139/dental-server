@@ -562,9 +562,9 @@ type AdminServiceClient interface {
 	// One replacement per voided statement. Fails with FAILED_PRECONDITION
 	// "ai_statement_not_voided" or ALREADY_EXISTS "ai_statement_replaced".
 	ReplaceAiStatement(context.Context, *v1.ReplaceAiStatementRequest) (*v1.ReplaceAiStatementResponse, error)
-	// Credit or debit on the owner's open statement, or the one-time trial credit grant
+	// Top-up, credit or debit on the owner's open statement, or the one-time trial credit grant
 	// (by hand, any amount > 0, once per owner; applied to the owner's statements until
-	// used up, never below 0). Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
+	// used up, never below 0). All of them change the owner's balance at once. Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
 	// or "ai_adjustment_request_reused": this request_id was booked with other values.
 	CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error)
 	// Newest first. Late corrections come as one item per statement and source month;
@@ -2190,9 +2190,9 @@ type AdminServiceHandler interface {
 	// One replacement per voided statement. Fails with FAILED_PRECONDITION
 	// "ai_statement_not_voided" or ALREADY_EXISTS "ai_statement_replaced".
 	ReplaceAiStatement(context.Context, *v1.ReplaceAiStatementRequest) (*v1.ReplaceAiStatementResponse, error)
-	// Credit or debit on the owner's open statement, or the one-time trial credit grant
+	// Top-up, credit or debit on the owner's open statement, or the one-time trial credit grant
 	// (by hand, any amount > 0, once per owner; applied to the owner's statements until
-	// used up, never below 0). Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
+	// used up, never below 0). All of them change the owner's balance at once. Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
 	// or "ai_adjustment_request_reused": this request_id was booked with other values.
 	CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error)
 	// Newest first. Late corrections come as one item per statement and source month;

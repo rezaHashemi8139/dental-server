@@ -294,7 +294,8 @@ func (AiRouteMode) EnumDescriptor() ([]byte, []int) {
 type AiSetupItem int32
 
 const (
-	AiSetupItem_AI_SETUP_ITEM_UNSPECIFIED      AiSetupItem = 0
+	AiSetupItem_AI_SETUP_ITEM_UNSPECIFIED AiSetupItem = 0
+	// no longer given: AI needs no budget
 	AiSetupItem_AI_SETUP_ITEM_DEFAULT_BUDGET   AiSetupItem = 1
 	AiSetupItem_AI_SETUP_ITEM_DAILY_CAP        AiSetupItem = 2
 	AiSetupItem_AI_SETUP_ITEM_EXCHANGE_RATE    AiSetupItem = 3
@@ -2974,7 +2975,7 @@ type AiLimits struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// global kill switch; default false
 	AiEnabled bool `protobuf:"varint,1,opt,name=ai_enabled,json=aiEnabled,proto3" json:"ai_enabled,omitempty"`
-	// per owner, charges (what owners are billed)
+	// Stored, but no longer a limit: the owner's prepaid balance is (AiOwner.balance_rials).
 	DefaultMonthlyBudgetRials *int64 `protobuf:"varint,2,opt,name=default_monthly_budget_rials,json=defaultMonthlyBudgetRials,proto3,oneof" json:"default_monthly_budget_rials,omitempty"`
 	// default 80, 1..100
 	BudgetWarningPercent uint32 `protobuf:"varint,3,opt,name=budget_warning_percent,json=budgetWarningPercent,proto3" json:"budget_warning_percent,omitempty"`
@@ -3623,9 +3624,9 @@ type AiOwner struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	UserId   []byte                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	FullName string                 `protobuf:"bytes,2,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
-	// default false
+	// default true: an administrator can stop AI for one owner
 	AiEnabled bool `protobuf:"varint,3,opt,name=ai_enabled,json=aiEnabled,proto3" json:"ai_enabled,omitempty"`
-	// unset = AiLimits.default_monthly_budget_rials
+	// Not a limit any more, like the next one and budget_used_percent. Unset = AiLimits.default_monthly_budget_rials
 	MonthlyBudgetRials   *int64 `protobuf:"varint,4,opt,name=monthly_budget_rials,json=monthlyBudgetRials,proto3,oneof" json:"monthly_budget_rials,omitempty"`
 	EffectiveBudgetRials int64  `protobuf:"varint,5,opt,name=effective_budget_rials,json=effectiveBudgetRials,proto3" json:"effective_budget_rials,omitempty"`
 	// month to date, rounded
@@ -3635,7 +3636,8 @@ type AiOwner struct {
 	// unset = global policy (admin only: holds the markup)
 	PricingOverride    *AiPricingVersion `protobuf:"bytes,9,opt,name=pricing_override,json=pricingOverride,proto3" json:"pricing_override,omitempty"`
 	PaymentBlockLifted bool              `protobuf:"varint,10,opt,name=payment_block_lifted,json=paymentBlockLifted,proto3" json:"payment_block_lifted,omitempty"`
-	// AI refused now with "ai_payment_overdue"
+	// A finalized statement is unpaid longer than overdue_days. AI does not stop for it: what is owed is
+	// taken from balance_rials.
 	PaymentBlocked bool `protobuf:"varint,11,opt,name=payment_blocked,json=paymentBlocked,proto3" json:"payment_blocked,omitempty"`
 	// 0 = not granted; the panel then offers the grant
 	TrialCreditGrantedRials int64 `protobuf:"varint,12,opt,name=trial_credit_granted_rials,json=trialCreditGrantedRials,proto3" json:"trial_credit_granted_rials,omitempty"`
@@ -3643,8 +3645,12 @@ type AiOwner struct {
 	TrialCreditRemainingRials int64 `protobuf:"varint,13,opt,name=trial_credit_remaining_rials,json=trialCreditRemainingRials,proto3" json:"trial_credit_remaining_rials,omitempty"`
 	// month_charge_rials by cost state
 	MonthChargeSplit *AiAmountSplit `protobuf:"bytes,14,opt,name=month_charge_split,json=monthChargeSplit,proto3" json:"month_charge_split,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// What the owner can still use: top-ups, credits, the trial credit and paid statements, less all charges
+	// and debits and the worst case of calls that are running. Whole rials, rounded down; can be below 0. At 0
+	// or less AI is refused with "ai_balance_empty".
+	BalanceRials  int64 `protobuf:"varint,15,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AiOwner) Reset() {
@@ -3773,6 +3779,13 @@ func (x *AiOwner) GetMonthChargeSplit() *AiAmountSplit {
 		return x.MonthChargeSplit
 	}
 	return nil
+}
+
+func (x *AiOwner) GetBalanceRials() int64 {
+	if x != nil {
+		return x.BalanceRials
+	}
+	return 0
 }
 
 type GetAiOwnerRequest struct {
@@ -9483,7 +9496,8 @@ type CreateAiAdjustmentRequest struct {
 	OwnerId     []byte                 `protobuf:"bytes,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	Kind        AiAdjustmentKind       `protobuf:"varint,2,opt,name=kind,proto3,enum=dental.v1.AiAdjustmentKind" json:"kind,omitempty"`
 	AmountRials int64                  `protobuf:"varint,3,opt,name=amount_rials,json=amountRials,proto3" json:"amount_rials,omitempty"`
-	Reason      string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Of a top-up: how it was paid, with the reference of the transfer.
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	// 16 raw UUID bytes, made once when the dialog is opened and sent again on every retry. A
 	// repeat answers with the first entry and books nothing.
 	RequestId     []byte `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
@@ -10132,7 +10146,7 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x15voice_changed_by_name\x18\b \x01(\tR\x12voiceChangedByName\x12D\n" +
 	"\x10voice_changed_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x0evoiceChangedAt\x128\n" +
 	"\x18voice_disclosure_version\x18\n" +
-	" \x01(\rR\x16voiceDisclosureVersion\"\xdf\x05\n" +
+	" \x01(\rR\x16voiceDisclosureVersion\"\x84\x06\n" +
 	"\aAiOwner\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\fR\x06userId\x12\x1b\n" +
 	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12\x1d\n" +
@@ -10149,7 +10163,8 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x0fpayment_blocked\x18\v \x01(\bR\x0epaymentBlocked\x12;\n" +
 	"\x1atrial_credit_granted_rials\x18\f \x01(\x03R\x17trialCreditGrantedRials\x12?\n" +
 	"\x1ctrial_credit_remaining_rials\x18\r \x01(\x03R\x19trialCreditRemainingRials\x12F\n" +
-	"\x12month_charge_split\x18\x0e \x01(\v2\x18.dental.v1.AiAmountSplitR\x10monthChargeSplitB\x17\n" +
+	"\x12month_charge_split\x18\x0e \x01(\v2\x18.dental.v1.AiAmountSplitR\x10monthChargeSplit\x12#\n" +
+	"\rbalance_rials\x18\x0f \x01(\x03R\fbalanceRialsB\x17\n" +
 	"\x15_monthly_budget_rials\"5\n" +
 	"\x11GetAiOwnerRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\">\n" +
@@ -10651,10 +10666,11 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x06reason\x18\x02 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\"]\n" +
 	"\x1aReplaceAiStatementResponse\x12?\n" +
-	"\tstatement\x18\x01 \x01(\v2!.dental.v1.GetAiStatementResponseR\tstatement\"\xf8\x01\n" +
+	"\tstatement\x18\x01 \x01(\v2!.dental.v1.GetAiStatementResponseR\tstatement\"\xfa\x01\n" +
 	"\x19CreateAiAdjustmentRequest\x12\"\n" +
-	"\bowner_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\aownerId\x12?\n" +
-	"\x04kind\x18\x02 \x01(\x0e2\x1b.dental.v1.AiAdjustmentKindB\x0e\xbaH\v\x82\x01\b\x10\x01\x18\x01\x18\x02\x18\x03R\x04kind\x12*\n" +
+	"\bowner_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\aownerId\x12A\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x1b.dental.v1.AiAdjustmentKindB\x10\xbaH\r\x82\x01\n" +
+	"\x10\x01\x18\x01\x18\x02\x18\x03\x18\x06R\x04kind\x12*\n" +
 	"\famount_rials\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\vamountRials\x12\"\n" +
 	"\x06reason\x18\x04 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\x12&\n" +

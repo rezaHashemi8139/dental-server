@@ -836,13 +836,17 @@ type GetMyAiUsageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Month *AiMonth               `protobuf:"bytes,1,opt,name=month,proto3" json:"month,omitempty"`
 	// month to date, rounded once, half up
-	ChargeRials       int64                `protobuf:"varint,2,opt,name=charge_rials,json=chargeRials,proto3" json:"charge_rials,omitempty"`
+	ChargeRials int64 `protobuf:"varint,2,opt,name=charge_rials,json=chargeRials,proto3" json:"charge_rials,omitempty"`
+	// not a limit any more, like the percentage
 	BudgetRials       int64                `protobuf:"varint,3,opt,name=budget_rials,json=budgetRials,proto3" json:"budget_rials,omitempty"`
 	BudgetUsedPercent uint32               `protobuf:"varint,4,opt,name=budget_used_percent,json=budgetUsedPercent,proto3" json:"budget_used_percent,omitempty"`
 	ByClinic          []*AiOwnerUsageGroup `protobuf:"bytes,6,rep,name=by_clinic,json=byClinic,proto3" json:"by_clinic,omitempty"`
 	ByUser            []*AiOwnerUsageGroup `protobuf:"bytes,7,rep,name=by_user,json=byUser,proto3" json:"by_user,omitempty"`
 	// true until the month's statement is finalized
-	Provisional   bool `protobuf:"varint,8,opt,name=provisional,proto3" json:"provisional,omitempty"`
+	Provisional bool `protobuf:"varint,8,opt,name=provisional,proto3" json:"provisional,omitempty"`
+	// What the owner can still use now, whichever month is asked for: his prepaid balance in whole rials,
+	// rounded down; can be below 0.
+	BalanceRials  int64 `protobuf:"varint,9,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -924,6 +928,13 @@ func (x *GetMyAiUsageResponse) GetProvisional() bool {
 		return x.Provisional
 	}
 	return false
+}
+
+func (x *GetMyAiUsageResponse) GetBalanceRials() int64 {
+	if x != nil {
+		return x.BalanceRials
+	}
+	return 0
 }
 
 // The owner's own clinics and staff only. Groups sum to charge_rials (largest remainder).
@@ -1557,7 +1568,7 @@ const file_dental_v1_billing_proto_rawDesc = "" +
 	"\x15CancelPaymentResponse\x12,\n" +
 	"\apayment\x18\x01 \x01(\v2\x12.dental.v1.PaymentR\apayment\"?\n" +
 	"\x13GetMyAiUsageRequest\x12(\n" +
-	"\x05month\x18\x01 \x01(\v2\x12.dental.v1.AiMonthR\x05month\"\xd7\x02\n" +
+	"\x05month\x18\x01 \x01(\v2\x12.dental.v1.AiMonthR\x05month\"\xfc\x02\n" +
 	"\x14GetMyAiUsageResponse\x12(\n" +
 	"\x05month\x18\x01 \x01(\v2\x12.dental.v1.AiMonthR\x05month\x12!\n" +
 	"\fcharge_rials\x18\x02 \x01(\x03R\vchargeRials\x12!\n" +
@@ -1565,7 +1576,8 @@ const file_dental_v1_billing_proto_rawDesc = "" +
 	"\x13budget_used_percent\x18\x04 \x01(\rR\x11budgetUsedPercent\x129\n" +
 	"\tby_clinic\x18\x06 \x03(\v2\x1c.dental.v1.AiOwnerUsageGroupR\bbyClinic\x125\n" +
 	"\aby_user\x18\a \x03(\v2\x1c.dental.v1.AiOwnerUsageGroupR\x06byUser\x12 \n" +
-	"\vprovisional\x18\b \x01(\bR\vprovisionalJ\x04\b\x05\x10\x06R\x05calls\"\x85\x01\n" +
+	"\vprovisional\x18\b \x01(\bR\vprovisional\x12#\n" +
+	"\rbalance_rials\x18\t \x01(\x03R\fbalanceRialsJ\x04\b\x05\x10\x06R\x05calls\"\x85\x01\n" +
 	"\x11AiOwnerUsageGroup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12!\n" +

@@ -49,7 +49,7 @@ enum AiStatementStatus {
   AI_STATEMENT_STATUS_CARRIED_OVER = 6;
 }
 
-// Owner labels: credit, debit, trial credit, correction for <month>, carried from <month>.
+// Owner labels: top-up, credit, debit, trial credit, correction for <month>, carried from <month>.
 enum AiAdjustmentKind {
   AI_ADJUSTMENT_KIND_UNSPECIFIED = 0;
   AI_ADJUSTMENT_KIND_CREDIT = 1;
@@ -60,4 +60,6 @@ enum AiAdjustmentKind {
   AI_ADJUSTMENT_KIND_LATE_CORRECTION = 4;
   // by finalization: a CARRIED_OVER statement's total, above 0, or the unused part of a credit, below 0
   AI_ADJUSTMENT_KIND_CARRY_OVER = 5;
+  // money the owner paid in advance, recorded by an administrator; below 0 like a credit
+  AI_ADJUSTMENT_KIND_TOP_UP = 6;
 }
