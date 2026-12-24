@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 127,
+    "version": 128,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1431,6 +1431,23 @@
       "paused": "Wir haben es vorübergehend angehalten; es kann gerade nicht genutzt werden.",
       "needsServer": "Der Zustand von Smart Tooth ist nicht bekannt. Um ihn zu sehen oder zu ändern, müssen Sie mit dem Server verbunden sein.",
       "askOwner": "Smart Tooth ist für diese Praxis ausgeschaltet. Nur der Inhaber der Praxis kann es einschalten."
+    },
+    "photo": {
+      "attach": "Bild oder Audiodatei anhängen",
+      "pick": "Bild anhängen",
+      "item": "Bild {{number}}",
+      "remove": "Bild {{number}} entfernen",
+      "preparing": "Das Bild wird vorbereitet...",
+      "count": "Bilder: {{number}}",
+      "errors": {
+        "onlyPhotos": "„{{name}}“ wurde nicht angenommen. Es können nur Bilder im Format JPEG, PNG oder WebP gesendet werden.",
+        "onlyAudio": "„{{name}}“ wurde nicht angenommen. Es können nur Audiodateien im Format WebM, MP3 oder WAV gesendet werden.",
+        "photoOrAudio": "„{{name}}“ wurde nicht angenommen. Es können nur Bilder (JPEG, PNG, WebP) und Audiodateien (WebM, MP3, WAV) gesendet werden.",
+        "limit": "Eine Nachricht kann höchstens {{max}} Bilder haben.",
+        "tooMany": "Es sind zu viele Bilder. Entfernen Sie einige.",
+        "tooLarge": "Dieses Bild ist zu groß. Wählen Sie ein kleineres.",
+        "format": "Dieses Bild kann nicht gelesen werden. Wählen Sie ein anderes Bild (JPEG, PNG oder WebP)."
+      }
     },
     "voice": {
       "record": "Sprachnachricht aufnehmen",

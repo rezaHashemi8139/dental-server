@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 127,
+    "version": 128,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1431,6 +1431,23 @@
       "paused": "We have paused it for now, so it cannot be used.",
       "needsServer": "The state of Smart Tooth is not known. To see it or turn it on or off, you must be connected to the server.",
       "askOwner": "Smart Tooth is off for this clinic. Only the clinic's owner can turn it on."
+    },
+    "photo": {
+      "attach": "Attach a picture or an audio file",
+      "pick": "Attach a picture",
+      "item": "Picture {{number}}",
+      "remove": "Remove picture {{number}}",
+      "preparing": "Preparing the picture...",
+      "count": "Pictures: {{number}}",
+      "errors": {
+        "onlyPhotos": "\"{{name}}\" was not accepted. Only JPEG, PNG and WebP pictures can be sent.",
+        "onlyAudio": "\"{{name}}\" was not accepted. Only WebM, MP3 and WAV audio files can be sent.",
+        "photoOrAudio": "\"{{name}}\" was not accepted. Only JPEG, PNG and WebP pictures and WebM, MP3 and WAV audio files can be sent.",
+        "limit": "A message can have at most {{max}} pictures.",
+        "tooMany": "There are too many pictures. Remove some.",
+        "tooLarge": "This picture is too large. Choose a smaller one.",
+        "format": "This picture cannot be read. Choose another JPEG, PNG or WebP picture."
+      }
     },
     "voice": {
       "record": "Record a voice message",
