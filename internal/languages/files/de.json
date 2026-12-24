@@ -1403,7 +1403,7 @@
     "untitled": "Unterhaltung ohne Titel",
     "deleteConversation": "Unterhaltung löschen",
     "deleteDialog": {
-      "description": "Die Unterhaltung „{{title}}“ wird vom Computer der Praxis gelöscht und kann nicht wiederhergestellt werden. Termine, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten."
+      "description": "Die Unterhaltung „{{title}}“ wird vom Computer der Praxis gelöscht und kann nicht wiederhergestellt werden. Termine und Zahlungen, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten."
     },
     "placeholder": "Schreiben Sie Ihre Nachricht…",
     "send": "Senden",
@@ -1445,7 +1445,9 @@
       "check_time": "Uhrzeit wird geprüft...",
       "create_appointment": "Buchung wird vorbereitet...",
       "update_appointment": "Verschiebung wird vorbereitet...",
-      "cancel_appointment": "Absage wird vorbereitet..."
+      "cancel_appointment": "Absage wird vorbereitet...",
+      "record_payment": "Zahlung wird vorbereitet...",
+      "open_member_form": "Formular wird vorbereitet..."
     },
     "cards": {
       "patient": {
@@ -1515,6 +1517,30 @@
       "dateChoice": "Welcher Tag?",
       "timeChoice": "Welche Uhrzeit?"
     },
+    "payment": {
+      "title": "Diese Zahlung erfassen?",
+      "record": "Zahlung erfassen",
+      "recordAnyway": "Trotzdem erfassen",
+      "editInForm": "Im Formular ändern",
+      "openForm": "Formular öffnen",
+      "whichAmount": "Welcher Betrag?",
+      "equals": "Entspricht {{amount}}",
+      "repeated": "Derselbe Betrag wurde für diesen Patienten heute um {{time}} bereits erfasst (von {{name}}).",
+      "changed": "Das Konto dieses Patienten wurde inzwischen geändert. Prüfen Sie es erneut.",
+      "methodMissing": "Wählen Sie die Zahlungsart.",
+      "thisComputer": "Nur nach den Einträgen dieses Computers",
+      "formOnly": "Prüfen und erfassen Sie dies im Formular.",
+      "formOnlyPhoto": "Die Nachricht hatte einen Anhang. Prüfen und erfassen Sie den Betrag im Formular.",
+      "recorded": "Zahlung erfasst",
+      "refundRecorded": "Erstattung erfasst",
+      "notRecorded": "Zahlung nicht erfasst",
+      "undone": "Zahlung zurückgenommen",
+      "undoOver": "Die Zeit zum Rückgängigmachen ist abgelaufen. Korrigieren Sie sie in der Finanzakte des Patienten.",
+      "undoChanged": "Diese Zahlung wurde inzwischen geändert oder gelöscht und nicht zurückgenommen."
+    },
+    "memberForm": {
+      "ready": "Das Formular für neue Kollegen ist bereit. Geben Sie die nationale Identifikationsnummer ein, prüfen Sie alles und speichern Sie selbst."
+    },
     "reasons": {
       "noAutoPermission": "Automatisches Buchen ist für Ihre Rolle nicht aktiviert.",
       "attachment": "Die Nachricht hatte einen Anhang.",
@@ -1567,6 +1593,7 @@
       "ownerOnly": "Nur der Inhaber der Praxis kann Smart Tooth ein- oder ausschalten.",
       "cardExpired": "Abgelaufen",
       "beyondHorizon": "Termine können nur bis zu 90 Tage im Voraus gebucht werden.",
+      "patientGone": "Dieser Patient existiert nicht mehr.",
       "appointmentGone": "Dieser Termin existiert nicht mehr.",
       "changed": "Dieser Termin wurde inzwischen geändert.",
       "oneChangePerMessage": "Eine Änderung pro Nachricht. Senden Sie für die nächste Änderung eine neue Nachricht."
@@ -1586,7 +1613,10 @@
         "create_appointment": "Termin buchen",
         "update_appointment": "Termin verschieben",
         "cancel_appointment": "Termin absagen",
-        "undo": "Buchung rückgängig machen"
+        "undo": "Buchung rückgängig machen",
+        "record_payment": "Zahlung erfassen",
+        "undo_payment": "Zahlung zurücknehmen",
+        "open_member_form": "Formular für neue Kollegen öffnen"
       },
       "outcomes": {
         "shown": "angezeigt",
