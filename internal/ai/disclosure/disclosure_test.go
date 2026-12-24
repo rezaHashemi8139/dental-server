@@ -29,6 +29,25 @@ func TestApproval(t *testing.T) {
 	}
 }
 
+// A text covers voice only if its file says so: version 1 is about typed text alone (D-131).
+func TestVoice(t *testing.T) {
+	for file, want := range map[string]bool{
+		`{"version": 1, "approval": "D-1", "texts": {"fa": "Text"}}`:                false,
+		`{"version": 2, "approval": "D-1", "voice": true, "texts": {"fa": "Text"}}`: true,
+	} {
+		if d, _, err := parse([]byte(file)); err != nil || d.Voice != want {
+			t.Errorf("%s: %+v, %v", file, d, err)
+		}
+	}
+	data, err := files.ReadFile("v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _, err := parse(data); err != nil || d.Voice {
+		t.Errorf("version 1: %v, %v", d, err)
+	}
+}
+
 // The built-in files are the same bytes in every checkout (.gitattributes).
 func TestFilesHaveNoWindowsLineEnds(t *testing.T) {
 	entries, err := files.ReadDir(".")

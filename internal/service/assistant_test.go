@@ -35,7 +35,8 @@ type memoryTurns struct {
 	standing *aiStanding
 	models   []*aiModel
 	route    aiRoute
-	unlisted bool // the fixed model left the provider's catalogue
+	voice    []*aiModel // for transcription
+	unlisted bool       // the fixed model left the provider's catalogue
 	turns    []*storedTurn
 	calls    []*aiCall
 	results  []callResult
@@ -76,6 +77,9 @@ func (m *memoryTurns) start(ctx context.Context, next *newTurn, now time.Time) (
 	if reason := m.standing.refusal(pgtype.UUID{}); reason != "" {
 		return nil, false, refuse(reason)
 	}
+	if reason := m.standing.voiceRefusal(); next.hasAudio && reason != "" {
+		return nil, false, refuse(reason)
+	}
 	t := &storedTurn{id: randomUUID(), clientTurnID: next.clientTurnID, subscriptionID: m.standing.subscriptions[0],
 		installationID: next.session.InstallationID, userID: next.session.UserID, catalogVersion: next.catalogVersion,
 		status: turnOpen, requestMAC: next.requestMAC, holds: statesWorking, expiresAt: now.Add(m.standing.stateIdle), hardExpiresAt: now.Add(m.standing.stateMax)}
@@ -98,11 +102,15 @@ func (m *memoryTurns) answer(_ context.Context, turn *storedTurn, sealed []byte,
 	return true, nil
 }
 
-func (m *memoryTurns) reserve(_ context.Context, turn *storedTurn, req *provider.ChatRequest, _ pgtype.UUID, _ time.Time) (*aiCall, error) {
+func (m *memoryTurns) reserve(_ context.Context, turn *storedTurn, req *aiRequest, _ pgtype.UUID, _ time.Time) (*aiCall, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.standing.monthUsed, m.standing.dayUsed = m.month.FloatString(6), m.day.FloatString(6)
-	call, reason := planCall(m.standing, turn, m.models, m.route, !m.unlisted, req)
+	models, route := m.models, m.route
+	if req.audio != nil {
+		models, route = m.voice, aiRoute{}
+	}
+	call, reason := planCall(m.standing, turn, models, route, !m.unlisted, req)
 	if reason != "" {
 		return nil, refuse(reason)
 	}
@@ -179,7 +187,7 @@ func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) 
 		store: &memoryTurns{models: []*aiModel{model}, route: aiRoute{fixed: model.id}, month: new(big.Rat), day: new(big.Rat), standing: &aiStanding{
 			aiEnabled: true, ownerEnabled: true, clinicAllowed: true, clinicOptIn: true, ownerID: aiTestID(20),
 			limits: aiLimitsRow{DefaultMonthlyBudgetRials: &budget, DailyCostCapRials: &cap, UserTurnsPerMinute: 6, InstallationOpenTurns: 2,
-				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
+				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxAudio: 1, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
 				SpendAlarmMarginRials: &amount, BalanceFloorRials: &amount, UnexplainedSpendTripRials: &amount},
 			stateIdle: 30 * time.Minute, stateMax: time.Hour, conversationIdle: time.Hour, conversationMax: 12 * time.Hour,
 			subscriptions: []pgtype.UUID{aiTestID(30)}, maxClinics: 1, clinicRank: 1,
@@ -826,7 +834,7 @@ func TestStoreProblem(t *testing.T) {
 
 type brokenReserve struct{ *memoryTurns }
 
-func (brokenReserve) reserve(context.Context, *storedTurn, *provider.ChatRequest, pgtype.UUID, time.Time) (*aiCall, error) {
+func (brokenReserve) reserve(context.Context, *storedTurn, *aiRequest, pgtype.UUID, time.Time) (*aiCall, error) {
 	return nil, errors.New("database is down")
 }
 

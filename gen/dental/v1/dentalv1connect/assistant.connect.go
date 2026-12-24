@@ -105,7 +105,8 @@ type AssistantServiceClient interface {
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
 	// "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
 	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
-	// text is approved) or "ai_voice_not_enabled" (enabling voice, which is not built yet).
+	// text is approved) or "ai_voice_not_enabled" (enabling voice while the current text does not
+	// cover it: max_audio_files of GetAssistantAccess is 0 then).
 	SetClinicAiEnabled(context.Context, *v1.SetClinicAiEnabledRequest) (*v1.SetClinicAiEnabledResponse, error)
 }
 
@@ -262,7 +263,8 @@ type AssistantServiceHandler interface {
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
 	// "ai_clinic_not_enabled" (enabling a clinic that the server's operator has not allowed),
 	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
-	// text is approved) or "ai_voice_not_enabled" (enabling voice, which is not built yet).
+	// text is approved) or "ai_voice_not_enabled" (enabling voice while the current text does not
+	// cover it: max_audio_files of GetAssistantAccess is 0 then).
 	SetClinicAiEnabled(context.Context, *v1.SetClinicAiEnabledRequest) (*v1.SetClinicAiEnabledResponse, error)
 }
 

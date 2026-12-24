@@ -7,12 +7,15 @@ import (
 	"log/slog"
 	"math/big"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	dentalv1 "dental-server/gen/dental/v1"
+	"dental-server/internal/ai/media"
 	"dental-server/internal/ai/provider"
 	"dental-server/internal/secure"
 )
@@ -24,22 +27,47 @@ const saveTimeout = 10 * time.Second
 // It goes on when the desktop hangs up, so that a repeat of the request finds the reply.
 func (s *AssistantService) step(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (*dentalv1.AssistantTurn, error) {
 	ctx = context.WithoutCancel(ctx)
-	reply, reason, err := s.paidCall(ctx, turn, state, tools)
+	reply, reason, err := s.askModel(ctx, turn, state, tools)
 	if err == nil && reason == "" {
 		reason = takeReply(turn, state, tools, reply)
 	}
+	end := &turnEnd{status: turnAwaitingTools, toolCalls: len(state.Calls)}
+	if reason == "" && len(state.Calls) == 0 {
+		// Only the reply stays: the working content goes in the same transaction.
+		end.status, state = turnCompleted, &turnState{Text: state.Text}
+	}
+	return s.endStep(ctx, turn, state, end, reason, err)
+}
+
+// transcribe turns the recording of a turn into text and ends the turn: no chat model sees
+// the recording or the text. The user checks the text, and sends it as a turn of its own.
+func (s *AssistantService) transcribe(ctx context.Context, turn *storedTurn, recording *media.Recording) (*dentalv1.AssistantTurn, error) {
+	ctx = context.WithoutCancel(ctx)
+	req := provider.TranscriptionRequest{MimeType: recording.MimeType, Audio: recording.Data}
+	var reply provider.TranscriptionReply
+	reason, err := s.paidCall(ctx, turn, &aiRequest{audio: &req, length: recording.Length}, func(ctx context.Context, p provider.Provider) (callReply, error) {
+		transcriber, ok := p.(provider.Transcriber)
+		if !ok {
+			return callReply{}, provider.ErrNotConfigured
+		}
+		var err error
+		reply, err = transcriber.Transcribe(ctx, req)
+		return callReply{requestID: reply.RequestID, usage: reply.Usage, audioMilliseconds: reply.AudioMilliseconds}, err
+	})
+	text := []rune(strings.TrimSpace(reply.Text))
+	state := &turnState{Transcript: string(text[:min(len(text), maxTranscriptCharacters)])}
+	return s.endStep(ctx, turn, state, &turnEnd{status: turnCompleted}, reason, err)
+}
+
+// endStep stores the outcome of a step and returns the turn as it is then. The step failed if
+// there is a reason, or err, a problem of this server.
+func (s *AssistantService) endStep(ctx context.Context, turn *storedTurn, state *turnState, end *turnEnd, reason string, err error) (*dentalv1.AssistantTurn, error) {
 	if err != nil {
 		slog.Error("assistant turn failed", "turn", turn.id, "error", err)
 		reason = reasonAiUnavailable
 	}
-
-	end := &turnEnd{status: turnAwaitingTools, toolCalls: len(state.Calls)}
-	switch {
-	case reason != "":
+	if reason != "" {
 		end = &turnEnd{status: turnFailed, failureReason: reason}
-	case len(state.Calls) == 0:
-		// Only the reply stays: the working content goes in the same transaction.
-		end.status, state = turnCompleted, &turnState{Text: state.Text}
 	}
 	session := Session{InstallationID: turn.installationID, UserID: turn.userID}
 	if end.status != turnFailed {
@@ -61,30 +89,91 @@ func (s *AssistantService) step(ctx context.Context, turn *storedTurn, state *tu
 	return s.reply(turn, session)
 }
 
+// askModel asks the chat model for its next reply. reason and err are as in paidCall.
+func (s *AssistantService) askModel(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (reply provider.ChatReply, reason string, err error) {
+	req := chatRequestFor(state, tools)
+	reason, err = s.paidCall(ctx, turn, &aiRequest{chat: &req}, func(ctx context.Context, p provider.Provider) (callReply, error) {
+		chatter, ok := p.(provider.Chatter)
+		if !ok {
+			return callReply{}, provider.ErrNotConfigured
+		}
+		var err error
+		reply, err = chatter.Chat(ctx, req)
+		return callReply{requestID: reply.RequestID, usage: reply.Usage}, err
+	})
+	if err == nil && reason == "" && reply.Refused {
+		reason = reasonAiContentRejected
+	}
+	return reply, reason, err
+}
+
+// aiRequest is a paid request: a chat, or a recording of a known length.
+type aiRequest struct {
+	chat   *provider.ChatRequest
+	audio  *provider.TranscriptionRequest
+	length time.Duration
+}
+
+func (r *aiRequest) task() string {
+	switch {
+	case r.audio != nil:
+		return taskTranscription
+	case len(r.chat.Tools) > 0:
+		return taskAssistantTools
+	default:
+		return taskAssistantText
+	}
+}
+
+// operation is the one of ai_provider_calls.
+func (r *aiRequest) operation() string {
+	if r.audio != nil {
+		return "transcription"
+	}
+	return "chat"
+}
+
+// inputMilliseconds is the length of a recording, for ai_provider_calls. nil: no recording.
+func (r *aiRequest) inputMilliseconds() *int64 {
+	if r.audio == nil {
+		return nil
+	}
+	length := int64((r.length + time.Millisecond - 1) / time.Millisecond)
+	return &length
+}
+
+// callReply is what a reply says about its cost.
+type callReply struct {
+	requestID         string
+	usage             *provider.Usage
+	audioMilliseconds *int32
+}
+
 // paidCall is the only code that sends a paid request. It reserves the worst case first, in
 // one transaction with every check (turnStore.reserve), sends exactly one request, never
 // again, and records what came of it.
 //
-// reason is why the turn ends; err is a problem of this server.
-func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (reply provider.ChatReply, reason string, err error) {
-	req := chatRequestFor(state, tools)
+// send makes the request, with the model and the limits that reserve set. reason is why the turn
+// ends; err is a problem of this server.
+func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, req *aiRequest,
+	send func(context.Context, provider.Provider) (callReply, error)) (reason string, err error) {
 	id := randomUUID()
-	req.RequestID = id.String()
-	call, err := s.store.reserve(ctx, turn, &req, id, s.d.Now())
+	if req.audio != nil {
+		req.audio.RequestID = id.String()
+	} else {
+		req.chat.RequestID = id.String()
+	}
+	call, err := s.store.reserve(ctx, turn, req, id, s.d.Now())
 	if err != nil {
 		if refused, ok := errors.AsType[*connect.Error](err); ok {
-			return reply, refused.Message(), nil
+			return refused.Message(), nil
 		}
-		return reply, "", fmt.Errorf("reserve: %w", err)
+		return "", fmt.Errorf("reserve: %w", err)
 	}
 
-	adapter, ok := s.d.aiProvider(call.providerKey).(provider.Chatter)
 	sendCtx, cancel := context.WithTimeout(ctx, call.timeLimit)
 	started := time.Now()
-	callErr := error(provider.ErrNotConfigured)
-	if ok {
-		reply, callErr = adapter.Chat(sendCtx, req)
-	}
+	reply, callErr := send(sendCtx, s.d.aiProvider(call.providerKey))
 	cancel()
 
 	result := callResultOf(call, reply, callErr)
@@ -92,18 +181,16 @@ func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, state
 	saveCtx, cancelSave := context.WithTimeout(ctx, saveTimeout)
 	defer cancelSave()
 	if err := s.store.settle(saveCtx, call, result, s.d.Now()); err != nil {
-		return reply, "", fmt.Errorf("record of a call: %w", err)
+		return "", fmt.Errorf("record of a call: %w", err)
 	}
 	switch {
 	case errors.Is(callErr, provider.ErrDisabled):
-		return reply, reasonAiDisabled, nil
+		return reasonAiDisabled, nil
 	case callErr != nil:
 		slog.Warn("AI call failed", "call", call.id, "error", callErr)
-		return reply, reasonAiUnavailable, nil
-	case reply.Refused:
-		return reply, reasonAiContentRejected, nil
+		return reasonAiUnavailable, nil
 	}
-	return reply, "", nil
+	return "", nil
 }
 
 // randomUUID returns a new random UUID (version 4).
@@ -168,7 +255,10 @@ func takeReply(turn *storedTurn, state *turnState, tools *offer, reply provider.
 	return ""
 }
 
-const maxArgumentsBytes = 16 << 10
+const (
+	maxArgumentsBytes       = 16 << 10
+	maxTranscriptCharacters = 4000
+)
 
 // aiCall is a call that may be sent: its worst case is reserved and its row is written.
 type aiCall struct {
@@ -179,48 +269,80 @@ type aiCall struct {
 	timeLimit   time.Duration
 	maxInput    int
 	maxOutput   int
+	audio       bool
+	seconds     int64  // of the recording, a started one counts in full
 	routedBy    string // why this model: aiRouteReason
 	pricing     aiPricing
 	rate        *big.Rat // rials per USD, set by an administrator
 	// Worst case.
+	worstUSD                     *big.Rat
 	reservedCost, reservedCharge *big.Rat
 }
 
 // planCall decides whether the next call of a turn may be made, with which model, and what
 // it can cost at most. It returns the reason if not. models are those of the turn's task
 // that may be used now, the cheapest first; route and fixedListed are of the same task.
-func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route aiRoute, fixedListed bool, req *provider.ChatRequest) (*aiCall, string) {
+func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route aiRoute, fixedListed bool, req *aiRequest) (*aiCall, string) {
 	if reason := standing.refusal(turn.subscriptionID); reason != "" {
 		return nil, reason
 	}
 	limits := standing.limits
+	if req.audio != nil {
+		if reason := standing.voiceRefusal(); reason != "" {
+			return nil, reason
+		}
+	}
 	if int64(turn.providerCalls) >= limits.TurnMaxProviderCalls {
 		return nil, reasonAiTurnLimit
 	}
 	// One model per call. After a failed call no other is tried: AC-23 is not built.
 	model, warning := effectiveAiModel(route, models, fixedListed)
+	if req.audio != nil && model != nil {
+		// Only a model that takes this format, by the same rules.
+		models = slices.DeleteFunc(slices.Clone(models), func(m *aiModel) bool { return !slices.Contains(m.audioFormats, req.audio.MimeType) })
+		if model, warning = effectiveAiModel(route, models, fixedListed); model == nil {
+			return nil, reasonAiAudioFormatUnsupported
+		}
+	}
 	if model == nil {
 		return nil, reasonAiNoModel
 	}
-	req.Model, req.MaxTokens = model.Key, int(limits.CallMaxOutputTokens)
-	if model.MaxOutputTokens != nil && int(*model.MaxOutputTokens) < req.MaxTokens {
-		req.MaxTokens = int(*model.MaxOutputTokens)
-	}
-	// The last call of a turn must give an answer: more tool calls could not be answered.
-	if int64(turn.providerCalls)+1 >= limits.TurnMaxProviderCalls {
-		req.NoToolCalls = true
+	maxOutput := int(limits.CallMaxOutputTokens)
+	if model.MaxOutputTokens != nil && int(*model.MaxOutputTokens) < maxOutput {
+		maxOutput = int(*model.MaxOutputTokens)
 	}
 	call := &aiCall{
-		providerKey: model.providerKey, model: model, maxInput: req.MaxInputTokens(), maxOutput: req.MaxTokens,
+		providerKey: model.providerKey, model: model, maxOutput: maxOutput,
 		routedBy: aiRouteReason(route, warning), timeLimit: time.Duration(limits.TurnMaxSeconds) * time.Second, pricing: standing.pricing, rate: rat(standing.rate),
 	}
-	cost := new(big.Rat).Mul(chatCostUSD(model.Price, int64(call.maxInput), 0, int64(call.maxOutput)), call.rate)
-	charge, ok := call.pricing.worstCharge(cost, int64(call.maxInput), int64(call.maxOutput))
+	if req.audio != nil {
+		req.audio.Model = model.Key
+		call.audio, call.seconds = true, int64((req.length+time.Second-1)/time.Second)
+		call.worstUSD = audioCostUSD(model.Price, call.seconds)
+	} else {
+		req.chat.Model, req.chat.MaxTokens = model.Key, maxOutput
+		// The last call of a turn must give an answer: more tool calls could not be answered.
+		if int64(turn.providerCalls)+1 >= limits.TurnMaxProviderCalls {
+			req.chat.NoToolCalls = true
+		}
+		call.maxInput = req.chat.MaxInputTokens()
+		call.worstUSD = chatCostUSD(model.Price, int64(call.maxInput), 0, int64(maxOutput))
+	}
+	cost := new(big.Rat).Mul(call.worstUSD, call.rate)
+	charge, ok := call.worstCharge(cost)
 	if !ok || cost.Sign() <= 0 {
 		return nil, reasonAiDisabled
 	}
 	call.reservedCost, call.reservedCharge = roundUp(cost), roundUp(charge)
 	return call, ""
+}
+
+// worstCharge is the most the call can be charged if it costs at most cost.
+func (c *aiCall) worstCharge(cost *big.Rat) (charge *big.Rat, ok bool) {
+	if c.audio {
+		return c.pricing.charge(cost, aiUse{audioSeconds: c.seconds})
+	}
+	return c.pricing.worstCharge(cost, int64(c.maxInput), int64(c.maxOutput))
 }
 
 // callResult is how a call ended, as in ai_provider_calls.
@@ -230,6 +352,7 @@ type callResult struct {
 	httpStatus    int
 	requestID     string
 	usage         *provider.Usage
+	audioMillis   *int32 // as the provider counted them
 	latency       time.Duration
 	costUSD       *big.Rat
 	costRials     *big.Rat
@@ -237,10 +360,11 @@ type callResult struct {
 }
 
 // callResultOf estimates the cost from the usage. Where the provider may have done the work
-// but said nothing about it, the worst case counts.
-func callResultOf(call *aiCall, reply provider.ChatReply, callErr error) callResult {
-	r := callResult{status: "succeeded", httpStatus: 200, requestID: reply.RequestID, usage: reply.Usage, chargeRials: new(big.Rat)}
-	worst := chatCostUSD(call.model.Price, int64(call.maxInput), 0, int64(call.maxOutput))
+// but said nothing about it, the worst case counts. A recording costs its length, whatever the
+// provider says about tokens.
+func callResultOf(call *aiCall, reply callReply, callErr error) callResult {
+	r := callResult{status: "succeeded", httpStatus: 200, requestID: reply.requestID, usage: reply.usage, audioMillis: reply.audioMilliseconds, chargeRials: new(big.Rat)}
+	worst := call.worstUSD
 	switch failed, ok := errors.AsType[*provider.Error](callErr); {
 	case callErr == nil:
 	case !ok: // the kill switch is off, or there is no key: nothing was sent
@@ -257,15 +381,15 @@ func callResultOf(call *aiCall, reply provider.ChatReply, callErr error) callRes
 		}
 	}
 	r.costUSD = worst
-	if r.usage != nil {
+	if r.usage != nil && !call.audio {
 		r.costUSD = chatCostUSD(call.model.Price, int64(r.usage.Input), int64(r.usage.Cached), int64(r.usage.Output))
 	}
 	r.costRials = new(big.Rat).Mul(r.costUSD, call.rate)
 	if r.status == "succeeded" {
-		if u := r.usage; u != nil {
+		if u := r.usage; u != nil && !call.audio {
 			r.chargeRials, _ = call.pricing.charge(r.costRials, aiUse{input: int64(u.Input), cached: int64(u.Cached), output: int64(u.Output)})
 		} else {
-			r.chargeRials, _ = call.pricing.worstCharge(r.costRials, int64(call.maxInput), int64(call.maxOutput))
+			r.chargeRials, _ = call.worstCharge(r.costRials)
 		}
 	}
 	return r

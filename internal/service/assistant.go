@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -17,12 +18,13 @@ import (
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/gen/dental/v1/dentalv1connect"
 	"dental-server/internal/ai/catalog"
+	"dental-server/internal/ai/media"
 	"dental-server/internal/ai/provider"
 	"dental-server/internal/languages"
 	"dental-server/internal/secure"
 )
 
-// AssistantService runs the turns of the desktop app's AI assistant (text only so far).
+// AssistantService runs the turns of the desktop app's AI assistant (text and voice so far).
 //
 // This file: the calls and what they refuse. The paid call: assistant_call.go. When AI may
 // be used, and the owner's switch: assistant_access.go. The database: assistant_store.go.
@@ -47,42 +49,49 @@ func NewAssistantService(d *Deps, keys *secure.TurnKeys, all []languages.Languag
 }
 
 const (
-	reasonAiClinicNotEnabled     = "ai_clinic_not_enabled"
-	reasonAiNoSubscription       = "ai_no_subscription"
-	reasonAiClinicNotCovered     = "ai_clinic_not_covered"
-	reasonAiPaymentOverdue       = "ai_payment_overdue"
-	reasonAiBudgetReached        = "ai_budget_reached"
-	reasonAiDailyCapReached      = "ai_daily_cap_reached"
-	reasonAiRateLimited          = "ai_rate_limited"
-	reasonAiConversationMismatch = "ai_conversation_mismatch"
-	reasonAiConversationExpired  = "ai_conversation_expired"
-	reasonAiContextTooLarge      = "ai_context_too_large"
-	reasonAiTooManyAttachments   = "ai_too_many_attachments"
-	reasonAiUnknownTool          = "ai_unknown_tool"
-	reasonAiToolCatalogOutdated  = "ai_tool_catalog_outdated"
-	reasonAiTurnIDConflict       = "ai_turn_id_conflict"
-	reasonAiTurnNotFound         = "ai_turn_not_found"
-	reasonAiTurnExpired          = "ai_turn_expired"
-	reasonAiStepMismatch         = "ai_step_mismatch"
-	reasonAiToolResultsMismatch  = "ai_tool_results_mismatch"
-	reasonAiInvalidToolResult    = "ai_invalid_tool_result"
-	reasonAiDisclosureOutdated   = "ai_disclosure_outdated"
-	reasonAiVoiceNotEnabled      = "ai_voice_not_enabled"
-	reasonAiNoModel              = "ai_no_model"
-	reasonAiTurnLimit            = "ai_turn_limit"
-	reasonAiInvalidModelOutput   = "ai_invalid_model_output"
-	reasonAiContentRejected      = "ai_content_rejected"
-	maxContextCharacters         = 8000
-	maxStepCalls                 = 5
-	assistantWait                = 115 * time.Second // the desktop's own limit for one request
-	turnRepeatable               = 10 * time.Minute  // how long an ended turn answers a repeat
-	turnOpen, turnAwaitingTools  = "open", "awaiting_tools"
-	turnCompleted, turnFailed    = "completed", "failed"
-	turnCancelled, turnExpired   = "cancelled", "expired"
-	statesWorking, statesFinal   = "working", "final_reply"
-	statesFailed                 = "failed"
-	taskAssistantText            = "assistant_text"
-	taskAssistantTools           = "assistant_tools"
+	reasonAiClinicNotEnabled       = "ai_clinic_not_enabled"
+	reasonAiNoSubscription         = "ai_no_subscription"
+	reasonAiClinicNotCovered       = "ai_clinic_not_covered"
+	reasonAiPaymentOverdue         = "ai_payment_overdue"
+	reasonAiBudgetReached          = "ai_budget_reached"
+	reasonAiDailyCapReached        = "ai_daily_cap_reached"
+	reasonAiRateLimited            = "ai_rate_limited"
+	reasonAiConversationMismatch   = "ai_conversation_mismatch"
+	reasonAiConversationExpired    = "ai_conversation_expired"
+	reasonAiContextTooLarge        = "ai_context_too_large"
+	reasonAiTooManyAttachments     = "ai_too_many_attachments"
+	reasonAiAttachmentTooLarge     = "ai_attachment_too_large"
+	reasonAiUnsupportedMedia       = "ai_unsupported_media_type"
+	reasonAiAudioFormatUnsupported = "ai_audio_format_unsupported"
+	reasonAiUnknownTool            = "ai_unknown_tool"
+	reasonAiToolCatalogOutdated    = "ai_tool_catalog_outdated"
+	reasonAiTurnIDConflict         = "ai_turn_id_conflict"
+	reasonAiTurnNotFound           = "ai_turn_not_found"
+	reasonAiTurnExpired            = "ai_turn_expired"
+	reasonAiStepMismatch           = "ai_step_mismatch"
+	reasonAiToolResultsMismatch    = "ai_tool_results_mismatch"
+	reasonAiInvalidToolResult      = "ai_invalid_tool_result"
+	reasonAiDisclosureOutdated     = "ai_disclosure_outdated"
+	reasonAiVoiceNotEnabled        = "ai_voice_not_enabled"
+	reasonAiNoModel                = "ai_no_model"
+	reasonAiTurnLimit              = "ai_turn_limit"
+	reasonAiInvalidModelOutput     = "ai_invalid_model_output"
+	reasonAiContentRejected        = "ai_content_rejected"
+	maxContextCharacters           = 8000
+	maxStepCalls                   = 5
+	assistantWait                  = 115 * time.Second // the desktop's own limit for one request
+	turnRepeatable                 = 10 * time.Minute  // how long an ended turn answers a repeat
+	turnOpen, turnAwaitingTools    = "open", "awaiting_tools"
+	turnCompleted, turnFailed      = "completed", "failed"
+	turnCancelled, turnExpired     = "cancelled", "expired"
+	statesWorking, statesFinal     = "working", "final_reply"
+	statesFailed                   = "failed"
+	taskAssistantText              = "assistant_text"
+	taskAssistantTools             = "assistant_tools"
+	taskTranscription              = "transcription"
+	// The longest recording, and the most a file may have.
+	maxAudioLength = 3 * time.Minute
+	maxAudioBytes  = 10 << 20
 )
 
 // refuse is the error for a request that is refused before anything is charged.
@@ -90,6 +99,8 @@ func refuse(reason string) error {
 	switch reason {
 	case reasonAiBudgetReached, reasonAiDailyCapReached, reasonAiRateLimited:
 		return fail(connect.CodeResourceExhausted, reason)
+	case reasonAiTooManyAttachments:
+		return fail(connect.CodeInvalidArgument, reason)
 	default:
 		return fail(connect.CodeFailedPrecondition, reason)
 	}
@@ -108,6 +119,8 @@ type turnState struct {
 	// The latest reply: tool calls, or the final text.
 	Calls []provider.ToolCall `json:"calls,omitempty"`
 	Text  string              `json:"text,omitempty"`
+	// What was understood of a recording. The recording itself is never a part of the state.
+	Transcript string `json:"transcript,omitempty"`
 }
 
 // turnClient is the desktop's clock and calendar, for the model.
@@ -127,11 +140,19 @@ func (s *AssistantService) StartTurn(ctx context.Context, req *dentalv1.StartTur
 	if err != nil {
 		return nil, err
 	}
+	recording, err := readRecording(req.GetAttachments())
+	if err != nil {
+		return nil, err
+	}
 	content := requestFields(req)
 	state := newTurnState(req)
+	if recording != nil {
+		// Whatever came with a recording goes to no model and is not kept, not even sealed.
+		state = &turnState{}
+	}
 	next := &newTurn{
 		session: session, clientTurnID: optionalUUID(req.GetTurnId()), conversationID: optionalUUID(req.GetConversationId()),
-		roleID: req.GetRole().GetRoleId(), catalogVersion: req.GetToolCatalogVersion(), hasText: req.GetText() != "",
+		roleID: req.GetRole().GetRoleId(), catalogVersion: req.GetToolCatalogVersion(), hasText: req.GetText() != "" && recording == nil, hasAudio: recording != nil,
 		requestMAC: s.keys.RequestMAC(content...),
 		seal:       func(turnID []byte) ([]byte, error) { return s.seal(state, turnID, session) },
 	}
@@ -151,7 +172,12 @@ func (s *AssistantService) StartTurn(ctx context.Context, req *dentalv1.StartTur
 		reply, err := s.finished(ctx, session, turn)
 		return &dentalv1.StartTurnResponse{Turn: reply}, err
 	}
-	reply, err := s.step(ctx, turn, state, tools)
+	var reply *dentalv1.AssistantTurn
+	if recording != nil {
+		reply, err = s.transcribe(ctx, turn, recording)
+	} else {
+		reply, err = s.step(ctx, turn, state, tools)
+	}
 	return &dentalv1.StartTurnResponse{Turn: reply}, err
 }
 
@@ -161,10 +187,6 @@ func (s *AssistantService) checkStart(req *dentalv1.StartTurnRequest) (*offer, e
 	client := req.GetClientContext()
 	if _, err := time.Parse("2006-01-02T15:04", client.GetLocalDateTime()); err != nil || !s.languages[client.GetLanguage()] {
 		return nil, invalid(reasonInvalidArgument)
-	}
-	// Photos and voice are not built yet: GetAssistantAccess allows none.
-	if len(req.GetAttachments()) > 0 {
-		return nil, invalid(reasonAiTooManyAttachments)
 	}
 	characters := 0
 	for _, m := range req.GetContext() {
@@ -184,6 +206,29 @@ func (s *AssistantService) checkStart(req *dentalv1.StartTurnRequest) (*offer, e
 	return tools, nil
 }
 
+// readRecording checks the attachments of a turn and returns its recording, if it has one.
+func readRecording(attachments []*dentalv1.AssistantAttachment) (*media.Recording, error) {
+	invalid := func(reason string) (*media.Recording, error) { return nil, fail(connect.CodeInvalidArgument, reason) }
+	if len(attachments) == 0 {
+		return nil, nil
+	}
+	// Photos are not built yet: GetAssistantAccess allows none.
+	if len(attachments) > 1 || !strings.HasPrefix(attachments[0].GetMimeType(), "audio/") {
+		return invalid(reasonAiTooManyAttachments)
+	}
+	if len(attachments[0].GetData()) > maxAudioBytes {
+		return invalid(reasonAiAttachmentTooLarge)
+	}
+	recording, err := media.ReadAudio(attachments[0].GetData())
+	if err != nil || recording.MimeType != attachments[0].GetMimeType() {
+		return invalid(reasonAiUnsupportedMedia)
+	}
+	if recording.Length > maxAudioLength {
+		return invalid(reasonAiAttachmentTooLarge)
+	}
+	return &recording, nil
+}
+
 // requestFields are the fields that make two requests the same, in a fixed order. The role's
 // name is ignored everywhere, so it does not count here either.
 func requestFields(req *dentalv1.StartTurnRequest) [][]byte {
@@ -199,6 +244,10 @@ func requestFields(req *dentalv1.StartTurnRequest) [][]byte {
 	tools := slices.Sorted(slices.Values(req.GetAllowedTools()))
 	for _, name := range tools {
 		fields = append(fields, []byte(name))
+	}
+	for _, a := range req.GetAttachments() {
+		digest := sha256.Sum256(a.GetData())
+		fields = append(fields, []byte(a.GetMimeType()), digest[:])
 	}
 	return fields
 }
@@ -422,7 +471,7 @@ func (s *AssistantService) reply(turn *storedTurn, session Session) (*dentalv1.A
 	if err != nil {
 		return nil, refuse(reasonAiTurnExpired)
 	}
-	res.AssistantMessage = state.Text
+	res.AssistantMessage, res.Transcript = state.Text, state.Transcript
 	for _, call := range state.Calls {
 		res.ToolCalls = append(res.ToolCalls, &dentalv1.AssistantToolCall{CallId: call.ID, Name: call.Name, ArgumentsJson: call.Arguments})
 	}

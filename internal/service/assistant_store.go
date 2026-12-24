@@ -10,8 +10,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-
-	"dental-server/internal/ai/provider"
 )
 
 // turnStore keeps the turns. Its methods return errors made by fail for what the desktop may
@@ -25,7 +23,7 @@ type turnStore interface {
 	answer(ctx context.Context, turn *storedTurn, sealed []byte, now time.Time) (bool, error)
 	// reserve checks everything a paid call needs, reserves its worst case and writes its
 	// row, all in one transaction. It fills in the model and the limits of req.
-	reserve(ctx context.Context, turn *storedTurn, req *provider.ChatRequest, requestID pgtype.UUID, now time.Time) (*aiCall, error)
+	reserve(ctx context.Context, turn *storedTurn, req *aiRequest, requestID pgtype.UUID, now time.Time) (*aiCall, error)
 	// settle records how the call ended.
 	settle(ctx context.Context, call *aiCall, result callResult, now time.Time) error
 	// finish stores the outcome of a step in the turn. false: the turn was cancelled in between.
@@ -42,6 +40,7 @@ type newTurn struct {
 	roleID         string
 	catalogVersion uint32
 	hasText        bool
+	hasAudio       bool
 	requestMAC     []byte
 	seal           func(turnID []byte) ([]byte, error)
 }
@@ -148,6 +147,11 @@ func (s *dbTurnStore) start(ctx context.Context, next *newTurn, now time.Time) (
 		if reason := standing.refusal(pgtype.UUID{}); reason != "" {
 			return refuse(reason)
 		}
+		if next.hasAudio {
+			if reason := standing.voiceRefusal(); reason != "" {
+				return refuse(reason)
+			}
+		}
 		if err := bindConversation(ctx, tx, next, standing, now); err != nil {
 			return err
 		}
@@ -209,14 +213,14 @@ func insertTurn(ctx context.Context, tx pgx.Tx, next *newTurn, standing *aiStand
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO ai_turns (client_turn_id, conversation_id, owner_user_id, subscription_id, clinic_id, installation_id, user_id,
 			owner_name, clinic_name, installation_name, user_name, client_role_id, user_is_owner, user_is_clinic_admin, user_is_doctor,
-			request_hmac, tool_catalog_version, has_text, created_at, updated_at)
+			request_hmac, tool_catalog_version, has_text, audio_count, created_at, updated_at)
 		SELECT $1::uuid, $2::uuid, o.id, $4::uuid, c.id, i.id, u.id, left(o.full_name, 255), left(c.name, 255), left(i.hostname, 255), left(u.full_name, 255),
-			$8::text, $9::boolean, $10::boolean, u.is_doctor, $11::bytea, $12::bigint, $13::boolean, $14::timestamptz, $14::timestamptz
+			$8::text, $9::boolean, $10::boolean, u.is_doctor, $11::bytea, $12::bigint, $13::boolean, $15::boolean::integer, $14::timestamptz, $14::timestamptz
 		FROM users o, clinics c, installations i, users u
 		WHERE o.id = $3 AND c.id = $5 AND i.id = $6 AND u.id = $7
 		RETURNING id`,
 		next.clientTurnID, next.conversationID, t.ownerID, t.subscriptionID, t.clinicID, t.installationID, t.userID,
-		next.roleID, session.IsOwner, session.IsAdmin, next.requestMAC, int64(next.catalogVersion), next.hasText, now).Scan(&t.id); err != nil {
+		next.roleID, session.IsOwner, session.IsAdmin, next.requestMAC, int64(next.catalogVersion), next.hasText, now, next.hasAudio).Scan(&t.id); err != nil {
 		return nil, err
 	}
 	var err error
@@ -268,11 +272,8 @@ type aiRouting struct {
 	EstimatedCostUSD string `json:"estimated_cost_usd"`
 }
 
-func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provider.ChatRequest, requestID pgtype.UUID, now time.Time) (*aiCall, error) {
-	taskName, task := taskAssistantTools, aiTask(taskAssistantTools)
-	if len(req.Tools) == 0 {
-		taskName, task = taskAssistantText, aiTask(taskAssistantText)
-	}
+func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *aiRequest, requestID pgtype.UUID, now time.Time) (*aiCall, error) {
+	taskName, task := req.task(), aiTask(req.task())
 	var call *aiCall
 	err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
 		standing, err := loadAiStanding(ctx, s.d, tx, turn.clinicID, now)
@@ -343,13 +344,13 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *provid
 		return tx.QueryRow(ctx, `
 			INSERT INTO ai_provider_calls (turn_id, attempt_no, owner_user_id, subscription_id, clinic_id, installation_id, user_id,
 				provider_key, model_id, task_type, operation, routing, client_request_id, max_output_tokens,
-				model_price_id, admin_rate_id, pricing_version_id, reserved_cost_rials, reserved_charge_rials, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'chat', $11, $12, $13,
-				(SELECT id FROM ai_model_prices WHERE model_id = $9 AND valid_from = $14), $15, $16, $17::numeric, $18::numeric, $19)
+				model_price_id, admin_rate_id, pricing_version_id, reserved_cost_rials, reserved_charge_rials, created_at, input_audio_ms)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $20, $11, $12, $13,
+				(SELECT id FROM ai_model_prices WHERE model_id = $9 AND valid_from = $14), $15, $16, $17::numeric, $18::numeric, $19, $21)
 			RETURNING id`,
 			turn.id, turn.providerCalls+1, turn.ownerID, turn.subscriptionID, turn.clinicID, turn.installationID, turn.userID,
 			call.providerKey, call.model.id, taskName, routing, requestID, call.maxOutput,
-			call.model.pricedAt, standing.rateID, standing.pricingID, cost, charge, now).Scan(&call.id)
+			call.model.pricedAt, standing.rateID, standing.pricingID, cost, charge, now, req.operation(), req.inputMilliseconds()).Scan(&call.id)
 	})
 	if err != nil {
 		return nil, err
@@ -378,10 +379,10 @@ func (s *dbTurnStore) settle(ctx context.Context, call *aiCall, r callResult, no
 			UPDATE ai_provider_calls SET status = $2, error_category = nullif($3, ''), http_status = nullif($4::integer, 0), provider_request_id = nullif($5, ''),
 				input_tokens = $6, cached_input_tokens = $7, output_tokens = $8, reasoning_tokens = $9, total_tokens = $10, latency_ms = $11,
 				est_cost_usd = $12::numeric, est_cost_rials = $13::numeric, cost_status = $14, cost_rials = $13::numeric, charge_rials = $15::numeric,
-				rials_per_usd = $16::numeric, rate_source = 'admin', completed_at = $17
+				rials_per_usd = $16::numeric, rate_source = 'admin', completed_at = $17, audio_ms = $18
 			WHERE id = $1 AND status = 'in_flight'`,
 			call.id, r.status, r.errorCategory, r.httpStatus, r.requestID, input, cached, output, reasoning, total, r.latency.Milliseconds(),
-			r.costUSD.FloatString(12), r.costRials.FloatString(6), costStatus, r.chargeRials.FloatString(6), call.rate.FloatString(6), now)
+			r.costUSD.FloatString(12), r.costRials.FloatString(6), costStatus, r.chargeRials.FloatString(6), call.rate.FloatString(6), now, r.audioMillis)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

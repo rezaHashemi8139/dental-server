@@ -36,6 +36,11 @@ func chatCostUSD(p provider.Price, input, cached, output int64) *big.Rat {
 	return sum.Quo(sum, million)
 }
 
+// audioCostUSD is what the transcription of a recording costs at a price.
+func audioCostUSD(p provider.Price, seconds int64) *big.Rat {
+	return new(big.Rat).Mul(big.NewRat(seconds, 60), rat(p.AudioPerMinute))
+}
+
 // roundUp rounds an amount of 0 or more up to 6 decimals, so that a reservation is never too small.
 func roundUp(value *big.Rat) *big.Rat {
 	scaled := new(big.Rat).Mul(value, million)
