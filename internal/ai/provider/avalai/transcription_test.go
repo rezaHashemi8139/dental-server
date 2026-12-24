@@ -1,10 +1,13 @@
 package avalai
 
 import (
+	"bytes"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"reflect"
+	"strings"
 	"testing"
 
 	"dental-server/internal/ai/provider"
@@ -27,7 +30,7 @@ func TestTranscribe(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			want := map[string][]string{"model": {test.model}}
+			want := map[string][]string{"model": {test.model}, "response_format": {"json"}}
 			if test.languageField != "" {
 				want[test.languageField] = []string{"fa"}
 			}
@@ -85,6 +88,26 @@ func TestTranscriptionErrors(t *testing.T) {
 	wantError(t, err, provider.BadRequest, 400, marker)
 	if reply.RequestID != "req-2" || calls.Load() != 1 {
 		t.Errorf("%+v after %d calls", reply, calls.Load())
+	}
+
+	// The log has AvalAI's reason in the documented form, shortened, and nothing of an answer in another form.
+	var log bytes.Buffer
+	before := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(before)
+	reason := `{"error":{"message":"Unsupported file` + strings.Repeat("x", 1000) + `","type":"invalid_request_error","param":"file","code":null}}`
+	for answer, want := range map[string]bool{marker: false, reason: true} {
+		log.Reset()
+		refusing, _ := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, answer)
+		})
+		_, err = newTestClient(refusing.URL, on).Transcribe(t.Context(), req)
+		wantError(t, err, provider.BadRequest, 400, marker)
+		text := log.String()
+		if strings.Contains(text, "Unsupported file") != want || strings.Contains(text, "param=file") != want || strings.Contains(text, marker) || len(text) > 700 {
+			t.Errorf("log = %s", text)
+		}
 	}
 
 	// Nothing is sent for another format.

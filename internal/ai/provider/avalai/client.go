@@ -35,7 +35,7 @@ type endpoint struct {
 // project, wallet or account management.
 var endpoints = []endpoint{
 	{method: "POST", path: "/v1/chat/completions", timeout: 60 * time.Second, maxAnswer: 2 << 20},
-	{method: "POST", path: "/v1/audio/transcriptions", timeout: 60 * time.Second, maxAnswer: 2 << 20},
+	{method: "POST", path: transcriptionsPath, timeout: 60 * time.Second, maxAnswer: 2 << 20},
 	{method: "POST", path: "/v1/decisions", timeout: 15 * time.Second, maxAnswer: 1 << 20},
 	{method: "GET", path: "/v1/models", timeout: 30 * time.Second, maxAnswer: 8 << 20},
 	{method: "POST", path: "/user/v1/transactions/lookup", timeout: 20 * time.Second, maxAnswer: 8 << 20},
@@ -98,7 +98,8 @@ type answer struct {
 }
 
 // do sends one request. Its errors are errNotAllowed, provider.ErrNotConfigured,
-// provider.ErrDisabled or a *provider.Error; none contains the request or the answer.
+// provider.ErrDisabled or a *provider.Error; none contains the request or the answer. Why a recording was
+// refused goes to the log (logRefusal).
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, contentType string, body []byte) (*answer, error) {
 	i := slices.IndexFunc(endpoints, func(e endpoint) bool { return e.method == method && e.path == path })
 	if i < 0 {
@@ -139,6 +140,9 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode > 299 {
+		if e.path == transcriptionsPath {
+			logRefusal(res)
+		}
 		return &answer{header: res.Header}, &provider.Error{Category: categoryOf(res.StatusCode), Status: res.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, e.maxAnswer+1))

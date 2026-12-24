@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"math"
 	"mime/multipart"
 	"net/http"
@@ -13,6 +15,8 @@ import (
 )
 
 var _ provider.Transcriber = (*Client)(nil)
+
+const transcriptionsPath = "/v1/audio/transcriptions"
 
 // fileNames are fixed: a user's own file name could be a patient's.
 var fileNames = map[string]string{"audio/webm": "audio.webm", "audio/mpeg": "audio.mp3", "audio/wav": "audio.wav"}
@@ -39,7 +43,7 @@ func (c *Client) Transcribe(ctx context.Context, req provider.TranscriptionReque
 	if !ok {
 		return provider.TranscriptionReply{}, &provider.Error{Category: provider.BadRequest, Stage: "encode"}
 	}
-	res, err := c.do(ctx, "POST", "/v1/audio/transcriptions", nil, contentType, body)
+	res, err := c.do(ctx, "POST", transcriptionsPath, nil, contentType, body)
 	reply := provider.TranscriptionReply{}
 	if err == nil {
 		reply, ok = parseTranscription(res.body)
@@ -71,6 +75,9 @@ func transcriptionBody(req provider.TranscriptionRequest) (body []byte, contentT
 	if err == nil {
 		err = form.WriteField("model", req.Model)
 	}
+	if err == nil {
+		err = form.WriteField("response_format", "json")
+	}
 	if field := languageFields[req.Model]; err == nil && field != "" && req.Language != "" {
 		err = form.WriteField(field, req.Language)
 	}
@@ -78,6 +85,39 @@ func transcriptionBody(req provider.TranscriptionRequest) (body []byte, contentT
 		err = form.Close()
 	}
 	return b.Bytes(), form.FormDataContentType(), err == nil
+}
+
+// Longest part of AvalAI's error that is logged, in characters.
+const maxLoggedReason = 300
+
+// logRefusal logs AvalAI's own reason for refusing a recording. The request has no text but the
+// name of the model and fixed fields, so the reason cannot repeat anything of a clinic. An answer
+// in another form than AvalAI's documented one is not logged.
+func logRefusal(res *http.Response) {
+	var in struct {
+		Error struct {
+			Message, Type string
+			Param, Code   any
+		}
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+	if err == nil {
+		err = json.Unmarshal(data, &in)
+	}
+	if err != nil {
+		slog.Warn("AvalAI refused a recording without a readable reason", "status", res.StatusCode, "request", requestIDOf(res.Header))
+		return
+	}
+	short := func(value any) string {
+		text, ok := value.(string)
+		if !ok {
+			return ""
+		}
+		runes := []rune(text)
+		return string(runes[:min(len(runes), maxLoggedReason)])
+	}
+	slog.Warn("AvalAI refused a recording", "status", res.StatusCode, "type", short(in.Error.Type), "code", short(in.Error.Code),
+		"param", short(in.Error.Param), "message", short(in.Error.Message), "request", requestIDOf(res.Header))
 }
 
 // parseTranscription reads an answer. ok is false when it has no text at all; an empty text is
