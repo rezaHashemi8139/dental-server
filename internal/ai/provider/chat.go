@@ -34,6 +34,14 @@ type Message struct {
 	ToolCalls []ToolCall `json:"tool_calls,omitempty"` // assistant only
 	// The call that a tool message answers.
 	ToolCallID string `json:"tool_call_id,omitempty"`
+	// The photos that belong to the text; user only.
+	Images []Image `json:"images,omitempty"`
+}
+
+// Image is a photo in one of the formats of internal/ai/media.
+type Image struct {
+	MimeType string `json:"mime_type"`
+	Data     []byte `json:"data"`
 }
 
 // Tool describes a tool to the model.
@@ -70,10 +78,23 @@ type Usage struct {
 // inputMargin covers what a provider adds around the messages and tools.
 const inputMargin = 1000
 
+// maxImageTokens is more than a photo of internal/ai/media counts for in any model known on
+// 2026-12-24: gpt-4o-mini comes nearest, with 48,169 tokens for a photo of 8 tiles.
+const maxImageTokens = 50_000
+
+// Images counts the photos of the request.
+func (r ChatRequest) Images() int {
+	n := 0
+	for _, m := range r.Messages {
+		n += len(m.Images)
+	}
+	return n
+}
+
 // MaxInputTokens is more than the request can use in input tokens: a token stands for at
 // least one byte of text.
 func (r ChatRequest) MaxInputTokens() int {
-	size := inputMargin
+	size := inputMargin + maxImageTokens*r.Images()
 	for _, m := range r.Messages {
 		size += len(m.Content) + 20
 		for _, c := range m.ToolCalls {

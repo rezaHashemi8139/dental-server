@@ -56,6 +56,22 @@ func TestChat(t *testing.T) {
 	}
 }
 
+// A photo goes as its bytes, after the text it belongs to; other messages stay plain text.
+func TestChatWithPhotos(t *testing.T) {
+	body := chatBody(provider.ChatRequest{Model: "m", MaxTokens: 1, Messages: []provider.Message{
+		{Role: "system", Content: "s"},
+		{Role: "user", Content: "u", Images: []provider.Image{{MimeType: "image/jpeg", Data: []byte("one")}, {MimeType: "image/webp", Data: []byte{0xFB, 0xFF}}}},
+		{Role: "user", Images: []provider.Image{{MimeType: "image/png", Data: []byte("x")}}}}})
+	got, err := json.Marshal(body.Messages)
+	const want = `[{"role":"system","content":"s"},` +
+		`{"role":"user","content":[{"type":"text","text":"u"},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,b25l"}},` +
+		`{"type":"image_url","image_url":{"url":"data:image/webp;base64,+/8="}}]},` +
+		`{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,eA=="}}]}]`
+	if err != nil || string(got) != want {
+		t.Errorf("%s, %v", got, err)
+	}
+}
+
 // Every request carries the output limit, under the one name its model knows.
 func TestChatOutputLimit(t *testing.T) {
 	for model, name := range map[string]string{"gpt-6-luna": "max_completion_tokens", "o4-mini": "max_completion_tokens",

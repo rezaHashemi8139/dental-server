@@ -2,6 +2,7 @@ package avalai
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"regexp"
 
@@ -29,10 +30,41 @@ type chatCall struct {
 }
 
 type chatMessage struct {
-	Role       string     `json:"role"`
-	Content    *string    `json:"content"`
+	Role string `json:"role"`
+	// The text, or a []chatPart when there are photos, or nil.
+	Content    any        `json:"content"`
 	ToolCalls  []chatCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+type chatPart struct {
+	Type     string        `json:"type"`
+	Text     string        `json:"text,omitempty"`
+	ImageURL *chatImageURL `json:"image_url,omitempty"`
+}
+
+type chatImageURL struct {
+	URL string `json:"url"`
+}
+
+// chatContent is the content of a message. A photo goes as a data URL made here of its own bytes:
+// no address from outside is ever sent, since AvalAI would fetch it.
+func chatContent(m provider.Message) any {
+	if len(m.Images) == 0 {
+		if len(m.ToolCalls) > 0 && m.Content == "" {
+			return nil
+		}
+		return m.Content
+	}
+	var parts []chatPart
+	if m.Content != "" {
+		parts = append(parts, chatPart{Type: "text", Text: m.Content})
+	}
+	for _, image := range m.Images {
+		parts = append(parts, chatPart{Type: "image_url", ImageURL: &chatImageURL{
+			URL: "data:" + image.MimeType + ";base64," + base64.StdEncoding.EncodeToString(image.Data)}})
+	}
+	return parts
 }
 
 type chatRequest struct {
@@ -52,8 +84,11 @@ type chatRequest struct {
 // chatAnswer is what is read of the answer; the rest is ignored.
 type chatAnswer struct {
 	Choices []struct {
-		Message      chatMessage `json:"message"`
-		FinishReason string      `json:"finish_reason"`
+		Message struct {
+			Content   *string    `json:"content"`
+			ToolCalls []chatCall `json:"tool_calls"`
+		} `json:"message"`
+		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
 	Usage *struct {
 		PromptTokens     int32 `json:"prompt_tokens"`
@@ -109,10 +144,7 @@ func chatBody(req provider.ChatRequest) chatRequest {
 		body.ReasoningEffort = "none"
 	}
 	for _, m := range req.Messages {
-		message := chatMessage{Role: m.Role, Content: &m.Content, ToolCallID: m.ToolCallID}
-		if len(m.ToolCalls) > 0 && m.Content == "" {
-			message.Content = nil
-		}
+		message := chatMessage{Role: m.Role, Content: chatContent(m), ToolCallID: m.ToolCallID}
 		for _, call := range m.ToolCalls {
 			message.ToolCalls = append(message.ToolCalls, chatCall{ID: call.ID, Type: "function",
 				Function: chatFunction{Name: call.Name, Arguments: &call.Arguments}})
