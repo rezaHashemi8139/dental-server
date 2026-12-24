@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 125,
+    "version": 126,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1431,6 +1431,39 @@
       "paused": "Wir haben es vorübergehend angehalten; es kann gerade nicht genutzt werden.",
       "needsServer": "Der Zustand von Smart Tooth ist nicht bekannt. Um ihn zu sehen oder zu ändern, müssen Sie mit dem Server verbunden sein.",
       "askOwner": "Smart Tooth ist für diese Praxis ausgeschaltet. Nur der Inhaber der Praxis kann es einschalten."
+    },
+    "voice": {
+      "record": "Sprachnachricht aufnehmen",
+      "pick": "Audiodatei auswählen",
+      "starting": "Mikrofon wird vorbereitet...",
+      "recording": "Aufnahme läuft",
+      "time": "{{time}} von {{limit}}",
+      "finish": "Aufnahme beenden",
+      "discard": "Verwerfen",
+      "listen": "Anhören",
+      "transcribe": "In Text umwandeln",
+      "transcribing": "Wird in Text umgewandelt...",
+      "recordingHint": "Die Aufnahme endet nach 2 Minuten von selbst (höchstens 5 MB). Vor dem Senden können Sie sie anhören.",
+      "readyHint": "Zuerst wird sie nur aufgeschrieben. Sie sehen den Text, korrigieren ihn und senden ihn selbst.",
+      "check": "Dieser Text stammt aus einer Aufnahme. Prüfen Sie Namen und Zahlen und senden Sie ihn dann.",
+      "shorten": "Dieser Text stammt aus einer Aufnahme und hat mehr als 2.000 Zeichen. Kürzen Sie ihn, um ihn zu senden.",
+      "access": {
+        "on": "Sprachnachrichten sind eingeschaltet",
+        "off": "Sprachnachrichten sind ausgeschaltet",
+        "hint": "Sprache wird getrennt ein- und ausgeschaltet. Der Text oben sagt, wohin Aufnahmen gesendet werden.",
+        "turnOn": "Sprachnachrichten einschalten",
+        "turnOff": "Sprachnachrichten ausschalten"
+      },
+      "errors": {
+        "format": "Diese Datei kann nicht verwendet werden. Wählen Sie eine WebM-, MP3- oder WAV-Datei (Mono, 16 Bit, 16 kHz).",
+        "tooLarge": "Die Audiodatei ist größer als 5 MB. Wählen Sie eine kürzere.",
+        "empty": "Es wurde kein Ton aufgenommen. Versuchen Sie es erneut.",
+        "nothingHeard": "In dieser Aufnahme war nichts zu verstehen. Hören Sie sie an oder nehmen Sie erneut auf.",
+        "stopped": "Angehalten.",
+        "notAllowed": "Die App darf das Mikrofon nicht verwenden. Erlauben Sie den Mikrofonzugriff für Apps in den Datenschutzeinstellungen von Windows.",
+        "noMicrophone": "Es wurde kein Mikrofon gefunden. Schließen Sie eines an und versuchen Sie es erneut.",
+        "microphone": "Das Mikrofon funktioniert nicht. Vielleicht wird es von einem anderen Programm verwendet."
+      }
     },
     "status": {
       "stopped": "Gestoppt. Bereits Erledigtes bleibt bestehen."

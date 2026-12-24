@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 125,
+    "version": 126,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1431,6 +1431,39 @@
       "paused": "We have paused it for now, so it cannot be used.",
       "needsServer": "The state of Smart Tooth is not known. To see it or turn it on or off, you must be connected to the server.",
       "askOwner": "Smart Tooth is off for this clinic. Only the clinic's owner can turn it on."
+    },
+    "voice": {
+      "record": "Record a voice message",
+      "pick": "Choose an audio file",
+      "starting": "Getting the microphone ready...",
+      "recording": "Recording",
+      "time": "{{time}} of {{limit}}",
+      "finish": "Finish recording",
+      "discard": "Discard",
+      "listen": "Listen",
+      "transcribe": "Turn into text",
+      "transcribing": "Turning it into text...",
+      "recordingHint": "The recording ends by itself after 2 minutes (5 MB at most). You can listen to it before you send it.",
+      "readyHint": "At first it is only written down. You see the text, correct it and send it yourself.",
+      "check": "This text was written from a recording. Check the names and numbers, then send it.",
+      "shorten": "This text was written from a recording and has more than 2,000 characters. Shorten it to send it.",
+      "access": {
+        "on": "Voice messages are on",
+        "off": "Voice messages are off",
+        "hint": "Voice is switched on and off separately. The text above says where recordings are sent.",
+        "turnOn": "Turn voice messages on",
+        "turnOff": "Turn voice messages off"
+      },
+      "errors": {
+        "format": "This file cannot be used. Choose a WebM, MP3 or WAV file (mono, 16-bit, 16 kHz).",
+        "tooLarge": "The audio file is larger than 5 MB. Choose a shorter one.",
+        "empty": "No sound was recorded. Try again.",
+        "nothingHeard": "No words were heard in this recording. Listen to it or record again.",
+        "stopped": "Stopped.",
+        "notAllowed": "The app may not use the microphone. Turn on microphone access for apps in the privacy settings of Windows.",
+        "noMicrophone": "No microphone was found. Connect one and try again.",
+        "microphone": "The microphone does not work. Another program may be using it."
+      }
     },
     "status": {
       "stopped": "Stopped. Anything already done stays done."
