@@ -1,4 +1,4 @@
-// Package media reads just enough of a recording to know what it is and how long it plays,
+// Package media reads just enough of a photo or a recording to know what it is, how large or how long,
 // without decoding it. The length decides what a transcription may cost, so whatever cannot
 // be measured for certain is refused.
 package media
