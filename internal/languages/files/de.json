@@ -1403,7 +1403,7 @@
     "untitled": "Unterhaltung ohne Titel",
     "deleteConversation": "Unterhaltung löschen",
     "deleteDialog": {
-      "description": "„{{title}}“ wird von diesem Computer gelöscht und kann nicht wiederhergestellt werden. Termine, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten."
+      "description": "Die Unterhaltung „{{title}}“ wird vom Computer der Praxis gelöscht und kann nicht wiederhergestellt werden. Termine, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten."
     },
     "placeholder": "Schreiben Sie Ihre Nachricht…",
     "send": "Senden",

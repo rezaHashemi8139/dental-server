@@ -1403,7 +1403,7 @@
     "untitled": "Untitled conversation",
     "deleteConversation": "Delete conversation",
     "deleteDialog": {
-      "description": "“{{title}}” is deleted from this computer and cannot be brought back. Appointments made from this conversation stay. Backups made earlier may still contain it."
+      "description": "The conversation “{{title}}” is deleted from the clinic's computer and cannot be brought back. Appointments made from this conversation stay. Backups made earlier may still contain it."
     },
     "placeholder": "Write your message…",
     "send": "Send",
