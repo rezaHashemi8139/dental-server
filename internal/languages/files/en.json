@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 130,
+    "version": 131,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1483,13 +1483,6 @@
       "readyHint": "At first it is only written down. You see the text, correct it and send it yourself.",
       "check": "This text was written from a recording. Check the names and numbers, then send it.",
       "shorten": "This text was written from a recording and has more than 2,000 characters. Shorten it to send it.",
-      "access": {
-        "on": "Voice messages are on",
-        "off": "Voice messages are off",
-        "hint": "Voice is switched on and off separately. The text above says where recordings are sent.",
-        "turnOn": "Turn voice messages on",
-        "turnOff": "Turn voice messages off"
-      },
       "errors": {
         "format": "This file cannot be used. Choose a WebM, MP3 or WAV file (mono, 16-bit, 16 kHz).",
         "tooLarge": "The audio file is larger than 6 MB. Choose a shorter one.",
