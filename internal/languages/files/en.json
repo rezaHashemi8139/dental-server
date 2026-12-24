@@ -1783,14 +1783,14 @@
       "microphone": "Record a voice message",
       "notFoundOnComputer": "Register the new patient on the computer.",
       "cardNote": "Writing “yes” in a message does not book the appointment; only the button on this card does.",
-      "unknownCard": "See this card on the computer.",
       "patient": "Patient",
       "time": "Time",
       "doctor": "Doctor",
       "examplesLabel": "To start, tap one or write your own:",
       "example1": "Book Reza Ahmadi for tomorrow at 10 am",
       "example2": "Show me Dr. Mohammadi's appointments today",
-      "example3": "When is Ms. Rahimi's appointment?"
+      "example3": "When is Ms. Rahimi's appointment?",
+      "audioFile": "Audio file"
     },
     "calendar": {
       "month1": "Farvardin",
@@ -1812,6 +1812,19 @@
       "weekday5": "Friday",
       "weekday6": "Saturday",
       "weekday7": "Sunday"
+    },
+    "audio": {
+      "preparing": "Preparing the audio file...",
+      "tooLong": "This file is longer than 3 minutes. Choose a shorter one.",
+      "tooLarge": "This file is larger than 10 MB. Choose a smaller one.",
+      "unreadable": "This audio file could not be opened. Choose another one or record here."
+    },
+    "photos": {
+      "max": "At most {{number}} photos per message. Remove one to add another.",
+      "count": "{{count}} of {{number}} photos"
+    },
+    "cards": {
+      "unknown": "This version of the phone app cannot show this card. See it on the computer."
     }
   },
   "members": {

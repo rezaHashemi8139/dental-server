@@ -1783,14 +1783,14 @@
       "microphone": "Sprachnachricht aufnehmen",
       "notFoundOnComputer": "Erfassen Sie den neuen Patienten am Computer.",
       "cardNote": "Ein „Ja“ in einer Nachricht bucht den Termin nicht; das geht nur mit der Schaltfläche auf dieser Karte.",
-      "unknownCard": "Sehen Sie sich diese Karte am Computer an.",
       "patient": "Patient",
       "time": "Zeit",
       "doctor": "Arzt",
       "examplesLabel": "Tippen Sie zum Start auf ein Beispiel oder schreiben Sie selbst:",
       "example1": "Buche Reza Ahmadi für morgen um 10 Uhr",
       "example2": "Zeig mir die heutigen Termine von Dr. Mohammadi",
-      "example3": "Wann hat Frau Rahimi ihren Termin?"
+      "example3": "Wann hat Frau Rahimi ihren Termin?",
+      "audioFile": "Audiodatei"
     },
     "calendar": {
       "month1": "Farwardin",
@@ -1812,6 +1812,19 @@
       "weekday5": "Freitag",
       "weekday6": "Samstag",
       "weekday7": "Sonntag"
+    },
+    "audio": {
+      "preparing": "Audiodatei wird vorbereitet...",
+      "tooLong": "Diese Datei ist länger als 3 Minuten. Wählen Sie eine kürzere.",
+      "tooLarge": "Diese Datei ist größer als 10 MB. Wählen Sie eine kleinere.",
+      "unreadable": "Diese Audiodatei konnte nicht geöffnet werden. Wählen Sie eine andere oder nehmen Sie hier auf."
+    },
+    "photos": {
+      "max": "Höchstens {{number}} Fotos pro Nachricht. Entfernen Sie eines, um ein weiteres hinzuzufügen.",
+      "count": "{{count}} von {{number}} Fotos"
+    },
+    "cards": {
+      "unknown": "Diese Version der Handy-App kann diese Karte nicht anzeigen. Sehen Sie sie am Computer an."
     }
   },
   "members": {
