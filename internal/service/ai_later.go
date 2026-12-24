@@ -13,10 +13,6 @@ import (
 
 const reasonNotImplemented = "unimplemented"
 
-func (s *AdminService) UpdateAiDecisionEngine(context.Context, *dentalv1.UpdateAiDecisionEngineRequest) (*dentalv1.UpdateAiDecisionEngineResponse, error) {
-	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
-}
-
 func (s *AdminService) ListAiToolCatalogs(context.Context, *dentalv1.ListAiToolCatalogsRequest) (*dentalv1.ListAiToolCatalogsResponse, error) {
 	return nil, fail(connect.CodeUnimplemented, reasonNotImplemented)
 }

@@ -224,6 +224,61 @@ func (s *AdminService) GetAiRouting(ctx context.Context, _ *dentalv1.GetAiRoutin
 	return res, nil
 }
 
+// aiDecisionRow is the decision engine as in the audit.
+type aiDecisionRow struct {
+	Enabled bool   `json:"enabled"`
+	Model   string `json:"model,omitempty"`
+}
+
+// UpdateAiDecisionEngine switches the topic filter (assistant_topic.go), the one use of the
+// decision engine so far. Switching off always works and keeps the model for the next time.
+func (s *AdminService) UpdateAiDecisionEngine(ctx context.Context, req *dentalv1.UpdateAiDecisionEngineRequest) (*dentalv1.UpdateAiDecisionEngineResponse, error) {
+	chosen := optionalUUID(req.GetModelId())
+	if req.GetEnabled() && !chosen.Valid {
+		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	err := s.changeAI(ctx, req.GetReason(), func(tx pgx.Tx, now time.Time) (aiAudit, error) {
+		var old aiDecisionRow
+		if err := tx.QueryRow(ctx, `SELECT decision_engine_enabled FROM ai_settings FOR UPDATE`).Scan(&old.Enabled); err != nil {
+			return aiAudit{}, err
+		}
+		if err := tx.QueryRow(ctx, `
+			SELECT coalesce((SELECT model_key FROM ai_models WHERE id = r.fixed_model_id), '')
+			FROM ai_routing_policies r WHERE r.task_type = $1 FOR UPDATE`, taskDecision).Scan(&old.Model); err != nil {
+			return aiAudit{}, err
+		}
+		next, action, admin := aiDecisionRow{Enabled: req.GetEnabled(), Model: old.Model}, "disable", adminSessionFrom(ctx).AdminID
+		if req.GetEnabled() {
+			action = "enable"
+			usable, err := loadUsableAiModels(ctx, tx, s.d)
+			if err != nil {
+				return aiAudit{}, err
+			}
+			eligible := eligibleAiModels(usable, dentalv1.AiTaskType_AI_TASK_TYPE_DECISION)
+			i := slices.IndexFunc(eligible, func(m *aiModel) bool { return m.id == chosen })
+			if i < 0 {
+				return aiAudit{}, fail(connect.CodeFailedPrecondition, reasonAiModelNotEligible)
+			}
+			next.Model = eligible[i].Key
+			if _, err := tx.Exec(ctx, `
+				UPDATE ai_routing_policies SET mode = 'fixed', fixed_model_id = $2, fallback_model_id = NULL, updated_at = $3, updated_by = $4
+				WHERE task_type = $1`, taskDecision, chosen, now, admin); err != nil {
+				return aiAudit{}, err
+			}
+		}
+		_, err := tx.Exec(ctx, `UPDATE ai_settings SET decision_engine_enabled = $1, updated_at = $2, updated_by = $3`, next.Enabled, now, admin)
+		return aiAudit{action: action, objectType: "routing", objectID: taskDecision, old: old, new: next}, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	routing, err := s.GetAiRouting(ctx, &dentalv1.GetAiRoutingRequest{})
+	if err != nil {
+		return nil, err
+	}
+	return &dentalv1.UpdateAiDecisionEngineResponse{Routing: routing}, nil
+}
+
 // aiRouteRow is a route as in the audit.
 type aiRouteRow struct {
 	Mode          string `json:"mode"`
