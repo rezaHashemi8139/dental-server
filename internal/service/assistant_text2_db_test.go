@@ -10,8 +10,8 @@ import (
 	"dental-server/internal/ai/provider"
 )
 
-// The text of this build (version 2, D-140) for a clinic whose owner accepted version 1: everything is
-// off until he accepts it, then text and photos work, and voice after a yes of its own.
+// The text of this build for a clinic whose owner accepted version 1: everything is off until he accepts
+// it, then text and photos work, and voice too if the text includes it, or else after a yes of its own.
 func TestNewTextInAClinicThatAcceptedTheFirst(t *testing.T) {
 	e := newAssistantDB(t, answerDone)
 	ctx := context.Background()
@@ -60,22 +60,24 @@ func TestNewTextInAClinicThatAcceptedTheFirst(t *testing.T) {
 	if err := switchOn(e.assistant, text.Version, "fa"); err != nil {
 		t.Fatal(err)
 	}
-	if a := e.access(e.assistant, "fa"); !a.GetAvailable() || !a.GetClinicEnabled() || a.GetVoiceEnabled() || a.GetMaxImages() == 0 || a.GetMaxAudioFiles() != 1 {
+	if a := e.access(e.assistant, "fa"); !a.GetAvailable() || !a.GetClinicEnabled() || a.GetVoiceEnabled() != text.VoiceIncluded || a.GetMaxImages() == 0 || a.GetMaxAudioFiles() != 1 {
 		t.Errorf("access after the yes: %v", a)
 	}
-	if n := e.count(`ai_disclosures WHERE version = 2 AND language = 'fa' AND body = $1`, text.Texts["fa"]); n != 1 {
+	if n := e.count(`ai_disclosures WHERE version = $2 AND language = 'fa' AND body = $1`, text.Texts["fa"], int64(text.Version)); n != 1 {
 		t.Error("the accepted words are not stored")
 	}
 	if e.start(startRequest(5, "Hello")).GetStatus() != completed || e.start(photoRequest(6, "x", photo)).GetStatus() != completed {
 		t.Error("typed text or a photo after the yes")
 	}
-	_, err := e.assistant.StartTurn(ctx, voiceRequest(7, time.Second))
-	wantReason(t, "a recording without its own yes", err, reasonAiVoiceNotEnabled)
-	yes := true
-	if _, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{Enabled: true, DisclosureVersion: text.Version, DisclosureLanguage: "fa", VoiceEnabled: &yes}); err != nil {
-		t.Fatal(err)
+	if !text.VoiceIncluded {
+		_, err := e.assistant.StartTurn(ctx, voiceRequest(7, time.Second))
+		wantReason(t, "a recording without its own yes", err, reasonAiVoiceNotEnabled)
+		yes := true
+		if _, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{Enabled: true, DisclosureVersion: text.Version, DisclosureLanguage: "fa", VoiceEnabled: &yes}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if turn := e.start(voiceRequest(8, time.Second)); turn.GetStatus() != completed || turn.GetTranscript() != "Heard" {
-		t.Errorf("a recording after its own yes: %v", turn)
+		t.Errorf("a recording after the yes: %v", turn)
 	}
 }

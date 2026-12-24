@@ -31,6 +31,9 @@ type Disclosure struct {
 	Version uint32
 	// The text tells what is sent when someone speaks. Without that, voice cannot be switched on.
 	Voice bool
+	// The yes to this text is also the yes to voice, which then has no switch of its own. An earlier
+	// text said that voice is off until it is switched on, so a yes to that one never turns it on.
+	VoiceIncluded bool
 	// The text tells that photos are sent. Without that, none can be.
 	Photos bool
 	// The exact words by language code; Persian is always there.
@@ -83,15 +86,20 @@ func parse(data []byte) (d *Disclosure, approved bool, err error) {
 		Voice    bool
 		Photos   bool
 		Texts    map[string]string
+
+		VoiceIncluded bool `json:"voice_included"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&file); err != nil {
 		return nil, false, err
 	}
-	d = &Disclosure{Version: file.Version, Voice: file.Voice, Photos: file.Photos, Texts: file.Texts}
+	d = &Disclosure{Version: file.Version, Voice: file.Voice, VoiceIncluded: file.VoiceIncluded, Photos: file.Photos, Texts: file.Texts}
 	if d.Version == 0 {
 		return nil, false, errors.New("no version")
+	}
+	if d.VoiceIncluded && !d.Voice {
+		return nil, false, errors.New("voice is included, but the text does not cover it")
 	}
 	if strings.TrimSpace(file.Approval) == "" {
 		return d, false, nil

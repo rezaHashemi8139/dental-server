@@ -1260,6 +1260,9 @@ type GetAssistantAccessResponse struct {
 	BalanceRials int64 `protobuf:"varint,16,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
 	// The shared part of balance_rials.
 	SharedBalanceRials int64 `protobuf:"varint,17,opt,name=shared_balance_rials,json=sharedBalanceRials,proto3" json:"shared_balance_rials,omitempty"`
+	// Owner only (false for staff): this owner accepted disclosure_version for this clinic before, also if AI was
+	// switched off since. A yes of an earlier owner or to an earlier text does not count.
+	DisclosureAccepted bool `protobuf:"varint,18,opt,name=disclosure_accepted,json=disclosureAccepted,proto3" json:"disclosure_accepted,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1413,14 +1416,21 @@ func (x *GetAssistantAccessResponse) GetSharedBalanceRials() int64 {
 	return 0
 }
 
+func (x *GetAssistantAccessResponse) GetDisclosureAccepted() bool {
+	if x != nil {
+		return x.DisclosureAccepted
+	}
+	return false
+}
+
 type SetClinicAiEnabledRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// The disclosure version the owner saw; required to enable AI or voice.
 	DisclosureVersion uint32 `protobuf:"varint,2,opt,name=disclosure_version,json=disclosureVersion,proto3" json:"disclosure_version,omitempty"`
-	// Voice opt-in. Unset = unchanged. true needs enabled and the current disclosure version.
-	// Disabling AI also turns voice off, and voice then needs a new yes. The desktop asks for it
-	// in a step of its own; a value that does not change keeps its earlier record.
+	// Voice opt-in. Unset = on with a new yes to a text that includes voice, otherwise unchanged. true needs enabled and the current disclosure version.
+	// Disabling AI also turns voice off, and voice then needs a new yes.
+	// A value that does not change keeps its earlier record.
 	VoiceEnabled *bool `protobuf:"varint,3,opt,name=voice_enabled,json=voiceEnabled,proto3,oneof" json:"voice_enabled,omitempty"`
 	// The language of the text the owner saw (disclosure_language); empty = "fa".
 	DisclosureLanguage string `protobuf:"bytes,4,opt,name=disclosure_language,json=disclosureLanguage,proto3" json:"disclosure_language,omitempty"`
@@ -1623,7 +1633,7 @@ const file_dental_v1_assistant_proto_rawDesc = "" +
 	"\x12CancelTurnResponse\x12,\n" +
 	"\x04turn\x18\x01 \x01(\v2\x18.dental.v1.AssistantTurnR\x04turn\"c\n" +
 	"\x19GetAssistantAccessRequest\x12F\n" +
-	"\blanguage\x18\x01 \x01(\tB*\xbaH'r%2#^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$R\blanguage\"\xd1\x05\n" +
+	"\blanguage\x18\x01 \x01(\tB*\xbaH'r%2#^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$R\blanguage\"\x82\x06\n" +
 	"\x1aGetAssistantAccessResponse\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12%\n" +
@@ -1643,7 +1653,8 @@ const file_dental_v1_assistant_proto_rawDesc = "" +
 	"\x0fdisclosure_text\x18\x0e \x01(\tR\x0edisclosureText\x12/\n" +
 	"\x13disclosure_language\x18\x0f \x01(\tR\x12disclosureLanguage\x12#\n" +
 	"\rbalance_rials\x18\x10 \x01(\x03R\fbalanceRials\x120\n" +
-	"\x14shared_balance_rials\x18\x11 \x01(\x03R\x12sharedBalanceRials\"\xf9\x03\n" +
+	"\x14shared_balance_rials\x18\x11 \x01(\x03R\x12sharedBalanceRials\x12/\n" +
+	"\x13disclosure_accepted\x18\x12 \x01(\bR\x12disclosureAccepted\"\xf9\x03\n" +
 	"\x19SetClinicAiEnabledRequest\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12-\n" +
 	"\x12disclosure_version\x18\x02 \x01(\rR\x11disclosureVersion\x12(\n" +

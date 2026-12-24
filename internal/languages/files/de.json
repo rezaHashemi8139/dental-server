@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 130,
+    "version": 131,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1483,13 +1483,6 @@
       "readyHint": "Zuerst wird sie nur aufgeschrieben. Sie sehen den Text, korrigieren ihn und senden ihn selbst.",
       "check": "Dieser Text stammt aus einer Aufnahme. Prüfen Sie Namen und Zahlen und senden Sie ihn dann.",
       "shorten": "Dieser Text stammt aus einer Aufnahme und hat mehr als 2.000 Zeichen. Kürzen Sie ihn, um ihn zu senden.",
-      "access": {
-        "on": "Sprachnachrichten sind eingeschaltet",
-        "off": "Sprachnachrichten sind ausgeschaltet",
-        "hint": "Sprache wird getrennt ein- und ausgeschaltet. Der Text oben sagt, wohin Aufnahmen gesendet werden.",
-        "turnOn": "Sprachnachrichten einschalten",
-        "turnOff": "Sprachnachrichten ausschalten"
-      },
       "errors": {
         "format": "Diese Datei kann nicht verwendet werden. Wählen Sie eine WebM-, MP3- oder WAV-Datei (Mono, 16 Bit, 16 kHz).",
         "tooLarge": "Die Audiodatei ist größer als 6 MB. Wählen Sie eine kürzere.",
