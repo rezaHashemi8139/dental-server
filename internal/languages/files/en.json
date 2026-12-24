@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 128,
+    "version": 129,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1403,7 +1403,8 @@
     "untitled": "Untitled conversation",
     "deleteConversation": "Delete conversation",
     "deleteDialog": {
-      "description": "The conversation “{{title}}” is deleted from the clinic's computer and cannot be brought back. Appointments and payments made from this conversation stay. Backups made earlier may still contain it."
+      "description": "The conversation “{{title}}” is deleted from the clinic's computer and cannot be brought back. Appointments and payments made from this conversation stay. Backups made earlier may still contain it.",
+      "waitingCard": "The card waiting for your answer is closed too, and nothing is saved."
     },
     "placeholder": "Write your message…",
     "send": "Send",
@@ -1640,6 +1641,7 @@
       "conversationNotFound": "This conversation was not found.",
       "badText": "The message is empty or too long.",
       "busy": "Wait until the previous request has finished.",
+      "deleteWhileRunning": "Smart Tooth is still working in this conversation. Wait or choose “Stop”, then delete it.",
       "notAllowed": "Your role has no access to any Smart Tooth action.",
       "ownerOnly": "Only the clinic owner can turn Smart Tooth on or off.",
       "cardExpired": "Expired",
@@ -1682,6 +1684,7 @@
         "connected_qr": "Phone connected (QR code)",
         "disconnected_phone": "Phone connection ended (disconnected on the phone)",
         "disconnected_session": "Phone connection ended (locked or logged out on the computer)",
+        "disconnected_computer": "Phone connection ended (disconnected on the computer)",
         "disconnected_lost": "Phone connection ended (connection lost)",
         "disconnected_role": "Phone connection ended (role not allowed)",
         "replaced": "Another phone connected in its place",
@@ -1759,12 +1762,14 @@
       "updateBoth": "Update the app on the computer and on the phone.",
       "updateHint": "Until then, you can log in with a QR code.",
       "unexpected": "That did not work. Try again.",
+      "notArrived": "The connection was lost. Your request did not reach the computer and was not carried out. Try again.",
       "notOpenTitle": "This account is not open on any computer of the clinic right now."
     },
     "ended": {
       "locked": "The computer was locked or you logged out; the connection has ended.",
       "lost": "The connection to the computer was lost.",
-      "replaced": "You connected to this account from another phone."
+      "replaced": "You connected to this account from another phone.",
+      "byComputer": "The phone was disconnected on the computer."
     },
     "qrScreen": {
       "title": "Scan this code with the phone",
@@ -1778,9 +1783,36 @@
     "readOnly": {
       "badge": "From the phone",
       "title": "This conversation is open on the phone right now, so it is read-only here.",
-      "notice": "Answer messages and cards on the phone. After the phone disconnects, you can continue the conversation here.",
+      "notice": "Answer messages and cards on the phone. If the phone is away for 5 minutes or you choose “Disconnect phone”, you can continue the conversation here.",
+      "deleted": "This conversation was deleted on the phone.",
       "card": "This card is answered on the phone.",
       "openOnPhone": "Open on the phone"
+    },
+    "desktop": {
+      "connected": "A phone is connected to your account.",
+      "disconnect": "Disconnect phone"
+    },
+    "link": {
+      "connecting": "Connecting to computer {{computer}}...",
+      "unreachable": "Computer {{computer}} was not found. The phone must be on the clinic's Wi-Fi and the app must be open on the computer. While this screen is open, the phone keeps trying by itself."
+    },
+    "chats": {
+      "title": "My conversations",
+      "open": "Conversations",
+      "yesterday": "Yesterday",
+      "dayMonth": "{{day}} {{month}}",
+      "current": "Open",
+      "where": "Conversations stay on computer {{computer}} until you delete them; they are not stored on the phone.",
+      "reading": "Loading...",
+      "loadFailed": "The conversations could not be loaded.",
+      "waitForTurn": "Wait until Smart Tooth has finished or tap “Stop”.",
+      "busyOnComputer": "This conversation is in use on the computer right now. When the work there is finished, you can continue here.",
+      "cardOnComputer": "This card is answered on the computer.",
+      "cardCloses": "The card waiting for your answer is closed and nothing is saved.",
+      "leaveCard": "Open conversation",
+      "photos": "{{number}} photo(s)",
+      "gone": "This conversation is no longer on the computer.",
+      "deleteUnknown": "The connection was lost, and it is not known whether the conversation was deleted. The list is refreshed once the phone is connected again."
     },
     "connect": {
       "subtitle": "Connect to a clinic computer",
@@ -1789,7 +1821,8 @@
       "or": "or",
       "qrLogin": "Log in with a QR code",
       "passwordLogin": "Log in with username and password",
-      "footer": "The phone connects only to the computer where your account is open right now. The app keeps nothing on the phone.",
+      "loginAgain": "Nothing is stored on the phone; if the app is closed, log in again.",
+      "footer": "The phone connects only to the computer where your account is open right now.",
       "showPassword": "Show password",
       "hidePassword": "Hide password"
     },
@@ -1815,8 +1848,9 @@
     "assistant": {
       "connectedTo": "Connected to {{computer}}",
       "disconnect": "Disconnect",
+      "newShort": "New",
       "reconnecting": "Reconnecting...",
-      "reconnectLine": "The connection to the computer dropped for a moment. It reconnects by itself for up to 2 minutes, and the conversation stays.",
+      "reconnectLine": "The connection to the computer was lost for a moment. It reconnects by itself.",
       "offline": "Computer {{computer}} has no internet right now, and Smart Tooth does not work without it. The phone stays connected and you can see the conversation.",
       "welcomeTitle": "What can I do for you?",
       "welcomeText": "I find patients, show appointments, and book, move or cancel them. Before moving or cancelling, I always ask you to confirm; I book a new appointment without asking only if your role allows it and everything is clear.",
@@ -1836,7 +1870,8 @@
       "examplesLabel": "To start, tap one or write your own:",
       "example1": "Book Reza Ahmadi for tomorrow at 10 am",
       "example2": "Show me Dr. Mohammadi's appointments today",
-      "example3": "When is Ms. Rahimi's appointment?"
+      "example3": "When is Ms. Rahimi's appointment?",
+      "audioFile": "Audio file"
     },
     "calendar": {
       "month1": "Farvardin",
@@ -1858,6 +1893,20 @@
       "weekday5": "Friday",
       "weekday6": "Saturday",
       "weekday7": "Sunday"
+    },
+    "audio": {
+      "preparing": "Preparing the audio file...",
+      "tooLong": "This file is longer than 3 minutes. Choose a shorter one.",
+      "tooLarge": "This file is larger than 10 MB. Choose a smaller one.",
+      "unreadable": "This file could not be opened or is not an audio file. Choose another audio file or record here."
+    },
+    "photos": {
+      "max": "At most {{number}} photos per message. Remove one to add another.",
+      "count": "{{count}} of {{number}} photos",
+      "unreadable": "{{number}} photo(s) not added: not readable or too large. Choose another photo or take one with “Camera”."
+    },
+    "cards": {
+      "unknown": "This version of the phone app cannot show this card. See it on the computer."
     }
   },
   "members": {

@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 128,
+    "version": 129,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1403,7 +1403,8 @@
     "untitled": "Unterhaltung ohne Titel",
     "deleteConversation": "Unterhaltung löschen",
     "deleteDialog": {
-      "description": "Die Unterhaltung „{{title}}“ wird vom Computer der Praxis gelöscht und kann nicht wiederhergestellt werden. Termine und Zahlungen, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten."
+      "description": "Die Unterhaltung „{{title}}“ wird vom Computer der Praxis gelöscht und kann nicht wiederhergestellt werden. Termine und Zahlungen, die aus dieser Unterhaltung entstanden sind, bleiben bestehen. Frühere Sicherungen können sie noch enthalten.",
+      "waitingCard": "Auch die Karte, die auf Ihre Antwort wartet, wird geschlossen, und es wird nichts gespeichert."
     },
     "placeholder": "Schreiben Sie Ihre Nachricht…",
     "send": "Senden",
@@ -1412,7 +1413,7 @@
     "thinking": "Denkt nach...",
     "ended": "Diese Unterhaltung ist beendet",
     "startNew": "Neue Unterhaltung beginnen",
-    "offline": "Smart Tooth braucht Internet und Server. Frühere Gespräche können Sie weiter lesen, und der Rest der App funktioniert.",
+    "offline": "Smart Tooth braucht Internet und Server. Frühere Unterhaltungen können Sie weiter lesen, und der Rest der App funktioniert.",
     "offTopic": "Zu diesen Themen habe ich keine Informationen.",
     "access": {
       "on": "Für diese Praxis eingeschaltet",
@@ -1640,6 +1641,7 @@
       "conversationNotFound": "Diese Unterhaltung wurde nicht gefunden.",
       "badText": "Die Nachricht ist leer oder zu lang.",
       "busy": "Warten Sie, bis die vorherige Anfrage abgeschlossen ist.",
+      "deleteWhileRunning": "Smart Tooth arbeitet noch in dieser Unterhaltung. Warten Sie oder wählen Sie „Stopp“ und löschen Sie sie dann.",
       "notAllowed": "Ihre Rolle hat keinen Zugriff auf Aktionen von Smart Tooth.",
       "ownerOnly": "Nur der Inhaber der Praxis kann Smart Tooth ein- oder ausschalten.",
       "cardExpired": "Abgelaufen",
@@ -1682,6 +1684,7 @@
         "connected_qr": "Handy verbunden (QR-Code)",
         "disconnected_phone": "Handy-Verbindung beendet (am Handy getrennt)",
         "disconnected_session": "Handy-Verbindung beendet (am Computer gesperrt oder abgemeldet)",
+        "disconnected_computer": "Handy-Verbindung beendet (am Computer getrennt)",
         "disconnected_lost": "Handy-Verbindung beendet (Verbindung verloren)",
         "disconnected_role": "Handy-Verbindung beendet (Rolle nicht berechtigt)",
         "replaced": "Ein anderes Handy hat sich stattdessen verbunden",
@@ -1745,7 +1748,7 @@
       "qrBusy": "Dieser Computer zeigt gerade einen Code an oder wurde mehrmals hintereinander angefragt. Versuchen Sie es gleich noch einmal.",
       "qrInvalid": "Dieser Code ist nicht mehr gültig. Fordern Sie einen neuen an.",
       "qrCancelled": "Der Code wurde am Computer abgebrochen. Fordern Sie gleich einen neuen an.",
-      "openOnPhone": "Dieses Gespräch ist gerade auf dem Handy geöffnet und kann hier nur angesehen werden.",
+      "openOnPhone": "Diese Unterhaltung ist gerade auf dem Handy geöffnet und kann hier nur angesehen werden.",
       "noComputer": "Es wurde kein Computer der Praxis gefunden.",
       "noComputerHint": "Das Handy muss mit dem WLAN der Praxis verbunden sein, und die App muss am Computer geöffnet sein.",
       "noAccount": "Die Computer der Praxis wurden gefunden, aber auf keinem ist ein Konto geöffnet.",
@@ -1759,12 +1762,14 @@
       "updateBoth": "Aktualisieren Sie die App am Computer und auf dem Handy.",
       "updateHint": "Bis dahin können Sie sich mit einem QR-Code anmelden.",
       "unexpected": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+      "notArrived": "Die Verbindung wurde unterbrochen. Ihre Anfrage hat den Computer nicht erreicht und wurde nicht ausgeführt. Versuchen Sie es erneut.",
       "notOpenTitle": "Dieses Konto ist gerade auf keinem Computer der Praxis geöffnet."
     },
     "ended": {
       "locked": "Der Computer wurde gesperrt oder Sie haben sich abgemeldet; die Verbindung ist beendet.",
       "lost": "Die Verbindung zum Computer wurde unterbrochen.",
-      "replaced": "Sie haben sich von einem anderen Handy mit diesem Konto verbunden."
+      "replaced": "Sie haben sich von einem anderen Handy mit diesem Konto verbunden.",
+      "byComputer": "Das Handy wurde am Computer getrennt."
     },
     "qrScreen": {
       "title": "Scannen Sie diesen Code mit dem Handy",
@@ -1777,10 +1782,37 @@
     },
     "readOnly": {
       "badge": "Vom Handy",
-      "title": "Dieses Gespräch ist gerade auf dem Handy geöffnet und kann hier nur gelesen werden.",
-      "notice": "Beantworten Sie Nachrichten und Karten auf dem Handy. Sobald das Handy getrennt ist, können Sie das Gespräch hier fortsetzen.",
+      "title": "Diese Unterhaltung ist gerade auf dem Handy geöffnet und kann hier nur gelesen werden.",
+      "notice": "Beantworten Sie Nachrichten und Karten auf dem Handy. Wenn das Handy 5 Minuten weg ist oder Sie „Handy trennen“ wählen, können Sie die Unterhaltung hier fortsetzen.",
+      "deleted": "Diese Unterhaltung wurde auf dem Handy gelöscht.",
       "card": "Diese Karte wird auf dem Handy beantwortet.",
       "openOnPhone": "Auf dem Handy geöffnet"
+    },
+    "desktop": {
+      "connected": "Ein Handy ist mit Ihrem Konto verbunden.",
+      "disconnect": "Handy trennen"
+    },
+    "link": {
+      "connecting": "Verbindung zum Computer {{computer}} wird hergestellt...",
+      "unreachable": "Der Computer {{computer}} wurde nicht gefunden. Das Handy muss mit dem WLAN der Praxis verbunden und die App auf dem Computer geöffnet sein. Solange dieser Bildschirm offen ist, versucht das Handy es von selbst weiter."
+    },
+    "chats": {
+      "title": "Meine Unterhaltungen",
+      "open": "Unterhaltungen",
+      "yesterday": "Gestern",
+      "dayMonth": "{{day}}. {{month}}",
+      "current": "Geöffnet",
+      "where": "Unterhaltungen bleiben auf dem Computer {{computer}}, bis Sie sie löschen; auf dem Handy werden sie nicht gespeichert.",
+      "reading": "Wird geladen...",
+      "loadFailed": "Die Unterhaltungen konnten nicht geladen werden.",
+      "waitForTurn": "Warten Sie, bis Smart Tooth fertig ist, oder tippen Sie auf „Stopp“.",
+      "busyOnComputer": "Diese Unterhaltung läuft gerade auf dem Computer. Wenn die Arbeit dort abgeschlossen ist, können Sie hier weitermachen.",
+      "cardOnComputer": "Diese Karte wird am Computer beantwortet.",
+      "cardCloses": "Die Karte, die auf Ihre Antwort wartet, wird geschlossen, und es wird nichts gespeichert.",
+      "leaveCard": "Unterhaltung öffnen",
+      "photos": "{{number}} Foto(s)",
+      "gone": "Diese Unterhaltung ist nicht mehr auf dem Computer.",
+      "deleteUnknown": "Die Verbindung wurde unterbrochen, und es ist nicht bekannt, ob die Unterhaltung gelöscht wurde. Sobald das Handy wieder verbunden ist, wird die Liste aktualisiert."
     },
     "connect": {
       "subtitle": "Mit einem Computer der Praxis verbinden",
@@ -1789,7 +1821,8 @@
       "or": "oder",
       "qrLogin": "Mit QR-Code anmelden",
       "passwordLogin": "Mit Benutzername und Passwort anmelden",
-      "footer": "Das Handy verbindet sich nur mit dem Computer, auf dem Ihr Konto gerade geöffnet ist. Die App speichert nichts auf dem Handy.",
+      "loginAgain": "Auf dem Handy wird nichts gespeichert; wenn die App geschlossen wird, melden Sie sich erneut an.",
+      "footer": "Das Handy verbindet sich nur mit dem Computer, auf dem Ihr Konto gerade geöffnet ist.",
       "showPassword": "Passwort anzeigen",
       "hidePassword": "Passwort verbergen"
     },
@@ -1815,9 +1848,10 @@
     "assistant": {
       "connectedTo": "Verbunden mit {{computer}}",
       "disconnect": "Verbindung trennen",
+      "newShort": "Neu",
       "reconnecting": "Verbindung wird wiederhergestellt...",
-      "reconnectLine": "Die Verbindung zum Computer wurde kurz unterbrochen. Sie wird bis zu 2 Minuten lang von selbst wiederhergestellt, und das Gespräch bleibt erhalten.",
-      "offline": "Der Computer {{computer}} hat gerade kein Internet, und ohne Internet funktioniert Smart Tooth nicht. Das Handy bleibt verbunden, und Sie sehen das Gespräch weiterhin.",
+      "reconnectLine": "Die Verbindung zum Computer war kurz unterbrochen. Sie wird von selbst wiederhergestellt.",
+      "offline": "Der Computer {{computer}} hat gerade kein Internet, und ohne Internet funktioniert Smart Tooth nicht. Das Handy bleibt verbunden, und Sie sehen die Unterhaltung weiterhin.",
       "welcomeTitle": "Was kann ich für Sie tun?",
       "welcomeText": "Ich finde Patienten, zeige Termine an und buche, verschiebe oder sage sie ab. Vor dem Verschieben oder Absagen frage ich Sie immer nach einer Bestätigung; einen neuen Termin buche ich nur dann ohne Rückfrage, wenn Ihre Rolle es erlaubt und alles eindeutig ist.",
       "welcomeMedia": "Sie können schreiben, ein Foto einer Notiz oder Überweisung senden oder eine Sprachnachricht aufnehmen.",
@@ -1836,7 +1870,8 @@
       "examplesLabel": "Tippen Sie zum Start auf ein Beispiel oder schreiben Sie selbst:",
       "example1": "Buche Reza Ahmadi für morgen um 10 Uhr",
       "example2": "Zeig mir die heutigen Termine von Dr. Mohammadi",
-      "example3": "Wann hat Frau Rahimi ihren Termin?"
+      "example3": "Wann hat Frau Rahimi ihren Termin?",
+      "audioFile": "Audiodatei"
     },
     "calendar": {
       "month1": "Farwardin",
@@ -1858,6 +1893,20 @@
       "weekday5": "Freitag",
       "weekday6": "Samstag",
       "weekday7": "Sonntag"
+    },
+    "audio": {
+      "preparing": "Audiodatei wird vorbereitet...",
+      "tooLong": "Diese Datei ist länger als 3 Minuten. Wählen Sie eine kürzere.",
+      "tooLarge": "Diese Datei ist größer als 10 MB. Wählen Sie eine kleinere.",
+      "unreadable": "Diese Datei konnte nicht geöffnet werden oder ist keine Audiodatei. Wählen Sie eine andere Audiodatei oder nehmen Sie hier auf."
+    },
+    "photos": {
+      "max": "Höchstens {{number}} Fotos pro Nachricht. Entfernen Sie eines, um ein weiteres hinzuzufügen.",
+      "count": "{{count}} von {{number}} Fotos",
+      "unreadable": "{{number}} Foto(s) nicht hinzugefügt: nicht lesbar oder zu groß. Wählen Sie ein anderes Foto oder nehmen Sie eines mit „Kamera“ auf."
+    },
+    "cards": {
+      "unknown": "Diese Version der Handy-App kann diese Karte nicht anzeigen. Sehen Sie sie am Computer an."
     }
   },
   "members": {
