@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 124,
+    "version": 125,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1396,7 +1396,7 @@
       "chat": "Unterhaltung",
       "log": "Aktivitätsprotokoll"
     },
-    "notice": "Was Sie schreiben, wird an einen KI-Dienst außerhalb der Praxis gesendet. Die Antworten von Smart Tooth können falsch sein und sind keine medizinische Beratung.",
+    "notice": "Die Antworten von Smart Tooth können falsch sein und sind keine medizinische Beratung.",
     "conversations": "Unterhaltungen",
     "newConversation": "Neue Unterhaltung",
     "noConversations": "Sie haben noch keine Unterhaltungen.",

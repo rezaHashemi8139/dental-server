@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 124,
+    "version": 125,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1396,7 +1396,7 @@
       "chat": "Conversation",
       "log": "Activity log"
     },
-    "notice": "What you write is sent to an AI service outside the clinic. Smart Tooth's answers may be wrong and are not medical advice.",
+    "notice": "Smart Tooth's answers may be wrong and are not medical advice.",
     "conversations": "Conversations",
     "newConversation": "New conversation",
     "noConversations": "You have no conversations yet.",
