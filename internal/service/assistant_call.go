@@ -107,11 +107,13 @@ func (s *AssistantService) askModel(ctx context.Context, turn *storedTurn, state
 	return reply, reason, err
 }
 
-// aiRequest is a paid request: a chat, or a recording of a known length.
+// aiRequest is a paid request: a chat, a recording of a known length, or a question of the topic filter.
 type aiRequest struct {
 	chat   *provider.ChatRequest
 	audio  *provider.TranscriptionRequest
 	length time.Duration
+	// The topic filter's, see assistant_topic.go.
+	decision *provider.DecisionRequest
 }
 
 func (r *aiRequest) task() string {
@@ -120,6 +122,8 @@ func (r *aiRequest) task() string {
 		return taskTranscription
 	case r.images() > 0:
 		return taskVision
+	case r.decision != nil:
+		return taskDecision
 	case len(r.chat.Tools) > 0:
 		return taskAssistantTools
 	default:
@@ -137,10 +141,14 @@ func (r *aiRequest) images() int {
 
 // operation is the one of ai_provider_calls.
 func (r *aiRequest) operation() string {
-	if r.audio != nil {
+	switch {
+	case r.audio != nil:
 		return "transcription"
+	case r.decision != nil:
+		return "decision"
+	default:
+		return "chat"
 	}
-	return "chat"
 }
 
 // inputMilliseconds is the length of a recording, for ai_provider_calls. nil: no recording.
@@ -295,6 +303,9 @@ type aiCall struct {
 // it can cost at most. It returns the reason if not. models are those of the turn's task
 // that may be used now, the cheapest first; route and fixedListed are of the same task.
 func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route aiRoute, fixedListed bool, req *aiRequest) (*aiCall, string) {
+	if req.decision != nil {
+		return planDecision(standing, turn, models, route, req.decision)
+	}
 	if reason := standing.refusal(turn.subscriptionID); reason != "" {
 		return nil, reason
 	}

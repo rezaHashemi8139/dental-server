@@ -35,13 +35,15 @@ type AssistantService struct {
 	languages map[string]bool
 	// How often a repeated request looks whether the first one is done.
 	poll time.Duration
+	// How long a turn waits for the topic filter.
+	topicWait time.Duration
 }
 
 var _ dentalv1connect.AssistantServiceHandler = (*AssistantService)(nil)
 
 // NewAssistantService: all are the languages of LanguageService.
 func NewAssistantService(d *Deps, keys *secure.TurnKeys, all []languages.Language) *AssistantService {
-	s := &AssistantService{d: d, store: &dbTurnStore{d: d}, keys: keys, languages: map[string]bool{"fa": true}, poll: 500 * time.Millisecond}
+	s := &AssistantService{d: d, store: &dbTurnStore{d: d}, keys: keys, languages: map[string]bool{"fa": true}, poll: 500 * time.Millisecond, topicWait: topicWait}
 	for _, l := range all {
 		s.languages[l.Code] = true
 	}
@@ -92,6 +94,7 @@ const (
 	taskVision                     = "vision"
 	// The most a photo may have.
 	maxImageBytes = 2 << 20
+	taskDecision                   = "decision"
 	// The longest recording, and the most a file may have.
 	maxAudioLength = 3 * time.Minute
 	maxAudioBytes  = 10 << 20
@@ -179,7 +182,7 @@ func (s *AssistantService) StartTurn(ctx context.Context, req *dentalv1.StartTur
 	if recording != nil {
 		reply, err = s.transcribe(ctx, turn, recording, req.GetClientContext().GetLanguage())
 	} else {
-		reply, err = s.step(ctx, turn, state, tools)
+		reply, err = s.firstStep(ctx, turn, state, tools)
 	}
 	return &dentalv1.StartTurnResponse{Turn: reply}, err
 }

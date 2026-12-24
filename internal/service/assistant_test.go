@@ -37,6 +37,7 @@ type memoryTurns struct {
 	route    aiRoute
 	voice    []*aiModel // for transcription
 	vision   []*aiModel // for photos
+	decision *aiModel   // the topic filter's; nil: the filter is off
 	unlisted bool       // the fixed model left the provider's catalogue
 	turns    []*storedTurn
 	calls    []*aiCall
@@ -177,6 +178,7 @@ type assistantEnv struct {
 	session Session
 	clock   time.Time
 	client  dentalv1connect.AssistantServiceClient
+	service *AssistantService
 }
 
 const assistantModel = "gpt-test"
@@ -208,7 +210,7 @@ func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) 
 	}
 	deps := &Deps{AIProviders: []provider.Provider{e.ai}, Now: func() time.Time { return e.clock }}
 	service := NewAssistantService(deps, keys, nil)
-	service.store, service.poll = e.store, time.Millisecond
+	service.store, service.poll, e.service = e.store, time.Millisecond, service
 
 	mux := http.NewServeMux()
 	mux.Handle(dentalv1connect.NewAssistantServiceHandler(service, connect.WithInterceptors(ValidateInterceptor(),

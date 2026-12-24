@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"dental-server/internal/ai/provider"
 )
 
 // turnStore keeps the turns. Its methods return errors made by fail for what the desktop may
@@ -24,6 +26,9 @@ type turnStore interface {
 	// reserve checks everything a paid call needs, reserves its worst case and writes its
 	// row, all in one transaction. It fills in the model and the limits of req.
 	reserve(ctx context.Context, turn *storedTurn, req *aiRequest, requestID pgtype.UUID, now time.Time) (*aiCall, error)
+	// reserveDecision is reserve for a question of the topic filter. nil without an error: the
+	// filter is off.
+	reserveDecision(ctx context.Context, turn *storedTurn, req *provider.DecisionRequest, requestID pgtype.UUID, now time.Time) (*aiCall, error)
 	// settle records how the call ended.
 	settle(ctx context.Context, call *aiCall, result callResult, now time.Time) error
 	// finish stores the outcome of a step in the turn. false: the turn was cancelled in between.
@@ -268,7 +273,7 @@ func (s *dbTurnStore) answer(ctx context.Context, turn *storedTurn, sealed []byt
 
 // aiRouting is ai_provider_calls.routing: why this model was used.
 type aiRouting struct {
-	Stage            string `json:"stage"` // "rules"; "decision_engine" once that is built
+	Stage            string `json:"stage"` // "rules"; "decision_engine" once a model chooses the model
 	Reason           string `json:"reason"`
 	FallbackUsed     bool   `json:"fallback_used"`
 	Candidates       int    `json:"candidates"`
