@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/big"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -211,6 +212,9 @@ func (s *AssistantService) GetAssistantAccess(ctx context.Context, req *dentalv1
 		if text != nil {
 			res.DisclosureVersion = text.Version
 			res.DisclosureText, res.DisclosureLanguage = text.Text(req.GetLanguage())
+			if res.DisclosureAccepted, err = disclosureAccepted(ctx, d, s, standing, text.Version); err != nil {
+				return nil, internal(err)
+			}
 			if standing.acceptedEarlier {
 				// Before any other reason: he sees that the text changed.
 				res.Available, res.Reason = false, reasonAiDisclosureOutdated
@@ -218,6 +222,19 @@ func (s *AssistantService) GetAssistantAccess(ctx context.Context, req *dentalv1
 		}
 	}
 	return res, nil
+}
+
+// disclosureAccepted reports whether the session's user said yes to this text for the clinic, now or
+// earlier. The clinic's settings do not tell: whoever switches AI off is stored there beside the
+// text that someone else may have accepted. The audit keeps every yes with who gave it.
+func disclosureAccepted(ctx context.Context, q querier, s Session, standing *aiStanding, version uint32) (accepted bool, err error) {
+	if standing.clinicOptIn {
+		return true, nil
+	}
+	err = q.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM ai_audit WHERE object_type = 'clinic' AND object_id = $1 AND action = 'enable' AND actor_type = 'owner' AND actor_id = $2
+			AND new_value ->> 'disclosure_version' = $3)`, s.ClinicID.String(), s.UserID, strconv.FormatUint(uint64(version), 10)).Scan(&accepted)
+	return accepted, err
 }
 
 // aiClinicSwitch is the clinic's opt-in as in the audit.
@@ -266,8 +283,9 @@ func (s *AssistantService) SetClinicAiEnabled(ctx context.Context, req *dentalv1
 }
 
 // enableClinicAI stores that the clinic's owner accepted the current disclosure text, with
-// the text itself, so that it stays provable. Voice changes only if the request says so, and
-// needs a yes of its own. It returns whether voice is on.
+// the text itself, so that it stays provable. Voice comes on with a yes to a text that includes it;
+// otherwise it changes only if the request says so, and needs a yes of its own. It returns whether
+// voice is on.
 func (s *AssistantService) enableClinicAI(ctx context.Context, clinicID, ownerID pgtype.UUID, req *dentalv1.SetClinicAiEnabledRequest, now time.Time) (voice bool, err error) {
 	current := s.d.AIDisclosure
 	if current == nil {
@@ -307,6 +325,9 @@ func (s *AssistantService) enableClinicAI(ctx context.Context, clinicID, ownerID
 			return nil // already so: the earlier record stays
 		}
 		voice = req.GetVoiceEnabled()
+		if req.VoiceEnabled == nil {
+			voice = current.VoiceIncluded
+		}
 		next.VoiceEnabled = voice
 		if accepted {
 			// The yes to AI stays as it is, with its time and its language.
@@ -350,7 +371,7 @@ func acceptDisclosure(ctx context.Context, tx pgx.Tx, clinicID, ownerID pgtype.U
 			ON CONFLICT (clinic_id) DO UPDATE SET ai_enabled = true, disclosure_version = excluded.disclosure_version,
 				disclosure_language = excluded.disclosure_language, changed_by = excluded.changed_by,
 				changed_by_name = excluded.changed_by_name, changed_at = excluded.changed_at,
-				-- A yes to this text is none to voice: an earlier one ends, as the audit record says.
+				-- An earlier yes to voice ends here. If this one includes voice, the caller switches it on again.
 				voice_enabled = false,
 				voice_changed_by = CASE WHEN s.voice_enabled THEN excluded.changed_by ELSE s.voice_changed_by END,
 				voice_changed_by_name = CASE WHEN s.voice_enabled THEN excluded.changed_by_name ELSE s.voice_changed_by_name END,

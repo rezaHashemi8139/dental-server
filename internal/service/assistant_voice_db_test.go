@@ -85,4 +85,31 @@ func TestVoiceSwitchAndTranscription(t *testing.T) {
 	if err := switchOn(e.assistant, 2, "en"); err != nil || e.access(e.assistant, "en").GetVoiceEnabled() {
 		t.Errorf("voice came back with AI: %v", err)
 	}
+
+	// A text that includes voice: one yes for both, recorded for both. Turning off ends both.
+	e.deps.AIDisclosure = testDisclosure(3)
+	e.deps.AIDisclosure.Voice, e.deps.AIDisclosure.VoiceIncluded = true, true
+	if a := e.access(e.assistant, "en"); a.GetVoiceEnabled() || a.GetClinicEnabled() {
+		t.Errorf("access before the yes to the third text: %v", a)
+	}
+	for range 2 { // the second changes nothing
+		if err := switchOn(e.assistant, 3, "en"); err != nil || !e.access(e.assistant, "en").GetVoiceEnabled() {
+			t.Fatalf("one yes for both: %v", err)
+		}
+	}
+	if n := e.count(`ai_clinic_settings WHERE ai_enabled AND voice_enabled AND disclosure_version = 3 AND voice_disclosure_version = 3 AND voice_changed_by = changed_by AND voice_changed_at = changed_at`); n != 1 {
+		t.Error("the one yes is not stored for voice")
+	}
+	if n := e.count(`ai_audit WHERE action = 'enable' AND new_value ->> 'disclosure_version' = '3' AND new_value ->> 'voice_enabled' = 'true'`); n != 1 {
+		t.Errorf("%d audit records of the one yes, want 1", n)
+	}
+	e.ai.Hear = func(provider.TranscriptionRequest) (provider.TranscriptionReply, error) {
+		return provider.TranscriptionReply{RequestID: "voice-2", Text: "Heard"}, nil
+	}
+	if got := e.start(voiceRequest(3, time.Second)); got.GetStatus() != completed {
+		t.Errorf("a recording after the one yes: %v", got)
+	}
+	if _, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{}); err != nil || e.access(e.assistant, "en").GetVoiceEnabled() {
+		t.Errorf("voice after turning off: %v", err)
+	}
 }

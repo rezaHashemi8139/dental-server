@@ -79,7 +79,8 @@ service AssistantService {
   // The clinic owner enables or disables AI for the session's clinic. Owner
   // check (ownerOf) in the handler; the clinic comes from the session only; one owner
   // audit record (actor owner) in the same transaction. Disabling needs no disclosure.
-  // Voice has its own switch, default off, with the same disclosure rule.
+  // A yes to a text that includes voice turns voice on too. Under an earlier text voice has its own
+  // switch, default off, with the same disclosure rule.
   // Every owner can do it for every clinic of theirs.
   // Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
   // "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
@@ -422,6 +423,9 @@ message GetAssistantAccessResponse {
   int64 balance_rials = 16;
   // The shared part of balance_rials.
   int64 shared_balance_rials = 17;
+  // Owner only (false for staff): this owner accepted disclosure_version for this clinic before, also if AI was
+  // switched off since. A yes of an earlier owner or to an earlier text does not count.
+  bool disclosure_accepted = 18;
 }
 
 message SetClinicAiEnabledRequest {
@@ -438,9 +442,9 @@ message SetClinicAiEnabledRequest {
   bool enabled = 1;
   // The disclosure version the owner saw; required to enable AI or voice.
   uint32 disclosure_version = 2;
-  // Voice opt-in. Unset = unchanged. true needs enabled and the current disclosure version.
-  // Disabling AI also turns voice off, and voice then needs a new yes. The desktop asks for it
-  // in a step of its own; a value that does not change keeps its earlier record.
+  // Voice opt-in. Unset = on with a new yes to a text that includes voice, otherwise unchanged. true needs enabled and the current disclosure version.
+  // Disabling AI also turns voice off, and voice then needs a new yes.
+  // A value that does not change keeps its earlier record.
   optional bool voice_enabled = 3;
   // The language of the text the owner saw (disclosure_language); empty = "fa".
   string disclosure_language = 4 [(buf.validate.field).string.pattern = "^([a-z]{2,3}(-[A-Za-z0-9]{2,8})?)?$"];

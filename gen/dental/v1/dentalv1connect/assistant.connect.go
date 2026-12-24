@@ -102,7 +102,8 @@ type AssistantServiceClient interface {
 	// The clinic owner enables or disables AI for the session's clinic. Owner
 	// check (ownerOf) in the handler; the clinic comes from the session only; one owner
 	// audit record (actor owner) in the same transaction. Disabling needs no disclosure.
-	// Voice has its own switch, default off, with the same disclosure rule.
+	// A yes to a text that includes voice turns voice on too. Under an earlier text voice has its own
+	// switch, default off, with the same disclosure rule.
 	// Every owner can do it for every clinic of theirs.
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
 	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no
@@ -261,7 +262,8 @@ type AssistantServiceHandler interface {
 	// The clinic owner enables or disables AI for the session's clinic. Owner
 	// check (ownerOf) in the handler; the clinic comes from the session only; one owner
 	// audit record (actor owner) in the same transaction. Disabling needs no disclosure.
-	// Voice has its own switch, default off, with the same disclosure rule.
+	// A yes to a text that includes voice turns voice on too. Under an earlier text voice has its own
+	// switch, default off, with the same disclosure rule.
 	// Every owner can do it for every clinic of theirs.
 	// Fails with PERMISSION_DENIED "not_clinic_owner" or FAILED_PRECONDITION
 	// "ai_disclosure_outdated" (enabling with a version other than the current one, or while no

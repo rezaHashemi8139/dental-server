@@ -598,7 +598,7 @@ func TestClinicSwitchInDatabase(t *testing.T) {
 
 	// On again by reading the text and accepting it.
 	a := access()
-	if a.GetDisclosureVersion() != 1 || a.GetDisclosureText() != "Persian 1" || a.GetDisclosureLanguage() != "fa" {
+	if a.GetDisclosureVersion() != 1 || a.GetDisclosureText() != "Persian 1" || a.GetDisclosureLanguage() != "fa" || a.GetDisclosureAccepted() {
 		t.Fatalf("the text to accept: %v", a)
 	}
 	res, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{Enabled: true, DisclosureVersion: 1})
@@ -614,8 +614,32 @@ func TestClinicSwitchInDatabase(t *testing.T) {
 		optionalUUID(e.userID("owner")), e.clinicID.String()); n != 1 {
 		t.Errorf("%d audit rows for the acceptance, want 1", n)
 	}
-	if a := access(); !a.GetAvailable() || !a.GetClinicEnabled() {
+	if a := access(); !a.GetAvailable() || !a.GetClinicEnabled() || !a.GetDisclosureAccepted() {
 		t.Errorf("access after the acceptance: %v", a)
+	}
+	// Off again, the yes to this text is still known; one to another text or of another person is none.
+	if _, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if a := access(); a.GetClinicEnabled() || !a.GetDisclosureAccepted() {
+		t.Errorf("access switched off after the acceptance: %v", a)
+	}
+	e.deps.AIDisclosure = testDisclosure(2)
+	if a := access(); a.GetDisclosureAccepted() {
+		t.Errorf("a yes to an earlier text counts: %v", a)
+	}
+	e.deps.AIDisclosure = testDisclosure(1)
+	e.signUp("buyer")
+	e.subscribe("buyer", 1, 1, 30)
+	e.exec(`INSERT INTO clinic_members (clinic_id, user_id, is_admin) VALUES ($1, $2, true)`, e.clinicID, optionalUUID(e.userID("buyer")))
+	owner := optionalUUID(e.userID("owner"))
+	e.exec(`UPDATE clinics SET owner_id = $1 WHERE id = $2`, optionalUUID(e.userID("buyer")), e.clinicID)
+	if a := e.access(e.session("buyer", e.clinicID, false), "fa"); a.GetDisclosureAccepted() {
+		t.Errorf("a yes of the earlier owner counts: %v", a)
+	}
+	e.exec(`UPDATE clinics SET owner_id = $1 WHERE id = $2`, owner, e.clinicID)
+	if err := switchOn(e.assistant, 1, "fa"); err != nil {
+		t.Fatal(err)
 	}
 	if turn := e.start(startRequest(2, "Hello")); turn.GetStatus() != completed {
 		t.Errorf("a turn after the acceptance: %v", turn)

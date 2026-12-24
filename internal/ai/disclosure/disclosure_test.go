@@ -20,6 +20,7 @@ func TestApproval(t *testing.T) {
 		{"approved, too long", `{"version": 1, "approval": "D-1", "texts": {"fa": "` + strings.Repeat("x", maxCharacters+1) + `"}}`, false, false},
 		{"approved with Windows line ends", `{"version": 1, "approval": "D-1", "texts": {"fa": "Text\r\nText"}}`, false, false},
 		{"no version", `{"approval": "D-1", "texts": {"fa": "Text"}}`, false, false},
+		{"voice included but not covered", `{"version": 1, "approval": "D-1", "voice_included": true, "texts": {"fa": "Text"}}`, false, false},
 		{"unknown field", `{"version": 1, "approved": true, "texts": {"fa": "Text"}}`, false, false},
 	} {
 		d, approved, err := parse([]byte(test.file))
@@ -81,7 +82,10 @@ func TestVersion2OnlyAddsToVersion1(t *testing.T) {
 	if !second.Voice || !second.Photos || len(second.Texts) != len(first.Texts) {
 		t.Errorf("version 2: voice %v, photos %v, %d languages", second.Voice, second.Photos, len(second.Texts))
 	}
-	if d := Current(); d.Version != second.Version {
+	if second.VoiceIncluded {
+		t.Error("a yes to version 2 would turn voice on, although the text says that it is off")
+	}
+	if d := Current(); d.Version < second.Version {
 		t.Errorf("this build has version %d", d.Version)
 	}
 	for language, text := range first.Texts {
@@ -98,6 +102,39 @@ func TestVersion2OnlyAddsToVersion1(t *testing.T) {
 		}
 		if kept != len(lines) || added != 5 {
 			t.Errorf("%s: %d of %d lines of version 1, %d additions, want 5", language, kept, len(lines), added)
+		}
+	}
+}
+
+// Version 3 changes three lines of version 2: what it says about photos, voice and turning them off.
+func TestVersion3(t *testing.T) {
+	texts := map[string]*Disclosure{}
+	for _, name := range []string{"v2.json", "v3.json"} {
+		data, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if texts[name], _, err = parse(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	second, third := texts["v2.json"], texts["v3.json"]
+	if !third.Voice || !third.VoiceIncluded || !third.Photos || len(third.Texts) != len(second.Texts) {
+		t.Errorf("version 3: %v, %v, %v, %d languages", third.Voice, third.VoiceIncluded, third.Photos, len(third.Texts))
+	}
+	for language, text := range second.Texts {
+		before, after := strings.Split(text, "\n"), strings.Split(third.Texts[language], "\n")
+		if len(before) != len(after) {
+			t.Fatalf("%s: %d lines, version 2 has %d", language, len(after), len(before))
+		}
+		changed := 0
+		for i := range before {
+			if before[i] != after[i] {
+				changed++
+			}
+		}
+		if changed != 3 {
+			t.Errorf("%s: %d lines changed, want 3", language, changed)
 		}
 	}
 }
