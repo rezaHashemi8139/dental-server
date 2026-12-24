@@ -1,6 +1,10 @@
 package catalog
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,6 +34,94 @@ func TestVersion1(t *testing.T) {
 	}
 	if c.ErrorText("slot_taken") == c.ErrorText("failed") || c.ErrorText("Ali Rezaei") != c.ErrorText("failed") {
 		t.Error("ErrorText passes on an unknown code, or misses a known one")
+	}
+}
+
+// Desktop builds in use were written for it.
+func TestPublishedVersionIsUnchanged(t *testing.T) {
+	data, err := files.ReadFile("v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
+	if got := fmt.Sprintf("%x", sha256.Sum256(data)); got != "d41b60a6737f11b91beb9b387b80d5ea77a9f219f81bad0fdfa6a6fa51353c4f" {
+		t.Errorf("version 1 changed: %s", got)
+	}
+}
+
+// Version 2 is version 1 with the payment and the form for a new colleague.
+func TestVersion2(t *testing.T) {
+	c := All[2]
+	if c == nil || len(c.Tools) != len(All[1].Tools)+2 {
+		t.Fatalf("version 2 = %+v", c)
+	}
+	for i, old := range All[1].Tools {
+		tool := c.Tools[i]
+		if tool.Name != old.Name || tool.Description != old.Description || tool.Writes != old.Writes || !bytes.Equal(tool.Parameters, old.Parameters) {
+			t.Errorf("%s changed", old.Name)
+		}
+	}
+	for code := range All[1].ErrorCodes {
+		if c.ErrorCodes[code] != All[1].ErrorCodes[code] {
+			t.Errorf("error code %s changed", code)
+		}
+	}
+	for _, code := range []string{"ai.payments.record", "finance.record", "ai.employees.add", "employees.add", "mobile.use", "amount_not_whole"} {
+		if c.ErrorCodes[code] == "" {
+			t.Errorf("no text for %s", code)
+		}
+	}
+	for name, writes := range map[string]bool{"record_payment": true, "open_member_form": false} {
+		if tool := c.Find(name); tool == nil || tool.Writes != writes || tool.Unavailable == "" {
+			t.Errorf("%s = %+v", name, tool)
+		}
+	}
+	// No tool makes a user, sets a role or gives access (AC-223).
+	if slices.ContainsFunc(c.Tools, func(t Tool) bool { return strings.Contains(t.Name, "role") || strings.Contains(t.Name, "user") }) {
+		t.Error("a tool for users or roles")
+	}
+}
+
+func TestVersion2Checks(t *testing.T) {
+	for _, test := range []struct {
+		tool, text string
+		ok         bool
+	}{
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":2000000,"unit":"toman","method":"cash"}`, true},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":500,"unit":"unstated"}`, true},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","unit":"unstated","formOnly":"discount"}`, true},
+		// The last row of the amount table (AC-206).
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":0,"unit":"toman"}`, false},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":-5,"unit":"toman"}`, false},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":2.5,"unit":"toman"}`, false},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":1000000000000001,"unit":"toman"}`, false},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":2000000,"unit":"dollar"}`, false},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":2000000}`, false},
+		{"record_payment", `{"patient":"p_x7q2mk9a4b","amount":2000000,"unit":"toman","method":"gold"}`, false},
+		{"record_payment", `{"patient":"Ali","amount":2000000,"unit":"toman"}`, false},
+		{"open_member_form", `{"fullName":"علی رضایی","doctor":true,"medicalCode":"۱۲۳۴۵","mobile":"0912 000 00 00"}`, true},
+		{"open_member_form", `{"doctor":true}`, true},
+		{"open_member_form", `{"fullName":"علی رضایی","doctor":true,"nationalCode":"1"}`, false},
+		{"open_member_form", `{"fullName":"علی رضایی","doctor":true,"role":"manager"}`, false},
+	} {
+		if _, ok := All[2].Find(test.tool).Arguments(test.text); ok != test.ok {
+			t.Errorf("%s(%s) accepted = %v", test.tool, test.text, ok)
+		}
+	}
+	// What the model may learn (FR-112): nothing but how it ended.
+	for _, test := range []struct {
+		tool, text string
+		ok         bool
+	}{
+		{"record_payment", `{"status":"recorded"}`, true},
+		{"record_payment", `{"status":"shown"}`, true},
+		{"record_payment", `{"status":"recorded","debt":1}`, false},
+		{"open_member_form", `{"status":"shown"}`, true},
+		{"open_member_form", `{"status":"added"}`, false},
+	} {
+		if _, ok := All[2].Find(test.tool).Result(test.text, today); ok != test.ok {
+			t.Errorf("%s = %s accepted = %v", test.tool, test.text, ok)
+		}
 	}
 }
 

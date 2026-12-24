@@ -130,7 +130,7 @@ func TestTopicFilterLetsThrough(t *testing.T) {
 			e.service.d.AIProviders = []provider.Provider{e.ai}
 		}, record: "failed"},
 		"no sentence text": {judge: sure(1), change: func(e *assistantEnv, req *dentalv1.StartTurnRequest) {
-			e.service.languages["xx"], req.ClientContext.Language = true, "xx"
+			e.service.languages["xx"], pageNames["xx"], req.ClientContext.Language = true, pageNames["en"], "xx"
 		}},
 	} {
 		e, filter := newTopicEnv(t, test.judge)

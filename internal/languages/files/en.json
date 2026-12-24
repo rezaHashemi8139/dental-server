@@ -1403,7 +1403,7 @@
     "untitled": "Untitled conversation",
     "deleteConversation": "Delete conversation",
     "deleteDialog": {
-      "description": "The conversation “{{title}}” is deleted from the clinic's computer and cannot be brought back. Appointments made from this conversation stay. Backups made earlier may still contain it."
+      "description": "The conversation “{{title}}” is deleted from the clinic's computer and cannot be brought back. Appointments and payments made from this conversation stay. Backups made earlier may still contain it."
     },
     "placeholder": "Write your message…",
     "send": "Send",
@@ -1495,7 +1495,9 @@
       "check_time": "Checking the time...",
       "create_appointment": "Preparing the booking...",
       "update_appointment": "Preparing the move...",
-      "cancel_appointment": "Preparing the cancellation..."
+      "cancel_appointment": "Preparing the cancellation...",
+      "record_payment": "Preparing the payment...",
+      "open_member_form": "Preparing the form..."
     },
     "cards": {
       "patient": {
@@ -1565,6 +1567,31 @@
       "dateChoice": "Which day?",
       "timeChoice": "Which time?"
     },
+    "payment": {
+      "title": "Record this payment?",
+      "record": "Record payment",
+      "recordAnyway": "Record it anyway",
+      "editInForm": "Change in the form",
+      "openForm": "Open the form",
+      "whichAmount": "Which amount?",
+      "equals": "Equal to {{amount}}",
+      "repeated": "The same amount was already recorded for this patient today at {{time}} (recorded by {{name}}).",
+      "changed": "This patient's account changed meanwhile. Check it again.",
+      "methodMissing": "Choose the payment method.",
+      "thisComputer": "Based only on this computer's records",
+      "formOnly": "Check and record this in the form.",
+      "formOnlyPhoto": "The message had an attachment. Check and record the amount in the form.",
+      "recorded": "Payment recorded",
+      "todayAt": "Today at {{time}}",
+      "refundRecorded": "Refund recorded",
+      "notRecorded": "Payment not recorded",
+      "undone": "Payment taken back",
+      "undoOver": "The time to undo has passed. To correct it, use the patient's financial record.",
+      "undoChanged": "This payment was changed or deleted meanwhile and was not taken back."
+    },
+    "memberForm": {
+      "ready": "The new colleague form is ready. Enter the national ID, check everything and save it yourself."
+    },
     "reasons": {
       "noAutoPermission": "Automatic booking is not on for your role.",
       "attachment": "The message had an attachment.",
@@ -1617,6 +1644,7 @@
       "ownerOnly": "Only the clinic owner can turn Smart Tooth on or off.",
       "cardExpired": "Expired",
       "beyondHorizon": "Appointments can only be booked up to 90 days ahead.",
+      "patientGone": "This patient no longer exists.",
       "appointmentGone": "This appointment no longer exists.",
       "changed": "This appointment changed meanwhile.",
       "oneChangePerMessage": "One change per message. Send a new message for the next change."
@@ -1636,7 +1664,10 @@
         "create_appointment": "Book an appointment",
         "update_appointment": "Move an appointment",
         "cancel_appointment": "Cancel an appointment",
-        "undo": "Undo a booking"
+        "undo": "Undo a booking",
+        "record_payment": "Record a payment",
+        "undo_payment": "Take back a payment",
+        "open_member_form": "Open the new colleague form"
       },
       "outcomes": {
         "shown": "shown",
@@ -2375,6 +2406,12 @@
           "autoCreate": "Book with Smart Tooth without confirmation when everything is clear",
           "edit": "Move appointments with Smart Tooth",
           "cancel": "Cancel appointments with Smart Tooth"
+        },
+        "payments": {
+          "record": "Record patient payments with Smart Tooth (with confirmation)"
+        },
+        "employees": {
+          "add": "Open the new colleague form with Smart Tooth"
         },
         "audit": "View the Smart Tooth activity log"
       },
