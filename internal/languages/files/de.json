@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 126,
+    "version": 127,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1443,7 +1443,7 @@
       "listen": "Anhören",
       "transcribe": "In Text umwandeln",
       "transcribing": "Wird in Text umgewandelt...",
-      "recordingHint": "Die Aufnahme endet nach 2 Minuten von selbst (höchstens 5 MB). Vor dem Senden können Sie sie anhören.",
+      "recordingHint": "Die Aufnahme endet nach 2 Minuten von selbst (höchstens 6 MB). Vor dem Senden können Sie sie anhören.",
       "readyHint": "Zuerst wird sie nur aufgeschrieben. Sie sehen den Text, korrigieren ihn und senden ihn selbst.",
       "check": "Dieser Text stammt aus einer Aufnahme. Prüfen Sie Namen und Zahlen und senden Sie ihn dann.",
       "shorten": "Dieser Text stammt aus einer Aufnahme und hat mehr als 2.000 Zeichen. Kürzen Sie ihn, um ihn zu senden.",
@@ -1456,7 +1456,7 @@
       },
       "errors": {
         "format": "Diese Datei kann nicht verwendet werden. Wählen Sie eine WebM-, MP3- oder WAV-Datei (Mono, 16 Bit, 16 kHz).",
-        "tooLarge": "Die Audiodatei ist größer als 5 MB. Wählen Sie eine kürzere.",
+        "tooLarge": "Die Audiodatei ist größer als 6 MB. Wählen Sie eine kürzere.",
         "empty": "Es wurde kein Ton aufgenommen. Versuchen Sie es erneut.",
         "nothingHeard": "In dieser Aufnahme war nichts zu verstehen. Hören Sie sie an oder nehmen Sie erneut auf.",
         "stopped": "Angehalten.",

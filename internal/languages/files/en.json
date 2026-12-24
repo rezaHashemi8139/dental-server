@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 126,
+    "version": 127,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1443,7 +1443,7 @@
       "listen": "Listen",
       "transcribe": "Turn into text",
       "transcribing": "Turning it into text...",
-      "recordingHint": "The recording ends by itself after 2 minutes (5 MB at most). You can listen to it before you send it.",
+      "recordingHint": "The recording ends by itself after 2 minutes (6 MB at most). You can listen to it before you send it.",
       "readyHint": "At first it is only written down. You see the text, correct it and send it yourself.",
       "check": "This text was written from a recording. Check the names and numbers, then send it.",
       "shorten": "This text was written from a recording and has more than 2,000 characters. Shorten it to send it.",
@@ -1456,7 +1456,7 @@
       },
       "errors": {
         "format": "This file cannot be used. Choose a WebM, MP3 or WAV file (mono, 16-bit, 16 kHz).",
-        "tooLarge": "The audio file is larger than 5 MB. Choose a shorter one.",
+        "tooLarge": "The audio file is larger than 6 MB. Choose a shorter one.",
         "empty": "No sound was recorded. Try again.",
         "nothingHeard": "No words were heard in this recording. Listen to it or record again.",
         "stopped": "Stopped.",
