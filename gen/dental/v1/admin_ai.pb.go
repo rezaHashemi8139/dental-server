@@ -296,7 +296,8 @@ type AiSetupItem int32
 const (
 	AiSetupItem_AI_SETUP_ITEM_UNSPECIFIED AiSetupItem = 0
 	// no longer given: AI needs no budget
-	AiSetupItem_AI_SETUP_ITEM_DEFAULT_BUDGET   AiSetupItem = 1
+	AiSetupItem_AI_SETUP_ITEM_DEFAULT_BUDGET AiSetupItem = 1
+	// no longer given either
 	AiSetupItem_AI_SETUP_ITEM_DAILY_CAP        AiSetupItem = 2
 	AiSetupItem_AI_SETUP_ITEM_EXCHANGE_RATE    AiSetupItem = 3
 	AiSetupItem_AI_SETUP_ITEM_PRICING_POLICY   AiSetupItem = 4
@@ -2979,7 +2980,7 @@ type AiLimits struct {
 	DefaultMonthlyBudgetRials *int64 `protobuf:"varint,2,opt,name=default_monthly_budget_rials,json=defaultMonthlyBudgetRials,proto3,oneof" json:"default_monthly_budget_rials,omitempty"`
 	// default 80, 1..100
 	BudgetWarningPercent uint32 `protobuf:"varint,3,opt,name=budget_warning_percent,json=budgetWarningPercent,proto3" json:"budget_warning_percent,omitempty"`
-	// global provider cost, Tehran day
+	// Global provider cost, Tehran day: an emergency brake that is off by default. Unset = no cap; 0 removes it.
 	DailyCostCapRials *int64 `protobuf:"varint,4,opt,name=daily_cost_cap_rials,json=dailyCostCapRials,proto3,oneof" json:"daily_cost_cap_rials,omitempty"`
 	// default 6, 1..600
 	TurnsPerMinutePerUser uint32 `protobuf:"varint,5,opt,name=turns_per_minute_per_user,json=turnsPerMinutePerUser,proto3" json:"turns_per_minute_per_user,omitempty"`
@@ -3403,8 +3404,8 @@ func (x *SetAiEnabledResponse) GetLimits() *AiLimits {
 }
 
 // Every non-optional field required and range-checked in Go ("ai_value_out_of_range"); an
-// unset optional field keeps the stored value; a set one is >= 0 (> 0 for the daily cap
-// and the trip amount). ai_enabled, updated_at and the read-only fields are ignored
+// unset optional field keeps the stored value; a set one is >= 0 (> 0 for the trip
+// amount). ai_enabled, updated_at and the read-only fields are ignored
 // (use SetAiEnabled).
 type UpdateAiLimitsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3645,10 +3646,10 @@ type AiOwner struct {
 	TrialCreditRemainingRials int64 `protobuf:"varint,13,opt,name=trial_credit_remaining_rials,json=trialCreditRemainingRials,proto3" json:"trial_credit_remaining_rials,omitempty"`
 	// month_charge_rials by cost state
 	MonthChargeSplit *AiAmountSplit `protobuf:"bytes,14,opt,name=month_charge_split,json=monthChargeSplit,proto3" json:"month_charge_split,omitempty"`
-	// What the owner can still use: top-ups, credits, the trial credit and paid statements, less all charges
-	// and debits and the worst case of calls that are running. Whole rials, rounded down; can be below 0. At 0
-	// or less AI is refused with "ai_balance_empty".
-	BalanceRials  int64 `protobuf:"varint,15,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
+	// The sum of all balances. A balance is its top-ups, credits, the trial credit and paid statements, less the
+	// charges, the debits and the worst case of calls that are running.
+	BalanceRials  int64       `protobuf:"varint,15,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
+	Balances      *AiBalances `protobuf:"bytes,16,opt,name=balances,proto3" json:"balances,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3786,6 +3787,13 @@ func (x *AiOwner) GetBalanceRials() int64 {
 		return x.BalanceRials
 	}
 	return 0
+}
+
+func (x *AiOwner) GetBalances() *AiBalances {
+	if x != nil {
+		return x.Balances
+	}
+	return nil
 }
 
 type GetAiOwnerRequest struct {
@@ -8195,7 +8203,10 @@ type AiAdjustment struct {
 	StatementId []byte                 `protobuf:"bytes,6,opt,name=statement_id,json=statementId,proto3" json:"statement_id,omitempty"`
 	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// LATE_CORRECTION, CARRY_OVER: the month it comes from
-	FromMonth     *AiMonth `protobuf:"bytes,8,opt,name=from_month,json=fromMonth,proto3" json:"from_month,omitempty"`
+	FromMonth *AiMonth `protobuf:"bytes,8,opt,name=from_month,json=fromMonth,proto3" json:"from_month,omitempty"`
+	// The clinic whose own balance changed; empty: the shared one.
+	ClinicId      []byte `protobuf:"bytes,9,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	ClinicName    string `protobuf:"bytes,10,opt,name=clinic_name,json=clinicName,proto3" json:"clinic_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8284,6 +8295,20 @@ func (x *AiAdjustment) GetFromMonth() *AiMonth {
 		return x.FromMonth
 	}
 	return nil
+}
+
+func (x *AiAdjustment) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *AiAdjustment) GetClinicName() string {
+	if x != nil {
+		return x.ClinicName
+	}
+	return ""
 }
 
 // The panel's statement page (admins): every figure.
@@ -9496,11 +9521,14 @@ type CreateAiAdjustmentRequest struct {
 	OwnerId     []byte                 `protobuf:"bytes,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	Kind        AiAdjustmentKind       `protobuf:"varint,2,opt,name=kind,proto3,enum=dental.v1.AiAdjustmentKind" json:"kind,omitempty"`
 	AmountRials int64                  `protobuf:"varint,3,opt,name=amount_rials,json=amountRials,proto3" json:"amount_rials,omitempty"`
-	// Of a top-up: how it was paid, with the reference of the transfer.
+	// Of a top-up: how it was paid, e.g. with the reference of the transfer.
 	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	// 16 raw UUID bytes, made once when the dialog is opened and sent again on every retry. A
 	// repeat answers with the first entry and books nothing.
-	RequestId     []byte `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId []byte `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// The clinic whose own balance changes: one of the owner's. Empty: the shared balance of all the owner's
+	// clinics, as when a subscription is topped up. Always empty for the trial credit.
+	ClinicId      []byte `protobuf:"bytes,6,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9566,6 +9594,13 @@ func (x *CreateAiAdjustmentRequest) GetReason() string {
 func (x *CreateAiAdjustmentRequest) GetRequestId() []byte {
 	if x != nil {
 		return x.RequestId
+	}
+	return nil
+}
+
+func (x *CreateAiAdjustmentRequest) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
 	}
 	return nil
 }
@@ -10146,7 +10181,7 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x15voice_changed_by_name\x18\b \x01(\tR\x12voiceChangedByName\x12D\n" +
 	"\x10voice_changed_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x0evoiceChangedAt\x128\n" +
 	"\x18voice_disclosure_version\x18\n" +
-	" \x01(\rR\x16voiceDisclosureVersion\"\x84\x06\n" +
+	" \x01(\rR\x16voiceDisclosureVersion\"\xb7\x06\n" +
 	"\aAiOwner\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\fR\x06userId\x12\x1b\n" +
 	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12\x1d\n" +
@@ -10164,7 +10199,8 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x1atrial_credit_granted_rials\x18\f \x01(\x03R\x17trialCreditGrantedRials\x12?\n" +
 	"\x1ctrial_credit_remaining_rials\x18\r \x01(\x03R\x19trialCreditRemainingRials\x12F\n" +
 	"\x12month_charge_split\x18\x0e \x01(\v2\x18.dental.v1.AiAmountSplitR\x10monthChargeSplit\x12#\n" +
-	"\rbalance_rials\x18\x0f \x01(\x03R\fbalanceRialsB\x17\n" +
+	"\rbalance_rials\x18\x0f \x01(\x03R\fbalanceRials\x121\n" +
+	"\bbalances\x18\x10 \x01(\v2\x15.dental.v1.AiBalancesR\bbalancesB\x17\n" +
 	"\x15_monthly_budget_rials\"5\n" +
 	"\x11GetAiOwnerRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x06userId\">\n" +
@@ -10554,7 +10590,7 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x05calls\x18\x04 \x01(\rR\x05calls\x125\n" +
 	"\x17provider_cost_rials_dec\x18\x05 \x01(\tR\x14providerCostRialsDec\x12(\n" +
 	"\x10margin_rials_dec\x18\x06 \x01(\tR\x0emarginRialsDec\x12)\n" +
-	"\x04task\x18\a \x01(\x0e2\x15.dental.v1.AiTaskTypeR\x04task\"\xb6\x02\n" +
+	"\x04task\x18\a \x01(\x0e2\x15.dental.v1.AiTaskTypeR\x04task\"\xf4\x02\n" +
 	"\fAiAdjustment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\fR\aownerId\x12/\n" +
@@ -10565,7 +10601,11 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x121\n" +
 	"\n" +
-	"from_month\x18\b \x01(\v2\x12.dental.v1.AiMonthR\tfromMonth\"\xbe\b\n" +
+	"from_month\x18\b \x01(\v2\x12.dental.v1.AiMonthR\tfromMonth\x12\x1b\n" +
+	"\tclinic_id\x18\t \x01(\fR\bclinicId\x12\x1f\n" +
+	"\vclinic_name\x18\n" +
+	" \x01(\tR\n" +
+	"clinicName\"\xbe\b\n" +
 	"\vAiStatement\x127\n" +
 	"\asummary\x18\x01 \x01(\v2\x1d.dental.v1.AiStatementSummaryR\asummary\x12)\n" +
 	"\x10subscription_ids\x18\x02 \x03(\fR\x0fsubscriptionIds\x12?\n" +
@@ -10666,7 +10706,7 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x06reason\x18\x02 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\"]\n" +
 	"\x1aReplaceAiStatementResponse\x12?\n" +
-	"\tstatement\x18\x01 \x01(\v2!.dental.v1.GetAiStatementResponseR\tstatement\"\xfa\x01\n" +
+	"\tstatement\x18\x01 \x01(\v2!.dental.v1.GetAiStatementResponseR\tstatement\"\xec\x02\n" +
 	"\x19CreateAiAdjustmentRequest\x12\"\n" +
 	"\bowner_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\aownerId\x12A\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1b.dental.v1.AiAdjustmentKindB\x10\xbaH\r\x82\x01\n" +
@@ -10675,7 +10715,9 @@ const file_dental_v1_admin_ai_proto_rawDesc = "" +
 	"\x06reason\x18\x04 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xf4\x03R\x06reason\x12&\n" +
 	"\n" +
-	"request_id\x18\x05 \x01(\fB\a\xbaH\x04z\x02h\x10R\trequestId\"U\n" +
+	"request_id\x18\x05 \x01(\fB\a\xbaH\x04z\x02h\x10R\trequestId\x12p\n" +
+	"\tclinic_id\x18\x06 \x01(\fBS\xbaHP\xba\x01M\n" +
+	"\voptional_id\x12\x19must be empty or 16 bytes\x1a#size(this) == 0 || size(this) == 16R\bclinicId\"U\n" +
 	"\x1aCreateAiAdjustmentResponse\x127\n" +
 	"\n" +
 	"adjustment\x18\x01 \x01(\v2\x17.dental.v1.AiAdjustmentR\n" +
@@ -10990,10 +11032,11 @@ var file_dental_v1_admin_ai_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),            // 143: google.protobuf.Timestamp
 	(AiTaskType)(0),                          // 144: dental.v1.AiTaskType
 	(*durationpb.Duration)(nil),              // 145: google.protobuf.Duration
-	(*AiMonth)(nil),                          // 146: dental.v1.AiMonth
-	(AiCostStatus)(0),                        // 147: dental.v1.AiCostStatus
-	(AiStatementStatus)(0),                   // 148: dental.v1.AiStatementStatus
-	(AiAdjustmentKind)(0),                    // 149: dental.v1.AiAdjustmentKind
+	(*AiBalances)(nil),                       // 146: dental.v1.AiBalances
+	(*AiMonth)(nil),                          // 147: dental.v1.AiMonth
+	(AiCostStatus)(0),                        // 148: dental.v1.AiCostStatus
+	(AiStatementStatus)(0),                   // 149: dental.v1.AiStatementStatus
+	(AiAdjustmentKind)(0),                    // 150: dental.v1.AiAdjustmentKind
 }
 var file_dental_v1_admin_ai_proto_depIdxs = []int32{
 	0,   // 0: dental.v1.AiProvider.status:type_name -> dental.v1.AiProviderStatus
@@ -11043,140 +11086,141 @@ var file_dental_v1_admin_ai_proto_depIdxs = []int32{
 	55,  // 44: dental.v1.AiOwner.clinics:type_name -> dental.v1.AiClinicOptIn
 	101, // 45: dental.v1.AiOwner.pricing_override:type_name -> dental.v1.AiPricingVersion
 	69,  // 46: dental.v1.AiOwner.month_charge_split:type_name -> dental.v1.AiAmountSplit
-	56,  // 47: dental.v1.GetAiOwnerResponse.owner:type_name -> dental.v1.AiOwner
-	56,  // 48: dental.v1.UpdateAiOwnerResponse.owner:type_name -> dental.v1.AiOwner
-	143, // 49: dental.v1.AiExchangeRate.valid_from:type_name -> google.protobuf.Timestamp
-	61,  // 50: dental.v1.ListAiExchangeRatesResponse.rates:type_name -> dental.v1.AiExchangeRate
-	61,  // 51: dental.v1.SetAiExchangeRateResponse.rate:type_name -> dental.v1.AiExchangeRate
-	146, // 52: dental.v1.AiUsageFilter.month:type_name -> dental.v1.AiMonth
-	143, // 53: dental.v1.AiUsageFilter.from:type_name -> google.protobuf.Timestamp
-	143, // 54: dental.v1.AiUsageFilter.to:type_name -> google.protobuf.Timestamp
-	144, // 55: dental.v1.AiUsageFilter.task:type_name -> dental.v1.AiTaskType
-	7,   // 56: dental.v1.AiUsageFilter.turn_outcome:type_name -> dental.v1.AiTurnOutcome
-	147, // 57: dental.v1.AiUsageFilter.cost_status:type_name -> dental.v1.AiCostStatus
-	69,  // 58: dental.v1.AiUsageTotals.provider_cost_split:type_name -> dental.v1.AiAmountSplit
-	69,  // 59: dental.v1.AiUsageTotals.charge_split:type_name -> dental.v1.AiAmountSplit
-	143, // 60: dental.v1.AiUsageRecord.created_at:type_name -> google.protobuf.Timestamp
-	143, // 61: dental.v1.AiUsageRecord.completed_at:type_name -> google.protobuf.Timestamp
-	144, // 62: dental.v1.AiUsageRecord.task:type_name -> dental.v1.AiTaskType
-	8,   // 63: dental.v1.AiUsageRecord.operation:type_name -> dental.v1.AiOperation
-	67,  // 64: dental.v1.AiUsageRecord.tokens:type_name -> dental.v1.AiTokens
-	147, // 65: dental.v1.AiUsageRecord.cost_status:type_name -> dental.v1.AiCostStatus
-	10,  // 66: dental.v1.AiUsageRecord.exchange_rate_source:type_name -> dental.v1.AiRateSource
-	71,  // 67: dental.v1.AiUsageRecord.held:type_name -> dental.v1.AiHeldCost
-	9,   // 68: dental.v1.AiHeldCost.reasons:type_name -> dental.v1.AiHoldReason
-	10,  // 69: dental.v1.AiHeldCost.exchange_rate_source:type_name -> dental.v1.AiRateSource
-	146, // 70: dental.v1.GetAiDashboardRequest.month:type_name -> dental.v1.AiMonth
-	68,  // 71: dental.v1.GetAiDashboardResponse.totals:type_name -> dental.v1.AiUsageTotals
-	75,  // 72: dental.v1.GetAiDashboardResponse.cost_statuses:type_name -> dental.v1.AiCostStatusCount
-	143, // 73: dental.v1.GetAiDashboardResponse.oldest_pending_at:type_name -> google.protobuf.Timestamp
-	76,  // 74: dental.v1.GetAiDashboardResponse.top_owners:type_name -> dental.v1.AiOwnerTotal
-	76,  // 75: dental.v1.GetAiDashboardResponse.owners_near_budget:type_name -> dental.v1.AiOwnerTotal
-	77,  // 76: dental.v1.GetAiDashboardResponse.alerts:type_name -> dental.v1.AiAlert
-	147, // 77: dental.v1.AiCostStatusCount.status:type_name -> dental.v1.AiCostStatus
-	69,  // 78: dental.v1.AiOwnerTotal.charge_split:type_name -> dental.v1.AiAmountSplit
-	11,  // 79: dental.v1.AiAlert.kind:type_name -> dental.v1.AiAlertKind
-	143, // 80: dental.v1.AiAlert.since:type_name -> google.protobuf.Timestamp
-	66,  // 81: dental.v1.ListAiUsageRequest.filter:type_name -> dental.v1.AiUsageFilter
-	70,  // 82: dental.v1.ListAiUsageResponse.items:type_name -> dental.v1.AiUsageRecord
-	68,  // 83: dental.v1.ListAiUsageResponse.totals:type_name -> dental.v1.AiUsageTotals
-	66,  // 84: dental.v1.GetAiUsageBreakdownRequest.filter:type_name -> dental.v1.AiUsageFilter
-	12,  // 85: dental.v1.GetAiUsageBreakdownRequest.dimension:type_name -> dental.v1.AiUsageDimension
-	82,  // 86: dental.v1.GetAiUsageBreakdownResponse.groups:type_name -> dental.v1.AiUsageGroup
-	68,  // 87: dental.v1.GetAiUsageBreakdownResponse.totals:type_name -> dental.v1.AiUsageTotals
-	68,  // 88: dental.v1.AiUsageGroup.totals:type_name -> dental.v1.AiUsageTotals
-	7,   // 89: dental.v1.GetAiTurnResponse.outcome:type_name -> dental.v1.AiTurnOutcome
-	72,  // 90: dental.v1.GetAiTurnResponse.routing:type_name -> dental.v1.AiRoutingDecision
-	70,  // 91: dental.v1.GetAiTurnResponse.calls:type_name -> dental.v1.AiUsageRecord
-	68,  // 92: dental.v1.GetAiTurnResponse.totals:type_name -> dental.v1.AiUsageTotals
-	70,  // 93: dental.v1.ResolveAiHeldCostResponse.record:type_name -> dental.v1.AiUsageRecord
-	66,  // 94: dental.v1.ExportAiUsageRequest.filter:type_name -> dental.v1.AiUsageFilter
-	143, // 95: dental.v1.AiAuditRecord.at:type_name -> google.protobuf.Timestamp
-	13,  // 96: dental.v1.AiAuditRecord.object:type_name -> dental.v1.AiAuditObject
-	14,  // 97: dental.v1.AiAuditRecord.actor:type_name -> dental.v1.AiAuditActor
-	143, // 98: dental.v1.AiSpendCheck.checked_at:type_name -> google.protobuf.Timestamp
-	143, // 99: dental.v1.AiSpendCheck.window_from:type_name -> google.protobuf.Timestamp
-	15,  // 100: dental.v1.AiSpendCheck.outcome:type_name -> dental.v1.AiSpendCheckOutcome
-	6,   // 101: dental.v1.AiSpendCheck.run_by:type_name -> dental.v1.AiSwitchActor
-	11,  // 102: dental.v1.AiSpendCheck.alerts:type_name -> dental.v1.AiAlertKind
-	143, // 103: dental.v1.AiSpendCheck.window_to:type_name -> google.protobuf.Timestamp
-	16,  // 104: dental.v1.AiSpendCheck.trip_reason:type_name -> dental.v1.AiTripReason
-	90,  // 105: dental.v1.GetAiSpendCheckResponse.latest:type_name -> dental.v1.AiSpendCheck
-	143, // 106: dental.v1.GetAiSpendCheckResponse.next_run_at:type_name -> google.protobuf.Timestamp
-	90,  // 107: dental.v1.GetAiSpendCheckResponse.last_trip:type_name -> dental.v1.AiSpendCheck
-	90,  // 108: dental.v1.RunAiSpendCheckResponse.check:type_name -> dental.v1.AiSpendCheck
-	15,  // 109: dental.v1.ListAiSpendChecksRequest.outcome:type_name -> dental.v1.AiSpendCheckOutcome
-	90,  // 110: dental.v1.ListAiSpendChecksResponse.checks:type_name -> dental.v1.AiSpendCheck
-	143, // 111: dental.v1.ListAiAuditRecordsRequest.from:type_name -> google.protobuf.Timestamp
-	143, // 112: dental.v1.ListAiAuditRecordsRequest.to:type_name -> google.protobuf.Timestamp
-	13,  // 113: dental.v1.ListAiAuditRecordsRequest.object:type_name -> dental.v1.AiAuditObject
-	89,  // 114: dental.v1.ListAiAuditRecordsResponse.records:type_name -> dental.v1.AiAuditRecord
-	17,  // 115: dental.v1.AiPricingTerms.mode:type_name -> dental.v1.AiPricingMode
-	99,  // 116: dental.v1.AiPricingTerms.custom_rates:type_name -> dental.v1.AiCustomRates
-	100, // 117: dental.v1.AiPricingVersion.terms:type_name -> dental.v1.AiPricingTerms
-	143, // 118: dental.v1.AiPricingVersion.effective_at:type_name -> google.protobuf.Timestamp
-	143, // 119: dental.v1.AiPricingVersion.created_at:type_name -> google.protobuf.Timestamp
-	101, // 120: dental.v1.GetAiPricingResponse.current:type_name -> dental.v1.AiPricingVersion
-	101, // 121: dental.v1.GetAiPricingResponse.scheduled:type_name -> dental.v1.AiPricingVersion
-	101, // 122: dental.v1.GetAiPricingResponse.history:type_name -> dental.v1.AiPricingVersion
-	100, // 123: dental.v1.CreateAiPricingPolicyRequest.terms:type_name -> dental.v1.AiPricingTerms
-	143, // 124: dental.v1.CreateAiPricingPolicyRequest.effective_at:type_name -> google.protobuf.Timestamp
-	101, // 125: dental.v1.CreateAiPricingPolicyResponse.version:type_name -> dental.v1.AiPricingVersion
-	100, // 126: dental.v1.PreviewAiPricingRequest.terms:type_name -> dental.v1.AiPricingTerms
-	67,  // 127: dental.v1.PreviewAiPricingRequest.tokens:type_name -> dental.v1.AiTokens
-	143, // 128: dental.v1.PreviewAiPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
-	110, // 129: dental.v1.ListAiOwnerPricingResponse.items:type_name -> dental.v1.AiOwnerPricing
-	101, // 130: dental.v1.AiOwnerPricing.version:type_name -> dental.v1.AiPricingVersion
-	101, // 131: dental.v1.AiOwnerPricing.scheduled:type_name -> dental.v1.AiPricingVersion
-	100, // 132: dental.v1.SetAiOwnerPricingRequest.terms:type_name -> dental.v1.AiPricingTerms
-	143, // 133: dental.v1.SetAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
-	101, // 134: dental.v1.SetAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
-	143, // 135: dental.v1.DeleteAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
-	101, // 136: dental.v1.DeleteAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
-	146, // 137: dental.v1.AiStatementSummary.month:type_name -> dental.v1.AiMonth
-	148, // 138: dental.v1.AiStatementSummary.status:type_name -> dental.v1.AiStatementStatus
-	143, // 139: dental.v1.AiStatementSummary.finalized_at:type_name -> google.protobuf.Timestamp
-	143, // 140: dental.v1.AiStatementSummary.paid_at:type_name -> google.protobuf.Timestamp
-	144, // 141: dental.v1.AiStatementGroup.task:type_name -> dental.v1.AiTaskType
-	149, // 142: dental.v1.AiAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
-	143, // 143: dental.v1.AiAdjustment.created_at:type_name -> google.protobuf.Timestamp
-	146, // 144: dental.v1.AiAdjustment.from_month:type_name -> dental.v1.AiMonth
-	115, // 145: dental.v1.AiStatement.summary:type_name -> dental.v1.AiStatementSummary
-	116, // 146: dental.v1.AiStatement.by_model_task:type_name -> dental.v1.AiStatementGroup
-	116, // 147: dental.v1.AiStatement.by_clinic:type_name -> dental.v1.AiStatementGroup
-	116, // 148: dental.v1.AiStatement.by_installation:type_name -> dental.v1.AiStatementGroup
-	116, // 149: dental.v1.AiStatement.by_user:type_name -> dental.v1.AiStatementGroup
-	117, // 150: dental.v1.AiStatement.adjustments:type_name -> dental.v1.AiAdjustment
-	120, // 151: dental.v1.AiStatementClinicCopy.summary:type_name -> dental.v1.AiClinicCopySummary
-	121, // 152: dental.v1.AiStatementClinicCopy.by_task:type_name -> dental.v1.AiClinicCopyGroup
-	121, // 153: dental.v1.AiStatementClinicCopy.by_clinic:type_name -> dental.v1.AiClinicCopyGroup
-	121, // 154: dental.v1.AiStatementClinicCopy.by_user:type_name -> dental.v1.AiClinicCopyGroup
-	122, // 155: dental.v1.AiStatementClinicCopy.adjustments:type_name -> dental.v1.AiClinicCopyAdjustment
-	146, // 156: dental.v1.AiClinicCopySummary.month:type_name -> dental.v1.AiMonth
-	148, // 157: dental.v1.AiClinicCopySummary.status:type_name -> dental.v1.AiStatementStatus
-	143, // 158: dental.v1.AiClinicCopySummary.finalized_at:type_name -> google.protobuf.Timestamp
-	143, // 159: dental.v1.AiClinicCopySummary.paid_at:type_name -> google.protobuf.Timestamp
-	149, // 160: dental.v1.AiClinicCopyAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
-	146, // 161: dental.v1.AiClinicCopyAdjustment.from_month:type_name -> dental.v1.AiMonth
-	146, // 162: dental.v1.ListAiStatementsRequest.month:type_name -> dental.v1.AiMonth
-	148, // 163: dental.v1.ListAiStatementsRequest.status:type_name -> dental.v1.AiStatementStatus
-	115, // 164: dental.v1.ListAiStatementsResponse.items:type_name -> dental.v1.AiStatementSummary
-	118, // 165: dental.v1.GetAiStatementResponse.statement:type_name -> dental.v1.AiStatement
-	126, // 166: dental.v1.FinalizeAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	143, // 167: dental.v1.MarkAiStatementPaidRequest.paid_at:type_name -> google.protobuf.Timestamp
-	126, // 168: dental.v1.MarkAiStatementPaidResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	126, // 169: dental.v1.VoidAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	126, // 170: dental.v1.ReplaceAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
-	149, // 171: dental.v1.CreateAiAdjustmentRequest.kind:type_name -> dental.v1.AiAdjustmentKind
-	117, // 172: dental.v1.CreateAiAdjustmentResponse.adjustment:type_name -> dental.v1.AiAdjustment
-	117, // 173: dental.v1.ListAiAdjustmentsResponse.items:type_name -> dental.v1.AiAdjustment
-	119, // 174: dental.v1.GetAiStatementClinicCopyResponse.copy:type_name -> dental.v1.AiStatementClinicCopy
-	56,  // 175: dental.v1.LiftAiPaymentBlockResponse.owner:type_name -> dental.v1.AiOwner
-	176, // [176:176] is the sub-list for method output_type
-	176, // [176:176] is the sub-list for method input_type
-	176, // [176:176] is the sub-list for extension type_name
-	176, // [176:176] is the sub-list for extension extendee
-	0,   // [0:176] is the sub-list for field type_name
+	146, // 47: dental.v1.AiOwner.balances:type_name -> dental.v1.AiBalances
+	56,  // 48: dental.v1.GetAiOwnerResponse.owner:type_name -> dental.v1.AiOwner
+	56,  // 49: dental.v1.UpdateAiOwnerResponse.owner:type_name -> dental.v1.AiOwner
+	143, // 50: dental.v1.AiExchangeRate.valid_from:type_name -> google.protobuf.Timestamp
+	61,  // 51: dental.v1.ListAiExchangeRatesResponse.rates:type_name -> dental.v1.AiExchangeRate
+	61,  // 52: dental.v1.SetAiExchangeRateResponse.rate:type_name -> dental.v1.AiExchangeRate
+	147, // 53: dental.v1.AiUsageFilter.month:type_name -> dental.v1.AiMonth
+	143, // 54: dental.v1.AiUsageFilter.from:type_name -> google.protobuf.Timestamp
+	143, // 55: dental.v1.AiUsageFilter.to:type_name -> google.protobuf.Timestamp
+	144, // 56: dental.v1.AiUsageFilter.task:type_name -> dental.v1.AiTaskType
+	7,   // 57: dental.v1.AiUsageFilter.turn_outcome:type_name -> dental.v1.AiTurnOutcome
+	148, // 58: dental.v1.AiUsageFilter.cost_status:type_name -> dental.v1.AiCostStatus
+	69,  // 59: dental.v1.AiUsageTotals.provider_cost_split:type_name -> dental.v1.AiAmountSplit
+	69,  // 60: dental.v1.AiUsageTotals.charge_split:type_name -> dental.v1.AiAmountSplit
+	143, // 61: dental.v1.AiUsageRecord.created_at:type_name -> google.protobuf.Timestamp
+	143, // 62: dental.v1.AiUsageRecord.completed_at:type_name -> google.protobuf.Timestamp
+	144, // 63: dental.v1.AiUsageRecord.task:type_name -> dental.v1.AiTaskType
+	8,   // 64: dental.v1.AiUsageRecord.operation:type_name -> dental.v1.AiOperation
+	67,  // 65: dental.v1.AiUsageRecord.tokens:type_name -> dental.v1.AiTokens
+	148, // 66: dental.v1.AiUsageRecord.cost_status:type_name -> dental.v1.AiCostStatus
+	10,  // 67: dental.v1.AiUsageRecord.exchange_rate_source:type_name -> dental.v1.AiRateSource
+	71,  // 68: dental.v1.AiUsageRecord.held:type_name -> dental.v1.AiHeldCost
+	9,   // 69: dental.v1.AiHeldCost.reasons:type_name -> dental.v1.AiHoldReason
+	10,  // 70: dental.v1.AiHeldCost.exchange_rate_source:type_name -> dental.v1.AiRateSource
+	147, // 71: dental.v1.GetAiDashboardRequest.month:type_name -> dental.v1.AiMonth
+	68,  // 72: dental.v1.GetAiDashboardResponse.totals:type_name -> dental.v1.AiUsageTotals
+	75,  // 73: dental.v1.GetAiDashboardResponse.cost_statuses:type_name -> dental.v1.AiCostStatusCount
+	143, // 74: dental.v1.GetAiDashboardResponse.oldest_pending_at:type_name -> google.protobuf.Timestamp
+	76,  // 75: dental.v1.GetAiDashboardResponse.top_owners:type_name -> dental.v1.AiOwnerTotal
+	76,  // 76: dental.v1.GetAiDashboardResponse.owners_near_budget:type_name -> dental.v1.AiOwnerTotal
+	77,  // 77: dental.v1.GetAiDashboardResponse.alerts:type_name -> dental.v1.AiAlert
+	148, // 78: dental.v1.AiCostStatusCount.status:type_name -> dental.v1.AiCostStatus
+	69,  // 79: dental.v1.AiOwnerTotal.charge_split:type_name -> dental.v1.AiAmountSplit
+	11,  // 80: dental.v1.AiAlert.kind:type_name -> dental.v1.AiAlertKind
+	143, // 81: dental.v1.AiAlert.since:type_name -> google.protobuf.Timestamp
+	66,  // 82: dental.v1.ListAiUsageRequest.filter:type_name -> dental.v1.AiUsageFilter
+	70,  // 83: dental.v1.ListAiUsageResponse.items:type_name -> dental.v1.AiUsageRecord
+	68,  // 84: dental.v1.ListAiUsageResponse.totals:type_name -> dental.v1.AiUsageTotals
+	66,  // 85: dental.v1.GetAiUsageBreakdownRequest.filter:type_name -> dental.v1.AiUsageFilter
+	12,  // 86: dental.v1.GetAiUsageBreakdownRequest.dimension:type_name -> dental.v1.AiUsageDimension
+	82,  // 87: dental.v1.GetAiUsageBreakdownResponse.groups:type_name -> dental.v1.AiUsageGroup
+	68,  // 88: dental.v1.GetAiUsageBreakdownResponse.totals:type_name -> dental.v1.AiUsageTotals
+	68,  // 89: dental.v1.AiUsageGroup.totals:type_name -> dental.v1.AiUsageTotals
+	7,   // 90: dental.v1.GetAiTurnResponse.outcome:type_name -> dental.v1.AiTurnOutcome
+	72,  // 91: dental.v1.GetAiTurnResponse.routing:type_name -> dental.v1.AiRoutingDecision
+	70,  // 92: dental.v1.GetAiTurnResponse.calls:type_name -> dental.v1.AiUsageRecord
+	68,  // 93: dental.v1.GetAiTurnResponse.totals:type_name -> dental.v1.AiUsageTotals
+	70,  // 94: dental.v1.ResolveAiHeldCostResponse.record:type_name -> dental.v1.AiUsageRecord
+	66,  // 95: dental.v1.ExportAiUsageRequest.filter:type_name -> dental.v1.AiUsageFilter
+	143, // 96: dental.v1.AiAuditRecord.at:type_name -> google.protobuf.Timestamp
+	13,  // 97: dental.v1.AiAuditRecord.object:type_name -> dental.v1.AiAuditObject
+	14,  // 98: dental.v1.AiAuditRecord.actor:type_name -> dental.v1.AiAuditActor
+	143, // 99: dental.v1.AiSpendCheck.checked_at:type_name -> google.protobuf.Timestamp
+	143, // 100: dental.v1.AiSpendCheck.window_from:type_name -> google.protobuf.Timestamp
+	15,  // 101: dental.v1.AiSpendCheck.outcome:type_name -> dental.v1.AiSpendCheckOutcome
+	6,   // 102: dental.v1.AiSpendCheck.run_by:type_name -> dental.v1.AiSwitchActor
+	11,  // 103: dental.v1.AiSpendCheck.alerts:type_name -> dental.v1.AiAlertKind
+	143, // 104: dental.v1.AiSpendCheck.window_to:type_name -> google.protobuf.Timestamp
+	16,  // 105: dental.v1.AiSpendCheck.trip_reason:type_name -> dental.v1.AiTripReason
+	90,  // 106: dental.v1.GetAiSpendCheckResponse.latest:type_name -> dental.v1.AiSpendCheck
+	143, // 107: dental.v1.GetAiSpendCheckResponse.next_run_at:type_name -> google.protobuf.Timestamp
+	90,  // 108: dental.v1.GetAiSpendCheckResponse.last_trip:type_name -> dental.v1.AiSpendCheck
+	90,  // 109: dental.v1.RunAiSpendCheckResponse.check:type_name -> dental.v1.AiSpendCheck
+	15,  // 110: dental.v1.ListAiSpendChecksRequest.outcome:type_name -> dental.v1.AiSpendCheckOutcome
+	90,  // 111: dental.v1.ListAiSpendChecksResponse.checks:type_name -> dental.v1.AiSpendCheck
+	143, // 112: dental.v1.ListAiAuditRecordsRequest.from:type_name -> google.protobuf.Timestamp
+	143, // 113: dental.v1.ListAiAuditRecordsRequest.to:type_name -> google.protobuf.Timestamp
+	13,  // 114: dental.v1.ListAiAuditRecordsRequest.object:type_name -> dental.v1.AiAuditObject
+	89,  // 115: dental.v1.ListAiAuditRecordsResponse.records:type_name -> dental.v1.AiAuditRecord
+	17,  // 116: dental.v1.AiPricingTerms.mode:type_name -> dental.v1.AiPricingMode
+	99,  // 117: dental.v1.AiPricingTerms.custom_rates:type_name -> dental.v1.AiCustomRates
+	100, // 118: dental.v1.AiPricingVersion.terms:type_name -> dental.v1.AiPricingTerms
+	143, // 119: dental.v1.AiPricingVersion.effective_at:type_name -> google.protobuf.Timestamp
+	143, // 120: dental.v1.AiPricingVersion.created_at:type_name -> google.protobuf.Timestamp
+	101, // 121: dental.v1.GetAiPricingResponse.current:type_name -> dental.v1.AiPricingVersion
+	101, // 122: dental.v1.GetAiPricingResponse.scheduled:type_name -> dental.v1.AiPricingVersion
+	101, // 123: dental.v1.GetAiPricingResponse.history:type_name -> dental.v1.AiPricingVersion
+	100, // 124: dental.v1.CreateAiPricingPolicyRequest.terms:type_name -> dental.v1.AiPricingTerms
+	143, // 125: dental.v1.CreateAiPricingPolicyRequest.effective_at:type_name -> google.protobuf.Timestamp
+	101, // 126: dental.v1.CreateAiPricingPolicyResponse.version:type_name -> dental.v1.AiPricingVersion
+	100, // 127: dental.v1.PreviewAiPricingRequest.terms:type_name -> dental.v1.AiPricingTerms
+	67,  // 128: dental.v1.PreviewAiPricingRequest.tokens:type_name -> dental.v1.AiTokens
+	143, // 129: dental.v1.PreviewAiPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
+	110, // 130: dental.v1.ListAiOwnerPricingResponse.items:type_name -> dental.v1.AiOwnerPricing
+	101, // 131: dental.v1.AiOwnerPricing.version:type_name -> dental.v1.AiPricingVersion
+	101, // 132: dental.v1.AiOwnerPricing.scheduled:type_name -> dental.v1.AiPricingVersion
+	100, // 133: dental.v1.SetAiOwnerPricingRequest.terms:type_name -> dental.v1.AiPricingTerms
+	143, // 134: dental.v1.SetAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
+	101, // 135: dental.v1.SetAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
+	143, // 136: dental.v1.DeleteAiOwnerPricingRequest.effective_at:type_name -> google.protobuf.Timestamp
+	101, // 137: dental.v1.DeleteAiOwnerPricingResponse.version:type_name -> dental.v1.AiPricingVersion
+	147, // 138: dental.v1.AiStatementSummary.month:type_name -> dental.v1.AiMonth
+	149, // 139: dental.v1.AiStatementSummary.status:type_name -> dental.v1.AiStatementStatus
+	143, // 140: dental.v1.AiStatementSummary.finalized_at:type_name -> google.protobuf.Timestamp
+	143, // 141: dental.v1.AiStatementSummary.paid_at:type_name -> google.protobuf.Timestamp
+	144, // 142: dental.v1.AiStatementGroup.task:type_name -> dental.v1.AiTaskType
+	150, // 143: dental.v1.AiAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
+	143, // 144: dental.v1.AiAdjustment.created_at:type_name -> google.protobuf.Timestamp
+	147, // 145: dental.v1.AiAdjustment.from_month:type_name -> dental.v1.AiMonth
+	115, // 146: dental.v1.AiStatement.summary:type_name -> dental.v1.AiStatementSummary
+	116, // 147: dental.v1.AiStatement.by_model_task:type_name -> dental.v1.AiStatementGroup
+	116, // 148: dental.v1.AiStatement.by_clinic:type_name -> dental.v1.AiStatementGroup
+	116, // 149: dental.v1.AiStatement.by_installation:type_name -> dental.v1.AiStatementGroup
+	116, // 150: dental.v1.AiStatement.by_user:type_name -> dental.v1.AiStatementGroup
+	117, // 151: dental.v1.AiStatement.adjustments:type_name -> dental.v1.AiAdjustment
+	120, // 152: dental.v1.AiStatementClinicCopy.summary:type_name -> dental.v1.AiClinicCopySummary
+	121, // 153: dental.v1.AiStatementClinicCopy.by_task:type_name -> dental.v1.AiClinicCopyGroup
+	121, // 154: dental.v1.AiStatementClinicCopy.by_clinic:type_name -> dental.v1.AiClinicCopyGroup
+	121, // 155: dental.v1.AiStatementClinicCopy.by_user:type_name -> dental.v1.AiClinicCopyGroup
+	122, // 156: dental.v1.AiStatementClinicCopy.adjustments:type_name -> dental.v1.AiClinicCopyAdjustment
+	147, // 157: dental.v1.AiClinicCopySummary.month:type_name -> dental.v1.AiMonth
+	149, // 158: dental.v1.AiClinicCopySummary.status:type_name -> dental.v1.AiStatementStatus
+	143, // 159: dental.v1.AiClinicCopySummary.finalized_at:type_name -> google.protobuf.Timestamp
+	143, // 160: dental.v1.AiClinicCopySummary.paid_at:type_name -> google.protobuf.Timestamp
+	150, // 161: dental.v1.AiClinicCopyAdjustment.kind:type_name -> dental.v1.AiAdjustmentKind
+	147, // 162: dental.v1.AiClinicCopyAdjustment.from_month:type_name -> dental.v1.AiMonth
+	147, // 163: dental.v1.ListAiStatementsRequest.month:type_name -> dental.v1.AiMonth
+	149, // 164: dental.v1.ListAiStatementsRequest.status:type_name -> dental.v1.AiStatementStatus
+	115, // 165: dental.v1.ListAiStatementsResponse.items:type_name -> dental.v1.AiStatementSummary
+	118, // 166: dental.v1.GetAiStatementResponse.statement:type_name -> dental.v1.AiStatement
+	126, // 167: dental.v1.FinalizeAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	143, // 168: dental.v1.MarkAiStatementPaidRequest.paid_at:type_name -> google.protobuf.Timestamp
+	126, // 169: dental.v1.MarkAiStatementPaidResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	126, // 170: dental.v1.VoidAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	126, // 171: dental.v1.ReplaceAiStatementResponse.statement:type_name -> dental.v1.GetAiStatementResponse
+	150, // 172: dental.v1.CreateAiAdjustmentRequest.kind:type_name -> dental.v1.AiAdjustmentKind
+	117, // 173: dental.v1.CreateAiAdjustmentResponse.adjustment:type_name -> dental.v1.AiAdjustment
+	117, // 174: dental.v1.ListAiAdjustmentsResponse.items:type_name -> dental.v1.AiAdjustment
+	119, // 175: dental.v1.GetAiStatementClinicCopyResponse.copy:type_name -> dental.v1.AiStatementClinicCopy
+	56,  // 176: dental.v1.LiftAiPaymentBlockResponse.owner:type_name -> dental.v1.AiOwner
+	177, // [177:177] is the sub-list for method output_type
+	177, // [177:177] is the sub-list for method input_type
+	177, // [177:177] is the sub-list for extension type_name
+	177, // [177:177] is the sub-list for extension extendee
+	0,   // [0:177] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_admin_ai_proto_init() }

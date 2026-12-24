@@ -44,7 +44,7 @@ service AssistantService {
   //   "ai_unknown_tool";
   // - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
   //   "ai_voice_not_enabled" (audio only),
-  //   "ai_no_subscription", "ai_clinic_not_covered",
+  //   "ai_no_subscription",
   //   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
   //   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
   // - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_daily_cap_reached", "ai_balance_empty" (the
@@ -382,7 +382,7 @@ message GetAssistantAccessRequest {
 }
 
 message GetAssistantAccessResponse {
-  // Usable now: global switch, owner switch, clinic opt-in, subscription, clinic cover and balance all fine.
+  // Usable now: global switch, owner switch, clinic opt-in, subscription and balance all fine.
   bool available = 1;
   // When not available: the reason StartTurn would give ("ai_disabled", "ai_clinic_not_enabled", ...).
   // For the owner "ai_disclosure_outdated" comes before all of them: he accepted an earlier text.
@@ -417,9 +417,11 @@ message GetAssistantAccessResponse {
   // its language. The desktop shows these words unchanged before it enables.
   string disclosure_text = 14;
   string disclosure_language = 15;
-  // Owner only (0 for staff): the prepaid balance in whole rials, rounded down; can be below 0.
-  // At 0 or less none of the owner's clinics can use AI ("ai_balance_empty") until it is topped up.
+  // Owner only (0 for staff): what this clinic can still use, in whole rials: its own balance and the shared
+  // one of all the owner's clinics (AiBalances). When neither is above 0, AI is refused with "ai_balance_empty".
   int64 balance_rials = 16;
+  // The shared part of balance_rials.
+  int64 shared_balance_rials = 17;
 }
 
 message SetClinicAiEnabledRequest {

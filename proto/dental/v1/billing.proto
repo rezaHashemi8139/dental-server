@@ -54,7 +54,15 @@ service BillingService {
   // FAILED_PRECONDITION "payment_not_pending".
   rpc CancelPayment(CancelPaymentRequest) returns (CancelPaymentResponse) {}
 
-  // This month's AI charges against the budget, by clinic and by user.
+  // Reports a transfer that tops up the AI balance: one clinic's, or the shared one of all the owner's
+  // clinics. It waits for an administrator (PAYMENT_STATUS_PENDING); the money can be used once it is
+  // approved. CancelPayment withdraws it, ListMyPayments lists it.
+  //
+  // Fails with NOT_FOUND "clinic_not_found" (not one of the owner's clinics), NOT_FOUND
+  // "payment_account_not_found", or FAILED_PRECONDITION "payment_pending": another top-up is waiting.
+  rpc CreateAiTopUp(CreateAiTopUpRequest) returns (CreateAiTopUpResponse) {}
+
+  // The AI balances, and this month's AI charges by clinic and by user.
   rpc GetMyAiUsage(GetMyAiUsageRequest) returns (GetMyAiUsageResponse) {}
 
   // The owner's AI statements, newest month first, drafts included.
@@ -95,8 +103,10 @@ message GetBillingStatusResponse {
   repeated ClinicUsage clinics = 4;
   // Where to transfer money, in order.
   repeated PaymentAccount pay_to = 5;
-  // The payment waiting for review, if any.
+  // The payment for a subscription waiting for review, if any.
   Payment pending_payment = 6;
+  // The payment for the AI balance waiting for review, if any.
+  Payment pending_ai_top_up = 7;
 }
 
 // One of the owner's clinics, and whether the subscription in force covers it.
@@ -158,6 +168,37 @@ message CreatePaymentResponse {
   Payment payment = 1;
 }
 
+message CreateAiTopUpRequest {
+  option (buf.validate.message).cel = {
+    id: "card_last4_required"
+    message: "a card to card payment needs the last 4 digits of the payer's card"
+    expression: "this.method != 1 || (has(this.transfer) && this.transfer.payer_card_last4 != '')"
+  };
+
+  // 16 raw UUID bytes: the clinic to top up; empty: the shared balance.
+  bytes clinic_id = 1 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  int64 amount_rials = 2 [(buf.validate.field).int64 = {
+    gt: 0
+    lte: 1000000000000
+  }];
+  // PAYMENT_METHOD_CARD_TO_CARD or PAYMENT_METHOD_BANK_TRANSFER.
+  PaymentMethod method = 3 [(buf.validate.field).enum = {
+    in: [
+      1,
+      2
+    ]
+  }];
+  ManualTransfer transfer = 4 [(buf.validate.field).required = true];
+}
+
+message CreateAiTopUpResponse {
+  Payment payment = 1;
+}
+
 message ListMyPaymentsRequest {}
 
 message ListMyPaymentsResponse {
@@ -192,9 +233,9 @@ message GetMyAiUsageResponse {
   repeated AiOwnerUsageGroup by_user = 7;
   // true until the month's statement is finalized
   bool provisional = 8;
-  // What the owner can still use now, whichever month is asked for: his prepaid balance in whole rials,
-  // rounded down; can be below 0.
+  // The sum of all balances now, whichever month is asked for.
   int64 balance_rials = 9;
+  AiBalances balances = 10;
 }
 
 // The owner's own clinics and staff only. Groups sum to charge_rials (largest remainder).

@@ -88,9 +88,9 @@ enum PaymentMethod {
 
 enum PaymentStatus {
   PAYMENT_STATUS_UNSPECIFIED = 0;
-  // Waiting for an administrator. An owner has at most one.
+  // Waiting for an administrator. An owner has at most one for a subscription and one for the AI balance.
   PAYMENT_STATUS_PENDING = 1;
-  // The subscription was added (Payment.subscription_id).
+  // The subscription was added (Payment.subscription_id), or the AI balance topped up.
   PAYMENT_STATUS_APPROVED = 2;
   // See Payment.rejection_reason.
   PAYMENT_STATUS_REJECTED = 3;
@@ -173,4 +173,15 @@ message Payment {
   google.protobuf.Timestamp created_at = 17;
   // When it was approved (at once for PAYMENT_METHOD_FREE), rejected or canceled.
   google.protobuf.Timestamp reviewed_at = 18;
+  // Set for a payment that tops up the AI balance (BillingService.CreateAiTopUp) instead of buying a
+  // subscription: then the plan, the limits, the duration, the mode and subscription_id are empty.
+  AiTopUp ai_top_up = 19;
+}
+
+// Which AI balance a payment tops up.
+message AiTopUp {
+  // 16 raw UUID bytes; empty: the owner's shared balance, for all clinics.
+  bytes clinic_id = 1;
+  // As it was when the payment was reported.
+  string clinic_name = 2;
 }

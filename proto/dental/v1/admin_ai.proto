@@ -333,7 +333,7 @@ message AiLimits {
   optional int64 default_monthly_budget_rials = 2;
   // default 80, 1..100
   uint32 budget_warning_percent = 3;
-  // global provider cost, Tehran day
+  // Global provider cost, Tehran day: an emergency brake that is off by default. Unset = no cap; 0 removes it.
   optional int64 daily_cost_cap_rials = 4;
   // default 6, 1..600
   uint32 turns_per_minute_per_user = 5;
@@ -381,6 +381,7 @@ enum AiSetupItem {
   AI_SETUP_ITEM_UNSPECIFIED = 0;
   // no longer given: AI needs no budget
   AI_SETUP_ITEM_DEFAULT_BUDGET = 1;
+  // no longer given either
   AI_SETUP_ITEM_DAILY_CAP = 2;
   AI_SETUP_ITEM_EXCHANGE_RATE = 3;
   AI_SETUP_ITEM_PRICING_POLICY = 4;
@@ -416,8 +417,8 @@ message SetAiEnabledResponse {
 }
 
 // Every non-optional field required and range-checked in Go ("ai_value_out_of_range"); an
-// unset optional field keeps the stored value; a set one is >= 0 (> 0 for the daily cap
-// and the trip amount). ai_enabled, updated_at and the read-only fields are ignored
+// unset optional field keeps the stored value; a set one is >= 0 (> 0 for the trip
+// amount). ai_enabled, updated_at and the read-only fields are ignored
 // (use SetAiEnabled).
 message UpdateAiLimitsRequest {
   AiLimits limits = 1 [(buf.validate.field).required = true];
@@ -470,10 +471,10 @@ message AiOwner {
   int64 trial_credit_remaining_rials = 13;
   // month_charge_rials by cost state
   AiAmountSplit month_charge_split = 14;
-  // What the owner can still use: top-ups, credits, the trial credit and paid statements, less all charges
-  // and debits and the worst case of calls that are running. Whole rials, rounded down; can be below 0. At 0
-  // or less AI is refused with "ai_balance_empty".
+  // The sum of all balances. A balance is its top-ups, credits, the trial credit and paid statements, less the
+  // charges, the debits and the worst case of calls that are running.
   int64 balance_rials = 15;
+  AiBalances balances = 16;
 }
 
 message GetAiOwnerRequest {
@@ -1228,6 +1229,9 @@ message AiAdjustment {
   google.protobuf.Timestamp created_at = 7;
   // LATE_CORRECTION, CARRY_OVER: the month it comes from
   AiMonth from_month = 8;
+  // The clinic whose own balance changed; empty: the shared one.
+  bytes clinic_id = 9;
+  string clinic_name = 10;
 }
 
 // The panel's statement page (admins): every figure.
@@ -1410,7 +1414,7 @@ message CreateAiAdjustmentRequest {
     ]
   }];
   int64 amount_rials = 3 [(buf.validate.field).int64.gt = 0];
-  // Of a top-up: how it was paid, with the reference of the transfer.
+  // Of a top-up: how it was paid, e.g. with the reference of the transfer.
   string reason = 4 [(buf.validate.field).string = {
     min_len: 1
     max_len: 500
@@ -1418,6 +1422,13 @@ message CreateAiAdjustmentRequest {
   // 16 raw UUID bytes, made once when the dialog is opened and sent again on every retry. A
   // repeat answers with the first entry and books nothing.
   bytes request_id = 5 [(buf.validate.field).bytes.len = 16];
+  // The clinic whose own balance changes: one of the owner's. Empty: the shared balance of all the owner's
+  // clinics, as when a subscription is topped up. Always empty for the trial credit.
+  bytes clinic_id = 6 [(buf.validate.field).cel = {
+    id: "optional_id"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
 }
 
 message CreateAiAdjustmentResponse {

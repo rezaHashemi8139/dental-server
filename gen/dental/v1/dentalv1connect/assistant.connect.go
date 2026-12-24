@@ -71,7 +71,7 @@ type AssistantServiceClient interface {
 	//   "ai_unknown_tool";
 	// - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
 	//   "ai_voice_not_enabled" (audio only),
-	//   "ai_no_subscription", "ai_clinic_not_covered",
+	//   "ai_no_subscription",
 	//   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
 	//   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
 	// - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_daily_cap_reached", "ai_balance_empty" (the
@@ -230,7 +230,7 @@ type AssistantServiceHandler interface {
 	//   "ai_unknown_tool";
 	// - FAILED_PRECONDITION "ai_tool_catalog_outdated", "ai_disabled", "ai_clinic_not_enabled",
 	//   "ai_voice_not_enabled" (audio only),
-	//   "ai_no_subscription", "ai_clinic_not_covered",
+	//   "ai_no_subscription",
 	//   "ai_conversation_mismatch" (conversation_id bound to another user or installation),
 	//   "ai_conversation_expired" (conversation idle over 60 minutes or older than 12 hours);
 	// - RESOURCE_EXHAUSTED "ai_rate_limited", "ai_daily_cap_reached", "ai_balance_empty" (the

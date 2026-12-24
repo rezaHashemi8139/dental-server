@@ -132,6 +132,7 @@ service AdminService {
   // - PURCHASE_MODE_EXTEND: like SellSubscription, from when the paid time ends;
   // - PURCHASE_MODE_UPGRADE_NOW: from now; the subscription in force ends now.
   // The limits, duration and price are the ones fixed when the payment was reported.
+  // A payment with ai_top_up adds its amount to that AI balance instead.
   //
   // Fails with NOT_FOUND "payment_not_found", FAILED_PRECONDITION "payment_not_pending"
   // or, for an upgrade, FAILED_PRECONDITION "renewal_queued": a subscription was sold
@@ -409,7 +410,8 @@ service AdminService {
   // Top-up, credit or debit on the owner's open statement, or the one-time trial credit grant
   // (by hand, any amount > 0, once per owner; applied to the owner's statements until
   // used up, never below 0). All of them change the owner's balance at once. Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
-  // or "ai_adjustment_request_reused": this request_id was booked with other values.
+  // or "ai_adjustment_request_reused": this request_id was booked with other values, or with
+  // NOT_FOUND "clinic_not_found": not a clinic of this owner.
   rpc CreateAiAdjustment(CreateAiAdjustmentRequest) returns (CreateAiAdjustmentResponse) {}
 
   // Newest first. Late corrections come as one item per statement and source month;
@@ -1039,13 +1041,13 @@ message PaymentReview {
 message ApprovePaymentRequest {
   // 16 raw UUID bytes.
   bytes id = 1 [(buf.validate.field).bytes.len = 16];
-  // Saved as the subscription's note. At most 500 characters.
+  // Saved as the subscription's note; not used for a top-up. At most 500 characters.
   string note = 2 [(buf.validate.field).string.max_len = 500];
 }
 
 message ApprovePaymentResponse {
   Payment payment = 1;
-  // The subscription added.
+  // The subscription added; unset for a top-up.
   Subscription subscription = 2;
 }
 

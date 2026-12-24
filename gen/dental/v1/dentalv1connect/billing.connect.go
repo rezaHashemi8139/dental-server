@@ -51,6 +51,9 @@ const (
 	// BillingServiceCancelPaymentProcedure is the fully-qualified name of the BillingService's
 	// CancelPayment RPC.
 	BillingServiceCancelPaymentProcedure = "/dental.v1.BillingService/CancelPayment"
+	// BillingServiceCreateAiTopUpProcedure is the fully-qualified name of the BillingService's
+	// CreateAiTopUp RPC.
+	BillingServiceCreateAiTopUpProcedure = "/dental.v1.BillingService/CreateAiTopUp"
 	// BillingServiceGetMyAiUsageProcedure is the fully-qualified name of the BillingService's
 	// GetMyAiUsage RPC.
 	BillingServiceGetMyAiUsageProcedure = "/dental.v1.BillingService/GetMyAiUsage"
@@ -98,7 +101,14 @@ type BillingServiceClient interface {
 	// Withdraws a pending payment. Fails with NOT_FOUND "payment_not_found" or
 	// FAILED_PRECONDITION "payment_not_pending".
 	CancelPayment(context.Context, *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error)
-	// This month's AI charges against the budget, by clinic and by user.
+	// Reports a transfer that tops up the AI balance: one clinic's, or the shared one of all the owner's
+	// clinics. It waits for an administrator (PAYMENT_STATUS_PENDING); the money can be used once it is
+	// approved. CancelPayment withdraws it, ListMyPayments lists it.
+	//
+	// Fails with NOT_FOUND "clinic_not_found" (not one of the owner's clinics), NOT_FOUND
+	// "payment_account_not_found", or FAILED_PRECONDITION "payment_pending": another top-up is waiting.
+	CreateAiTopUp(context.Context, *v1.CreateAiTopUpRequest) (*v1.CreateAiTopUpResponse, error)
+	// The AI balances, and this month's AI charges by clinic and by user.
 	GetMyAiUsage(context.Context, *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error)
 	// The owner's AI statements, newest month first, drafts included.
 	ListMyAiStatements(context.Context, *v1.ListMyAiStatementsRequest) (*v1.ListMyAiStatementsResponse, error)
@@ -153,6 +163,12 @@ func NewBillingServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(billingServiceMethods.ByName("CancelPayment")),
 			connect.WithClientOptions(opts...),
 		),
+		createAiTopUp: connect.NewClient[v1.CreateAiTopUpRequest, v1.CreateAiTopUpResponse](
+			httpClient,
+			baseURL+BillingServiceCreateAiTopUpProcedure,
+			connect.WithSchema(billingServiceMethods.ByName("CreateAiTopUp")),
+			connect.WithClientOptions(opts...),
+		),
 		getMyAiUsage: connect.NewClient[v1.GetMyAiUsageRequest, v1.GetMyAiUsageResponse](
 			httpClient,
 			baseURL+BillingServiceGetMyAiUsageProcedure,
@@ -182,6 +198,7 @@ type billingServiceClient struct {
 	createPayment      *connect.Client[v1.CreatePaymentRequest, v1.CreatePaymentResponse]
 	listMyPayments     *connect.Client[v1.ListMyPaymentsRequest, v1.ListMyPaymentsResponse]
 	cancelPayment      *connect.Client[v1.CancelPaymentRequest, v1.CancelPaymentResponse]
+	createAiTopUp      *connect.Client[v1.CreateAiTopUpRequest, v1.CreateAiTopUpResponse]
 	getMyAiUsage       *connect.Client[v1.GetMyAiUsageRequest, v1.GetMyAiUsageResponse]
 	listMyAiStatements *connect.Client[v1.ListMyAiStatementsRequest, v1.ListMyAiStatementsResponse]
 	getMyAiStatement   *connect.Client[v1.GetMyAiStatementRequest, v1.GetMyAiStatementResponse]
@@ -235,6 +252,15 @@ func (c *billingServiceClient) ListMyPayments(ctx context.Context, req *v1.ListM
 // CancelPayment calls dental.v1.BillingService.CancelPayment.
 func (c *billingServiceClient) CancelPayment(ctx context.Context, req *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error) {
 	response, err := c.cancelPayment.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// CreateAiTopUp calls dental.v1.BillingService.CreateAiTopUp.
+func (c *billingServiceClient) CreateAiTopUp(ctx context.Context, req *v1.CreateAiTopUpRequest) (*v1.CreateAiTopUpResponse, error) {
+	response, err := c.createAiTopUp.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -304,7 +330,14 @@ type BillingServiceHandler interface {
 	// Withdraws a pending payment. Fails with NOT_FOUND "payment_not_found" or
 	// FAILED_PRECONDITION "payment_not_pending".
 	CancelPayment(context.Context, *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error)
-	// This month's AI charges against the budget, by clinic and by user.
+	// Reports a transfer that tops up the AI balance: one clinic's, or the shared one of all the owner's
+	// clinics. It waits for an administrator (PAYMENT_STATUS_PENDING); the money can be used once it is
+	// approved. CancelPayment withdraws it, ListMyPayments lists it.
+	//
+	// Fails with NOT_FOUND "clinic_not_found" (not one of the owner's clinics), NOT_FOUND
+	// "payment_account_not_found", or FAILED_PRECONDITION "payment_pending": another top-up is waiting.
+	CreateAiTopUp(context.Context, *v1.CreateAiTopUpRequest) (*v1.CreateAiTopUpResponse, error)
+	// The AI balances, and this month's AI charges by clinic and by user.
 	GetMyAiUsage(context.Context, *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error)
 	// The owner's AI statements, newest month first, drafts included.
 	ListMyAiStatements(context.Context, *v1.ListMyAiStatementsRequest) (*v1.ListMyAiStatementsResponse, error)
@@ -355,6 +388,12 @@ func NewBillingServiceHandler(svc BillingServiceHandler, opts ...connect.Handler
 		connect.WithSchema(billingServiceMethods.ByName("CancelPayment")),
 		connect.WithHandlerOptions(opts...),
 	)
+	billingServiceCreateAiTopUpHandler := connect.NewUnaryHandlerSimple(
+		BillingServiceCreateAiTopUpProcedure,
+		svc.CreateAiTopUp,
+		connect.WithSchema(billingServiceMethods.ByName("CreateAiTopUp")),
+		connect.WithHandlerOptions(opts...),
+	)
 	billingServiceGetMyAiUsageHandler := connect.NewUnaryHandlerSimple(
 		BillingServiceGetMyAiUsageProcedure,
 		svc.GetMyAiUsage,
@@ -387,6 +426,8 @@ func NewBillingServiceHandler(svc BillingServiceHandler, opts ...connect.Handler
 			billingServiceListMyPaymentsHandler.ServeHTTP(w, r)
 		case BillingServiceCancelPaymentProcedure:
 			billingServiceCancelPaymentHandler.ServeHTTP(w, r)
+		case BillingServiceCreateAiTopUpProcedure:
+			billingServiceCreateAiTopUpHandler.ServeHTTP(w, r)
 		case BillingServiceGetMyAiUsageProcedure:
 			billingServiceGetMyAiUsageHandler.ServeHTTP(w, r)
 		case BillingServiceListMyAiStatementsProcedure:
@@ -424,6 +465,10 @@ func (UnimplementedBillingServiceHandler) ListMyPayments(context.Context, *v1.Li
 
 func (UnimplementedBillingServiceHandler) CancelPayment(context.Context, *v1.CancelPaymentRequest) (*v1.CancelPaymentResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.BillingService.CancelPayment is not implemented"))
+}
+
+func (UnimplementedBillingServiceHandler) CreateAiTopUp(context.Context, *v1.CreateAiTopUpRequest) (*v1.CreateAiTopUpResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.BillingService.CreateAiTopUp is not implemented"))
 }
 
 func (UnimplementedBillingServiceHandler) GetMyAiUsage(context.Context, *v1.GetMyAiUsageRequest) (*v1.GetMyAiUsageResponse, error) {

@@ -325,6 +325,125 @@ func (x *AiMonth) GetMonth() uint32 {
 	return 0
 }
 
+// What an owner has paid in advance and can still use, in whole rials rounded down; can be below 0.
+//
+// An owner has one shared balance for all clinics, and one more for each clinic that was topped up on its own.
+// Every call is paid from one of them: the clinic's own while it covers the call, then the shared one. A clinic
+// can use AI while either is above 0.
+type AiBalances struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	SharedRials int64                  `protobuf:"varint,1,opt,name=shared_rials,json=sharedRials,proto3" json:"shared_rials,omitempty"`
+	// every clinic of the owner, the oldest first, also with 0
+	Clinics       []*AiClinicBalance `protobuf:"bytes,2,rep,name=clinics,proto3" json:"clinics,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiBalances) Reset() {
+	*x = AiBalances{}
+	mi := &file_dental_v1_ai_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiBalances) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiBalances) ProtoMessage() {}
+
+func (x *AiBalances) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_ai_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiBalances.ProtoReflect.Descriptor instead.
+func (*AiBalances) Descriptor() ([]byte, []int) {
+	return file_dental_v1_ai_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AiBalances) GetSharedRials() int64 {
+	if x != nil {
+		return x.SharedRials
+	}
+	return 0
+}
+
+func (x *AiBalances) GetClinics() []*AiClinicBalance {
+	if x != nil {
+		return x.Clinics
+	}
+	return nil
+}
+
+type AiClinicBalance struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ClinicId   []byte                 `protobuf:"bytes,1,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	ClinicName string                 `protobuf:"bytes,2,opt,name=clinic_name,json=clinicName,proto3" json:"clinic_name,omitempty"`
+	// the clinic's own balance, without the shared one
+	BalanceRials  int64 `protobuf:"varint,3,opt,name=balance_rials,json=balanceRials,proto3" json:"balance_rials,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiClinicBalance) Reset() {
+	*x = AiClinicBalance{}
+	mi := &file_dental_v1_ai_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiClinicBalance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiClinicBalance) ProtoMessage() {}
+
+func (x *AiClinicBalance) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_ai_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiClinicBalance.ProtoReflect.Descriptor instead.
+func (*AiClinicBalance) Descriptor() ([]byte, []int) {
+	return file_dental_v1_ai_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AiClinicBalance) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *AiClinicBalance) GetClinicName() string {
+	if x != nil {
+		return x.ClinicName
+	}
+	return ""
+}
+
+func (x *AiClinicBalance) GetBalanceRials() int64 {
+	if x != nil {
+		return x.BalanceRials
+	}
+	return 0
+}
+
 var File_dental_v1_ai_proto protoreflect.FileDescriptor
 
 const file_dental_v1_ai_proto_rawDesc = "" +
@@ -333,7 +452,16 @@ const file_dental_v1_ai_proto_rawDesc = "" +
 	"\aAiMonth\x12\x1f\n" +
 	"\x04year\x18\x01 \x01(\rB\v\xbaH\b*\x06\x18\xdc\v(\xf8\n" +
 	"R\x04year\x12\x1f\n" +
-	"\x05month\x18\x02 \x01(\rB\t\xbaH\x06*\x04\x18\f(\x01R\x05month*\xe5\x01\n" +
+	"\x05month\x18\x02 \x01(\rB\t\xbaH\x06*\x04\x18\f(\x01R\x05month\"e\n" +
+	"\n" +
+	"AiBalances\x12!\n" +
+	"\fshared_rials\x18\x01 \x01(\x03R\vsharedRials\x124\n" +
+	"\aclinics\x18\x02 \x03(\v2\x1a.dental.v1.AiClinicBalanceR\aclinics\"t\n" +
+	"\x0fAiClinicBalance\x12\x1b\n" +
+	"\tclinic_id\x18\x01 \x01(\fR\bclinicId\x12\x1f\n" +
+	"\vclinic_name\x18\x02 \x01(\tR\n" +
+	"clinicName\x12#\n" +
+	"\rbalance_rials\x18\x03 \x01(\x03R\fbalanceRials*\xe5\x01\n" +
 	"\n" +
 	"AiTaskType\x12\x1c\n" +
 	"\x18AI_TASK_TYPE_UNSPECIFIED\x10\x00\x12\x1f\n" +
@@ -382,20 +510,23 @@ func file_dental_v1_ai_proto_rawDescGZIP() []byte {
 }
 
 var file_dental_v1_ai_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_dental_v1_ai_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_dental_v1_ai_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_dental_v1_ai_proto_goTypes = []any{
-	(AiTaskType)(0),        // 0: dental.v1.AiTaskType
-	(AiCostStatus)(0),      // 1: dental.v1.AiCostStatus
-	(AiStatementStatus)(0), // 2: dental.v1.AiStatementStatus
-	(AiAdjustmentKind)(0),  // 3: dental.v1.AiAdjustmentKind
-	(*AiMonth)(nil),        // 4: dental.v1.AiMonth
+	(AiTaskType)(0),         // 0: dental.v1.AiTaskType
+	(AiCostStatus)(0),       // 1: dental.v1.AiCostStatus
+	(AiStatementStatus)(0),  // 2: dental.v1.AiStatementStatus
+	(AiAdjustmentKind)(0),   // 3: dental.v1.AiAdjustmentKind
+	(*AiMonth)(nil),         // 4: dental.v1.AiMonth
+	(*AiBalances)(nil),      // 5: dental.v1.AiBalances
+	(*AiClinicBalance)(nil), // 6: dental.v1.AiClinicBalance
 }
 var file_dental_v1_ai_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	6, // 0: dental.v1.AiBalances.clinics:type_name -> dental.v1.AiClinicBalance
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_ai_proto_init() }
@@ -409,7 +540,7 @@ func file_dental_v1_ai_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_ai_proto_rawDesc), len(file_dental_v1_ai_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

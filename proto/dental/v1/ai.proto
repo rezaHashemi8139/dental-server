@@ -63,3 +63,21 @@ enum AiAdjustmentKind {
   // money the owner paid in advance, recorded by an administrator; below 0 like a credit
   AI_ADJUSTMENT_KIND_TOP_UP = 6;
 }
+
+// What an owner has paid in advance and can still use, in whole rials rounded down; can be below 0.
+//
+// An owner has one shared balance for all clinics, and one more for each clinic that was topped up on its own.
+// Every call is paid from one of them: the clinic's own while it covers the call, then the shared one. A clinic
+// can use AI while either is above 0.
+message AiBalances {
+  int64 shared_rials = 1;
+  // every clinic of the owner, the oldest first, also with 0
+  repeated AiClinicBalance clinics = 2;
+}
+
+message AiClinicBalance {
+  bytes clinic_id = 1;
+  string clinic_name = 2;
+  // the clinic's own balance, without the shared one
+  int64 balance_rials = 3;
+}

@@ -3848,7 +3848,7 @@ type ApprovePaymentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 16 raw UUID bytes.
 	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Saved as the subscription's note. At most 500 characters.
+	// Saved as the subscription's note; not used for a top-up. At most 500 characters.
 	Note          string `protobuf:"bytes,2,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3901,7 +3901,7 @@ func (x *ApprovePaymentRequest) GetNote() string {
 type ApprovePaymentResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Payment *Payment               `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
-	// The subscription added.
+	// The subscription added; unset for a top-up.
 	Subscription  *Subscription `protobuf:"bytes,2,opt,name=subscription,proto3" json:"subscription,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

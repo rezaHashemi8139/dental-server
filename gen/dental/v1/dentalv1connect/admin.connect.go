@@ -345,6 +345,7 @@ type AdminServiceClient interface {
 	// - PURCHASE_MODE_EXTEND: like SellSubscription, from when the paid time ends;
 	// - PURCHASE_MODE_UPGRADE_NOW: from now; the subscription in force ends now.
 	// The limits, duration and price are the ones fixed when the payment was reported.
+	// A payment with ai_top_up adds its amount to that AI balance instead.
 	//
 	// Fails with NOT_FOUND "payment_not_found", FAILED_PRECONDITION "payment_not_pending"
 	// or, for an upgrade, FAILED_PRECONDITION "renewal_queued": a subscription was sold
@@ -565,7 +566,8 @@ type AdminServiceClient interface {
 	// Top-up, credit or debit on the owner's open statement, or the one-time trial credit grant
 	// (by hand, any amount > 0, once per owner; applied to the owner's statements until
 	// used up, never below 0). All of them change the owner's balance at once. Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
-	// or "ai_adjustment_request_reused": this request_id was booked with other values.
+	// or "ai_adjustment_request_reused": this request_id was booked with other values, or with
+	// NOT_FOUND "clinic_not_found": not a clinic of this owner.
 	CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error)
 	// Newest first. Late corrections come as one item per statement and source month;
 	// the trial-credit grant is an item too.
@@ -1973,6 +1975,7 @@ type AdminServiceHandler interface {
 	// - PURCHASE_MODE_EXTEND: like SellSubscription, from when the paid time ends;
 	// - PURCHASE_MODE_UPGRADE_NOW: from now; the subscription in force ends now.
 	// The limits, duration and price are the ones fixed when the payment was reported.
+	// A payment with ai_top_up adds its amount to that AI balance instead.
 	//
 	// Fails with NOT_FOUND "payment_not_found", FAILED_PRECONDITION "payment_not_pending"
 	// or, for an upgrade, FAILED_PRECONDITION "renewal_queued": a subscription was sold
@@ -2193,7 +2196,8 @@ type AdminServiceHandler interface {
 	// Top-up, credit or debit on the owner's open statement, or the one-time trial credit grant
 	// (by hand, any amount > 0, once per owner; applied to the owner's statements until
 	// used up, never below 0). All of them change the owner's balance at once. Fails with ALREADY_EXISTS "ai_trial_credit_already_granted",
-	// or "ai_adjustment_request_reused": this request_id was booked with other values.
+	// or "ai_adjustment_request_reused": this request_id was booked with other values, or with
+	// NOT_FOUND "clinic_not_found": not a clinic of this owner.
 	CreateAiAdjustment(context.Context, *v1.CreateAiAdjustmentRequest) (*v1.CreateAiAdjustmentResponse, error)
 	// Newest first. Late corrections come as one item per statement and source month;
 	// the trial-credit grant is an item too.

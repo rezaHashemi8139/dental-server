@@ -83,9 +83,9 @@ type PaymentStatus int32
 
 const (
 	PaymentStatus_PAYMENT_STATUS_UNSPECIFIED PaymentStatus = 0
-	// Waiting for an administrator. An owner has at most one.
+	// Waiting for an administrator. An owner has at most one for a subscription and one for the AI balance.
 	PaymentStatus_PAYMENT_STATUS_PENDING PaymentStatus = 1
-	// The subscription was added (Payment.subscription_id).
+	// The subscription was added (Payment.subscription_id), or the AI balance topped up.
 	PaymentStatus_PAYMENT_STATUS_APPROVED PaymentStatus = 2
 	// See Payment.rejection_reason.
 	PaymentStatus_PAYMENT_STATUS_REJECTED PaymentStatus = 3
@@ -715,7 +715,10 @@ type Payment struct {
 	SubscriptionId []byte                 `protobuf:"bytes,16,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
 	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// When it was approved (at once for PAYMENT_METHOD_FREE), rejected or canceled.
-	ReviewedAt    *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
+	ReviewedAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
+	// Set for a payment that tops up the AI balance (BillingService.CreateAiTopUp) instead of buying a
+	// subscription: then the plan, the limits, the duration, the mode and subscription_id are empty.
+	AiTopUp       *AiTopUp `protobuf:"bytes,19,opt,name=ai_top_up,json=aiTopUp,proto3" json:"ai_top_up,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -885,6 +888,13 @@ func (x *Payment) GetReviewedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Payment) GetAiTopUp() *AiTopUp {
+	if x != nil {
+		return x.AiTopUp
+	}
+	return nil
+}
+
 type isPayment_Details interface {
 	isPayment_Details()
 }
@@ -895,6 +905,61 @@ type Payment_Transfer struct {
 }
 
 func (*Payment_Transfer) isPayment_Details() {}
+
+// Which AI balance a payment tops up.
+type AiTopUp struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 16 raw UUID bytes; empty: the owner's shared balance, for all clinics.
+	ClinicId []byte `protobuf:"bytes,1,opt,name=clinic_id,json=clinicId,proto3" json:"clinic_id,omitempty"`
+	// As it was when the payment was reported.
+	ClinicName    string `protobuf:"bytes,2,opt,name=clinic_name,json=clinicName,proto3" json:"clinic_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiTopUp) Reset() {
+	*x = AiTopUp{}
+	mi := &file_dental_v1_subscription_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiTopUp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiTopUp) ProtoMessage() {}
+
+func (x *AiTopUp) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_subscription_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiTopUp.ProtoReflect.Descriptor instead.
+func (*AiTopUp) Descriptor() ([]byte, []int) {
+	return file_dental_v1_subscription_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *AiTopUp) GetClinicId() []byte {
+	if x != nil {
+		return x.ClinicId
+	}
+	return nil
+}
+
+func (x *AiTopUp) GetClinicName() string {
+	if x != nil {
+		return x.ClinicName
+	}
+	return ""
+}
 
 var File_dental_v1_subscription_proto protoreflect.FileDescriptor
 
@@ -949,7 +1014,7 @@ const file_dental_v1_subscription_proto_rawDesc = "" +
 	"\x12payment_account_id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x10paymentAccountId\x129\n" +
 	"\treference\x18\x02 \x01(\tB\x1b\xbaH\x18r\x162\x14^[A-Za-z0-9-]{4,40}$R\treference\x12G\n" +
 	"\apaid_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaH\x0f\xc8\x01\x01\xb2\x01\tJ\x05\b\x80\x9a\x9e\x018\x01R\x06paidAt\x12>\n" +
-	"\x10payer_card_last4\x18\x04 \x01(\tB\x14\xbaH\x11r\x0f2\r^([0-9]{4})?$R\x0epayerCardLast4J\x04\b\x05\x10\x06\"\xeb\x05\n" +
+	"\x10payer_card_last4\x18\x04 \x01(\tB\x14\xbaH\x11r\x0f2\r^([0-9]{4})?$R\x0epayerCardLast4J\x04\b\x05\x10\x06\"\x9b\x06\n" +
 	"\aPayment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\fR\x06userId\x12\x17\n" +
@@ -973,8 +1038,13 @@ const file_dental_v1_subscription_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12;\n" +
 	"\vreviewed_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"reviewedAtB\t\n" +
-	"\adetails*\x8b\x01\n" +
+	"reviewedAt\x12.\n" +
+	"\tai_top_up\x18\x13 \x01(\v2\x12.dental.v1.AiTopUpR\aaiTopUpB\t\n" +
+	"\adetails\"G\n" +
+	"\aAiTopUp\x12\x1b\n" +
+	"\tclinic_id\x18\x01 \x01(\fR\bclinicId\x12\x1f\n" +
+	"\vclinic_name\x18\x02 \x01(\tR\n" +
+	"clinicName*\x8b\x01\n" +
 	"\rPaymentMethod\x12\x1e\n" +
 	"\x1aPAYMENT_METHOD_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bPAYMENT_METHOD_CARD_TO_CARD\x10\x01\x12 \n" +
@@ -1006,7 +1076,7 @@ func file_dental_v1_subscription_proto_rawDescGZIP() []byte {
 }
 
 var file_dental_v1_subscription_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_dental_v1_subscription_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_dental_v1_subscription_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_dental_v1_subscription_proto_goTypes = []any{
 	(PaymentMethod)(0),            // 0: dental.v1.PaymentMethod
 	(PaymentStatus)(0),            // 1: dental.v1.PaymentStatus
@@ -1017,26 +1087,28 @@ var file_dental_v1_subscription_proto_goTypes = []any{
 	(*PaymentQuote)(nil),          // 6: dental.v1.PaymentQuote
 	(*ManualTransfer)(nil),        // 7: dental.v1.ManualTransfer
 	(*Payment)(nil),               // 8: dental.v1.Payment
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*AiTopUp)(nil),               // 9: dental.v1.AiTopUp
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
 }
 var file_dental_v1_subscription_proto_depIdxs = []int32{
-	9,  // 0: dental.v1.Subscription.starts_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: dental.v1.Subscription.ends_at:type_name -> google.protobuf.Timestamp
-	9,  // 2: dental.v1.Subscription.canceled_at:type_name -> google.protobuf.Timestamp
-	9,  // 3: dental.v1.PaymentQuote.starts_at:type_name -> google.protobuf.Timestamp
-	9,  // 4: dental.v1.PaymentQuote.ends_at:type_name -> google.protobuf.Timestamp
-	9,  // 5: dental.v1.ManualTransfer.paid_at:type_name -> google.protobuf.Timestamp
+	10, // 0: dental.v1.Subscription.starts_at:type_name -> google.protobuf.Timestamp
+	10, // 1: dental.v1.Subscription.ends_at:type_name -> google.protobuf.Timestamp
+	10, // 2: dental.v1.Subscription.canceled_at:type_name -> google.protobuf.Timestamp
+	10, // 3: dental.v1.PaymentQuote.starts_at:type_name -> google.protobuf.Timestamp
+	10, // 4: dental.v1.PaymentQuote.ends_at:type_name -> google.protobuf.Timestamp
+	10, // 5: dental.v1.ManualTransfer.paid_at:type_name -> google.protobuf.Timestamp
 	2,  // 6: dental.v1.Payment.mode:type_name -> dental.v1.PurchaseMode
 	0,  // 7: dental.v1.Payment.method:type_name -> dental.v1.PaymentMethod
 	1,  // 8: dental.v1.Payment.status:type_name -> dental.v1.PaymentStatus
 	7,  // 9: dental.v1.Payment.transfer:type_name -> dental.v1.ManualTransfer
-	9,  // 10: dental.v1.Payment.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 11: dental.v1.Payment.reviewed_at:type_name -> google.protobuf.Timestamp
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	10, // 10: dental.v1.Payment.created_at:type_name -> google.protobuf.Timestamp
+	10, // 11: dental.v1.Payment.reviewed_at:type_name -> google.protobuf.Timestamp
+	9,  // 12: dental.v1.Payment.ai_top_up:type_name -> dental.v1.AiTopUp
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_subscription_proto_init() }
@@ -1053,7 +1125,7 @@ func file_dental_v1_subscription_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_subscription_proto_rawDesc), len(file_dental_v1_subscription_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
