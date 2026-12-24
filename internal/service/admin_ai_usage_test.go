@@ -408,7 +408,7 @@ func TestAiDashboard(t *testing.T) {
 	if turn, err := e.assistant.StartTurn(ctx, startRequest(2, "Hello")); err == nil && turn.GetTurn().GetFailureReason() != reasonAiDailyCapReached {
 		t.Fatalf("turn over the cap = %v", turn)
 	}
-	e.exec(`UPDATE ai_settings SET ai_enabled = false, ai_switched_by = 'system', ai_switched_by_id = NULL, default_monthly_budget_rials = NULL`)
+	e.exec(`UPDATE ai_settings SET ai_enabled = false, ai_switched_by = 'system', ai_switched_by_id = NULL, unexplained_spend_trip_rials = NULL`)
 	e.exec(`UPDATE ai_providers SET last_check_status = 'connection_error', last_check_at = now()`)
 	e.deps.SystemTime = func() time.Time { return time.Now().Add(61 * time.Second) }
 	e.deps.Now = func() time.Time { return now.AddDate(0, 0, 32) }

@@ -64,9 +64,9 @@ func (o AIDevOptions) check() error {
 
 const rialsPerToman = 10
 
-// aiDevBudget is a monthly budget so large that the daily cap always bites first: 32 full
+// aiDevBalance is a balance so large that the daily cap always bites first: 32 full
 // days with the markup, and never less than a single call could cost.
-func aiDevBudget(capRials, markupPercent int64) int64 {
+func aiDevBalance(capRials, markupPercent int64) int64 {
 	return max(capRials*32*(100+markupPercent)/100, 10_000_000)
 }
 
@@ -116,9 +116,6 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	if err != nil {
 		return "", err
 	}
-	if !d.AIAllowedClinics[clinicID.Bytes] {
-		return "", fmt.Errorf("the clinic %q is not in AI_ALLOWED_CLINICS: add its id %s there", clinic, clinicID)
-	}
 	s := NewAdminService(d)
 	defer func() {
 		if err != nil {
@@ -132,7 +129,7 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	}()
 
 	// Every limit first; the switch comes last.
-	if err = s.aiDevLimits(ctx, o.DailyCapRials, o.MarkupPercent, func(l *dentalv1.AiLimits) {
+	if err = s.aiDevLimits(ctx, o.DailyCapRials, func(l *dentalv1.AiLimits) {
 		l.MaxProviderCallsPerTurn, l.MaxOutputTokensPerCall = uint32(o.MaxCallsPerTurn), uint32(o.MaxOutputTokensPerCall)
 		l.TurnsPerMinutePerUser = uint32(o.UserTurnsPerMinute)
 	}); err != nil {
@@ -145,9 +142,11 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	if err = s.aiDevPricing(ctx, o.MarkupPercent); err != nil {
 		return "", fmt.Errorf("pricing: %w", err)
 	}
-	// Without a budget of his own the owner has the default one, set above.
 	if _, err = s.UpdateAiOwner(ctx, &dentalv1.UpdateAiOwnerRequest{UserId: uuidBytes(ownerID), AiEnabled: true, Reason: aiDevReason}); err != nil {
 		return "", fmt.Errorf("owner: %w", err)
+	}
+	if err = s.aiDevTopUp(ctx, ownerID, aiDevBalance(o.DailyCapRials, o.MarkupPercent)); err != nil {
+		return "", fmt.Errorf("balance: %w", err)
 	}
 	if err = s.aiDevOptIn(ctx, clinicID); err != nil {
 		return "", fmt.Errorf("clinic: %w", err)
@@ -180,7 +179,7 @@ func AIDevOn(ctx context.Context, d *Deps, o AIDevOptions) (summary string, err 
 	if err != nil {
 		return "", err
 	}
-	if reason := standing.refusal(pgtype.UUID{}); reason != "" {
+	if reason := standing.refusal(); reason != "" {
 		return "", fmt.Errorf("everything is set, but the clinic could not use AI yet: %s", reason)
 	}
 	values, err := aiDevValues(ctx, d)
@@ -195,13 +194,13 @@ func (s *AdminService) aiDevSwitch(ctx context.Context, on bool) error {
 }
 
 // aiDevLimits sets the daily cap with the monthly budget that belongs to it, and what change sets.
-func (s *AdminService) aiDevLimits(ctx context.Context, capRials, markupPercent int64, change func(*dentalv1.AiLimits)) error {
+func (s *AdminService) aiDevLimits(ctx context.Context, capRials int64, change func(*dentalv1.AiLimits)) error {
 	stored, err := s.GetAiLimits(ctx, &dentalv1.GetAiLimitsRequest{})
 	if err != nil {
 		return err
 	}
-	limits, budget := stored.GetLimits(), aiDevBudget(capRials, markupPercent)
-	limits.DailyCostCapRials, limits.DefaultMonthlyBudgetRials = &capRials, &budget
+	limits := stored.GetLimits()
+	limits.DailyCostCapRials = &capRials
 	// Required before any turn, though the check that uses them is not built: the same amount.
 	limits.SpendAlarmMarginRials, limits.BalanceFloorRials, limits.UnexplainedSpendTripRials = &capRials, &capRials, &capRials
 	if change != nil {
@@ -211,7 +210,18 @@ func (s *AdminService) aiDevLimits(ctx context.Context, capRials, markupPercent 
 	return err
 }
 
-// AIDevCap changes only the daily cap, and the monthly budget with it.
+// aiDevTopUp fills the owner's shared balance up to this many rials.
+func (s *AdminService) aiDevTopUp(ctx context.Context, ownerID pgtype.UUID, rials int64) error {
+	balances, _, err := ownerBalances(ctx, s.d.DB, ownerID)
+	if err != nil || balances.GetSharedRials() >= rials {
+		return err
+	}
+	_, err = s.CreateAiAdjustment(ctx, &dentalv1.CreateAiAdjustmentRequest{OwnerId: uuidBytes(ownerID), Kind: dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_TOP_UP,
+		AmountRials: rials - balances.GetSharedRials(), Reason: aiDevReason, RequestId: uuidBytes(randomUUID())})
+	return err
+}
+
+// AIDevCap changes only the daily cap.
 func AIDevCap(ctx context.Context, d *Deps, admin string, capRials int64) (summary string, err error) {
 	if err := checkCap(capRials); err != nil {
 		return "", err
@@ -219,16 +229,14 @@ func AIDevCap(ctx context.Context, d *Deps, admin string, capRials int64) (summa
 	if ctx, err = aiDevAdmin(ctx, d, admin); err != nil {
 		return "", err
 	}
-	var markup int64
-	err = d.DB.QueryRow(ctx, `
-		SELECT ceil(markup_percent)::bigint FROM ai_pricing_versions WHERE owner_user_id IS NULL AND mode = 'markup' ORDER BY version_no DESC LIMIT 1`).Scan(&markup)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", errors.New("nothing is set up yet: run ai-dev-on first")
-	}
-	if err != nil {
+	var ready bool
+	if err := d.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ai_pricing_versions WHERE owner_user_id IS NULL AND mode = 'markup')`).Scan(&ready); err != nil {
 		return "", err
 	}
-	if err := NewAdminService(d).aiDevLimits(ctx, capRials, markup, nil); err != nil {
+	if !ready {
+		return "", errors.New("nothing is set up yet: run ai-dev-on first")
+	}
+	if err := NewAdminService(d).aiDevLimits(ctx, capRials, nil); err != nil {
 		return "", fmt.Errorf("limits: %w", err)
 	}
 	return aiDevValues(ctx, d)
@@ -257,9 +265,9 @@ func aiDevValues(ctx context.Context, d *Deps) (string, error) {
 		return tomanText(new(big.Rat).SetInt64(*rials))
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Values in force:\n  Kill switch: AI is %s\n  Daily cap: %s toman, of which %s are counted today\n  Monthly budget: %s toman\n"+
+	fmt.Fprintf(&b, "Values in force:\n  Kill switch: AI is %s\n  Daily cap: %s toman, of which %s are counted today\n"+
 		"  Rate: %s toman per USD, markup %s%%\n  Limits: %d calls per turn, %d output tokens per call, %d turns per minute",
-		map[bool]string{true: "ON", false: "OFF"}[on], toman(limits.DailyCostCapRials), tomanText(rat(day)), toman(limits.DefaultMonthlyBudgetRials),
+		map[bool]string{true: "ON", false: "OFF"}[on], toman(limits.DailyCostCapRials), tomanText(rat(day)),
 		rate, markup, limits.TurnMaxProviderCalls, limits.CallMaxOutputTokens, limits.UserTurnsPerMinute)
 	models, err := queryAiModels(ctx, d.DB, "")
 	if err != nil {

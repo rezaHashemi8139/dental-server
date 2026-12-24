@@ -1131,7 +1131,7 @@ message PreviewAiPricingResponse {
   string provider_cost_rials_dec = 2;
   string charge_rials_dec = 3;
   bool below_cost = 4;
-  // Owners whose price would change at effective_at. Global: owners with AI switched on and no override in
+  // Owners whose price would change at effective_at. Global: owners whose AI is not stopped and with no override in
   // force then. One owner's override: 1.
   uint32 affected_owners = 5;
   // the same call under the price in force now; empty when there is none

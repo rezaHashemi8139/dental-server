@@ -44,11 +44,11 @@ func TestAIDevOptions(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	// 31 days at the cap, charged with the markup, stay below the monthly budget.
+	// 31 days at the cap, charged with the markup, stay below the balance.
 	for _, cap := range []int64{1, 1_000_000, 100_000_000} {
 		for _, markup := range []int64{0, 20, 33, 1000} {
-			if budget := aiDevBudget(cap, markup); budget*100 <= cap*31*(100+markup) || budget < 10_000_000 {
-				t.Errorf("cap %d, markup %d: budget %d", cap, markup, budget)
+			if balance := aiDevBalance(cap, markup); balance*100 <= cap*31*(100+markup) || balance < 10_000_000 {
+				t.Errorf("cap %d, markup %d: balance %d", cap, markup, balance)
 			}
 		}
 	}
@@ -84,10 +84,6 @@ func TestAIDevOnAndOff(t *testing.T) {
 	if err := e.deps.DB.QueryRow(ctx, `SELECT id FROM clinics`).Scan(&clinicID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := AIDevOn(ctx, e.deps, aiDevTestOptions(nil)); err == nil || !strings.Contains(err.Error(), "AI_ALLOWED_CLINICS") {
-		t.Errorf("a clinic that is not allowed: %v", err)
-	}
-	e.deps.AIAllowedClinics = map[[16]byte]bool{clinicID.Bytes: true}
 	if n := e.count(`subscriptions WHERE canceled_at IS NULL AND ends_at > now()`); n == 0 {
 		e.subscribe("owner", 1, 1, 30)
 	}
@@ -120,10 +116,10 @@ func TestAIDevOnAndOff(t *testing.T) {
 		t.Errorf("cost = %q, %v", cost, err)
 	}
 	standing, err := loadAiStanding(ctx, e.deps, e.deps.DB, clinicID, e.deps.Now())
-	if err != nil || standing.refusal(pgtype.UUID{}) != "" {
+	if err != nil || standing.refusal() != "" {
 		t.Fatalf("standing = %+v, %v", standing, err)
 	}
-	if l := standing.limits; *l.DailyCostCapRials != 1_000_000 || *standing.budget() != 38_400_000 || l.TurnMaxProviderCalls != 4 ||
+	if l := standing.limits; *l.DailyCostCapRials != 1_000_000 || standing.sharedBalance != "10000000.000000" || l.TurnMaxProviderCalls != 4 ||
 		l.CallMaxOutputTokens != 2048 || l.UserTurnsPerMinute != 6 || standing.rate != "1150000.000000" {
 		t.Errorf("limits = %+v, rate %s", l, standing.rate)
 	}

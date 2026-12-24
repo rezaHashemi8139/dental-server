@@ -14,7 +14,7 @@ import (
 	"dental-server/gen/dental/v1/dentalv1connect"
 )
 
-// BillingService lets clinic owners buy subscriptions. Every call needs a session of
+// BillingService lets clinic owners buy subscriptions and top up their AI balances. Every call needs a session of
 // the owner of the session's clinic; billing-only sessions work here (see SessionInterceptor).
 type BillingService struct {
 	d *Deps
@@ -125,13 +125,16 @@ func (s *BillingService) GetBillingStatus(ctx context.Context, _ *dentalv1.GetBi
 		return nil, internal(err)
 	}
 
-	pending, err := scanPayment(s.d.DB.QueryRow(ctx, `SELECT`+paymentColumns+`
-		WHERE p.user_id = $1 AND p.status = 'pending'`, ownerID))
-	switch {
-	case err == nil:
-		res.PendingPayment = pending
-	case !errors.Is(err, pgx.ErrNoRows):
-		return nil, internal(err)
+	// At most one of each kind.
+	for kind, pending := range map[string]**dentalv1.Payment{paymentSubscription: &res.PendingPayment, paymentAiTopUp: &res.PendingAiTopUp} {
+		p, err := scanPayment(s.d.DB.QueryRow(ctx, `SELECT`+paymentColumns+`
+			WHERE p.user_id = $1 AND p.kind = $2 AND p.status = 'pending'`, ownerID, kind))
+		switch {
+		case err == nil:
+			*pending = p
+		case !errors.Is(err, pgx.ErrNoRows):
+			return nil, internal(err)
+		}
 	}
 	return res, nil
 }
@@ -233,17 +236,9 @@ func (s *BillingService) CreatePayment(ctx context.Context, req *dentalv1.Create
 	}
 
 	transfer := req.GetTransfer()
-	accountID, ok := toUUID(transfer.GetPaymentAccountId())
-	if !ok {
-		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
-	}
-	var active bool
-	err = tx.QueryRow(ctx, `SELECT active FROM payment_accounts WHERE id = $1`, accountID).Scan(&active)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
-		return nil, fail(connect.CodeNotFound, reasonPaymentAccountNotFound)
-	}
+	accountID, err := transferAccount(ctx, tx, transfer)
 	if err != nil {
-		return nil, internal(err)
+		return nil, err
 	}
 
 	var id pgtype.UUID
@@ -264,6 +259,67 @@ func (s *BillingService) CreatePayment(ctx context.Context, req *dentalv1.Create
 		return nil, internal(err)
 	}
 	return s.commitPayment(ctx, tx, id)
+}
+
+// transferAccount returns the account a transfer went to, which must be one that owners are shown.
+func transferAccount(ctx context.Context, q querier, transfer *dentalv1.ManualTransfer) (pgtype.UUID, error) {
+	id, ok := toUUID(transfer.GetPaymentAccountId())
+	if !ok {
+		return id, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+	var active bool
+	err := q.QueryRow(ctx, `SELECT active FROM payment_accounts WHERE id = $1`, id).Scan(&active)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
+		return id, fail(connect.CodeNotFound, reasonPaymentAccountNotFound)
+	}
+	if err != nil {
+		return id, internal(err)
+	}
+	return id, nil
+}
+
+// CreateAiTopUp reports a transfer that tops up the balance of one clinic, or the shared one. An
+// administrator approves it like a payment for a subscription (AdminService.ApprovePayment).
+func (s *BillingService) CreateAiTopUp(ctx context.Context, req *dentalv1.CreateAiTopUpRequest) (*dentalv1.CreateAiTopUpResponse, error) {
+	ownerID, err := ownerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+
+	clinicID, clinicName := optionalUUID(req.GetClinicId()), ""
+	if clinicID.Valid {
+		if clinicName, err = clinicOfOwner(ctx, tx, ownerID, clinicID); err != nil {
+			return nil, clientError(err)
+		}
+	}
+	transfer := req.GetTransfer()
+	accountID, err := transferAccount(ctx, tx, transfer)
+	if err != nil {
+		return nil, err
+	}
+	var id pgtype.UUID
+	err = tx.QueryRow(ctx, `
+		INSERT INTO payments (user_id, kind, ai_clinic_id, ai_clinic_name, max_clinics, max_devices_per_clinic, duration_days, mode, method,
+		                      price_rials, amount_rials, payment_account_id, reference, paid_at, payer_card_last4, created_at)
+		VALUES ($1, 'ai_top_up', $2, $3, 0, 0, 0, '', $4, $5, $5, $6, $7, $8, $9, $10) RETURNING id`,
+		ownerID, clinicID, clinicName, paymentMethodNames[req.GetMethod()], req.GetAmountRials(), accountID, transfer.GetReference(),
+		transfer.GetPaidAt().AsTime(), transfer.GetPayerCardLast4(), s.d.Now()).Scan(&id)
+	if uniqueViolation(err, "payments_one_pending_key") {
+		return nil, fail(connect.CodeFailedPrecondition, reasonPaymentPending)
+	}
+	if err != nil {
+		return nil, internal(err)
+	}
+	res, err := s.commitPayment(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &dentalv1.CreateAiTopUpResponse{Payment: res.GetPayment()}, nil
 }
 
 // commitPayment commits the transaction that saved a payment and returns the payment.

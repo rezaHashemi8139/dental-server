@@ -150,7 +150,7 @@ func (s *dbTurnStore) start(ctx context.Context, next *newTurn, now time.Time) (
 		if err != nil {
 			return err
 		}
-		if reason := standing.refusal(pgtype.UUID{}); reason != "" {
+		if reason := standing.refusal(); reason != "" {
 			return refuse(reason)
 		}
 		if reason := standing.photoRefusal(next.images); reason != "" {
@@ -213,7 +213,7 @@ func bindConversation(ctx context.Context, tx pgx.Tx, next *newTurn, standing *a
 func insertTurn(ctx context.Context, tx pgx.Tx, next *newTurn, standing *aiStanding, now time.Time) (*storedTurn, error) {
 	session := next.session
 	t := &storedTurn{
-		clientTurnID: next.clientTurnID, ownerID: standing.ownerID, subscriptionID: standing.subscriptions[0], clinicID: session.ClinicID,
+		clientTurnID: next.clientTurnID, ownerID: standing.ownerID, subscriptionID: standing.subscriptionID, clinicID: session.ClinicID,
 		installationID: session.InstallationID, userID: session.UserID, catalogVersion: next.catalogVersion, status: turnOpen,
 		requestMAC: next.requestMAC, holds: statesWorking,
 		expiresAt: now.Add(standing.stateIdle), hardExpiresAt: now.Add(standing.stateMax),
@@ -305,7 +305,8 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *aiRequ
 		turn.maxToolCalls = standing.limits.TurnMaxToolCalls
 		call.requestID = requestID
 
-		// The two counters decide, also between calls at the same moment. Always in this order: owner, day.
+		// The balance decides, and the daily cap if there is one, also between calls at the same moment.
+		// Always in this order: owner's month, balance, day.
 		month, day := billingMonth(now), billingDay(now)
 		cost, charge := call.reservedCost.FloatString(6), call.reservedCharge.FloatString(6)
 		if _, err := tx.Exec(ctx, `
@@ -313,24 +314,24 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *aiRequ
 			standing.ownerID, month, now); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `
-			UPDATE ai_owner_month_spend SET reserved_charge_rials = reserved_charge_rials + $3::numeric, calls = calls + 1, updated_at = $5
-			WHERE owner_user_id = $1 AND period_start = $2 AND charge_rials + reserved_charge_rials + $3::numeric <= $4`,
-			standing.ownerID, month, charge, *standing.budget(), now)
-		if err != nil {
+		if _, err := tx.Exec(ctx, `
+			UPDATE ai_owner_month_spend SET reserved_charge_rials = reserved_charge_rials + $3::numeric, calls = calls + 1, updated_at = $4
+			WHERE owner_user_id = $1 AND period_start = $2`, standing.ownerID, month, charge, now); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return refuse(reasonAiBudgetReached)
+		paidBy, err := reserveAiBalance(ctx, tx, standing.ownerID, turn.clinicID, charge, now)
+		if err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO ai_daily_spend (day, updated_at) VALUES ($1::date, $2) ON CONFLICT DO NOTHING`, day, now); err != nil {
 			return err
 		}
-		if tag, err = tx.Exec(ctx, `
+		tag, err := tx.Exec(ctx, `
 			UPDATE ai_daily_spend SET reserved_cost_rials = reserved_cost_rials + $2::numeric, calls = calls + 1, updated_at = $4
-			WHERE day = $1::date AND cost_rials + reserved_cost_rials + $2::numeric <= $3`,
-			day, cost, *standing.limits.DailyCostCapRials, now); err != nil {
+			WHERE day = $1::date AND ($3::bigint IS NULL OR cost_rials + reserved_cost_rials + $2::numeric <= $3)`,
+			day, cost, standing.limits.DailyCostCapRials, now)
+		if err != nil {
 			return err
 		}
 		if tag.RowsAffected() == 0 {
@@ -353,13 +354,13 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *aiRequ
 		return tx.QueryRow(ctx, `
 			INSERT INTO ai_provider_calls (turn_id, attempt_no, owner_user_id, subscription_id, clinic_id, installation_id, user_id,
 				provider_key, model_id, task_type, operation, routing, client_request_id, max_output_tokens,
-				model_price_id, admin_rate_id, pricing_version_id, reserved_cost_rials, reserved_charge_rials, created_at, input_audio_ms, image_count)
+				model_price_id, admin_rate_id, pricing_version_id, reserved_cost_rials, reserved_charge_rials, created_at, input_audio_ms, image_count, balance_clinic_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $20, $11, $12, $13,
-				(SELECT id FROM ai_model_prices WHERE model_id = $9 AND valid_from = $14), $15, $16, $17::numeric, $18::numeric, $19, $21, nullif($22::smallint, 0))
+				(SELECT id FROM ai_model_prices WHERE model_id = $9 AND valid_from = $14), $15, $16, $17::numeric, $18::numeric, $19, $21, nullif($22::smallint, 0), $23)
 			RETURNING id`,
 			turn.id, turn.providerCalls+1, turn.ownerID, turn.subscriptionID, turn.clinicID, turn.installationID, turn.userID,
 			call.providerKey, call.model.id, taskName, routing, requestID, call.maxOutput,
-			call.model.pricedAt, standing.rateID, standing.pricingID, cost, charge, now, req.operation(), req.inputMilliseconds(), req.images()).Scan(&call.id)
+			call.model.pricedAt, standing.rateID, standing.pricingID, cost, charge, now, req.operation(), req.inputMilliseconds(), req.images(), paidBy).Scan(&call.id)
 	})
 	if err != nil {
 		return nil, err

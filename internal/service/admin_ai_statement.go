@@ -686,6 +686,9 @@ func (s *AdminService) MarkAiStatementPaid(ctx context.Context, req *dentalv1.Ma
 			_, err = tx.Exec(ctx, `
 				UPDATE ai_statements SET status = 'paid', paid_amount_rials = $2, paid_at = $3, payment_reference = $4, paid_by = $5, updated_at = $6 WHERE id = $1`,
 				id, head.total, paidAt, reference, adminSessionFrom(ctx).AdminID, now)
+			if err == nil {
+				err = creditAiBalance(ctx, tx, head.ownerID, pgtype.UUID{}, head.total, now)
+			}
 			return id, old, paid, err
 		})
 	if err != nil {

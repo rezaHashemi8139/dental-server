@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -20,7 +21,7 @@ func (s *AdminService) ListPayments(ctx context.Context, req *dentalv1.ListPayme
 
 	from := `
 		FROM payments p
-		JOIN plans pl ON pl.id = p.plan_id
+		LEFT JOIN plans pl ON pl.id = p.plan_id
 		JOIN users u ON u.id = p.user_id
 		WHERE ($1 = '' OR p.status = $1)
 		  AND ($2 = '' OR ` + ownerMatchesSQL("$2") + ` OR strpos(lower(p.reference), $2) > 0)`
@@ -105,13 +106,15 @@ func (s *AdminService) ApprovePayment(ctx context.Context, req *dentalv1.Approve
 	defer tx.Rollback(ctx)
 
 	// The payment, then its owner, locked so the period cannot change meanwhile (as in SellSubscription).
-	var userID pgtype.UUID
-	var mode, status string
+	var userID, clinicID pgtype.UUID
+	var mode, status, kind, method, reference string
 	var p purchase
 	err = tx.QueryRow(ctx, `
-		SELECT user_id, plan_id, max_clinics, max_devices_per_clinic, duration_days, price_rials, mode, status
+		SELECT user_id, plan_id, max_clinics, max_devices_per_clinic, duration_days, price_rials, mode, status,
+			kind, ai_clinic_id, method, reference
 		FROM payments WHERE id = $1 FOR UPDATE`, id,
-	).Scan(&userID, &p.PlanID, &p.MaxClinics, &p.MaxDevicesPerClinic, &p.DurationDays, &p.PriceRials, &mode, &status)
+	).Scan(&userID, &p.PlanID, &p.MaxClinics, &p.MaxDevicesPerClinic, &p.DurationDays, &p.PriceRials, &mode, &status,
+		&kind, &clinicID, &method, &reference)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fail(connect.CodeNotFound, reasonPaymentNotFound)
 	}
@@ -123,6 +126,18 @@ func (s *AdminService) ApprovePayment(ctx context.Context, req *dentalv1.Approve
 	}
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
 		return nil, internal(err)
+	}
+
+	if kind == paymentAiTopUp {
+		payment, err := s.approveAiTopUp(ctx, tx, id, ledgerCredit{ownerID: userID, clinicID: clinicID, kind: "top_up", amount: -p.PriceRials,
+			reason: method + " " + reference, admin: adminID, requestID: id}, now)
+		if err != nil {
+			return nil, clientError(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return nil, internal(err)
+		}
+		return &dentalv1.ApprovePaymentResponse{Payment: payment}, nil
 	}
 
 	// The limits and price were fixed when reported; the period starts now or when the paid time ends.
@@ -147,6 +162,34 @@ func (s *AdminService) ApprovePayment(ctx context.Context, req *dentalv1.Approve
 		return nil, internal(err)
 	}
 	return &dentalv1.ApprovePaymentResponse{Payment: payment, Subscription: sub}, nil
+}
+
+// approveAiTopUp adds the amount of a payment to the AI balance that it tops up. The payment's id is
+// the request id of the entry, so that it is booked once.
+func (s *AdminService) approveAiTopUp(ctx context.Context, tx pgx.Tx, id pgtype.UUID, c ledgerCredit, now time.Time) (*dentalv1.Payment, error) {
+	row := aiAdjustmentAudit{OwnerID: c.ownerID.String(), Kind: c.kind, AmountRials: c.amount}
+	if err := tx.QueryRow(ctx, `SELECT full_name FROM users WHERE id = $1`, c.ownerID).Scan(&row.OwnerName); err != nil {
+		return nil, err
+	}
+	if c.clinicID.Valid {
+		var err error
+		if row.Clinic, err = clinicOfOwner(ctx, tx, c.ownerID, c.clinicID); err != nil {
+			return nil, err
+		}
+	}
+	entry, _, month, err := c.book(ctx, tx, now)
+	if err != nil {
+		return nil, err
+	}
+	row.Month = aiMonthText(aiMonthOf(month))
+	if err := s.auditAI(ctx, tx, now, aiAudit{action: "create", objectType: "adjustment", objectID: entry.String(), new: row, reason: c.reason}); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE payments SET status = 'approved', reviewed_by = $2, reviewed_at = $3 WHERE id = $1`, id, c.admin, now); err != nil {
+		return nil, err
+	}
+	return scanPayment(tx.QueryRow(ctx, `SELECT`+paymentColumns+` WHERE p.id = $1`, id))
 }
 
 func (s *AdminService) RejectPayment(ctx context.Context, req *dentalv1.RejectPaymentRequest) (*dentalv1.RejectPaymentResponse, error) {

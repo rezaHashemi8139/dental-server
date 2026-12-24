@@ -53,7 +53,7 @@ func (l *aiLimitsRow) fields() []any {
 }
 
 // aiLimitsFrom reads the limits of a request. A money value that is not sent keeps the one
-// in stored; it cannot be cleared. ok is false when a value is outside its range, the same as in the database.
+// in stored; only the daily cap can be cleared, with 0. ok is false when a value is outside its range, the same as in the database.
 func aiLimitsFrom(in *dentalv1.AiLimits, stored aiLimitsRow) (next aiLimitsRow, ok bool) {
 	money := func(sent, stored *int64) *int64 {
 		if sent == nil {
@@ -81,6 +81,9 @@ func aiLimitsFrom(in *dentalv1.AiLimits, stored aiLimitsRow) (next aiLimitsRow, 
 		ProviderRateBandPercent:   int64(in.GetProviderRateBandPercent()),
 		MinStatementRials:         in.GetMinStatementRials(),
 		OverdueDays:               int64(in.GetOverdueDays()),
+	}
+	if cap := next.DailyCostCapRials; cap != nil && *cap == 0 {
+		next.DailyCostCapRials = nil // 0 removes it
 	}
 	within := func(value, low, high int64) bool { return low <= value && value <= high }
 	atLeast := func(value *int64, low int64) bool { return value == nil || *value >= low }
@@ -146,8 +149,6 @@ func aiMissing(l aiLimitsRow, rateSet, pricingSet bool) []dentalv1.AiSetupItem {
 		set  bool
 		item dentalv1.AiSetupItem
 	}{
-		{l.DefaultMonthlyBudgetRials != nil, dentalv1.AiSetupItem_AI_SETUP_ITEM_DEFAULT_BUDGET},
-		{l.DailyCostCapRials != nil, dentalv1.AiSetupItem_AI_SETUP_ITEM_DAILY_CAP},
 		{rateSet, dentalv1.AiSetupItem_AI_SETUP_ITEM_EXCHANGE_RATE},
 		{pricingSet, dentalv1.AiSetupItem_AI_SETUP_ITEM_PRICING_POLICY},
 		{l.SpendAlarmMarginRials != nil && l.BalanceFloorRials != nil && l.UnexplainedSpendTripRials != nil,
@@ -288,11 +289,11 @@ type aiOwnerRow struct {
 	MonthlyBudgetRials *int64 `json:"monthly_budget_rials"` // nil: the default budget
 }
 
-// aiOwnerMessage is the owner's switch, budget, month to date and price, and the clinics' opt-ins.
+// aiOwnerMessage is the owner's switch, budget, month to date, price and balances, and the clinics' opt-ins.
 func (d *Deps) aiOwnerMessage(ctx context.Context, q querier, userID pgtype.UUID, now time.Time) (*dentalv1.AiOwner, error) {
 	res := &dentalv1.AiOwner{UserId: uuidBytes(userID)}
 	err := q.QueryRow(ctx, `
-		SELECT u.full_name, coalesce(o.ai_enabled, false), o.monthly_budget_rials, coalesce(b.budget_rials, 0)
+		SELECT u.full_name, coalesce(o.ai_enabled, true), o.monthly_budget_rials, coalesce(b.budget_rials, 0)
 		FROM users u
 		JOIN ai_owner_budgets b ON b.owner_user_id = u.id
 		LEFT JOIN ai_owner_settings o ON o.owner_user_id = u.id
@@ -360,7 +361,7 @@ func (s *AdminService) UpdateAiOwner(ctx context.Context, req *dentalv1.UpdateAi
 		if err != nil {
 			return aiAudit{}, err
 		}
-		old := aiOwnerRow{Name: name}
+		old := aiOwnerRow{Name: name, AIEnabled: true} // on until an administrator stops it
 		err = tx.QueryRow(ctx, `SELECT ai_enabled, monthly_budget_rials FROM ai_owner_settings WHERE owner_user_id = $1`, id).
 			Scan(&old.AIEnabled, &old.MonthlyBudgetRials)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {

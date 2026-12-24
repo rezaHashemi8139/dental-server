@@ -57,7 +57,6 @@ func newAssistantDB(t *testing.T, answer func(n int, req provider.ChatRequest) (
 	if err := e.deps.DB.QueryRow(context.Background(), `SELECT id FROM clinics`).Scan(&e.clinicID); err != nil {
 		t.Fatal(err)
 	}
-	e.deps.AIAllowedClinics = map[[16]byte]bool{e.clinicID.Bytes: true}
 	e.deps.AIDisclosure = testDisclosure(1)
 	for _, sql := range []string{
 		`UPDATE ai_settings SET ai_enabled = true, ai_switched_by = 'admin', ai_switched_at = now(), daily_cost_cap_rials = 1000000,
@@ -69,7 +68,8 @@ func newAssistantDB(t *testing.T, answer func(n int, req provider.ChatRequest) (
 		`UPDATE ai_routing_policies SET mode = 'fixed', fixed_model_id = (SELECT id FROM ai_models) WHERE task_type IN ('assistant_text', 'assistant_tools')`,
 		`INSERT INTO ai_exchange_rates (valid_from, rials_per_usd, created_by, created_by_name) VALUES (now() - interval '1 hour', 1000000, uuidv7(), 'test')`,
 		`INSERT INTO ai_pricing_versions (valid_from, mode, markup_percent, reason, created_by, created_by_name) VALUES (now(), 'markup', 20, 'test', uuidv7(), 'test')`,
-		`INSERT INTO ai_owner_settings (owner_user_id, ai_enabled) SELECT owner_id, true FROM clinics`,
+		`INSERT INTO ai_owner_settings (owner_user_id) SELECT owner_id FROM clinics`,
+		`INSERT INTO ai_balances (owner_user_id, credited_rials) SELECT owner_id, 40000000 FROM clinics`,
 		`INSERT INTO ai_disclosures (version, language, body) VALUES (1, 'en', 'Text 1')`,
 		`INSERT INTO ai_clinic_settings (clinic_id, ai_enabled, disclosure_version, disclosure_language, changed_by, changed_by_name)
 			SELECT id, true, 1, 'en', owner_id, 'test' FROM clinics`,
@@ -221,7 +221,7 @@ func TestReserveInDatabase(t *testing.T) {
 	}
 	for _, test := range []struct{ name, change, back, reason string }{
 		{"daily cap of 1 rial", `UPDATE ai_settings SET daily_cost_cap_rials = 1`, `UPDATE ai_settings SET daily_cost_cap_rials = 1000000`, reasonAiDailyCapReached},
-		{"budget of 1 rial", `UPDATE ai_owner_settings SET monthly_budget_rials = 1`, `UPDATE ai_owner_settings SET monthly_budget_rials = NULL`, reasonAiBudgetReached},
+		{"balance of 1 rial", `UPDATE ai_balances SET credited_rials = 1`, `UPDATE ai_balances SET credited_rials = 40000000`, reasonAiBalanceEmpty},
 		{"model disabled", `UPDATE ai_models SET enabled = false`, `UPDATE ai_models SET enabled = true`, reasonAiNoModel},
 		{"provider disabled", `UPDATE ai_providers SET enabled = false`, `UPDATE ai_providers SET enabled = true`, reasonAiNoModel},
 	} {
@@ -232,9 +232,9 @@ func TestReserveInDatabase(t *testing.T) {
 		e.exec(test.back)
 	}
 	for _, test := range []struct{ name, change, back, reason string }{
-		{"no daily cap", `UPDATE ai_settings SET daily_cost_cap_rials = NULL`, `UPDATE ai_settings SET daily_cost_cap_rials = 1000000`, reasonAiDisabled},
+		{"no balance", `UPDATE ai_balances SET credited_rials = 0`, `UPDATE ai_balances SET credited_rials = 40000000`, reasonAiBalanceEmpty},
 		{"kill switch", `UPDATE ai_settings SET ai_enabled = false`, `UPDATE ai_settings SET ai_enabled = true`, reasonAiDisabled},
-		{"owner not allowed", `UPDATE ai_owner_settings SET ai_enabled = false`, `UPDATE ai_owner_settings SET ai_enabled = true`, reasonAiDisabled},
+		{"owner stopped", `UPDATE ai_owner_settings SET ai_enabled = false`, `UPDATE ai_owner_settings SET ai_enabled = true`, reasonAiDisabled},
 		{"clinic off", `UPDATE ai_clinic_settings SET ai_enabled = false`, `UPDATE ai_clinic_settings SET ai_enabled = true`, reasonAiClinicNotEnabled},
 	} {
 		e.exec(test.change)
@@ -652,7 +652,7 @@ func TestClinicSwitchRefusals(t *testing.T) {
 
 	staff, billing := e.session("nurse", e.clinicID, false), e.session("owner", e.clinicID, true)
 	otherClinic, otherOwner := e.session("owner", second, false), e.session("stranger", foreign, false)
-	// Owns a clinic, but is staff in the allowed one.
+	// Owns a clinic, but is staff in the first one.
 	visitor := e.session("stranger", e.clinicID, false)
 
 	for _, test := range []struct {
@@ -662,8 +662,6 @@ func TestClinicSwitchRefusals(t *testing.T) {
 		language string
 		reason   string
 	}{
-		{"another clinic of the same owner", otherClinic, 1, "", reasonAiClinicNotEnabled},
-		{"another owner's clinic", otherOwner, 1, "", reasonAiClinicNotEnabled},
 		{"staff", staff, 1, "", reasonNotClinicOwner},
 		{"an owner of another clinic", visitor, 1, "", reasonNotClinicOwner},
 		{"billing-only session", billing, 1, "", reasonSubscriptionRequired},
@@ -677,11 +675,9 @@ func TestClinicSwitchRefusals(t *testing.T) {
 	yes := true
 	_, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{Enabled: true, DisclosureVersion: 1, VoiceEnabled: &yes})
 	wantReason(t, "voice", err, reasonAiVoiceNotEnabled)
-	// The list is empty; no text is approved; the text changed.
-	allowed, text := e.deps.AIAllowedClinics, e.deps.AIDisclosure
-	e.deps.AIAllowedClinics = nil
-	wantReason(t, "empty list", switchOn(e.assistant, 1, ""), reasonAiClinicNotEnabled)
-	e.deps.AIAllowedClinics, e.deps.AIDisclosure = allowed, nil
+	// No text is approved; the text changed.
+	text := e.deps.AIDisclosure
+	e.deps.AIDisclosure = nil
 	wantReason(t, "no approved text", switchOn(e.assistant, 1, ""), reasonAiDisclosureOutdated)
 	e.deps.AIDisclosure = testDisclosure(2)
 	wantReason(t, "old version", switchOn(e.assistant, 1, ""), reasonAiDisclosureOutdated)
@@ -695,8 +691,8 @@ func TestClinicSwitchRefusals(t *testing.T) {
 		t.Errorf("refused switches left %d clinics on and %d audit rows", on, audits)
 	}
 
-	// Only the owner of the allowed clinic gets the text.
-	for name, client := range map[string]dentalv1connect.AssistantServiceClient{"staff": staff, "visitor": visitor, "other clinic": otherClinic, "other owner": otherOwner} {
+	// Only owners get the text, each for his own clinic.
+	for name, client := range map[string]dentalv1connect.AssistantServiceClient{"staff": staff, "visitor": visitor} {
 		if a := e.access(client, ""); a.GetAvailable() || a.GetClinicEnabled() || a.GetReason() != reasonAiClinicNotEnabled ||
 			a.GetDisclosureVersion() != 0 || a.GetDisclosureText() != "" || a.GetDisclosureLanguage() != "" {
 			t.Errorf("access of %s: %v", name, a)
@@ -706,7 +702,13 @@ func TestClinicSwitchRefusals(t *testing.T) {
 		t.Errorf("a language without a text: %v", a)
 	}
 
-	// The allowed clinic is on. That opens nothing for the owner's other clinic.
+	for name, client := range map[string]dentalv1connect.AssistantServiceClient{"other clinic": otherClinic, "other owner": otherOwner} {
+		if a := e.access(client, "en"); a.GetAvailable() || a.GetClinicEnabled() || a.GetReason() != reasonAiClinicNotEnabled || a.GetDisclosureText() != "Text 1" {
+			t.Errorf("access of %s: %v", name, a)
+		}
+	}
+
+	// One clinic is on. That is no yes for the owner's other clinic.
 	if err := switchOn(e.assistant, 1, "en"); err != nil {
 		t.Fatal(err)
 	}
@@ -714,21 +716,28 @@ func TestClinicSwitchRefusals(t *testing.T) {
 		_, err := client.StartTurn(ctx, startRequest(1, "Hello"))
 		wantReason(t, "start in "+name, err, reasonAiClinicNotEnabled)
 	}
-	// Even with a stored yes, a clinic that is not on the list stays without AI.
-	e.exec(`INSERT INTO ai_clinic_settings (clinic_id, ai_enabled, disclosure_version, disclosure_language, changed_by, changed_by_name)
-		SELECT id, true, 1, 'en', owner_id, 'test' FROM clinics WHERE id = $1`, second)
-	_, err = otherClinic.StartTurn(ctx, startRequest(1, "Hello"))
-	wantReason(t, "a stored yes outside the list", err, reasonAiDisabled)
-	// Staff of the allowed clinic use what the owner accepted.
+	// Every owner can say yes, without anyone allowing the clinic first; then only the balance counts.
+	if err := switchOn(otherOwner, 1, "en"); err != nil {
+		t.Fatal(err)
+	}
+	_, err = otherOwner.StartTurn(ctx, startRequest(1, "Hello"))
+	wantReason(t, "another owner without a balance", err, reasonAiBalanceEmpty)
+	if err := switchOn(otherClinic, 1, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if a := e.access(otherClinic, "en"); !a.GetAvailable() || a.GetSharedBalanceRials() != 40_000_000 {
+		t.Errorf("the owner's other clinic: %v", a)
+	}
+	// Staff use what the owner accepted.
 	if a := e.access(staff, ""); !a.GetAvailable() || a.GetDisclosureText() != "" {
-		t.Errorf("staff of the allowed clinic: %v", a)
+		t.Errorf("staff of the first clinic: %v", a)
 	}
 	if len(e.ai.Requests()) != 0 {
 		t.Errorf("%d paid calls", len(e.ai.Requests()))
 	}
 }
 
-// What an accepted text is worth later: on another list, with a newer text, after a test, with a new owner.
+// What an accepted text is worth later: with a newer text, after a test, with a new owner.
 func TestAcceptedDisclosureLater(t *testing.T) {
 	e := newAssistantDB(t, answerDone)
 	ctx := context.Background()
@@ -742,34 +751,14 @@ func TestAcceptedDisclosureLater(t *testing.T) {
 	e.exec(`INSERT INTO clinic_members (clinic_id, user_id) VALUES ($1, $2)`, e.clinicID, optionalUUID(e.userID("nurse")))
 	staff := e.session("nurse", e.clinicID, false)
 
-	// Off the list: AI does not run, and the owner still sees his yes, can read again what he
-	// accepted, and can take it back (SEC-049).
-	allowed := e.deps.AIAllowedClinics
-	e.deps.AIAllowedClinics = map[[16]byte]bool{}
-	_, err := e.assistant.StartTurn(ctx, startRequest(1, "Hello"))
-	wantReason(t, "off the list", err, reasonAiDisabled)
-	if a := e.access(e.assistant, "en"); a.GetAvailable() || !a.GetClinicEnabled() || a.GetReason() != reasonAiDisabled ||
-		a.GetDisclosureVersion() != 1 || a.GetDisclosureText() != "Text 1" || a.GetDisclosureLanguage() != "en" {
-		t.Errorf("access off the list: %v", a)
-	}
-	if a := e.access(staff, "en"); a.GetAvailable() || a.GetReason() != reasonAiDisabled || a.GetDisclosureVersion() != 0 || a.GetDisclosureText() != "" {
-		t.Errorf("staff off the list: %v", a)
-	}
-	// A newer text: his yes is not valid any more, so nothing is sent.
-	e.deps.AIDisclosure = testDisclosure(2)
-	if a := e.access(e.assistant, "en"); a.GetClinicEnabled() || a.GetReason() != reasonAiClinicNotEnabled || a.GetDisclosureText() != "" {
-		t.Errorf("access off the list with a newer text: %v", a)
-	}
-	e.deps.AIDisclosure = testDisclosure(1)
+	// Switched off, nothing runs. The owner can read the text again and say yes again.
 	if _, err := e.assistant.SetClinicAiEnabled(ctx, &dentalv1.SetClinicAiEnabledRequest{}); err != nil || e.aiAudits("disable", "clinic") != 1 {
-		t.Errorf("off, off the list: %v", err)
+		t.Errorf("off: %v", err)
 	}
-	refused("switched off, off the list")
-	if a := e.access(e.assistant, "en"); a.GetClinicEnabled() || a.GetReason() != reasonAiClinicNotEnabled || a.GetDisclosureText() != "" {
-		t.Errorf("access switched off, off the list: %v", a)
+	refused("switched off")
+	if a := e.access(e.assistant, "en"); a.GetClinicEnabled() || a.GetReason() != reasonAiClinicNotEnabled || a.GetDisclosureText() != "Text 1" {
+		t.Errorf("access switched off: %v", a)
 	}
-	e.deps.AIAllowedClinics = allowed
-	refused("switched off, back on the list")
 	if err := switchOn(e.assistant, 1, "en"); err != nil {
 		t.Fatal(err)
 	}

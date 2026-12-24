@@ -741,7 +741,8 @@ func TestFinalizeWaitsForRunningCall(t *testing.T) {
 	}
 }
 
-// P-1: an unpaid statement stops AI after the days of the limits page, until it is lifted.
+// A statement that is unpaid for too long is shown to the administrator until it is lifted. AI stops
+// for it only through the balance.
 func TestLiftAiPaymentBlock(t *testing.T) {
 	e := newStatementEnv(t)
 	ctx := context.Background()
@@ -760,9 +761,13 @@ func TestLiftAiPaymentBlock(t *testing.T) {
 	}
 	overdue := func(what string, want bool) {
 		t.Helper()
+		res, err := e.admin.GetAiOwner(ctx, &dentalv1.GetAiOwnerRequest{UserId: uuidBytes(e.owner)})
+		if err != nil || res.GetOwner().GetPaymentBlocked() != want {
+			t.Errorf("%s: overdue %v, %v", what, res.GetOwner().GetPaymentBlocked(), err)
+		}
 		standing, err := loadAiStanding(ctx, e.deps, e.deps.DB, e.clinicID, e.now)
-		if err != nil || standing.overdue != want {
-			t.Errorf("%s: overdue %v, %v", what, standing.overdue, err)
+		if err != nil || standing.refusal() == reasonAiBalanceEmpty {
+			t.Errorf("%s: refused for the balance %s, %v", what, standing.sharedBalance, err)
 		}
 	}
 	overdue("month 9 since a month", true)

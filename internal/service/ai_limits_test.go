@@ -69,7 +69,7 @@ func TestAiLimitRanges(t *testing.T) {
 		"band 101":           func(l *dentalv1.AiLimits) { l.ProviderRateBandPercent = 101 },
 		"negative statement": func(l *dentalv1.AiLimits) { l.MinStatementRials = -1 },
 		"negative budget":    func(l *dentalv1.AiLimits) { l.DefaultMonthlyBudgetRials = proto.Int64(-1) },
-		"daily cap 0":        func(l *dentalv1.AiLimits) { l.DailyCostCapRials = proto.Int64(0) },
+		"negative daily cap": func(l *dentalv1.AiLimits) { l.DailyCostCapRials = proto.Int64(-1) },
 		"negative margin":    func(l *dentalv1.AiLimits) { l.SpendAlarmMarginRials = proto.Int64(-1) },
 		"negative floor":     func(l *dentalv1.AiLimits) { l.BalanceFloorRials = proto.Int64(-1) },
 		"trip at 0":          func(l *dentalv1.AiLimits) { l.UnexplainedSpendTripRials = proto.Int64(0) },
@@ -80,28 +80,29 @@ func TestAiLimitRanges(t *testing.T) {
 	}
 }
 
-// An amount that is not sent keeps its value: once set, it cannot be cleared.
+// An amount that is not sent keeps its value. Only the daily cap can be cleared, with 0.
 func TestAiLimitsKeepAmounts(t *testing.T) {
 	stored := aiLimitsRow{DefaultMonthlyBudgetRials: proto.Int64(5), DailyCostCapRials: proto.Int64(6)}
 	next, ok := aiLimitsFrom(aiTestLimits(func(l *dentalv1.AiLimits) { l.DailyCostCapRials = proto.Int64(7) }), stored)
 	if !ok || *next.DefaultMonthlyBudgetRials != 5 || *next.DailyCostCapRials != 7 || next.BalanceFloorRials != nil {
 		t.Errorf("next = %+v, %v", next, ok)
 	}
+	if next, ok := aiLimitsFrom(aiTestLimits(func(l *dentalv1.AiLimits) { l.DailyCostCapRials = proto.Int64(0) }), stored); !ok || next.DailyCostCapRials != nil {
+		t.Errorf("cap of 0: %v, %v", next.DailyCostCapRials, ok)
+	}
 }
 
 func TestAiMissing(t *testing.T) {
 	const (
-		budget    = dentalv1.AiSetupItem_AI_SETUP_ITEM_DEFAULT_BUDGET
-		dailyCap  = dentalv1.AiSetupItem_AI_SETUP_ITEM_DAILY_CAP
 		rate      = dentalv1.AiSetupItem_AI_SETUP_ITEM_EXCHANGE_RATE
 		pricing   = dentalv1.AiSetupItem_AI_SETUP_ITEM_PRICING_POLICY
 		threshold = dentalv1.AiSetupItem_AI_SETUP_ITEM_SPEND_THRESHOLDS
 	)
-	if got := aiMissing(aiLimitsRow{}, false, false); !reflect.DeepEqual(got, []dentalv1.AiSetupItem{budget, dailyCap, rate, pricing, threshold}) {
+	if got := aiMissing(aiLimitsRow{}, false, false); !reflect.DeepEqual(got, []dentalv1.AiSetupItem{rate, pricing, threshold}) {
 		t.Errorf("nothing set: %v", got)
 	}
 	amount := proto.Int64(1)
-	l := aiLimitsRow{DefaultMonthlyBudgetRials: amount, DailyCostCapRials: amount, SpendAlarmMarginRials: amount, BalanceFloorRials: amount}
+	l := aiLimitsRow{SpendAlarmMarginRials: amount, BalanceFloorRials: amount}
 	if got := aiMissing(l, true, true); !reflect.DeepEqual(got, []dentalv1.AiSetupItem{threshold}) {
 		t.Errorf("one threshold open: %v", got)
 	}

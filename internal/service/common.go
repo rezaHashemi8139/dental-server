@@ -33,10 +33,9 @@ type Deps struct {
 	// The AI companies with an adapter, and the kill switch for all of them (nil: always off).
 	AIProviders []provider.Provider
 	AIGate      *AIGate
-	// The only clinics that may use AI, by id (AI_ALLOWED_CLINICS), and the text their owners
-	// must accept first (nil: none is approved). Without either, AI is on for nobody.
-	AIAllowedClinics map[[16]byte]bool
-	AIDisclosure     *disclosure.Disclosure
+	// The text that a clinic's owner must accept before AI runs there. nil: none is approved, and
+	// AI is on for nobody.
+	AIDisclosure *disclosure.Disclosure
 	// Now is the clock; tests replace it.
 	Now func() time.Time
 	// The computer's own clock, to compare with the database's; nil: time.Now. Not Now, because

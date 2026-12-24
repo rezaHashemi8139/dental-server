@@ -9,12 +9,10 @@ package config
 
 import (
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
@@ -60,8 +58,6 @@ type Config struct {
 	AvalAIKey secure.Secret
 	// AvalAI's address, always avalAIBaseURL.
 	AvalAIBaseURL string
-	// The ids of the only clinics that may use AI. Empty: none.
-	AIAllowedClinics map[[16]byte]bool
 }
 
 // avalAIBaseURL is the only address the AvalAI key is ever sent to.
@@ -159,9 +155,6 @@ func Load() (Config, error) {
 	if cfg.AvalAIBaseURL, err = checkAvalAIBaseURL(getenv("AVALAI_BASE_URL", avalAIBaseURL)); err != nil {
 		return Config{}, err
 	}
-	if cfg.AIAllowedClinics, err = clinicIDs("AI_ALLOWED_CLINICS"); err != nil {
-		return Config{}, err
-	}
 	return cfg, nil
 }
 
@@ -212,28 +205,6 @@ func checkAvalAIBaseURL(value string) (string, error) {
 		return "", errors.New("AVALAI_BASE_URL must be " + avalAIBaseURL)
 	}
 	return avalAIBaseURL, nil
-}
-
-var clinicIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
-
-// clinicIDs reads optional clinic ids, separated by commas, spaces or line breaks. There is
-// deliberately no value for "every clinic".
-func clinicIDs(name string) (map[[16]byte]bool, error) {
-	ids := map[[16]byte]bool{}
-	for _, field := range fields(os.Getenv(name)) {
-		var id [16]byte
-		if !clinicIDPattern.MatchString(field) {
-			return nil, fmt.Errorf("%s: %q is not a clinic id. It must be the ids of single clinics, separated by commas, or empty for none", name, field)
-		}
-		if _, err := hex.Decode(id[:], []byte(strings.ReplaceAll(field, "-", ""))); err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
-		}
-		if id == [16]byte{} {
-			return nil, fmt.Errorf("%s: %q is not the id of a clinic", name, field)
-		}
-		ids[id] = true
-	}
-	return ids, nil
 }
 
 // fields splits a list at commas, spaces and line breaks.

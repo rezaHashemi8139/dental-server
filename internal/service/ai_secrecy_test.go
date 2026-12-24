@@ -51,7 +51,7 @@ func TestClinicCopyHasOwnersFields(t *testing.T) {
 // A new procedure of BillingService is open to billing-only sessions at once. This list makes
 // its author think of what it may show.
 func TestBillingProceduresAreKnown(t *testing.T) {
-	known := []string{"ListPlans", "GetBillingStatus", "QuotePayment", "CreatePayment", "ListMyPayments", "CancelPayment",
+	known := []string{"ListPlans", "GetBillingStatus", "QuotePayment", "CreatePayment", "CreateAiTopUp", "ListMyPayments", "CancelPayment",
 		"GetMyAiUsage", "ListMyAiStatements", "GetMyAiStatement"}
 	methods := methodsOf(t, dentalv1.File_dental_v1_billing_proto, "BillingService")
 	for i := range methods.Len() {
@@ -204,6 +204,8 @@ func TestOwnersNeverSeeMarkers(t *testing.T) {
 			call(what, token, dentalv1connect.BillingServiceGetBillingStatusProcedure, &dentalv1.GetBillingStatusRequest{})
 			call(what, token, dentalv1connect.BillingServiceQuotePaymentProcedure, &dentalv1.QuotePaymentRequest{PlanId: uuidBytes(randomUUID()), Mode: dentalv1.PurchaseMode_PURCHASE_MODE_EXTEND})
 			call(what, token, dentalv1connect.BillingServiceCreatePaymentProcedure, &dentalv1.CreatePaymentRequest{PlanId: uuidBytes(randomUUID()), Mode: dentalv1.PurchaseMode_PURCHASE_MODE_EXTEND, Method: dentalv1.PaymentMethod_PAYMENT_METHOD_FREE})
+			call(what, token, dentalv1connect.BillingServiceCreateAiTopUpProcedure, &dentalv1.CreateAiTopUpRequest{AmountRials: 1000, Method: dentalv1.PaymentMethod_PAYMENT_METHOD_BANK_TRANSFER,
+				Transfer: &dentalv1.ManualTransfer{PaymentAccountId: uuidBytes(randomUUID()), Reference: "TEST-1", PaidAt: timestamppb.New(time.Now().Add(-time.Hour))}})
 			call(what, token, dentalv1connect.BillingServiceListMyPaymentsProcedure, &dentalv1.ListMyPaymentsRequest{})
 			call(what, token, dentalv1connect.BillingServiceCancelPaymentProcedure, &dentalv1.CancelPaymentRequest{Id: uuidBytes(randomUUID())})
 			for _, month := range []*dentalv1.AiMonth{nil, aiMonthOf(lastMonth)} {
@@ -260,15 +262,17 @@ func TestOwnersNeverSeeMarkers(t *testing.T) {
 		t.Fatal(err)
 	}
 	everything("with a final statement")
-	// 16 days later it is overdue, and every turn is refused for it (N-11).
+	// 16 days later it is overdue, and the balance is used up: every turn is refused for it (N-11).
 	clock := e.deps.Now
 	e.deps.Now = func() time.Time { return clock().Add(16 * 24 * time.Hour) }
+	e.exec(`UPDATE ai_balances SET credited_rials = credited_rials - 40000000`)
 	late := startRequest(200, "Hello")
 	late.ConversationId = uuidBytes(randomUUID())
-	if text := call("overdue", "owner", dentalv1connect.AssistantServiceStartTurnProcedure, late); !strings.Contains(string(text), reasonAiPaymentOverdue) {
-		t.Errorf("a turn with an overdue statement: %s", text)
+	if text := call("overdue", "owner", dentalv1connect.AssistantServiceStartTurnProcedure, late); !strings.Contains(string(text), reasonAiBalanceEmpty) {
+		t.Errorf("a turn without a balance: %s", text)
 	}
 	everything("with an overdue statement")
+	e.exec(`UPDATE ai_balances SET credited_rials = credited_rials + 40000000`)
 	e.deps.Now = clock
 	if _, err := admin.MarkAiStatementPaid(ctx, &dentalv1.MarkAiStatementPaidRequest{Id: statement, AmountRials: 6484, PaidAt: timestamppb.Now(), Reference: "123461", Reason: "x"}); err != nil {
 		t.Fatal(err)
@@ -283,7 +287,7 @@ func TestOwnersNeverSeeMarkers(t *testing.T) {
 	}
 	for _, refusal := range []struct{ change, back string }{
 		{`UPDATE ai_settings SET daily_cost_cap_rials = 1082`, `UPDATE ai_settings SET daily_cost_cap_rials = 100000000`},
-		{`UPDATE ai_owner_settings SET monthly_budget_rials = 1`, `UPDATE ai_owner_settings SET monthly_budget_rials = NULL`},
+		{`UPDATE ai_balances SET credited_rials = credited_rials - 40000000`, `UPDATE ai_balances SET credited_rials = credited_rials + 40000000`},
 		{`UPDATE ai_models SET enabled = false`, `UPDATE ai_models SET enabled = true`},
 		{`UPDATE ai_settings SET user_turns_per_minute = 1`, `UPDATE ai_settings SET user_turns_per_minute = 60`},
 		{`UPDATE ai_settings SET ai_enabled = false`, `UPDATE ai_settings SET ai_enabled = true`},

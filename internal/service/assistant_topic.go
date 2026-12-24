@@ -145,7 +145,7 @@ func decide(ctx context.Context, d *Deps, providerKey string, req provider.Decis
 
 // planDecision is planCall for a question of the topic filter.
 func planDecision(standing *aiStanding, turn *storedTurn, models []*aiModel, route aiRoute, req *provider.DecisionRequest) (*aiCall, string) {
-	if reason := standing.refusal(turn.subscriptionID); reason != "" {
+	if reason := standing.refusal(); reason != "" {
 		return nil, reason
 	}
 	if int64(turn.providerCalls)+1+topicCallsLeft > standing.limits.TurnMaxProviderCalls {

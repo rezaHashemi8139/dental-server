@@ -177,7 +177,7 @@ func TestVoiceStopsBeforeTheCall(t *testing.T) {
 		{"no model for the format", reasonAiAudioFormatUnsupported, func(e *assistantEnv) { e.store.voice[0].audioFormats = []string{"audio/webm"} }},
 		{"price 0", reasonAiDisabled, func(e *assistantEnv) { e.store.voice[0].Price.AudioPerMinute = "0" }},
 		{"daily cap", reasonAiDailyCapReached, func(e *assistantEnv) { e.store.day = rat("999999") }},
-		{"budget", reasonAiBudgetReached, func(e *assistantEnv) { e.store.month = rat("999999") }},
+		{"balance", reasonAiBalanceEmpty, func(e *assistantEnv) { e.store.month = rat("999999") }},
 	} {
 		e := newVoiceEnv(t, hears("x"))
 		test.change(e)

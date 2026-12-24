@@ -14,8 +14,8 @@ import (
 	dentalv1 "dental-server/gen/dental/v1"
 )
 
-// Credits, debits and the trial credit that an administrator gives, and the end of an
-// overdue stop. Every one is a new row with a reason; none is ever changed or taken back.
+// Top-ups that an administrator records, credits, debits and the trial credit that he gives, and
+// the end of an overdue stop. Every one is a new row with a reason; none is ever changed or taken back.
 
 const (
 	reasonAiTrialCreditGranted      = "ai_trial_credit_already_granted"
@@ -37,24 +37,26 @@ type aiAdjustmentItem struct {
 // statement and source month are one row.
 func aiAdjustmentItems(ctx context.Context, q querier, rest string, args ...any) ([]aiAdjustmentItem, error) {
 	rows, err := q.Query(ctx, `
-		SELECT id, owner_user_id, kind, amount, reason, created_at, period_start, from_period_start FROM (
-			SELECT id, owner_user_id, entry_type AS kind, charge_rials::bigint AS amount, reason, created_at, period_start, from_period_start
-			FROM ai_ledger WHERE entry_type IN ('admin_credit', 'admin_debit', 'carry_over')
+		SELECT id, owner_user_id, kind, amount, reason, created_at, period_start, from_period_start, balance_clinic_id,
+			coalesce((SELECT c.name FROM clinics c WHERE c.id = a.balance_clinic_id), '') FROM (
+			SELECT id, owner_user_id, entry_type AS kind, charge_rials::bigint AS amount, reason, created_at, period_start, from_period_start, balance_clinic_id
+			FROM ai_ledger WHERE entry_type IN ('admin_credit', 'admin_debit', 'carry_over', 'top_up')
 			UNION ALL
-			SELECT NULL, owner_user_id, 'late_correction', 0, '', max(created_at), period_start, from_period_start
+			SELECT NULL, owner_user_id, 'late_correction', 0, '', max(created_at), period_start, from_period_start, NULL
 			FROM ai_ledger WHERE entry_type = 'late_correction' GROUP BY owner_user_id, period_start, from_period_start
 			UNION ALL
-			SELECT NULL, owner_user_id, 'trial_credit', -amount_rials, reason, granted_at, NULL, NULL FROM ai_trial_credits) a `+rest, args...)
+			SELECT NULL, owner_user_id, 'trial_credit', -amount_rials, reason, granted_at, NULL, NULL, NULL FROM ai_trial_credits) a `+rest, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (aiAdjustmentItem, error) {
 		item := aiAdjustmentItem{message: &dentalv1.AiAdjustment{}}
 		m := item.message
-		var id, owner pgtype.UUID
+		var id, owner, clinic pgtype.UUID
 		var kind string
 		var created, month pgtype.Timestamptz
-		err := row.Scan(&id, &owner, &kind, &m.AmountRials, &m.Reason, &created, &month, &item.from)
+		err := row.Scan(&id, &owner, &kind, &m.AmountRials, &m.Reason, &created, &month, &item.from, &clinic, &m.ClinicName)
+		m.ClinicId = idBytes(clinic)
 		m.Id, m.OwnerId, m.Kind, m.CreatedAt, m.FromMonth = idBytes(id), uuidBytes(owner), aiAdjustmentKind(kind), optionalTimestamp(created), optionalAiMonth(item.from)
 		item.month = month.Time
 		return item, err
@@ -72,7 +74,7 @@ func (s *AdminService) ListAiAdjustments(ctx context.Context, req *dentalv1.List
 	err := s.d.readAtOnce(ctx, func(tx pgx.Tx) error {
 		var total int64
 		if err := tx.QueryRow(ctx, `
-			SELECT (SELECT count(*) FROM ai_ledger WHERE owner_user_id = $1 AND entry_type IN ('admin_credit', 'admin_debit', 'carry_over'))
+			SELECT (SELECT count(*) FROM ai_ledger WHERE owner_user_id = $1 AND entry_type IN ('admin_credit', 'admin_debit', 'carry_over', 'top_up'))
 				+ (SELECT count(DISTINCT (period_start, from_period_start)) FROM ai_ledger WHERE owner_user_id = $1 AND entry_type = 'late_correction')
 				+ (SELECT count(*) FROM ai_trial_credits WHERE owner_user_id = $1)`, ownerID).Scan(&total); err != nil {
 			return err
@@ -134,18 +136,18 @@ type aiAdjustmentAudit struct {
 	OwnerID     string `json:"owner_id"`
 	OwnerName   string `json:"owner_name"`
 	Kind        string `json:"kind"`
-	AmountRials int64  `json:"amount_rials"` // above 0: the owner owes more
+	AmountRials int64  `json:"amount_rials"`          // above 0: the owner owes more
+	Clinic      string `json:"clinic_name,omitempty"` // none: the shared balance
 	Month       string `json:"month,omitempty"`
 }
 
-// CreateAiAdjustment puts a credit or a debit on the owner's oldest statement that is still
-// open, or grants the trial credit, which every statement then uses by itself.
 // bookedAdjustment is what a request booked.
 type bookedAdjustment struct {
-	ownerID pgtype.UUID
-	kind    string
-	amount  int64 // above 0: the owner owes more
-	reason  string
+	ownerID  pgtype.UUID
+	clinicID pgtype.UUID
+	kind     string
+	amount   int64 // above 0: the owner owes more
+	reason   string
 }
 
 // aiAdjustmentOf returns what a request booked, nil if nothing yet: the id of its ledger entry
@@ -158,18 +160,20 @@ func aiAdjustmentOf(ctx context.Context, tx pgx.Tx, requestID pgtype.UUID) (firs
 	}
 	first = &bookedAdjustment{}
 	err = tx.QueryRow(ctx, `
-		SELECT owner_user_id, entry_type, charge_rials::bigint, reason, id, (SELECT s.id FROM ai_statements s
+		SELECT owner_user_id, balance_clinic_id, entry_type, charge_rials::bigint, reason, id, (SELECT s.id FROM ai_statements s
 			WHERE s.owner_user_id = l.owner_user_id AND s.period_start = l.period_start ORDER BY s.status = 'void', s.id DESC LIMIT 1)
 		FROM ai_ledger l WHERE request_id = $1
 		UNION ALL
-		SELECT owner_user_id, 'trial_credit', -amount_rials, reason, NULL, NULL FROM ai_trial_credits WHERE request_id = $1`, requestID).
-		Scan(&first.ownerID, &first.kind, &first.amount, &first.reason, &id, &statement)
+		SELECT owner_user_id, NULL, 'trial_credit', -amount_rials, reason, NULL, NULL FROM ai_trial_credits WHERE request_id = $1`, requestID).
+		Scan(&first.ownerID, &first.clinicID, &first.kind, &first.amount, &first.reason, &id, &statement)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, id, statement, nil
 	}
 	return first, id, statement, err
 }
 
+// CreateAiAdjustment changes one of the owner's balances, and puts the top-up, credit or debit on
+// the oldest statement that is still open. The trial credit is used by every statement by itself.
 func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.CreateAiAdjustmentRequest) (*dentalv1.CreateAiAdjustmentResponse, error) {
 	ownerID, ok := toUUID(req.GetOwnerId())
 	requestID, idOK := toUUID(req.GetRequestId())
@@ -184,8 +188,10 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 		dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_CREDIT:       "admin_credit",
 		dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_DEBIT:        "admin_debit",
 		dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_TRIAL_CREDIT: aiTrialCreditLine,
+		dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_TOP_UP:       "top_up",
 	}[req.GetKind()]
-	if kind == "" {
+	clinicID := optionalUUID(req.GetClinicId())
+	if kind == "" || (clinicID.Valid && kind == aiTrialCreditLine) {
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
 	}
 	if kind != "admin_debit" {
@@ -213,7 +219,7 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 			return nil
 		}
 		if first != nil {
-			if *first != (bookedAdjustment{ownerID, kind, amount, reason}) {
+			if *first != (bookedAdjustment{ownerID, clinicID, kind, amount, reason}) {
 				return aiAudit{}, fail(connect.CodeAlreadyExists, reasonAiAdjustmentRequestReused)
 			}
 			return aiAudit{unchanged: true}, answer()
@@ -225,6 +231,11 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 		}
 		if err != nil {
 			return aiAudit{}, err
+		}
+		if clinicID.Valid {
+			if row.Clinic, err = clinicOfOwner(ctx, tx, ownerID, clinicID); err != nil {
+				return aiAudit{}, err
+			}
 		}
 		record := aiAudit{action: "create", objectType: "adjustment", objectID: ownerID.String()}
 		admin := adminSessionFrom(ctx).AdminID
@@ -238,14 +249,13 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 			if tag.RowsAffected() == 0 {
 				return aiAudit{}, fail(connect.CodeAlreadyExists, reasonAiTrialCreditGranted)
 			}
-		} else {
-			var month time.Time
-			if statement, month, err = nextAiStatement(ctx, tx, ownerID, time.Time{}, now); err != nil {
+			if err := creditAiBalance(ctx, tx, ownerID, pgtype.UUID{}, -amount, now); err != nil {
 				return aiAudit{}, err
 			}
-			if err := tx.QueryRow(ctx, `
-				INSERT INTO ai_ledger (owner_user_id, period_start, entry_type, charge_rials, reason, created_by, occurred_at, created_at, request_id)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING id`, ownerID, month, kind, amount, reason, admin, now, requestID).Scan(&id); err != nil {
+		} else {
+			var month time.Time
+			entry := ledgerCredit{ownerID: ownerID, clinicID: clinicID, kind: kind, amount: amount, reason: reason, admin: admin, requestID: requestID}
+			if id, statement, month, err = entry.book(ctx, tx, now); err != nil {
 				return aiAudit{}, err
 			}
 			row.Month, record.objectID = aiMonthText(aiMonthOf(month)), id.String()
@@ -259,14 +269,23 @@ func (s *AdminService) CreateAiAdjustment(ctx context.Context, req *dentalv1.Cre
 	return res, nil
 }
 
+// clinicOfOwner returns the name of a clinic of this owner.
+func clinicOfOwner(ctx context.Context, q querier, ownerID, clinicID pgtype.UUID) (name string, err error) {
+	err = q.QueryRow(ctx, `SELECT name FROM clinics WHERE id = $1 AND owner_id = $2`, clinicID, ownerID).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", fail(connect.CodeNotFound, reasonClinicNotFound)
+	}
+	return name, err
+}
+
 // aiPaymentLiftAudit names the unpaid statements that no longer stop AI.
 type aiPaymentLiftAudit struct {
 	OwnerName  string  `json:"owner_name"`
 	Statements []int64 `json:"statement_numbers"`
 }
 
-// LiftAiPaymentBlock lets an owner use AI again although statements are overdue: those that
-// are overdue now. One that becomes overdue later stops AI again.
+// LiftAiPaymentBlock marks the statements that are overdue now as let pass. No statement stops AI any
+// more, the balance does; older panels still have the button.
 func (s *AdminService) LiftAiPaymentBlock(ctx context.Context, req *dentalv1.LiftAiPaymentBlockRequest) (*dentalv1.LiftAiPaymentBlockResponse, error) {
 	ownerID, ok := toUUID(req.GetOwnerId())
 	if !ok {

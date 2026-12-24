@@ -446,7 +446,12 @@ func wholeRials(amount *big.Rat) int64 {
 	return whole
 }
 
-// addAiOwnerMonth fills in what an owner used this month, his price and his credits.
+// floorRials rounds down, below 0 too, so that nobody is shown more than there is.
+func floorRials(amount *big.Rat) int64 {
+	return new(big.Int).Div(amount.Num(), amount.Denom()).Int64()
+}
+
+// addAiOwnerMonth fills in what an owner used this month, his price, his credits and his balances.
 func addAiOwnerMonth(ctx context.Context, q querier, owner *dentalv1.AiOwner, now time.Time) error {
 	id := optionalUUID(owner.GetUserId())
 	owner.MonthChargeSplit = &dentalv1.AiAmountSplit{}
@@ -465,7 +470,10 @@ func addAiOwnerMonth(ctx context.Context, q querier, owner *dentalv1.AiOwner, no
 	if override.isPrice() {
 		owner.PricingOverride = override.message()
 	}
-	// overdue counts the statements that stop AI, lifted those an administrator let pass.
+	if owner.Balances, owner.BalanceRials, err = ownerBalances(ctx, q, id); err != nil {
+		return err
+	}
+	// overdue counts the statements that are unpaid for too long, lifted those an administrator let pass.
 	var overdue, lifted int64
 	if err := q.QueryRow(ctx, `
 		SELECT count(*) FILTER (WHERE l.statement_id IS NULL), count(l.statement_id),

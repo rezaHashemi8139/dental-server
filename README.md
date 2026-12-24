@@ -126,13 +126,15 @@ off until an administrator switches it on (`AdminService.SetAiEnabled`), and tha
 the key. The key is sent only to `https://api.avalai.ir`, only for the calls listed in
 `internal/ai/provider/avalai/client.go`, and never appears in a log, an error or an answer.
 
-`AI_ALLOWED_CLINICS` holds the ids of the only clinics that may use AI, separated by commas. Empty or missing: no
-clinic. There is no value for "all", the admin panel can neither show nor change it, and a wrong value stops the start.
-A clinic's id is the last part of its page's address in the admin panel (`/clinics/<id>`). It is a list of clinics, not
-of owners: another clinic of the same owner stays without AI. Taking an id out and restarting ends AI for that clinic.
-Its owner's acceptance stays: if the id comes back, AI runs again unless he switched it off meanwhile.
+Every clinic can use AI while its owner has a prepaid balance; an administrator can stop single owners in the panel.
+An owner has one balance that all their clinics share, and one more for each clinic topped up on its own. A call is paid
+from the clinic's own balance if that covers its worst case, or else from the shared one; if neither does, it is refused
+with `ai_balance_empty`. Owners top up with a transfer that an administrator approves (`BillingService.CreateAiTopUp`),
+and administrators can top up any balance themselves (`AdminService.CreateAiAdjustment`). The balances are in
+`ai_balances`, their entries in `ai_ledger`. The daily cap in the panel is an emergency brake for all clinics together,
+off until someone sets it. Topping up a clinic does not top up the account at AvalAI.
 
-In an allowed clinic, only its owner can switch AI on, after reading the current disclosure text
+Only a clinic's owner can switch AI on for it, after reading the current disclosure text
 (`internal/ai/disclosure/v<version>.json`). The server keeps the exact text with who accepted it and when. A text counts
 only once its `approval` names the decision that approved it; until then nobody can switch AI on. An approved file never
 changes: new words are a new file, and every owner must accept it before AI works again.

@@ -111,7 +111,7 @@ func aiDev(command string, args []string) error {
 	}
 
 	gate := service.NewAIGate(db)
-	deps := &service.Deps{DB: db, Now: time.Now, AIGate: gate, AIAllowedClinics: cfg.AIAllowedClinics}
+	deps := &service.Deps{DB: db, Now: time.Now, AIGate: gate}
 	var summary string
 	switch command {
 	case "ai-dev-on":

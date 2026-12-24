@@ -43,7 +43,7 @@ func TestSwitchAIOn(t *testing.T) {
 
 	// Off, and nothing is sent: not even the free calls.
 	limits, err := admin.GetAiLimits(ctx, &dentalv1.GetAiLimitsRequest{})
-	if err != nil || limits.GetLimits().GetAiEnabled() || len(limits.GetLimits().GetMissing()) != 5 {
+	if err != nil || limits.GetLimits().GetAiEnabled() || len(limits.GetLimits().GetMissing()) != 3 {
 		t.Fatalf("limits = %v, %v", limits, err)
 	}
 	_, err = admin.RefreshAiModels(ctx, &dentalv1.RefreshAiModelsRequest{ProviderId: "avalai"})
@@ -240,7 +240,7 @@ func TestAiOwner(t *testing.T) {
 	alice := e.userID("alice")
 
 	before, err := admin.GetAiOwner(ctx, &dentalv1.GetAiOwnerRequest{UserId: alice})
-	if err != nil || before.GetOwner().GetAiEnabled() || before.GetOwner().MonthlyBudgetRials != nil || len(before.GetOwner().GetClinics()) != 1 ||
+	if err != nil || !before.GetOwner().GetAiEnabled() || before.GetOwner().GetBalanceRials() != 0 || before.GetOwner().MonthlyBudgetRials != nil || len(before.GetOwner().GetClinics()) != 1 ||
 		before.GetOwner().GetClinics()[0].GetEnabled() {
 		t.Fatalf("owner = %v, %v", before, err)
 	}

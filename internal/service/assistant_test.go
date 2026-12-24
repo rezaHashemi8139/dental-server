@@ -76,7 +76,7 @@ func (m *memoryTurns) start(ctx context.Context, next *newTurn, now time.Time) (
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if reason := m.standing.refusal(pgtype.UUID{}); reason != "" {
+	if reason := m.standing.refusal(); reason != "" {
 		return nil, false, refuse(reason)
 	}
 	if reason := m.standing.photoRefusal(next.images); reason != "" {
@@ -85,7 +85,7 @@ func (m *memoryTurns) start(ctx context.Context, next *newTurn, now time.Time) (
 	if reason := m.standing.voiceRefusal(); next.hasAudio && reason != "" {
 		return nil, false, refuse(reason)
 	}
-	t := &storedTurn{id: randomUUID(), clientTurnID: next.clientTurnID, subscriptionID: m.standing.subscriptions[0],
+	t := &storedTurn{id: randomUUID(), clientTurnID: next.clientTurnID, subscriptionID: m.standing.subscriptionID,
 		installationID: next.session.InstallationID, userID: next.session.UserID, catalogVersion: next.catalogVersion,
 		status: turnOpen, requestMAC: next.requestMAC, holds: statesWorking, expiresAt: now.Add(m.standing.stateIdle), hardExpiresAt: now.Add(m.standing.stateMax)}
 	var err error
@@ -110,7 +110,8 @@ func (m *memoryTurns) answer(_ context.Context, turn *storedTurn, sealed []byte,
 func (m *memoryTurns) reserve(_ context.Context, turn *storedTurn, req *aiRequest, _ pgtype.UUID, _ time.Time) (*aiCall, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.standing.monthUsed, m.standing.dayUsed = m.month.FloatString(6), m.day.FloatString(6)
+	left := new(big.Rat).Sub(new(big.Rat).SetInt64(memoryBalance), m.month)
+	m.standing.sharedBalance, m.standing.dayUsed = left.FloatString(6), m.day.FloatString(6)
 	models, route := m.models, m.route
 	if req.audio != nil {
 		models, route = m.voice, aiRoute{}
@@ -123,8 +124,8 @@ func (m *memoryTurns) reserve(_ context.Context, turn *storedTurn, req *aiReques
 		return nil, refuse(reason)
 	}
 	month, day := new(big.Rat).Add(m.month, call.reservedCharge), new(big.Rat).Add(m.day, call.reservedCost)
-	if month.Cmp(new(big.Rat).SetInt64(*m.standing.budget())) > 0 {
-		return nil, refuse(reasonAiBudgetReached)
+	if call.reservedCharge.Cmp(left) > 0 {
+		return nil, refuse(reasonAiBalanceEmpty)
 	}
 	if day.Cmp(new(big.Rat).SetInt64(*m.standing.limits.DailyCostCapRials)) > 0 {
 		return nil, refuse(reasonAiDailyCapReached)
@@ -183,9 +184,12 @@ type assistantEnv struct {
 
 const assistantModel = "gpt-test"
 
+// memoryBalance is what the owner of memoryTurns has at the start.
+const memoryBalance = 1_000_000
+
 func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) (provider.ChatReply, error)) *assistantEnv {
 	t.Helper()
-	budget, cap, amount := int64(1_000_000), int64(1_000_000), int64(1000)
+	cap, amount := int64(1_000_000), int64(1000)
 	yes := true
 	model := aiTestModel(1, assistantModel, func(m *aiModel) {
 		m.FunctionCalling = &yes
@@ -194,13 +198,13 @@ func newAssistantEnv(t *testing.T, answer func(n int, req provider.ChatRequest) 
 	e := &assistantEnv{t: t, clock: time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC),
 		session: Session{UserID: aiTestID(20), InstallationID: aiTestID(21), ClinicID: aiTestID(22), IsOwner: true},
 		store: &memoryTurns{models: []*aiModel{model}, route: aiRoute{fixed: model.id}, month: new(big.Rat), day: new(big.Rat), standing: &aiStanding{
-			aiEnabled: true, ownerEnabled: true, clinicAllowed: true, clinicOptIn: true, ownerID: aiTestID(20),
-			limits: aiLimitsRow{DefaultMonthlyBudgetRials: &budget, DailyCostCapRials: &cap, UserTurnsPerMinute: 6, InstallationOpenTurns: 2,
+			aiEnabled: true, ownerEnabled: true, clinicOptIn: true, ownerID: aiTestID(20), clinicBalance: "0", sharedBalance: "1000000", dayUsed: "0",
+			limits: aiLimitsRow{DailyCostCapRials: &cap, UserTurnsPerMinute: 6, InstallationOpenTurns: 2,
 				TurnMaxProviderCalls: 4, TurnMaxToolCalls: 8, TurnMaxAudio: 1, TurnMaxImages: 3, TurnMaxSeconds: 110, CallMaxOutputTokens: 2048,
 				SpendAlarmMarginRials: &amount, BalanceFloorRials: &amount, UnexplainedSpendTripRials: &amount},
 			stateIdle: 30 * time.Minute, stateMax: time.Hour, conversationIdle: time.Hour, conversationMax: 12 * time.Hour,
-			subscriptions: []pgtype.UUID{aiTestID(30)}, maxClinics: 1, clinicRank: 1,
-			rateID: aiTestID(31), rate: "1000000", pricingID: aiTestID(32), pricing: aiPricing{mode: "markup", markup: "20"},
+			subscriptionID: aiTestID(30),
+			rateID:         aiTestID(31), rate: "1000000", pricingID: aiTestID(32), pricing: aiPricing{mode: "markup", markup: "20"},
 		}},
 		ai: &fake.Chat{Provider: fake.Provider{ID: "avalai"}, Answer: answer},
 	}
@@ -482,42 +486,35 @@ func TestRefusedStarts(t *testing.T) {
 }
 
 func TestStandingRefusals(t *testing.T) {
-	none := int64(0)
 	for _, test := range []struct {
 		reason string
 		change func(*aiStanding)
 	}{
 		{reasonAiDisabled, func(s *aiStanding) { s.aiEnabled = false }},
 		{reasonAiDisabled, func(s *aiStanding) { s.ownerEnabled = false }},
-		{reasonAiDisabled, func(s *aiStanding) { s.limits.DailyCostCapRials = nil }},
-		{reasonAiDisabled, func(s *aiStanding) { s.limits.DefaultMonthlyBudgetRials = nil }},
 		{reasonAiDisabled, func(s *aiStanding) { s.limits.BalanceFloorRials = nil }},
 		{reasonAiDisabled, func(s *aiStanding) { s.rateID.Valid = false }},
 		{reasonAiDisabled, func(s *aiStanding) { s.pricingID.Valid = false }},
-		{reasonAiDisabled, func(s *aiStanding) { s.clinicAllowed = false }},
-		{reasonAiClinicNotEnabled, func(s *aiStanding) { s.clinicAllowed, s.clinicOptIn = false, false }},
 		{reasonAiClinicNotEnabled, func(s *aiStanding) { s.clinicOptIn = false }},
-		{reasonAiNoSubscription, func(s *aiStanding) { s.subscriptions = nil }},
-		{reasonAiNoSubscription, func(s *aiStanding) { s.subscriptions = append(s.subscriptions, aiTestID(40)) }},
-		{reasonAiClinicNotCovered, func(s *aiStanding) { s.clinicRank = 2 }},
-		{reasonAiPaymentOverdue, func(s *aiStanding) { s.overdue = true }},
-		{reasonAiBudgetReached, func(s *aiStanding) { s.ownerBudget = &none }},
+		{reasonAiNoSubscription, func(s *aiStanding) { s.subscriptionID.Valid = false }},
+		{reasonAiBalanceEmpty, func(s *aiStanding) { s.sharedBalance = "0" }},
+		{reasonAiBalanceEmpty, func(s *aiStanding) { s.clinicBalance, s.sharedBalance = "-1", "0" }},
+		{"", func(s *aiStanding) { s.clinicBalance, s.sharedBalance = "0.000001", "0" }},
+		{"", func(s *aiStanding) { s.clinicBalance, s.sharedBalance = "5", "-7" }},
+		{"", func(s *aiStanding) { s.limits.DailyCostCapRials, s.dayUsed = nil, "1000000.000000" }}, // no cap
 		{reasonAiDailyCapReached, func(s *aiStanding) { s.dayUsed = "1000000.000000" }},
 		{"", func(s *aiStanding) { s.dayUsed = "999999.999999" }},
 	} {
 		e := newAssistantEnv(t, searchThenAnswer)
 		test.change(e.store.standing)
-		if got := e.store.standing.refusal(pgtype.UUID{}); got != test.reason {
+		if got := e.store.standing.refusal(); got != test.reason {
 			t.Errorf("refusal = %q, want %q", got, test.reason)
 		}
 	}
 	e := newAssistantEnv(t, searchThenAnswer)
-	if got := e.store.standing.refusal(aiTestID(41)); got != reasonAiNoSubscription {
-		t.Errorf("refusal with another subscription than the turn's = %q", got)
-	}
-	e.store.standing.overdue = true
+	e.store.standing.sharedBalance = "0"
 	_, err := e.client.StartTurn(context.Background(), startRequest(1, "Hello"))
-	wantReason(t, "start", err, reasonAiPaymentOverdue)
+	wantReason(t, "start", err, reasonAiBalanceEmpty)
 }
 
 // Everything is checked again before each paid call, and nothing is sent when a check fails.
@@ -528,10 +525,9 @@ func TestStopsBetweenCalls(t *testing.T) {
 	}{
 		{"kill switch", reasonAiDisabled, func(m *memoryTurns) { m.standing.aiEnabled = false }},
 		{"clinic", reasonAiClinicNotEnabled, func(m *memoryTurns) { m.standing.clinicOptIn = false }},
-		{"another subscription", reasonAiNoSubscription, func(m *memoryTurns) { m.standing.subscriptions = []pgtype.UUID{aiTestID(40)} }},
-		{"overdue", reasonAiPaymentOverdue, func(m *memoryTurns) { m.standing.overdue = true }},
+		{"subscription over", reasonAiNoSubscription, func(m *memoryTurns) { m.standing.subscriptionID = pgtype.UUID{} }},
 		{"no room for the worst case", reasonAiDailyCapReached, func(m *memoryTurns) { m.day = rat("999999") }},
-		{"no room in the budget", reasonAiBudgetReached, func(m *memoryTurns) { m.month = rat("999999") }},
+		{"the balance does not cover the worst case", reasonAiBalanceEmpty, func(m *memoryTurns) { m.month = rat("999999") }},
 		{"model disabled", reasonAiNoModel, func(m *memoryTurns) { m.models = nil }},
 		{"no model on automatic", reasonAiNoModel, func(m *memoryTurns) { m.models, m.route = nil, aiRoute{} }},
 		{"calls used up", reasonAiTurnLimit, func(m *memoryTurns) { m.standing.limits.TurnMaxProviderCalls = 1 }},

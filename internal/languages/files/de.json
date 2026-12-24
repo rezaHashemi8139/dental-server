@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 129,
+    "version": 130,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -341,12 +341,28 @@
     "validation": {
       "accountRequired": "Wählen Sie das Konto, auf das Sie überwiesen haben.",
       "referenceFormat": "Die Referenznummer muss aus 4 bis 40 lateinischen Buchstaben, Ziffern oder Bindestrichen bestehen.",
-      "cardLast4Format": "Geben Sie die letzten 4 Ziffern der Karte ein."
+      "cardLast4Format": "Geben Sie die letzten 4 Ziffern der Karte ein.",
+      "topUpAmount": "Geben Sie einen gültigen Aufladebetrag ein."
     },
     "pending": {
       "title": "Zahlung wartet auf Bestätigung",
       "description": "Der Support prüft die Überweisung. Diese Seite fragt das Ergebnis regelmäßig ab.",
       "cancel": "Diese Zahlung zurückziehen"
+    },
+    "aiBalance": {
+      "title": "Smart-Tooth-Guthaben",
+      "description": "Smart Tooth wird aus dem eigenen Guthaben der Praxis bezahlt und, sobald dieses aufgebraucht ist, aus dem gemeinsamen.",
+      "shared": "Gemeinsam für alle Praxen",
+      "topUp": "Aufladen",
+      "pendingFirst": "Eine Aufladung wartet auf Bestätigung. Bis über sie entschieden ist oder Sie sie zurückziehen, können Sie keine weitere melden.",
+      "approved": "Der Betrag wurde dem Smart-Tooth-Guthaben gutgeschrieben."
+    },
+    "topUp": {
+      "title": "Smart-Tooth-Aufladung",
+      "description": "Überweisen Sie den Betrag auf eines der Konten unten und melden Sie dann die Überweisung. Das Guthaben steigt, sobald der Support sie bestätigt, nicht sofort.",
+      "scope": "Aufladen für",
+      "allClinics": "Alle Praxen",
+      "amount": "Aufladebetrag"
     },
     "history": {
       "title": "Ihre Zahlungen",
@@ -1417,6 +1433,8 @@
     "offTopic": "Zu diesen Themen habe ich keine Informationen.",
     "access": {
       "on": "Für diese Praxis eingeschaltet",
+      "balance": "Guthaben: {{amount}}",
+      "topUp": "Aufladen",
       "off": "Smart Tooth ist für diese Praxis ausgeschaltet.",
       "offHint": "Lesen Sie vor dem Einschalten, welche Informationen die Praxis verlassen.",
       "readAndTurnOn": "Lesen und einschalten",
@@ -1608,6 +1626,7 @@
       "ai_clinic_not_covered": "Diese Praxis ist nicht im aktuellen Abonnement.",
       "ai_payment_overdue": "Die Zahlung des Abonnements ist überfällig.",
       "ai_budget_reached": "Das Ausgabenlimit von Smart Tooth für diesen Monat ist erreicht.",
+      "ai_balance_empty": "Das Guthaben von Smart Tooth ist aufgebraucht. Der Praxisinhaber muss das Konto aufladen.",
       "ai_daily_cap_reached": "Das heutige Limit ist erreicht. Versuchen Sie es morgen erneut.",
       "ai_rate_limited": "Zu viele Anfragen. Versuchen Sie es gleich erneut.",
       "ai_no_model": "Der KI-Dienst ist gerade nicht verfügbar.",
@@ -1736,7 +1755,8 @@
       "debit": "Belastung",
       "trial_credit": "Testguthaben",
       "late_correction": "Korrektur für einen früheren Monat",
-      "carry_over": "Übertrag aus einem früheren Monat"
+      "carry_over": "Übertrag aus einem früheren Monat",
+      "top_up": "Aufladung"
     }
   },
   "mobile": {

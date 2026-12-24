@@ -25,9 +25,9 @@ type aiStanding struct {
 
 	ownerID      pgtype.UUID
 	ownerEnabled bool
-	ownerBudget  *int64 // nil: the default budget
-	// The clinic is one of AI_ALLOWED_CLINICS.
-	clinicAllowed bool
+	// What can still be used, less the worst case of every call that is still running: the clinic's
+	// own balance, and the one that the owner's clinics share.
+	clinicBalance, sharedBalance string
 	// The clinic's present owner accepted the current disclosure text and did not switch AI off since.
 	clinicOptIn bool
 	// He accepted an earlier text instead, so AI is off until he accepts the current one.
@@ -36,52 +36,43 @@ type aiStanding struct {
 	voiceOptIn bool
 	// The text he accepted is the current one and covers photos. They have no switch of their own (AC-39).
 	photoOptIn bool
-	// The owner's subscriptions in force: exactly one is needed.
-	subscriptions []pgtype.UUID
-	maxClinics    int64
-	// The clinic's place among the owner's clinics, the oldest first.
-	clinicRank int64
-	overdue    bool
+	// The owner's subscription in force; not valid: none.
+	subscriptionID pgtype.UUID
 
 	// The exchange rate and the pricing version in force; not valid: none.
 	rateID, pricingID pgtype.UUID
 	rate              string
 	pricing           aiPricing
-	// Charges of the month and cost of the day so far, with the worst case of every call that
-	// is still running.
-	monthUsed, dayUsed string
+	// Cost of the day so far, with the worst case of every call that is still running.
+	dayUsed string
 }
 
-func (s *aiStanding) budget() *int64 {
-	if s.ownerBudget != nil {
-		return s.ownerBudget
-	}
-	return s.limits.DefaultMonthlyBudgetRials
-}
-
-// refusal is why AI may not be used now, or "". turnSubscription is the subscription a
-// running turn began with; not valid at its start.
-func (s *aiStanding) refusal(turnSubscription pgtype.UUID) string {
-	reached := func(used string, limit int64) bool { return rat(used).Cmp(new(big.Rat).SetInt64(limit)) >= 0 }
+// refusal is why AI may not be used now, or "".
+func (s *aiStanding) refusal() string {
 	switch {
-	case !s.aiEnabled || !s.ownerEnabled || s.budget() == nil || len(aiMissing(s.limits, s.rateID.Valid, s.pricingID.Valid)) > 0:
+	case !s.aiEnabled || !s.ownerEnabled || len(aiMissing(s.limits, s.rateID.Valid, s.pricingID.Valid)) > 0:
 		return reasonAiDisabled
 	case !s.clinicOptIn:
 		return reasonAiClinicNotEnabled
-	case !s.clinicAllowed:
-		return reasonAiDisabled // the owner's yes stands, the operator stopped it
-	case len(s.subscriptions) != 1 || (turnSubscription.Valid && turnSubscription != s.subscriptions[0]):
+	case !s.subscriptionID.Valid:
 		return reasonAiNoSubscription
-	case s.clinicRank > s.maxClinics:
-		return reasonAiClinicNotCovered
-	case s.overdue:
-		return reasonAiPaymentOverdue
-	case reached(s.monthUsed, *s.budget()):
-		return reasonAiBudgetReached
-	case reached(s.dayUsed, *s.limits.DailyCostCapRials):
+	case s.usable().Sign() <= 0:
+		return reasonAiBalanceEmpty
+	case s.limits.DailyCostCapRials != nil && rat(s.dayUsed).Cmp(new(big.Rat).SetInt64(*s.limits.DailyCostCapRials)) >= 0:
 		return reasonAiDailyCapReached
 	}
 	return ""
+}
+
+// usable is what the clinic can still use of both balances. One below 0 takes nothing from the other.
+func (s *aiStanding) usable() *big.Rat {
+	sum := new(big.Rat)
+	for _, balance := range []string{s.clinicBalance, s.sharedBalance} {
+		if b := rat(balance); b.Sign() > 0 {
+			sum.Add(sum, b)
+		}
+	}
+	return sum
 }
 
 // voiceRefusal is why a recording may not be sent now, or "". It comes after refusal.
@@ -140,7 +131,7 @@ func (d *Deps) voiceOffered() bool { return d.AIDisclosure != nil && d.AIDisclos
 func (d *Deps) photosCovered() bool { return d.AIDisclosure != nil && d.AIDisclosure.Photos }
 
 func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
-	s := &aiStanding{clinicAllowed: d.AIAllowedClinics[clinicID.Bytes]}
+	s := &aiStanding{}
 	current, test := d.disclosureVersions()
 	seconds := [4]int64{}
 	if err := q.QueryRow(ctx, `
@@ -157,41 +148,24 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 	// The opt-in counts only while the person who gave it owns the clinic, and only for the
 	// current text: nobody agreed to a newer one.
 	if err := q.QueryRow(ctx, `
-		SELECT c.owner_id, coalesce(o.ai_enabled, false), o.monthly_budget_rials,
-			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version IN ($6::bigint, $7::bigint), false),
-			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version < $6::bigint, false),
-			coalesce($8::boolean AND a.voice_enabled AND a.voice_changed_by = c.owner_id AND a.voice_disclosure_version = $6::bigint, false),
-			coalesce($9::boolean AND a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version = $6::bigint, false),
-			(SELECT count(*) FROM clinics x WHERE x.owner_id = c.owner_id AND (x.created_at, x.id) <= (c.created_at, c.id)),
-			EXISTS (SELECT 1 FROM ai_statements st
-				WHERE st.owner_user_id = c.owner_id AND st.status = 'finalized' AND st.total_due_rials > 0
-				  AND st.finalized_at < $2::timestamptz - make_interval(days => $3::integer)
-				  AND NOT EXISTS (SELECT 1 FROM ai_payment_block_lifts l WHERE l.statement_id = st.id)),
-			coalesce((SELECT charge_rials + reserved_charge_rials FROM ai_owner_month_spend
-				WHERE owner_user_id = c.owner_id AND period_start = $4), 0)::text,
-			coalesce((SELECT cost_rials + reserved_cost_rials FROM ai_daily_spend WHERE day = $5::date), 0)::text
+		SELECT c.owner_id, coalesce(o.ai_enabled, true),
+			coalesce((SELECT b.balance_rials FROM ai_owner_balances b WHERE b.owner_user_id = c.owner_id AND b.clinic_id = c.id), 0)::text,
+			coalesce((SELECT b.balance_rials FROM ai_owner_balances b WHERE b.owner_user_id = c.owner_id AND b.clinic_id IS NULL), 0)::text,
+			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version IN ($3::bigint, $4::bigint), false),
+			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version < $3::bigint, false),
+			coalesce($5::boolean AND a.voice_enabled AND a.voice_changed_by = c.owner_id AND a.voice_disclosure_version = $3::bigint, false),
+			coalesce($6::boolean AND a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version = $3::bigint, false),
+			(SELECT u.id FROM subscriptions u WHERE u.user_id = c.owner_id AND u.canceled_at IS NULL AND u.starts_at <= $7 AND u.ends_at > $7
+				ORDER BY u.starts_at, u.id LIMIT 1),
+			coalesce((SELECT cost_rials + reserved_cost_rials FROM ai_daily_spend WHERE day = $2::date), 0)::text
 		FROM clinics c
 		LEFT JOIN ai_owner_settings o ON o.owner_user_id = c.owner_id
 		LEFT JOIN ai_clinic_settings a ON a.clinic_id = c.id
-		WHERE c.id = $1`, clinicID, now, s.limits.OverdueDays, billingMonth(now), billingDay(now), current, test, d.voiceOffered(), d.photosCovered()).
-		Scan(&s.ownerID, &s.ownerEnabled, &s.ownerBudget, &s.clinicOptIn, &s.acceptedEarlier, &s.voiceOptIn, &s.photoOptIn, &s.clinicRank, &s.overdue, &s.monthUsed, &s.dayUsed); err != nil {
+		WHERE c.id = $1`, clinicID, billingDay(now), current, test, d.voiceOffered(), d.photosCovered(), now).
+		Scan(&s.ownerID, &s.ownerEnabled, &s.clinicBalance, &s.sharedBalance, &s.clinicOptIn, &s.acceptedEarlier, &s.voiceOptIn, &s.photoOptIn, &s.subscriptionID, &s.dayUsed); err != nil {
 		return nil, err
 	}
 	s.voiceOptIn = s.voiceOptIn && s.clinicOptIn // off with AI, always
-
-	rows, err := q.Query(ctx, `
-		SELECT id, max_clinics FROM subscriptions
-		WHERE user_id = $1 AND canceled_at IS NULL AND starts_at <= $2 AND ends_at > $2`, s.ownerID, now)
-	if err != nil {
-		return nil, err
-	}
-	var id pgtype.UUID
-	if _, err := pgx.ForEachRow(rows, []any{&id, &s.maxClinics}, func() error {
-		s.subscriptions = append(s.subscriptions, id)
-		return nil
-	}); err != nil {
-		return nil, err
-	}
 
 	if err := q.QueryRow(ctx, `
 		SELECT id, rials_per_usd::text FROM ai_exchange_rates WHERE valid_from <= $1 ORDER BY valid_from DESC LIMIT 1`, now).
@@ -209,15 +183,15 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 }
 
 // GetAssistantAccess tells everyone whether the assistant can be used, and the owner what the
-// month costs so far. The disclosure text, once one is approved, goes only to the owner of an
-// allowed clinic, or to one whose yes is valid: he can always read again what he accepted.
+// month costs so far and what is left of the balance. Only the owner gets the disclosure text, once
+// one is approved.
 func (s *AssistantService) GetAssistantAccess(ctx context.Context, req *dentalv1.GetAssistantAccessRequest) (*dentalv1.GetAssistantAccessResponse, error) {
 	d, now, text := s.d.DB, s.d.Now(), s.d.AIDisclosure
 	standing, err := loadAiStanding(ctx, s.d, d, sessionFrom(ctx).ClinicID, now)
 	if err != nil {
 		return nil, internal(err)
 	}
-	reason := standing.refusal(pgtype.UUID{})
+	reason := standing.refusal()
 	res := &dentalv1.GetAssistantAccessResponse{Available: reason == "", Reason: reason, ClinicEnabled: standing.clinicOptIn, VoiceEnabled: standing.voiceOptIn}
 	if s.d.voiceOffered() && standing.limits.TurnMaxAudio > 0 {
 		res.MaxAudioFiles, res.MaxAudioBytes, res.MaxAudioSeconds = uint32(standing.limits.TurnMaxAudio), maxAudioBytes, uint32(maxAudioLength/time.Second)
@@ -233,7 +207,8 @@ func (s *AssistantService) GetAssistantAccess(ctx context.Context, req *dentalv1
 		if res.MonthChargeRials, res.MonthlyBudgetRials, res.BudgetUsedPercent, err = ownerBudgetUse(ctx, d, s.UserID, lines); err != nil {
 			return nil, internal(err)
 		}
-		if (standing.clinicAllowed || standing.clinicOptIn) && text != nil {
+		res.BalanceRials, res.SharedBalanceRials = floorRials(standing.usable()), floorRials(rat(standing.sharedBalance))
+		if text != nil {
 			res.DisclosureVersion = text.Version
 			res.DisclosureText, res.DisclosureLanguage = text.Text(req.GetLanguage())
 			if standing.acceptedEarlier {
@@ -256,9 +231,8 @@ type aiClinicSwitch struct {
 }
 
 // SetClinicAiEnabled lets the owner switch AI on or off for the session's clinic, and voice
-// while AI is on. On needs a clinic of AI_ALLOWED_CLINICS and the current disclosure text, for
-// voice one that covers it; AI, and voice with it, can always be switched off. A
-// billing-only session never gets here (SessionInterceptor).
+// while AI is on. On needs the current disclosure text, for voice one that covers it; AI, and
+// voice with it, can always be switched off. A billing-only session never gets here (SessionInterceptor).
 func (s *AssistantService) SetClinicAiEnabled(ctx context.Context, req *dentalv1.SetClinicAiEnabledRequest) (*dentalv1.SetClinicAiEnabledResponse, error) {
 	ownerID, err := ownerOf(ctx)
 	if err != nil {
@@ -295,9 +269,6 @@ func (s *AssistantService) SetClinicAiEnabled(ctx context.Context, req *dentalv1
 // the text itself, so that it stays provable. Voice changes only if the request says so, and
 // needs a yes of its own. It returns whether voice is on.
 func (s *AssistantService) enableClinicAI(ctx context.Context, clinicID, ownerID pgtype.UUID, req *dentalv1.SetClinicAiEnabledRequest, now time.Time) (voice bool, err error) {
-	if !s.d.AIAllowedClinics[clinicID.Bytes] {
-		return false, refuse(reasonAiClinicNotEnabled)
-	}
 	current := s.d.AIDisclosure
 	if current == nil {
 		slog.Warn("AI not enabled for a clinic: this build has no approved disclosure text")

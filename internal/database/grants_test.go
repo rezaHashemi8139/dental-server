@@ -327,6 +327,7 @@ func TestAppRoleDeletesPatients(t *testing.T) {
 
 // ownerViews are the only AI relations that queries for an owner may read, with all their columns.
 var ownerViews = map[string]string{
+	"ai_owner_balances":          "owner_user_id clinic_id balance_rials",
 	"ai_owner_budgets":           "owner_user_id budget_rials",
 	"ai_owner_trial_credits":     "owner_user_id remaining_rials",
 	"ai_owner_month_charges":     "owner_user_id period_start clinic_id user_id request_group charge_rials clinic_name user_name",

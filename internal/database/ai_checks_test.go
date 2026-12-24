@@ -128,6 +128,7 @@ var valid = map[string]row{
 		"next_attempt_at": "now()"},
 	"ai_owner_month_spend": {"owner_user_id": q(owner1), "period_start": monthStart},
 	"ai_daily_spend":       {"day": "'2026-12-01'"},
+	"ai_balances":          {"owner_user_id": q(owner1)},
 	"ai_spend_checks": {
 		"outcome": "'ok'", "run_by": "'system'", "balance_rials": "1000000", "window_to": "now()"},
 	"ai_statements": {
@@ -300,6 +301,12 @@ func TestAIChecks(t *testing.T) {
 		{"attempts", "ai_cost_queue", row{"attempts": "-1"}},
 		{"last_error", "ai_cost_queue", row{"last_error": "'text of the provider'"}},
 
+		{"non_negative", "ai_balances", row{"reserved_rials": "-0.000001"}},
+		{"finite", "ai_balances", row{"credited_rials": nan}},
+		{"balance_clinic", "ai_provider_calls", row{"balance_clinic_id": q(owner1)}},
+		{"balance_clinic", "ai_ledger", row{"entry_type": "'carry_over'", "created_by": null, "request_id": "NULL", "balance_clinic_id": q(clinic1),
+			"from_period_start": "'2026-10-23 00:00+03:30'", "from_statement_id": q(statement1)}},
+		{"amounts", "ai_ledger", row{"entry_type": "'top_up'"}},
 		{"non_negative", "ai_owner_month_spend", row{"reserved_charge_rials": "-0.000001"}},
 		{"finite", "ai_owner_month_spend", row{"charge_rials": nan}},
 		{"non_negative", "ai_daily_spend", row{"reserved_cost_rials": "-0.000001"}},

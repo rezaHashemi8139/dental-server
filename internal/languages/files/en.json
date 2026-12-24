@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 129,
+    "version": 130,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -341,12 +341,28 @@
     "validation": {
       "accountRequired": "Choose the account you transferred to.",
       "referenceFormat": "The reference number must be 4 to 40 Latin letters, digits or dashes.",
-      "cardLast4Format": "Enter the last 4 digits of the card."
+      "cardLast4Format": "Enter the last 4 digits of the card.",
+      "topUpAmount": "Enter a valid top-up amount."
     },
     "pending": {
       "title": "Payment waiting for approval",
       "description": "Support is checking the transfer. This page checks for the result every little while.",
       "cancel": "Cancel this payment"
+    },
+    "aiBalance": {
+      "title": "Smart Tooth balance",
+      "description": "Smart Tooth is paid from the clinic's own balance and, once that is used up, from the shared one.",
+      "shared": "Shared by all clinics",
+      "topUp": "Top up",
+      "pendingFirst": "You have a top-up waiting for approval. You cannot report another one until it is decided or you cancel it.",
+      "approved": "The amount was added to the Smart Tooth balance."
+    },
+    "topUp": {
+      "title": "Smart Tooth top-up",
+      "description": "Transfer the amount to one of the accounts below, then report the transfer. The balance grows once support approves it, not immediately.",
+      "scope": "Top up for",
+      "allClinics": "All clinics",
+      "amount": "Top-up amount"
     },
     "history": {
       "title": "Your payments",
@@ -1417,6 +1433,8 @@
     "offTopic": "I have no information about these topics.",
     "access": {
       "on": "On for this clinic",
+      "balance": "Balance: {{amount}}",
+      "topUp": "Top up",
       "off": "Smart Tooth is off for this clinic.",
       "offHint": "Before you turn it on, read what information leaves the clinic.",
       "readAndTurnOn": "Read and turn on",
@@ -1608,6 +1626,7 @@
       "ai_clinic_not_covered": "This clinic is not in the current subscription.",
       "ai_payment_overdue": "The subscription payment is overdue.",
       "ai_budget_reached": "Smart Tooth's spending limit for this month is reached.",
+      "ai_balance_empty": "Smart Tooth's balance is used up. The clinic owner needs to top up the account.",
       "ai_daily_cap_reached": "Today's limit is reached. Try again tomorrow.",
       "ai_rate_limited": "Too many requests. Try again in a moment.",
       "ai_no_model": "The AI service is not available right now.",
@@ -1736,7 +1755,8 @@
       "debit": "Debit",
       "trial_credit": "Trial credit",
       "late_correction": "Correction for an earlier month",
-      "carry_over": "Carried from an earlier month"
+      "carry_over": "Carried from an earlier month",
+      "top_up": "Account top-up"
     }
   },
   "mobile": {

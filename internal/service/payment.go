@@ -136,6 +136,12 @@ func insertSubscription(ctx context.Context, q querier, userID pgtype.UUID, p pu
 	return sub, nil
 }
 
+// What a payment is for (payments.kind).
+const (
+	paymentSubscription = "subscription"
+	paymentAiTopUp      = "ai_top_up"
+)
+
 var purchaseModeNames = map[dentalv1.PurchaseMode]string{
 	dentalv1.PurchaseMode_PURCHASE_MODE_EXTEND:      "extend",
 	dentalv1.PurchaseMode_PURCHASE_MODE_UPGRADE_NOW: "upgrade_now",
@@ -183,31 +189,34 @@ func paymentStatusFromName(name string) dentalv1.PaymentStatus {
 
 // paymentFields are the columns scanPayment reads; paymentColumns adds the tables they come from.
 const paymentFields = `
-	p.id, p.user_id, p.plan_id, pl.name, p.max_clinics, p.max_devices_per_clinic, p.duration_days,
+	p.id, p.user_id, p.plan_id, coalesce(pl.name, ''), p.max_clinics, p.max_devices_per_clinic, p.duration_days,
 	p.mode, p.method, p.status, p.price_rials, p.credit_rials, p.amount_rials,
 	p.payment_account_id, p.reference, p.paid_at, p.payer_card_last4,
-	p.rejection_reason, p.subscription_id, p.created_at, p.reviewed_at`
+	p.rejection_reason, p.subscription_id, p.created_at, p.reviewed_at, p.kind, p.ai_clinic_id, p.ai_clinic_name`
 
 const paymentColumns = paymentFields + `
 	FROM payments p
-	JOIN plans pl ON pl.id = p.plan_id`
+	LEFT JOIN plans pl ON pl.id = p.plan_id`
 
 // scanPayment scans paymentColumns, then any extra destinations selected after them.
 func scanPayment(row pgx.Row, extra ...any) (*dentalv1.Payment, error) {
-	var id, userID, planID, accountID, subscriptionID pgtype.UUID
+	var id, userID, planID, accountID, subscriptionID, clinicID pgtype.UUID
 	var maxClinics, maxDevices, days int32
-	var mode, method, status, reference, last4 string
+	var mode, method, status, reference, last4, kind, clinicName string
 	var paidAt, reviewedAt pgtype.Timestamptz
 	var createdAt time.Time
 	p := &dentalv1.Payment{}
 	dest := []any{&id, &userID, &planID, &p.PlanName, &maxClinics, &maxDevices, &days,
 		&mode, &method, &status, &p.PriceRials, &p.CreditRials, &p.AmountRials,
 		&accountID, &reference, &paidAt, &last4,
-		&p.RejectionReason, &subscriptionID, &createdAt, &reviewedAt}
+		&p.RejectionReason, &subscriptionID, &createdAt, &reviewedAt, &kind, &clinicID, &clinicName}
 	if err := row.Scan(append(dest, extra...)...); err != nil {
 		return nil, err
 	}
-	p.Id, p.UserId, p.PlanId = uuidBytes(id), uuidBytes(userID), uuidBytes(planID)
+	p.Id, p.UserId, p.PlanId = uuidBytes(id), uuidBytes(userID), idBytes(planID)
+	if kind == paymentAiTopUp {
+		p.AiTopUp = &dentalv1.AiTopUp{ClinicId: idBytes(clinicID), ClinicName: clinicName}
+	}
 	p.MaxClinics, p.MaxDevicesPerClinic, p.DurationDays = uint32(maxClinics), uint32(maxDevices), uint32(days)
 	p.Mode, p.Method, p.Status = purchaseModeFromName(mode), paymentMethodFromName(method), paymentStatusFromName(status)
 	if accountID.Valid {
@@ -263,13 +272,13 @@ func paymentsOf(ctx context.Context, q querier, userID pgtype.UUID) ([]*dentalv1
 
 // activateFree buys a purchase with nothing to pay: the subscription is added at
 // once, as ApprovePayment would, and the payment saved as approved by nobody.
-// Like any other purchase, it waits while another payment is pending.
+// Like any other purchase, it waits while another payment for a subscription is pending.
 func activateFree(ctx context.Context, tx pgx.Tx, ownerID pgtype.UUID, mode dentalv1.PurchaseMode,
 	p purchase, now time.Time) (pgtype.UUID, *dentalv1.Subscription, error) {
 	var id pgtype.UUID
 	var pending bool
 	if err := tx.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM payments WHERE user_id = $1 AND status = 'pending')`, ownerID,
+		SELECT EXISTS (SELECT 1 FROM payments WHERE user_id = $1 AND kind = 'subscription' AND status = 'pending')`, ownerID,
 	).Scan(&pending); err != nil {
 		return id, nil, internal(err)
 	}

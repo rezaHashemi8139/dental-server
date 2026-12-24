@@ -122,7 +122,7 @@ func TestBlankReasonIsRefused(t *testing.T) {
 // admin RPCs (AC-129, part 1).
 func TestOwnersSeeNoCosts(t *testing.T) {
 	banned := []string{"cost", "price", "rate", "markup", "multiplier", "margin", "pricing", "usd", "token", "model", "provider", "exact", "estimated", "pending"}
-	shared := []protoreflect.FullName{"dental.v1.AiMonth", "google.protobuf.Timestamp"}
+	shared := []protoreflect.FullName{"dental.v1.AiMonth", "dental.v1.AiBalances", "dental.v1.AiClinicBalance", "google.protobuf.Timestamp"}
 
 	var walk func(m protoreflect.MessageDescriptor, found map[protoreflect.FullName]protoreflect.MessageDescriptor)
 	walk = func(m protoreflect.MessageDescriptor, found map[protoreflect.FullName]protoreflect.MessageDescriptor) {

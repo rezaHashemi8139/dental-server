@@ -23,7 +23,7 @@ func (m *memoryTurns) reserveDecision(_ context.Context, turn *storedTurn, req *
 	if m.decision == nil {
 		return nil, nil
 	}
-	m.standing.monthUsed, m.standing.dayUsed = m.month.FloatString(6), m.day.FloatString(6)
+	m.standing.sharedBalance, m.standing.dayUsed = new(big.Rat).Sub(new(big.Rat).SetInt64(memoryBalance), m.month).FloatString(6), m.day.FloatString(6)
 	call, reason := planDecision(m.standing, turn, []*aiModel{m.decision}, aiRoute{fixed: m.decision.id}, req)
 	if reason != "" {
 		return nil, refuse(reason)
@@ -197,8 +197,8 @@ func TestTopicFilterLimits(t *testing.T) {
 
 	standing := e.store.standing
 	plan := func(models []*aiModel, route aiRoute) string {
-		standing.monthUsed, standing.dayUsed = "0", "0"
-		_, reason := planDecision(standing, &storedTurn{subscriptionID: standing.subscriptions[0]}, models, route, &provider.DecisionRequest{Input: "text"})
+		standing.sharedBalance, standing.dayUsed = "1000000", "0"
+		_, reason := planDecision(standing, &storedTurn{subscriptionID: standing.subscriptionID}, models, route, &provider.DecisionRequest{Input: "text"})
 		return reason
 	}
 	jev, other := topicModel(), aiTestModel(8, "other", func(m *aiModel) { m.Mode = "decision" })

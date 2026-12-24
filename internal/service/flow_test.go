@@ -150,7 +150,7 @@ const resetAI = `
 	TRUNCATE ai_audit, ai_exchange_rates, ai_model_prices, ai_pricing_versions, ai_conversations, ai_turns,
 		ai_turn_states, ai_provider_calls, ai_provider_costs, ai_cost_queue, ai_owner_month_spend, ai_daily_spend,
 		ai_spend_checks, ai_statements, ai_statement_items, ai_ledger, ai_trial_credits, ai_trial_credit_uses,
-		ai_payment_block_lifts, ai_clinic_settings, ai_disclosures RESTART IDENTITY;
+		ai_payment_block_lifts, ai_balances, ai_clinic_settings, ai_disclosures RESTART IDENTITY;
 	UPDATE ai_routing_policies SET mode = 'auto', fixed_model_id = NULL, fallback_model_id = NULL;
 	DELETE FROM ai_models;
 	UPDATE ai_providers SET enabled = false, is_default = false, last_check_status = 'missing_credentials',

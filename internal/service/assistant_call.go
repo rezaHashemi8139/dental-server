@@ -306,7 +306,7 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 	if req.decision != nil {
 		return planDecision(standing, turn, models, route, req.decision)
 	}
-	if reason := standing.refusal(turn.subscriptionID); reason != "" {
+	if reason := standing.refusal(); reason != "" {
 		return nil, reason
 	}
 	limits := standing.limits

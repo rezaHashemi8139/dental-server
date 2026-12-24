@@ -7497,7 +7497,7 @@ type PreviewAiPricingResponse struct {
 	ProviderCostRialsDec string                 `protobuf:"bytes,2,opt,name=provider_cost_rials_dec,json=providerCostRialsDec,proto3" json:"provider_cost_rials_dec,omitempty"`
 	ChargeRialsDec       string                 `protobuf:"bytes,3,opt,name=charge_rials_dec,json=chargeRialsDec,proto3" json:"charge_rials_dec,omitempty"`
 	BelowCost            bool                   `protobuf:"varint,4,opt,name=below_cost,json=belowCost,proto3" json:"below_cost,omitempty"`
-	// Owners whose price would change at effective_at. Global: owners with AI switched on and no override in
+	// Owners whose price would change at effective_at. Global: owners whose AI is not stopped and with no override in
 	// force then. One owner's override: 1.
 	AffectedOwners uint32 `protobuf:"varint,5,opt,name=affected_owners,json=affectedOwners,proto3" json:"affected_owners,omitempty"`
 	// the same call under the price in force now; empty when there is none

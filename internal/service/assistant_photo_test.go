@@ -186,7 +186,7 @@ func TestPhotoModels(t *testing.T) {
 		{"no model that sees", reasonAiNoModel, func(e *assistantEnv) { e.store.vision = nil }},
 		{"it knows no tools", reasonAiNoModel, func(e *assistantEnv) { e.store.vision[0].FunctionCalling = &no }},
 		{"daily cap", reasonAiDailyCapReached, func(e *assistantEnv) { e.store.day = rat("990000") }}, // enough for a text
-		{"budget", reasonAiBudgetReached, func(e *assistantEnv) { e.store.month = rat("990000") }},
+		{"balance", reasonAiBalanceEmpty, func(e *assistantEnv) { e.store.month = rat("990000") }},
 	} {
 		e := newPhotoEnv(t, searchThenAnswer)
 		test.change(e)

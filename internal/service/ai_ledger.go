@@ -16,7 +16,7 @@ import (
 // The billing record: ai_ledger, the counters beside it, and the open statements its entries
 // are on. An entry is only ever added. Each call is charged once and corrected at most once.
 //
-// Locks are always taken in the order: owner's month, day, statement. Then no two of these
+// Locks are always taken in the order: owner's month, balance, day, statement. Then no two of these
 // transactions can wait for each other.
 
 // errStatementClosed: the month's statement is final or void, so it takes no entry.
@@ -72,6 +72,57 @@ func nextAiStatement(ctx context.Context, tx pgx.Tx, ownerID pgtype.UUID, after,
 	return id, month, err
 }
 
+// creditAiBalance adds whole rials to one of the owner's balances: that of a clinic, or the
+// shared one if there is none. Below 0 it takes them away.
+func creditAiBalance(ctx context.Context, tx pgx.Tx, ownerID, clinicID pgtype.UUID, rials int64, now time.Time) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO ai_balances AS b (owner_user_id, clinic_id, credited_rials, updated_at) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (owner_user_id, clinic_id) DO UPDATE SET credited_rials = b.credited_rials + excluded.credited_rials, updated_at = excluded.updated_at`,
+		ownerID, clinicID, rials, now)
+	return err
+}
+
+// reserveAiBalance sets the worst case of a call aside: on the clinic's own balance if that
+// covers it, or else on the shared one. It returns the clinic whose balance pays; not valid: the
+// shared one.
+func reserveAiBalance(ctx context.Context, tx pgx.Tx, ownerID, clinicID pgtype.UUID, charge string, now time.Time) (paidBy pgtype.UUID, err error) {
+	for _, paidBy = range []pgtype.UUID{clinicID, {}} {
+		tag, err := tx.Exec(ctx, `
+			UPDATE ai_balances SET reserved_rials = reserved_rials + $3::numeric, updated_at = $4
+			WHERE owner_user_id = $1 AND clinic_id IS NOT DISTINCT FROM $2::uuid AND credited_rials - charged_rials - reserved_rials >= $3::numeric`,
+			ownerID, paidBy, charge, now)
+		if err != nil || tag.RowsAffected() > 0 {
+			return paidBy, err
+		}
+	}
+	return pgtype.UUID{}, refuse(reasonAiBalanceEmpty)
+}
+
+// ledgerCredit is a top-up, credit or debit of an administrator.
+type ledgerCredit struct {
+	ownerID   pgtype.UUID
+	clinicID  pgtype.UUID // whose own balance changes; not valid: the shared one
+	kind      string      // the entry type
+	amount    int64       // above 0: the owner owes more
+	reason    string
+	admin     pgtype.UUID
+	requestID pgtype.UUID // booked once
+}
+
+// book puts the entry on the owner's oldest open statement and changes the balance.
+func (c ledgerCredit) book(ctx context.Context, tx pgx.Tx, now time.Time) (id, statement pgtype.UUID, month time.Time, err error) {
+	if err = creditAiBalance(ctx, tx, c.ownerID, c.clinicID, -c.amount, now); err != nil {
+		return id, statement, month, err
+	}
+	if statement, month, err = nextAiStatement(ctx, tx, c.ownerID, time.Time{}, now); err != nil {
+		return id, statement, month, err
+	}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO ai_ledger (owner_user_id, period_start, entry_type, charge_rials, reason, created_by, occurred_at, created_at, request_id, balance_clinic_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9) RETURNING id`, c.ownerID, month, c.kind, c.amount, c.reason, c.admin, now, c.requestID, c.clinicID).Scan(&id)
+	return id, statement, month, err
+}
+
 // billedCall is a finished call whose charge is in the ledger.
 type billedCall struct {
 	id, ownerID  pgtype.UUID
@@ -97,6 +148,10 @@ func billCall(ctx context.Context, tx pgx.Tx, id pgtype.UUID, now time.Time) (*b
 	}{
 		{`INSERT INTO ai_owner_month_spend (owner_user_id, period_start, updated_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, []any{c.ownerID, month, now}},
 		{`SELECT 1 FROM ai_owner_month_spend WHERE owner_user_id = $1 AND period_start = $2 FOR UPDATE`, []any{c.ownerID, month}},
+		{`INSERT INTO ai_balances (owner_user_id, clinic_id, updated_at) SELECT owner_user_id, balance_clinic_id, $2::timestamptz FROM ai_provider_calls WHERE id = $1
+			ON CONFLICT DO NOTHING`, []any{id, now}},
+		{`SELECT 1 FROM ai_balances b JOIN ai_provider_calls c ON c.owner_user_id = b.owner_user_id AND c.balance_clinic_id IS NOT DISTINCT FROM b.clinic_id
+			WHERE c.id = $1 FOR UPDATE OF b`, []any{id}},
 		{`INSERT INTO ai_daily_spend (day, updated_at) VALUES ($1::date, $2) ON CONFLICT DO NOTHING`, []any{day, now}},
 		{`SELECT 1 FROM ai_daily_spend WHERE day = $1::date FOR UPDATE`, []any{day}},
 	} {
@@ -126,6 +181,12 @@ func billCall(ctx context.Context, tx pgx.Tx, id pgtype.UUID, now time.Time) (*b
 		UPDATE ai_owner_month_spend s SET reserved_charge_rials = greatest(s.reserved_charge_rials - c.reserved_charge_rials, 0),
 			charge_rials = s.charge_rials + c.charge_rials, cost_rials = s.cost_rials + c.cost_rials, updated_at = $3
 		FROM ai_provider_calls c WHERE c.id = $1 AND s.owner_user_id = c.owner_user_id AND s.period_start = $2`, id, month, now); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE ai_balances b SET reserved_rials = greatest(b.reserved_rials - c.reserved_charge_rials, 0),
+			charged_rials = b.charged_rials + c.charge_rials, updated_at = $2
+		FROM ai_provider_calls c WHERE c.id = $1 AND b.owner_user_id = c.owner_user_id AND b.clinic_id IS NOT DISTINCT FROM c.balance_clinic_id`, id, now); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `
@@ -217,6 +278,12 @@ func acceptExactCost(ctx context.Context, tx pgx.Tx, c *billedCall, now time.Tim
 	if _, err := tx.Exec(ctx, `
 		UPDATE ai_owner_month_spend SET charge_rials = charge_rials + $3::numeric, cost_rials = cost_rials + $4::numeric, updated_at = $5
 		WHERE owner_user_id = $1 AND period_start = $2`, c.ownerID, month, moreCharge.FloatString(6), moreCost.FloatString(6), now); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE ai_balances b SET charged_rials = b.charged_rials + $2::numeric, updated_at = $3
+		FROM ai_provider_calls c WHERE c.id = $1 AND b.owner_user_id = c.owner_user_id AND b.clinic_id IS NOT DISTINCT FROM c.balance_clinic_id`,
+		c.id, moreCharge.FloatString(6), now); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ai_daily_spend SET cost_rials = cost_rials + $2::numeric, updated_at = $3 WHERE day = $1::date`,

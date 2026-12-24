@@ -53,9 +53,7 @@ func NewAssistantService(d *Deps, keys *secure.TurnKeys, all []languages.Languag
 const (
 	reasonAiClinicNotEnabled       = "ai_clinic_not_enabled"
 	reasonAiNoSubscription         = "ai_no_subscription"
-	reasonAiClinicNotCovered       = "ai_clinic_not_covered"
-	reasonAiPaymentOverdue         = "ai_payment_overdue"
-	reasonAiBudgetReached          = "ai_budget_reached"
+	reasonAiBalanceEmpty           = "ai_balance_empty"
 	reasonAiDailyCapReached        = "ai_daily_cap_reached"
 	reasonAiRateLimited            = "ai_rate_limited"
 	reasonAiConversationMismatch   = "ai_conversation_mismatch"
@@ -103,7 +101,7 @@ const (
 // refuse is the error for a request that is refused before anything is charged.
 func refuse(reason string) error {
 	switch reason {
-	case reasonAiBudgetReached, reasonAiDailyCapReached, reasonAiRateLimited:
+	case reasonAiBalanceEmpty, reasonAiDailyCapReached, reasonAiRateLimited:
 		return fail(connect.CodeResourceExhausted, reason)
 	case reasonAiTooManyAttachments:
 		return fail(connect.CodeInvalidArgument, reason)

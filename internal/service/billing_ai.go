@@ -70,6 +70,7 @@ var aiAdjustmentKinds = []struct {
 	{"late_correction", dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_LATE_CORRECTION},
 	{"admin_debit", dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_DEBIT},
 	{"admin_credit", dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_CREDIT},
+	{"top_up", dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_TOP_UP},
 	{aiTrialCreditLine, dentalv1.AiAdjustmentKind_AI_ADJUSTMENT_KIND_TRIAL_CREDIT},
 }
 
@@ -345,7 +346,7 @@ func (d *Deps) readAtOnce(ctx context.Context, read func(tx pgx.Tx) error) error
 
 // ---- owner RPCs: every query has the session's own user id in it ----
 
-// GetMyAiUsage shows what the owner is charged for a month so far, against the budget.
+// GetMyAiUsage shows what the owner is charged for a month so far, and the balances now.
 func (s *BillingService) GetMyAiUsage(ctx context.Context, req *dentalv1.GetMyAiUsageRequest) (*dentalv1.GetMyAiUsageResponse, error) {
 	ownerID, err := ownerOf(ctx)
 	if err != nil {
@@ -363,6 +364,9 @@ func (s *BillingService) GetMyAiUsage(ctx context.Context, req *dentalv1.GetMyAi
 	if res.ChargeRials, res.BudgetRials, res.BudgetUsedPercent, err = ownerBudgetUse(ctx, s.d.DB, ownerID, lines); err != nil {
 		return nil, internal(err)
 	}
+	if res.Balances, res.BalanceRials, err = ownerBalances(ctx, s.d.DB, ownerID); err != nil {
+		return nil, internal(err)
+	}
 	if err := s.d.DB.QueryRow(ctx, `
 		SELECT NOT EXISTS (SELECT 1 FROM ai_owner_statements WHERE owner_user_id = $1 AND period_start = $2 AND status IN ('finalized', 'paid', 'carried_over'))`,
 		ownerID, start).Scan(&res.Provisional); err != nil {
@@ -374,6 +378,35 @@ func (s *BillingService) GetMyAiUsage(ctx context.Context, req *dentalv1.GetMyAi
 		}
 	}
 	return res, nil
+}
+
+// ownerBalances is what an owner can still use: the shared balance and that of every clinic, and
+// their sum.
+func ownerBalances(ctx context.Context, q querier, ownerID pgtype.UUID) (balances *dentalv1.AiBalances, sum int64, err error) {
+	balances = &dentalv1.AiBalances{}
+	rows, err := q.Query(ctx, `
+		SELECT c.id, c.name, coalesce((SELECT b.balance_rials FROM ai_owner_balances b WHERE b.owner_user_id = c.owner_id AND b.clinic_id = c.id), 0)::text
+		FROM clinics c WHERE c.owner_id = $1 ORDER BY c.created_at, c.id`, ownerID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if balances.Clinics, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.AiClinicBalance, error) {
+		c := &dentalv1.AiClinicBalance{}
+		var id pgtype.UUID
+		var balance string
+		err := row.Scan(&id, &c.ClinicName, &balance)
+		c.ClinicId, c.BalanceRials = uuidBytes(id), floorRials(rat(balance))
+		sum += c.BalanceRials
+		return c, err
+	}); err != nil {
+		return nil, 0, err
+	}
+	var shared string
+	if err := q.QueryRow(ctx, `SELECT coalesce((SELECT balance_rials FROM ai_owner_balances WHERE owner_user_id = $1 AND clinic_id IS NULL), 0)::text`, ownerID).Scan(&shared); err != nil {
+		return nil, 0, err
+	}
+	balances.SharedRials = floorRials(rat(shared))
+	return balances, sum + balances.SharedRials, nil
 }
 
 // ownerBudgetUse compares the charges of a month with the owner's budget; 0 when none is set.

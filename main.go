@@ -148,10 +148,10 @@ func run() error {
 		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, AdminSessionTTL: cfg.AdminSessionTTL,
 		Attempts: service.NewAttempts(), Now: time.Now,
 		AIProviders: []provider.Provider{avalAI}, AIGate: aiGate,
-		AIAllowedClinics: cfg.AIAllowedClinics, AIDisclosure: disclosure.Current(),
+		AIDisclosure: disclosure.Current(),
 	}
 	if cfg.AvalAIKey.IsSet() {
-		slog.Info("AI key set", "allowed_clinics", len(cfg.AIAllowedClinics), "disclosure_approved", deps.AIDisclosure != nil)
+		slog.Info("AI key set", "disclosure_approved", deps.AIDisclosure != nil)
 	}
 
 	// Outermost first: log everything, note the caller's address (for the limit on

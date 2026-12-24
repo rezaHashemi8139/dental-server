@@ -528,7 +528,8 @@ func (s *AdminService) PreviewAiPricing(ctx context.Context, req *dentalv1.Previ
 	}
 	var affected int64
 	if err := s.d.DB.QueryRow(ctx, liveAiPricing+`
-		SELECT count(*) FROM ai_owner_settings o WHERE o.ai_enabled AND coalesce((
+		SELECT count(*) FROM (SELECT owner_id AS owner_user_id FROM clinics UNION SELECT owner_user_id FROM ai_owner_settings) o
+		WHERE NOT EXISTS (SELECT 1 FROM ai_owner_settings x WHERE x.owner_user_id = o.owner_user_id AND NOT x.ai_enabled) AND coalesce((
 			SELECT v.mode FROM live v WHERE v.owner_user_id = o.owner_user_id AND v.valid_from <= $1
 			ORDER BY v.version_no DESC LIMIT 1), 'inherit') = 'inherit'`, at).Scan(&affected); err != nil {
 		return nil, internal(err)

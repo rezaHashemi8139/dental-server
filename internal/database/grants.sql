@@ -32,7 +32,7 @@ GRANT SELECT, INSERT ON
 -- AI: read and insert, UPDATE of the named columns only.
 GRANT SELECT, INSERT ON
     ai_owner_settings, ai_clinic_settings, ai_models, ai_conversations, ai_turns, ai_turn_states, ai_provider_calls,
-    ai_cost_queue, ai_owner_month_spend, ai_daily_spend, ai_statements
+    ai_cost_queue, ai_owner_month_spend, ai_daily_spend, ai_balances, ai_statements
     TO dental_app;
 GRANT SELECT ON ai_settings, ai_providers, ai_routing_policies TO dental_app;      -- rows come from migrations
 GRANT UPDATE (ai_enabled, ai_switched_by, ai_switched_by_id, ai_switched_at, decision_engine_enabled,
@@ -62,6 +62,7 @@ GRANT UPDATE (status, error_category, http_status, provider_request_id, input_to
 GRANT UPDATE (attempts, next_attempt_at, lease_until, last_error) ON ai_cost_queue TO dental_app;
 GRANT UPDATE (reserved_charge_rials, charge_rials, cost_rials, calls, updated_at) ON ai_owner_month_spend TO dental_app;
 GRANT UPDATE (reserved_cost_rials, cost_rials, calls, updated_at) ON ai_daily_spend TO dental_app;
+GRANT UPDATE (credited_rials, charged_rials, reserved_rials, updated_at) ON ai_balances TO dental_app;
 GRANT UPDATE (owner_full_name, owner_username, status, number, charges_rials, adjustments_rials, trial_credit_rials,
     total_due_rials, carried_to_next_rials, unused_credit_rials, provider_cost_rials, exact_lines, estimated_lines,
     pending_lines, held_lines, failed_lines, finalized_with_estimates, finalized_at, finalized_by, paid_amount_rials,
@@ -70,5 +71,5 @@ GRANT UPDATE (owner_full_name, owner_username, status, number, charges_rials, ad
 -- AI: the only three deletes. Conversations cascade to turns, calls and costs; a call younger than 24 months stops it.
 GRANT DELETE ON ai_conversations, ai_turn_states, ai_cost_queue TO dental_app;
 GRANT USAGE ON SEQUENCE ai_statement_number_seq TO dental_app;
-GRANT SELECT ON ai_owner_budgets, ai_owner_trial_credits, ai_owner_month_charges, ai_owner_month_adjustments, ai_owner_statements,
+GRANT SELECT ON ai_owner_balances, ai_owner_budgets, ai_owner_trial_credits, ai_owner_month_charges, ai_owner_month_adjustments, ai_owner_statements,
     ai_owner_statement_lines TO dental_app;
