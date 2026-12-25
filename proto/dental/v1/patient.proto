@@ -97,6 +97,10 @@ message Patient {
   // the other details: the latest change wins, so a client must send the father's
   // name it has, not an empty one.
   string father_name = 14 [(buf.validate.field).string.max_len = 100];
+  // Optional name of the patient's supplementary insurance: empty, or at most 100
+  // characters. Changed together with the other details: the latest change wins, so
+  // a client must send the name it has, not an empty one.
+  string supplementary_insurance = 15 [(buf.validate.field).string.max_len = 100];
 }
 
 // A kind of treatment (e.g. "Root canal therapy"), from the list the administrators

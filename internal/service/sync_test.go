@@ -143,6 +143,7 @@ func TestSyncBetweenClinics(t *testing.T) {
 	newer.Phone, newer.Email = "09121234567", "sarah@example.com"
 	newer.BloodType = dentalv1.BloodType_BLOOD_TYPE_AB_NEGATIVE
 	newer.Landline = "+982188776655"
+	newer.SupplementaryInsurance = "Dana"
 	if _, err := bob.Push(ctx, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{newer}}); err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +151,7 @@ func TestSyncBetweenClinics(t *testing.T) {
 	if len(next.GetPatients()) != 1 || next.GetPatients()[0].GetFirstName() != "Sarah" ||
 		next.GetPatients()[0].GetEmail() != "sarah@example.com" || len(next.GetTreatments()) != 0 ||
 		next.GetPatients()[0].GetBloodType() != dentalv1.BloodType_BLOOD_TYPE_AB_NEGATIVE ||
-		next.GetPatients()[0].GetLandline() != "+982188776655" {
+		next.GetPatients()[0].GetLandline() != "+982188776655" || next.GetPatients()[0].GetSupplementaryInsurance() != "Dana" {
 		t.Fatalf("A pulled after B's change: %v", next)
 	}
 	if again := pullAll(t, alice, next.GetRevision()); len(again.GetPatients())+len(again.GetTreatments()) != 0 {

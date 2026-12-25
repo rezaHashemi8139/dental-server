@@ -270,7 +270,8 @@ and their treatments and appointments are also synced with this server (`SyncSer
 - **Financial data never leaves the computer.** The API has no field for it, the app
   only reads the tables listed in `SYNCED_TABLES` (src-tauri/src/localdb.rs), and a
   test there fails when a table is added without being declared synced or local-only,
-  or when a synced table has a column that looks financial.
+  or when a synced table has a column that looks financial. One exception, named in
+  that test: the name of a patient's supplementary insurance, which has no amounts.
 - A patient is a person, unique across the system by identification code (`PersonIdentity`). The
   patient id is derived from the identity (SHA-256, see `Patient.id`), so installations
   that add the same person offline agree on the id. Every clinic that sends a patient,

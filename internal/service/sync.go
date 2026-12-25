@@ -237,19 +237,20 @@ func pushPatient(ctx context.Context, tx pgx.Tx, session Session, p *dentalv1.Pa
 	_, err := tx.Exec(ctx, `
 		INSERT INTO patients (id, identity, first_name, last_name, birth_date,
 		                      gender, phone, email, address, medical_notes, blood_type, landline, father_name,
-		                      updated_at, updated_by, updated_in)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		                      supplementary_insurance, updated_at, updated_by, updated_in)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 		ON CONFLICT (id) DO UPDATE SET
 			first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
 			birth_date = EXCLUDED.birth_date, gender = EXCLUDED.gender, phone = EXCLUDED.phone, email = EXCLUDED.email,
 			address = EXCLUDED.address, medical_notes = EXCLUDED.medical_notes, blood_type = EXCLUDED.blood_type,
 			landline = EXCLUDED.landline, father_name = EXCLUDED.father_name,
+			supplementary_insurance = EXCLUDED.supplementary_insurance,
 			updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by, updated_in = EXCLUDED.updated_in,
 			revision = nextval('sync_revision_seq')
 		WHERE patients.updated_at < EXCLUDED.updated_at`,
 		id, number, p.GetFirstName(), p.GetLastName(),
 		p.GetBirthDate(), genderNames[p.GetGender()], p.GetPhone(), p.GetEmail(), p.GetAddress(), p.GetMedicalNotes(),
-		bloodTypeNames[p.GetBloodType()], p.GetLandline(), p.GetFatherName(),
+		bloodTypeNames[p.GetBloodType()], p.GetLandline(), p.GetFatherName(), p.GetSupplementaryInsurance(),
 		clientTime(p.GetUpdatedAt(), now), session.UserID, session.ClinicID,
 	)
 	if err != nil {
@@ -608,7 +609,8 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 }
 
 const patientColumns = `p.id, p.identity, p.first_name, p.last_name, p.birth_date,
-	p.gender, p.phone, p.email, p.address, p.medical_notes, p.blood_type, p.landline, p.father_name, p.updated_at`
+	p.gender, p.phone, p.email, p.address, p.medical_notes, p.blood_type, p.landline, p.father_name,
+	p.supplementary_insurance, p.updated_at`
 
 // queryPatients runs a query selecting patientColumns plus one bigint (a revision).
 func queryPatients(ctx context.Context, q querier, sql string, args ...any) ([]*dentalv1.Patient, []int64, error) {
@@ -638,7 +640,8 @@ func scanPatient(row pgx.Row, extra ...any) (*dentalv1.Patient, error) {
 	var updatedAt time.Time
 	p := &dentalv1.Patient{Identity: &dentalv1.PersonIdentity{}}
 	dest := append([]any{&id, &p.Identity.Number, &p.FirstName, &p.LastName, &p.BirthDate,
-		&gender, &p.Phone, &p.Email, &p.Address, &p.MedicalNotes, &bloodType, &p.Landline, &p.FatherName, &updatedAt}, extra...)
+		&gender, &p.Phone, &p.Email, &p.Address, &p.MedicalNotes, &bloodType, &p.Landline, &p.FatherName,
+		&p.SupplementaryInsurance, &updatedAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}

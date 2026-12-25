@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 166,
+    "version": 167,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -479,6 +479,7 @@
       "firstName": "نام",
       "lastName": "نام خانوادگی",
       "fatherName": "نام پدر",
+      "supplementaryInsurance": "بیمه تکمیلی",
       "birthDate": "تاریخ تولد",
       "gender": "جنسیت",
       "bloodType": "گروه خونی",

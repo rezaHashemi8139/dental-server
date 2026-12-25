@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 138,
+    "version": 139,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -479,6 +479,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "fatherName": "Father's name",
+      "supplementaryInsurance": "Supplementary insurance",
       "birthDate": "Date of birth",
       "gender": "Gender",
       "bloodType": "Blood type",

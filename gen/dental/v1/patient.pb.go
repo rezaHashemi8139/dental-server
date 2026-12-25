@@ -346,9 +346,13 @@ type Patient struct {
 	// Optional father's name: empty, or at most 100 characters. Changed together with
 	// the other details: the latest change wins, so a client must send the father's
 	// name it has, not an empty one.
-	FatherName    string `protobuf:"bytes,14,opt,name=father_name,json=fatherName,proto3" json:"father_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FatherName string `protobuf:"bytes,14,opt,name=father_name,json=fatherName,proto3" json:"father_name,omitempty"`
+	// Optional name of the patient's supplementary insurance: empty, or at most 100
+	// characters. Changed together with the other details: the latest change wins, so
+	// a client must send the name it has, not an empty one.
+	SupplementaryInsurance string `protobuf:"bytes,15,opt,name=supplementary_insurance,json=supplementaryInsurance,proto3" json:"supplementary_insurance,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Patient) Reset() {
@@ -475,6 +479,13 @@ func (x *Patient) GetLandline() string {
 func (x *Patient) GetFatherName() string {
 	if x != nil {
 		return x.FatherName
+	}
+	return ""
+}
+
+func (x *Patient) GetSupplementaryInsurance() string {
+	if x != nil {
+		return x.SupplementaryInsurance
 	}
 	return ""
 }
@@ -1589,7 +1600,7 @@ var File_dental_v1_patient_proto protoreflect.FileDescriptor
 
 const file_dental_v1_patient_proto_rawDesc = "" +
 	"\n" +
-	"\x17dental/v1/patient.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x05\n" +
+	"\x17dental/v1/patient.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x16dental/v1/person.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xff\x05\n" +
 	"\aPatient\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\fB\a\xbaH\x04z\x02h\x10R\x02id\x12=\n" +
 	"\bidentity\x18\x02 \x01(\v2\x19.dental.v1.PersonIdentityB\x06\xbaH\x03\xc8\x01\x01R\bidentity\x12(\n" +
@@ -1611,7 +1622,8 @@ const file_dental_v1_patient_proto_rawDesc = "" +
 	"blood_type\x18\f \x01(\x0e2\x14.dental.v1.BloodTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\tbloodType\x126\n" +
 	"\blandline\x18\r \x01(\tB\x1a\xbaH\x17r\x152\x13^(\\+?[0-9]{7,15})?$R\blandline\x12(\n" +
 	"\vfather_name\x18\x0e \x01(\tB\a\xbaH\x04r\x02\x18dR\n" +
-	"fatherName\"K\n" +
+	"fatherName\x12@\n" +
+	"\x17supplementary_insurance\x18\x0f \x01(\tB\a\xbaH\x04r\x02\x18dR\x16supplementaryInsurance\"K\n" +
 	"\rTreatmentType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
