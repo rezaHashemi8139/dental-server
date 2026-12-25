@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 160,
+    "version": 161,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -1429,6 +1429,7 @@
       "waitingCard": "کارتی که منتظر جواب شماست هم بسته می‌شود و چیزی ثبت نمی‌شود."
     },
     "placeholder": "پیامتان را بنویسید…",
+    "suggestions": "پیشنهاد برای شروع:",
     "send": "ارسال",
     "stop": "توقف",
     "retry": "تلاش دوباره",

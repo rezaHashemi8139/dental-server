@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 135,
+    "version": 136,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1429,6 +1429,7 @@
       "waitingCard": "The card waiting for your answer is closed too, and nothing is saved."
     },
     "placeholder": "Write your message…",
+    "suggestions": "Suggestions to start with:",
     "send": "Send",
     "stop": "Stop",
     "retry": "Try again",

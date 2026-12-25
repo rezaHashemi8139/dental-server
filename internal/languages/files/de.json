@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 135,
+    "version": 136,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1429,6 +1429,7 @@
       "waitingCard": "Auch die Karte, die auf Ihre Antwort wartet, wird geschlossen, und es wird nichts gespeichert."
     },
     "placeholder": "Schreiben Sie Ihre Nachricht…",
+    "suggestions": "Vorschläge für den Anfang:",
     "send": "Senden",
     "stop": "Stopp",
     "retry": "Erneut versuchen",
