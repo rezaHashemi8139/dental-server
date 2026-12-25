@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 136,
+    "version": 138,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -463,9 +463,11 @@
     "loading": "Loading...",
     "empty": "No patients yet.",
     "noResults": "No patient matches this search.",
+    "similar": "No patient has exactly this name. Did you mean:",
     "back": "Patient list",
     "edit": "Edit details",
     "notGiven": "Not given",
+    "owes": "Owes",
     "otherDetailsTitle": "Other details",
     "columns": {
       "name": "Name",
@@ -518,20 +520,19 @@
     "history": {
       "loading": "Loading history...",
       "empty": "No treatments recorded for this patient.",
-      "clinic": "{{name}}, {{city}}"
+      "clinic": "{{name}}, {{city}}",
+      "otherClinics": "Treatments in other clinics",
+      "otherClinicsDescription": "Read from the server, and your view is recorded with your name and this clinic. Who recorded a treatment and its fee are not shown.",
+      "otherClinicsEmpty": "No treatments are recorded for this patient in other clinics."
     },
     "records": {
       "back": "Back to patient",
       "treatments": {
         "title": "Treatment record",
-        "open": "View treatment record",
-        "description": "All of the patient's treatments, newest first. Who recorded a treatment and its fee are shown only for this clinic's treatments. Other clinics' treatments are read from the server, and your view is recorded with your name and this clinic.",
         "thisClinic": "This clinic"
       },
       "finance": {
-        "title": "Financial record",
-        "open": "View financial record",
-        "sectionTitle": "Finances"
+        "title": "Financial record"
       }
     },
     "alerts": {
@@ -605,10 +606,10 @@
     "summary": "{{from}}–{{to}} of {{total}}",
     "page": "Page {{page}} of {{pages}}",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "pageSize": "Rows per page"
   },
   "treatments": {
-    "title": "Treatments",
     "add": "New treatment",
     "edit": "Edit treatment",
     "delete": "Delete treatment",
@@ -659,8 +660,7 @@
     "deleteDialog": {
       "title": "Delete treatment",
       "description": "“{{procedure}}” is removed from the patient's record, and the deletion reaches the server and the clinic's other computers too.",
-      "confirm": "Delete",
-      "working": "Deleting..."
+      "confirm": "Delete"
     },
     "rejected": {
       "typeRequired": "The server does not accept a treatment without a treatment type. Edit the treatment and choose its type.",
@@ -865,7 +865,6 @@
     }
   },
   "payments": {
-    "title": "Payments and refunds",
     "localOnly": "Financial data is stored on this computer only and never sent to the server.",
     "add": "Record payment",
     "addRefund": "Refund",
@@ -921,8 +920,7 @@
       "title": "Delete payment",
       "refundTitle": "Delete refund",
       "description": "{{amount}} from {{date}} will be deleted for good and no longer counted in the patient's account.",
-      "confirm": "Delete",
-      "working": "Deleting..."
+      "confirm": "Delete"
     },
     "errors": {
       "invalidKind": "The transaction type is not valid.",
@@ -937,8 +935,6 @@
     }
   },
   "debts": {
-    "title": "Debts",
-    "description": "The patient's treatment fees. Enter a fee and its discount when adding or editing a treatment; they are stored on this computer only.",
     "empty": "No fees have been recorded for this patient's treatments yet.",
     "edit": "Edit fee",
     "totals": {
@@ -1538,7 +1534,10 @@
         "title": "Which patient?",
         "choose": "This patient",
         "book": "Book for this patient",
-        "none": "None of them"
+        "none": "None of them",
+        "meantPatient": "No patient has exactly this name. Did you mean:",
+        "meantDoctor": "No doctor has exactly this name. Did you mean:",
+        "chooseDoctor": "This doctor"
       },
       "confirm": {
         "title": {
@@ -1615,6 +1614,7 @@
       "noAutoPermission": "Automatic booking is not on for your role.",
       "attachment": "The message had an attachment.",
       "patientNotCertain": "The patient was not found with full certainty.",
+      "doctorNotCertain": "The doctor's name is not exactly as you wrote it.",
       "notChecked": "The clinic's other computers were not checked.",
       "clash": "It clashes with another appointment.",
       "sameDay": "This patient has another appointment that day.",

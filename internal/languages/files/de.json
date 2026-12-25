@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 136,
+    "version": 138,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -463,9 +463,11 @@
     "loading": "Wird geladen...",
     "empty": "Noch keine Patienten.",
     "noResults": "Kein Patient entspricht dieser Suche.",
+    "similar": "Kein Patient hat genau diesen Namen. Meinten Sie:",
     "back": "Patientenliste",
     "edit": "Angaben bearbeiten",
     "notGiven": "Nicht angegeben",
+    "owes": "Offener Betrag",
     "otherDetailsTitle": "Weitere Angaben",
     "columns": {
       "name": "Name",
@@ -518,20 +520,19 @@
     "history": {
       "loading": "Verlauf wird geladen...",
       "empty": "Für diesen Patienten sind keine Behandlungen erfasst.",
-      "clinic": "{{name}}, {{city}}"
+      "clinic": "{{name}}, {{city}}",
+      "otherClinics": "Behandlungen in anderen Praxen",
+      "otherClinicsDescription": "Wird vom Server gelesen; Ihr Abruf wird mit Ihrem Namen und dieser Praxis protokolliert. Wer eine Behandlung erfasst hat und ihre Gebühr werden nicht angezeigt.",
+      "otherClinicsEmpty": "Für diesen Patienten sind in anderen Praxen keine Behandlungen erfasst."
     },
     "records": {
       "back": "Zurück zum Patienten",
       "treatments": {
         "title": "Behandlungsakte",
-        "open": "Behandlungsakte anzeigen",
-        "description": "Alle Behandlungen des Patienten, die neuesten zuerst. Wer eine Behandlung erfasst hat und ihre Gebühr werden nur für Behandlungen dieser Praxis angezeigt. Behandlungen anderer Praxen werden vom Server gelesen; Ihr Abruf wird mit Ihrem Namen und dieser Praxis protokolliert.",
         "thisClinic": "Diese Praxis"
       },
       "finance": {
-        "title": "Finanzakte",
-        "open": "Finanzakte anzeigen",
-        "sectionTitle": "Finanzen"
+        "title": "Finanzakte"
       }
     },
     "alerts": {
@@ -605,10 +606,10 @@
     "summary": "{{from}}–{{to}} von {{total}}",
     "page": "Seite {{page}} von {{pages}}",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "pageSize": "Zeilen pro Seite"
   },
   "treatments": {
-    "title": "Behandlungen",
     "add": "Neue Behandlung",
     "edit": "Behandlung bearbeiten",
     "delete": "Behandlung löschen",
@@ -659,8 +660,7 @@
     "deleteDialog": {
       "title": "Behandlung löschen",
       "description": "„{{procedure}}“ wird aus der Patientenakte entfernt, und die Löschung erreicht auch den Server und die anderen Computer der Praxis.",
-      "confirm": "Löschen",
-      "working": "Wird gelöscht..."
+      "confirm": "Löschen"
     },
     "rejected": {
       "typeRequired": "Der Server nimmt keine Behandlung ohne Behandlungsart an. Bearbeiten Sie die Behandlung und wählen Sie ihre Art aus.",
@@ -865,7 +865,6 @@
     }
   },
   "payments": {
-    "title": "Zahlungen und Erstattungen",
     "localOnly": "Finanzdaten werden nur auf diesem Computer gespeichert und nie an den Server gesendet.",
     "add": "Zahlung erfassen",
     "addRefund": "Erstattung",
@@ -921,8 +920,7 @@
       "title": "Zahlung löschen",
       "refundTitle": "Erstattung löschen",
       "description": "{{amount}} vom {{date}} wird endgültig gelöscht und im Konto des Patienten nicht mehr berücksichtigt.",
-      "confirm": "Löschen",
-      "working": "Wird gelöscht..."
+      "confirm": "Löschen"
     },
     "errors": {
       "invalidKind": "Die Art der Buchung ist ungültig.",
@@ -937,8 +935,6 @@
     }
   },
   "debts": {
-    "title": "Schulden",
-    "description": "Die Behandlungskosten des Patienten. Kosten und Rabatt beim Erfassen oder Bearbeiten einer Behandlung eingeben; sie werden nur auf diesem Computer gespeichert.",
     "empty": "Für die Behandlungen dieses Patienten wurden noch keine Kosten erfasst.",
     "edit": "Kosten bearbeiten",
     "totals": {
@@ -1538,7 +1534,10 @@
         "title": "Welcher Patient?",
         "choose": "Dieser Patient",
         "book": "Für diesen Patienten buchen",
-        "none": "Keiner davon"
+        "none": "Keiner davon",
+        "meantPatient": "Kein Patient hat genau diesen Namen. Meinten Sie:",
+        "meantDoctor": "Kein Arzt hat genau diesen Namen. Meinten Sie:",
+        "chooseDoctor": "Dieser Arzt"
       },
       "confirm": {
         "title": {
@@ -1615,6 +1614,7 @@
       "noAutoPermission": "Automatisches Buchen ist für Ihre Rolle nicht aktiviert.",
       "attachment": "Die Nachricht hatte einen Anhang.",
       "patientNotCertain": "Der Patient wurde nicht mit voller Sicherheit gefunden.",
+      "doctorNotCertain": "Der Name des Arztes stimmt nicht genau mit Ihrer Eingabe überein.",
       "notChecked": "Die anderen Computer der Praxis wurden nicht geprüft.",
       "clash": "Er überschneidet sich mit einem anderen Termin.",
       "sameDay": "Dieser Patient hat an diesem Tag einen anderen Termin.",
