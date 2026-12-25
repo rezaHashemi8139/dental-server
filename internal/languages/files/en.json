@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 134,
+    "version": 135,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1769,6 +1769,7 @@
       "qrBusy": "This computer is showing a code right now, or was asked several times in a row. Try again shortly.",
       "qrInvalid": "This code is no longer valid. Request a new one.",
       "qrCancelled": "The code was cancelled on the computer. Request again shortly.",
+      "phoneUnknown": "This computer does not know this phone yet. Log in once with your username and password.",
       "openOnPhone": "This conversation is open on the phone right now and can only be viewed here.",
       "noComputer": "No computer of the clinic was found.",
       "noComputerHint": "The phone must be on the clinic's Wi-Fi, and the app must be open on the computer.",

@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 134,
+    "version": 135,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1769,6 +1769,7 @@
       "qrBusy": "Dieser Computer zeigt gerade einen Code an oder wurde mehrmals hintereinander angefragt. Versuchen Sie es gleich noch einmal.",
       "qrInvalid": "Dieser Code ist nicht mehr gültig. Fordern Sie einen neuen an.",
       "qrCancelled": "Der Code wurde am Computer abgebrochen. Fordern Sie gleich einen neuen an.",
+      "phoneUnknown": "Dieser Computer kennt dieses Handy noch nicht. Melden Sie sich einmal mit Benutzername und Passwort an.",
       "openOnPhone": "Diese Unterhaltung ist gerade auf dem Handy geöffnet und kann hier nur angesehen werden.",
       "noComputer": "Es wurde kein Computer der Praxis gefunden.",
       "noComputerHint": "Das Handy muss mit dem WLAN der Praxis verbunden sein, und die App muss am Computer geöffnet sein.",
