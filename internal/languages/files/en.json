@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 132,
+    "version": 134,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -15,8 +15,12 @@
   },
   "nav": {
     "label": "Main menu",
-    "keepOpen": "Keep menu open",
-    "collapse": "Collapse menu",
+    "sidebar": {
+      "label": "Menu mode",
+      "auto": "Automatic",
+      "open": "Open",
+      "collapsed": "Collapsed"
+    },
     "home": "Home",
     "patients": "Patients",
     "workHours": "Record hours",
@@ -1703,7 +1707,9 @@
         "disconnected_role": "Phone connection ended (role not allowed)",
         "replaced": "Another phone connected in its place",
         "password_locked": "Phone login temporarily blocked",
-        "qr_issued": "QR code created"
+        "qr_issued": "QR code created",
+        "file_received": "File from the phone saved",
+        "file_sent": "File sent to the phone"
       }
     }
   },
@@ -1922,6 +1928,37 @@
     },
     "cards": {
       "unknown": "This version of the phone app cannot show this card. See it on the computer."
+    },
+    "files": {
+      "send": "Send a file to the computer",
+      "sendToPhone": "Send a file to the phone",
+      "incoming": "Computer {{computer}} sent you a file",
+      "fromPhone": "Your phone wants to send a file",
+      "save": "Save to…",
+      "decline": "No, thanks",
+      "sending": "Sending",
+      "receiving": "Receiving",
+      "waiting": "Choose where to save it on the computer.",
+      "waitingOnPhone": "Choose where to save it on the phone.",
+      "cancel": "Cancel",
+      "sent": "The file was saved on the computer.",
+      "saved": "The file was saved on the phone.",
+      "close": "Close",
+      "progress": "{{done}} of {{size}}",
+      "declined": "The file was not accepted on the computer.",
+      "declinedOnPhone": "The file was not accepted on the phone.",
+      "cancelled": "Sending the file was cancelled.",
+      "program": "Program files (such as exe and apk) cannot be sent.",
+      "busy": "Another file is being sent.",
+      "failed": "The file was not saved. Check the free space and try again.",
+      "failedOnPhone": "The file was not saved on the phone. Check the phone's free space and send it again.",
+      "unreadable": "The file could not be read.",
+      "broken": "The connection was lost and the file did not arrive completely. Send it again.",
+      "away": "The phone is not reachable right now. Open the app on the phone and send the file again.",
+      "bytes": "{{n}} bytes",
+      "kb": "{{n}} KB",
+      "mb": "{{n}} MB",
+      "gb": "{{n}} GB"
     }
   },
   "members": {
@@ -2480,7 +2517,8 @@
         "audit": "View the Smart Tooth activity log"
       },
       "mobile": {
-        "use": "Use Smart Tooth on the phone"
+        "use": "Use Smart Tooth on the phone",
+        "files": "Send files from the computer to the phone"
       },
       "employees": {
         "view": "View colleagues and their employment history",

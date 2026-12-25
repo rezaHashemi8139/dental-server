@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 132,
+    "version": 134,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -15,8 +15,12 @@
   },
   "nav": {
     "label": "Hauptmenü",
-    "keepOpen": "Menü geöffnet halten",
-    "collapse": "Menü einklappen",
+    "sidebar": {
+      "label": "Menümodus",
+      "auto": "Automatisch",
+      "open": "Geöffnet",
+      "collapsed": "Eingeklappt"
+    },
     "home": "Startseite",
     "patients": "Patienten",
     "workHours": "Zeiterfassung",
@@ -1703,7 +1707,9 @@
         "disconnected_role": "Handy-Verbindung beendet (Rolle nicht berechtigt)",
         "replaced": "Ein anderes Handy hat sich stattdessen verbunden",
         "password_locked": "Anmeldung vom Handy vorübergehend gesperrt",
-        "qr_issued": "QR-Code erstellt"
+        "qr_issued": "QR-Code erstellt",
+        "file_received": "Datei vom Handy gespeichert",
+        "file_sent": "Datei an das Handy gesendet"
       }
     }
   },
@@ -1922,6 +1928,37 @@
     },
     "cards": {
       "unknown": "Diese Version der Handy-App kann diese Karte nicht anzeigen. Sehen Sie sie am Computer an."
+    },
+    "files": {
+      "send": "Datei an den Computer senden",
+      "sendToPhone": "Datei an das Handy senden",
+      "incoming": "Der Computer {{computer}} hat Ihnen eine Datei gesendet",
+      "fromPhone": "Ihr Handy möchte eine Datei senden",
+      "save": "Speichern unter…",
+      "decline": "Nein, danke",
+      "sending": "Wird gesendet",
+      "receiving": "Wird empfangen",
+      "waiting": "Wählen Sie am Computer den Speicherort.",
+      "waitingOnPhone": "Wählen Sie auf dem Handy den Speicherort.",
+      "cancel": "Abbrechen",
+      "sent": "Die Datei wurde auf dem Computer gespeichert.",
+      "saved": "Die Datei wurde auf dem Handy gespeichert.",
+      "close": "Schließen",
+      "progress": "{{done}} von {{size}}",
+      "declined": "Die Datei wurde am Computer nicht angenommen.",
+      "declinedOnPhone": "Die Datei wurde auf dem Handy nicht angenommen.",
+      "cancelled": "Das Senden der Datei wurde abgebrochen.",
+      "program": "Programmdateien (wie exe und apk) können nicht gesendet werden.",
+      "busy": "Es wird bereits eine andere Datei gesendet.",
+      "failed": "Die Datei wurde nicht gespeichert. Prüfen Sie den freien Speicherplatz und versuchen Sie es erneut.",
+      "failedOnPhone": "Die Datei wurde auf dem Handy nicht gespeichert. Prüfen Sie den freien Speicherplatz des Handys und senden Sie sie erneut.",
+      "unreadable": "Die Datei konnte nicht gelesen werden.",
+      "broken": "Die Verbindung wurde unterbrochen und die Datei ist nicht vollständig angekommen. Senden Sie sie erneut.",
+      "away": "Das Handy ist gerade nicht erreichbar. Öffnen Sie die App auf dem Handy und senden Sie die Datei erneut.",
+      "bytes": "{{n}} Bytes",
+      "kb": "{{n}} KB",
+      "mb": "{{n}} MB",
+      "gb": "{{n}} GB"
     }
   },
   "members": {
@@ -2480,7 +2517,8 @@
         "audit": "Smart-Tooth-Protokoll ansehen"
       },
       "mobile": {
-        "use": "Smart Tooth auf dem Handy verwenden"
+        "use": "Smart Tooth auf dem Handy verwenden",
+        "files": "Dateien vom Computer an das Handy senden"
       },
       "employees": {
         "view": "Kollegen und ihren Beschäftigungsverlauf ansehen",
