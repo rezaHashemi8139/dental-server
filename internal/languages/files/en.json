@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 139,
+    "version": 140,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -33,6 +33,7 @@
     "suppliers": "Suppliers",
     "employees": "Colleague Management",
     "database": "Database",
+    "phones": "Phones",
     "roles": "Roles and permissions",
     "subscription": "Subscription",
     "groups": {
@@ -1815,6 +1816,22 @@
     "desktop": {
       "connected": "A phone is connected to your account.",
       "disconnect": "Disconnect phone"
+    },
+    "phones": {
+      "title": "My phones",
+      "description": "The phones that connected to your account on this computer.",
+      "loading": "Reading the phones...",
+      "empty": "There are no phones here. A phone is added to this list when it logs in for the first time.",
+      "unnamed": "Unnamed phone",
+      "online": "Connected",
+      "away": "Out of reach",
+      "first": "First connection: {{time}}",
+      "last": "Last connection: {{time}}",
+      "connected": "The phone “{{phone}}” is connected to your account.",
+      "connectedAway": "The phone “{{phone}}” is logged in to your account but out of reach right now.",
+      "remove": "Remove",
+      "removeTitle": "Remove the phone “{{phone}}”?",
+      "removeDescription": "If it is connected now, it is disconnected. To connect again it must log in with username and password; until then the QR code does not work for it."
     },
     "link": {
       "connecting": "Connecting to computer {{computer}}...",

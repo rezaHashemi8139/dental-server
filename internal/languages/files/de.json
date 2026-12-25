@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 139,
+    "version": 140,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -33,6 +33,7 @@
     "suppliers": "Lieferanten",
     "employees": "Kollegenverwaltung",
     "database": "Datenbank",
+    "phones": "Handys",
     "roles": "Rollen und Berechtigungen",
     "subscription": "Abonnement",
     "groups": {
@@ -1815,6 +1816,22 @@
     "desktop": {
       "connected": "Ein Handy ist mit Ihrem Konto verbunden.",
       "disconnect": "Handy trennen"
+    },
+    "phones": {
+      "title": "Meine Handys",
+      "description": "Die Handys, die an diesem Computer mit Ihrem Konto verbunden waren.",
+      "loading": "Handys werden gelesen...",
+      "empty": "Hier gibt es keine Handys. Ein Handy kommt mit seiner ersten Anmeldung in diese Liste.",
+      "unnamed": "Handy ohne Namen",
+      "online": "Verbunden",
+      "away": "Nicht erreichbar",
+      "first": "Erste Verbindung: {{time}}",
+      "last": "Letzte Verbindung: {{time}}",
+      "connected": "Das Handy „{{phone}}“ ist mit Ihrem Konto verbunden.",
+      "connectedAway": "Das Handy „{{phone}}“ ist in Ihrem Konto angemeldet, aber gerade nicht erreichbar.",
+      "remove": "Entfernen",
+      "removeTitle": "Handy „{{phone}}“ entfernen?",
+      "removeDescription": "Falls es gerade verbunden ist, wird es getrennt. Für eine neue Verbindung muss es sich mit Benutzername und Passwort anmelden; bis dahin funktioniert der QR-Code dafür nicht."
     },
     "link": {
       "connecting": "Verbindung zum Computer {{computer}} wird hergestellt...",
