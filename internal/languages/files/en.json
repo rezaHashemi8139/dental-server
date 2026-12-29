@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 141,
+    "version": 142,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -243,7 +243,7 @@
       },
       "voice": {
         "title": "Speech to text, built into this computer",
-        "description": "Speak to Smart Tooth instead of typing, on the computer or with your phone. When the app is in Persian, your speech becomes text on this computer itself, and the sound is not sent to the internet. You see the text, correct it and send it yourself."
+        "description": "Speak to Smart Tooth instead of typing, on the computer or with your phone. When the app is in Persian, your speech becomes text on this computer itself, and the sound is not sent to the internet. This part is separate: after you log in, the app asks once to download it. You see the text, correct it and send it yourself."
       },
       "offline": {
         "title": "Works without internet too",
@@ -451,6 +451,21 @@
       "required": "This version of the app can no longer be used. Update the app first.",
       "failed": "The update failed. ({{details}})",
       "noUpdate": "No update found to install. Check again."
+    }
+  },
+  "speechModel": {
+    "button": "Speech to text",
+    "title": "Download speech to text",
+    "description": "To turn Persian speech into text on this computer, a separate part has to be downloaded ({{size}}). This is done once, and from then on the sound itself is not sent to the internet.",
+    "updateTitle": "New version of speech to text",
+    "updateDescription": "A new version of the speech-to-text part is ready ({{size}}). The current one keeps working until the download is finished.",
+    "download": "Download",
+    "downloading": "Downloading... {{percent}}%",
+    "background": "You can close this window and go on working; the download continues.",
+    "later": "Later",
+    "close": "Close",
+    "errors": {
+      "failed": "The download was not completed. Try again; it goes on where it stopped. ({{details}})"
     }
   },
   "person": {

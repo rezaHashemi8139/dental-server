@@ -187,8 +187,8 @@ func run() error {
 	go service.RunAiBilling(ctx, deps, db.NotReady)
 	// Compares AvalAI's account with our own calls, and switches AI off when money is missing.
 	go service.RunAiSpendChecks(ctx, deps, db.NotReady)
-	// The desktop app's updater: release info and installers (plain HTTP, no session).
-	releases.Register(mux, appReleases)
+	// The desktop app's updater: release info, installers and the speech model (plain HTTP, no session).
+	releases.Register(mux, appReleases, signer)
 	// The admin panel has its own sessions: AdminSessionInterceptor instead of SessionInterceptor.
 	mux.Handle(dentalv1connect.NewAdminServiceHandler(service.NewAdminService(deps), connect.WithInterceptors(
 		loggingInterceptor(),

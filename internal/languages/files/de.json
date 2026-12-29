@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 141,
+    "version": 142,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -243,7 +243,7 @@
       },
       "voice": {
         "title": "Sprache zu Text, direkt auf diesem Computer",
-        "description": "Sprechen Sie mit Smart Tooth, statt zu tippen, am Computer oder mit dem Handy. Ist die App auf Persisch eingestellt, wird Ihre Sprache auf diesem Computer selbst in Text umgewandelt, und der Ton wird nicht ins Internet gesendet. Sie sehen den Text, korrigieren ihn und senden ihn selbst."
+        "description": "Sprechen Sie mit Smart Tooth, statt zu tippen, am Computer oder mit dem Handy. Ist die App auf Persisch eingestellt, wird Ihre Sprache auf diesem Computer selbst in Text umgewandelt, und der Ton wird nicht ins Internet gesendet. Dieser Teil ist separat: Nach der Anmeldung fragt die App einmal, ob sie ihn herunterladen darf. Sie sehen den Text, korrigieren ihn und senden ihn selbst."
       },
       "offline": {
         "title": "Funktioniert auch ohne Internet",
@@ -451,6 +451,21 @@
       "required": "Diese Version der App kann nicht mehr verwendet werden. Aktualisieren Sie zuerst die App.",
       "failed": "Das Update ist fehlgeschlagen. ({{details}})",
       "noUpdate": "Kein Update zum Installieren gefunden. Prüfen Sie erneut."
+    }
+  },
+  "speechModel": {
+    "button": "Sprache zu Text",
+    "title": "Sprache zu Text herunterladen",
+    "description": "Damit persische Sprache auf diesem Computer in Text umgewandelt wird, muss ein separater Teil heruntergeladen werden ({{size}}). Das geschieht einmal, und danach wird der Ton selbst nicht ins Internet gesendet.",
+    "updateTitle": "Neue Version von Sprache zu Text",
+    "updateDescription": "Eine neue Version des Teils für Sprache zu Text ist bereit ({{size}}). Bis der Download fertig ist, funktioniert die aktuelle weiter.",
+    "download": "Herunterladen",
+    "downloading": "Wird heruntergeladen... {{percent}} %",
+    "background": "Sie können dieses Fenster schließen und weiterarbeiten; der Download läuft weiter.",
+    "later": "Später",
+    "close": "Schließen",
+    "errors": {
+      "failed": "Der Download wurde nicht abgeschlossen. Versuchen Sie es erneut; er wird an derselben Stelle fortgesetzt. ({{details}})"
     }
   },
   "person": {

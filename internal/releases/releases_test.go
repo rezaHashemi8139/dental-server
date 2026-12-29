@@ -132,7 +132,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	Register(mux, store)
+	Register(mux, store, fakeSigner{})
 	server := httptest.NewServer(mux)
 	defer server.Close()
 

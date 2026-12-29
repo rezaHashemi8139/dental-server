@@ -325,6 +325,15 @@ func VerifyPeerCertificate(serverKey ed25519.PublicKey, signed *dentalv1.SignedP
 		ed25519.Verify(serverKey, append([]byte(peerCertificateSignatureContext), signed.GetCertificate()...), signed.GetSignature())
 }
 
+// speechModelSignatureContext separates speech model signatures from every other message the same key signs.
+const speechModelSignatureContext = "dental/speech-model/v1"
+
+// SignSpeechModel signs the description of the speech model on offer (see internal/releases), which holds the
+// hashes of its files.
+func (s *Signer) SignSpeechModel(description []byte) []byte {
+	return s.Sign(append([]byte(speechModelSignatureContext), description...))
+}
+
 // ---------------------------------------------------------------------------
 // Offline grants: Ed25519.
 

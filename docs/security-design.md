@@ -330,3 +330,10 @@ it. Its `minimumVersion` forces an update: `HealthService.Check` reports it, old
 apps stop working until they have updated (they remember it, so this holds offline
 too), and `AppVersionInterceptor` refuses their calls with `update_required`
 (apps send their version in the `Dental-App-Version` header).
+
+## Speech model
+
+Persian speech becomes text on the clinic's own computer. The model for it is a large separate
+download, also from `UPDATES_DIR` (`internal/releases/speech.go`). Its description, with the
+version and the hash of every file, is signed with the server's signing key; an app checks the
+signature and the hashes before it uses a file.

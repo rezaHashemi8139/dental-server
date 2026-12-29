@@ -13,17 +13,20 @@ const (
 	// GET: what the updater plugin asks; {target}-{arch} is the platform, e.g.
 	// "windows" and "x86_64". 204 when there is nothing newer than {current}.
 	checkPattern = "GET /updates/{target}/{arch}/{current}"
-	// GET: an installer named in release.json.
+	// GET: an installer named in release.json, or a file of the speech model.
 	filePattern = "GET /updates/files/{name}"
+	// GET: the speech model on offer (speech.go). 204 when there is none.
+	speechPattern = "GET /updates/speech"
 )
 
 // CheckURL is the updater endpoint, as the desktop app writes it (Tauri fills in the variables).
 const CheckURL = "/updates/{{target}}/{{arch}}/{{current_version}}"
 
 // Register adds the update endpoints to mux.
-func Register(mux *http.ServeMux, s *Store) {
+func Register(mux *http.ServeMux, s *Store, signer SpeechSigner) {
 	mux.HandleFunc(checkPattern, s.check)
 	mux.HandleFunc(filePattern, s.file)
+	mux.HandleFunc(speechPattern, s.offerSpeech(signer))
 }
 
 // updateResponse is the updater plugin's "dynamic" format.
@@ -66,17 +69,10 @@ func (s *Store) check(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(res)
 }
 
-// file serves only installers of the current release, nothing else in the folder.
+// file serves only what is on offer, nothing else in the folder.
 func (s *Store) file(w http.ResponseWriter, r *http.Request) {
-	release := s.Current()
 	name := r.PathValue("name")
-	listed := false
-	if release != nil {
-		for _, p := range release.Platforms {
-			listed = listed || p.File == name
-		}
-	}
-	if !listed {
+	if !s.offered(name) {
 		http.NotFound(w, r)
 		return
 	}
