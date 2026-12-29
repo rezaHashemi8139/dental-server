@@ -22,7 +22,8 @@ import (
 //	  "files": [{ "name": "model.onnx", "file": "<file name here>", "size": 174183383, "sha256": "<hex>" }]
 //	}
 //
-// It is written, with its files, by `pnpm speech-model` in the desktop repository, and picked up without a restart.
+// An administrator uploads a new one in the panel (speech_upload.go); the first can also be written, with its
+// files, by `pnpm speech-model` in the desktop repository. It is picked up without a restart.
 const SpeechFileName = "speech.json"
 
 // SpeechSigner signs the description, so an app knows that the hashes in it come from this server.
@@ -30,12 +31,26 @@ type SpeechSigner interface {
 	SignSpeechModel(description []byte) []byte
 }
 
-type speechModel struct {
-	Version string `json:"version"`
-	Files   []struct {
-		File string `json:"file"`
-		Size int64  `json:"size"`
-	} `json:"files"`
+// SpeechModel is a checked speech.json.
+type SpeechModel struct {
+	Version string       `json:"version"`
+	Engine  string       `json:"engine"`
+	Files   []SpeechFile `json:"files"`
+}
+
+type SpeechFile struct {
+	Name   string `json:"name"`
+	File   string `json:"file"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+// Size is what an app downloads, in bytes.
+func (m *SpeechModel) Size() (size int64) {
+	for _, f := range m.Files {
+		size += f.Size
+	}
+	return size
 }
 
 // signedSpeechModel is the answer: the description as it is in the file, and its signature.
@@ -45,7 +60,7 @@ type signedSpeechModel struct {
 }
 
 // speech reads speech.json; nil without an error if there is none. Its files must be in the folder.
-func (s *Store) speech() (description []byte, files []string, err error) {
+func (s *Store) speech() (description []byte, model *SpeechModel, err error) {
 	description, err = os.ReadFile(filepath.Join(s.dir, SpeechFileName))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, nil
@@ -53,8 +68,8 @@ func (s *Store) speech() (description []byte, files []string, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	var model speechModel
-	if err := json.Unmarshal(description, &model); err != nil {
+	model = &SpeechModel{}
+	if err := json.Unmarshal(description, model); err != nil {
 		return nil, nil, err
 	}
 	if _, err := ParseVersion(model.Version); err != nil {
@@ -68,27 +83,26 @@ func (s *Store) speech() (description []byte, files []string, err error) {
 		if err != nil || !info.Mode().IsRegular() || info.Size() != f.Size {
 			return nil, nil, fmt.Errorf("%s with %d bytes not found in %s", f.File, f.Size, s.dir)
 		}
-		files = append(files, f.File)
 	}
-	return description, files, nil
+	return description, model, nil
 }
 
-// speechFiles are the names of the model's files; none if the model is not on offer.
-func (s *Store) speechFiles() []string {
-	_, files, err := s.speech()
+// SpeechModel is the model on offer, or nil.
+func (s *Store) SpeechModel() *SpeechModel {
+	_, model, err := s.speech()
 	if err != nil {
 		return nil
 	}
-	return files
+	return model
 }
 
 func (s *Store) offerSpeech(signer SpeechSigner) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
-		description, files, err := s.speech()
+		description, model, err := s.speech()
 		if err != nil {
 			slog.Error("speech model not offered", "file", filepath.Join(s.dir, SpeechFileName), "error", err)
 		}
-		if len(files) == 0 {
+		if model == nil {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
@@ -107,5 +121,6 @@ func (s *Store) offered(name string) bool {
 			}
 		}
 	}
-	return slices.Contains(s.speechFiles(), name)
+	model := s.SpeechModel()
+	return model != nil && slices.ContainsFunc(model.Files, func(f SpeechFile) bool { return f.File == name })
 }

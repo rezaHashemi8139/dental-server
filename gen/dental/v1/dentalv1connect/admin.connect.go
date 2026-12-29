@@ -134,6 +134,15 @@ const (
 	// AdminServiceSetInstallationOfflineAccessProcedure is the fully-qualified name of the
 	// AdminService's SetInstallationOfflineAccess RPC.
 	AdminServiceSetInstallationOfflineAccessProcedure = "/dental.v1.AdminService/SetInstallationOfflineAccess"
+	// AdminServiceGetSpeechModelProcedure is the fully-qualified name of the AdminService's
+	// GetSpeechModel RPC.
+	AdminServiceGetSpeechModelProcedure = "/dental.v1.AdminService/GetSpeechModel"
+	// AdminServiceUploadSpeechModelPartProcedure is the fully-qualified name of the AdminService's
+	// UploadSpeechModelPart RPC.
+	AdminServiceUploadSpeechModelPartProcedure = "/dental.v1.AdminService/UploadSpeechModelPart"
+	// AdminServicePublishSpeechModelProcedure is the fully-qualified name of the AdminService's
+	// PublishSpeechModel RPC.
+	AdminServicePublishSpeechModelProcedure = "/dental.v1.AdminService/PublishSpeechModel"
 	// AdminServiceListAiProvidersProcedure is the fully-qualified name of the AdminService's
 	// ListAiProviders RPC.
 	AdminServiceListAiProvidersProcedure = "/dental.v1.AdminService/ListAiProviders"
@@ -439,6 +448,20 @@ type AdminServiceClient interface {
 	// keep their expiry. Revoked and deactivated installations can be changed too.
 	// Fails with NOT_FOUND "installation_not_found".
 	SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error)
+	// The speech model the desktop apps are offered: it turns Persian speech into text on
+	// the clinic's own computer.
+	GetSpeechModel(context.Context, *v1.GetSpeechModelRequest) (*v1.GetSpeechModelResponse, error)
+	// Uploads the archive of a new speech model (.tar.bz2, with one .onnx file and
+	// tokens.txt), one part after the other; PublishSpeechModel then offers it. Fails with
+	// ABORTED "speech_model_upload_broken" if the part does not follow the one before:
+	// the upload has to start again from offset 0.
+	UploadSpeechModelPart(context.Context, *v1.UploadSpeechModelPartRequest) (*v1.UploadSpeechModelPartResponse, error)
+	// Offers the uploaded archive to every desktop app, instead of the model before. It may
+	// take some seconds. Fails with INVALID_ARGUMENT "speech_model_invalid" (not an archive
+	// of a model the apps can run), FAILED_PRECONDITION "speech_model_not_newer" (than the
+	// one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
+	// then has to be uploaded again.
+	PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error)
 	// ---- AI: providers ----
 	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
 	// (no prefix, suffix, length or hash): only key_configured and the status.
@@ -814,6 +837,24 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("SetInstallationOfflineAccess")),
 			connect.WithClientOptions(opts...),
 		),
+		getSpeechModel: connect.NewClient[v1.GetSpeechModelRequest, v1.GetSpeechModelResponse](
+			httpClient,
+			baseURL+AdminServiceGetSpeechModelProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetSpeechModel")),
+			connect.WithClientOptions(opts...),
+		),
+		uploadSpeechModelPart: connect.NewClient[v1.UploadSpeechModelPartRequest, v1.UploadSpeechModelPartResponse](
+			httpClient,
+			baseURL+AdminServiceUploadSpeechModelPartProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UploadSpeechModelPart")),
+			connect.WithClientOptions(opts...),
+		),
+		publishSpeechModel: connect.NewClient[v1.PublishSpeechModelRequest, v1.PublishSpeechModelResponse](
+			httpClient,
+			baseURL+AdminServicePublishSpeechModelProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("PublishSpeechModel")),
+			connect.WithClientOptions(opts...),
+		),
 		listAiProviders: connect.NewClient[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse](
 			httpClient,
 			baseURL+AdminServiceListAiProvidersProcedure,
@@ -1120,6 +1161,9 @@ type adminServiceClient struct {
 	getServerSettings            *connect.Client[v1.GetServerSettingsRequest, v1.GetServerSettingsResponse]
 	updateServerSettings         *connect.Client[v1.UpdateServerSettingsRequest, v1.UpdateServerSettingsResponse]
 	setInstallationOfflineAccess *connect.Client[v1.SetInstallationOfflineAccessRequest, v1.SetInstallationOfflineAccessResponse]
+	getSpeechModel               *connect.Client[v1.GetSpeechModelRequest, v1.GetSpeechModelResponse]
+	uploadSpeechModelPart        *connect.Client[v1.UploadSpeechModelPartRequest, v1.UploadSpeechModelPartResponse]
+	publishSpeechModel           *connect.Client[v1.PublishSpeechModelRequest, v1.PublishSpeechModelResponse]
 	listAiProviders              *connect.Client[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse]
 	updateAiProvider             *connect.Client[v1.UpdateAiProviderRequest, v1.UpdateAiProviderResponse]
 	checkAiProvider              *connect.Client[v1.CheckAiProviderRequest, v1.CheckAiProviderResponse]
@@ -1493,6 +1537,33 @@ func (c *adminServiceClient) UpdateServerSettings(ctx context.Context, req *v1.U
 // SetInstallationOfflineAccess calls dental.v1.AdminService.SetInstallationOfflineAccess.
 func (c *adminServiceClient) SetInstallationOfflineAccess(ctx context.Context, req *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error) {
 	response, err := c.setInstallationOfflineAccess.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetSpeechModel calls dental.v1.AdminService.GetSpeechModel.
+func (c *adminServiceClient) GetSpeechModel(ctx context.Context, req *v1.GetSpeechModelRequest) (*v1.GetSpeechModelResponse, error) {
+	response, err := c.getSpeechModel.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UploadSpeechModelPart calls dental.v1.AdminService.UploadSpeechModelPart.
+func (c *adminServiceClient) UploadSpeechModelPart(ctx context.Context, req *v1.UploadSpeechModelPartRequest) (*v1.UploadSpeechModelPartResponse, error) {
+	response, err := c.uploadSpeechModelPart.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// PublishSpeechModel calls dental.v1.AdminService.PublishSpeechModel.
+func (c *adminServiceClient) PublishSpeechModel(ctx context.Context, req *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error) {
+	response, err := c.publishSpeechModel.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -2069,6 +2140,20 @@ type AdminServiceHandler interface {
 	// keep their expiry. Revoked and deactivated installations can be changed too.
 	// Fails with NOT_FOUND "installation_not_found".
 	SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error)
+	// The speech model the desktop apps are offered: it turns Persian speech into text on
+	// the clinic's own computer.
+	GetSpeechModel(context.Context, *v1.GetSpeechModelRequest) (*v1.GetSpeechModelResponse, error)
+	// Uploads the archive of a new speech model (.tar.bz2, with one .onnx file and
+	// tokens.txt), one part after the other; PublishSpeechModel then offers it. Fails with
+	// ABORTED "speech_model_upload_broken" if the part does not follow the one before:
+	// the upload has to start again from offset 0.
+	UploadSpeechModelPart(context.Context, *v1.UploadSpeechModelPartRequest) (*v1.UploadSpeechModelPartResponse, error)
+	// Offers the uploaded archive to every desktop app, instead of the model before. It may
+	// take some seconds. Fails with INVALID_ARGUMENT "speech_model_invalid" (not an archive
+	// of a model the apps can run), FAILED_PRECONDITION "speech_model_not_newer" (than the
+	// one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
+	// then has to be uploaded again.
+	PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error)
 	// ---- AI: providers ----
 	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
 	// (no prefix, suffix, length or hash): only key_configured and the status.
@@ -2440,6 +2525,24 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("SetInstallationOfflineAccess")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGetSpeechModelHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetSpeechModelProcedure,
+		svc.GetSpeechModel,
+		connect.WithSchema(adminServiceMethods.ByName("GetSpeechModel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUploadSpeechModelPartHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUploadSpeechModelPartProcedure,
+		svc.UploadSpeechModelPart,
+		connect.WithSchema(adminServiceMethods.ByName("UploadSpeechModelPart")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServicePublishSpeechModelHandler := connect.NewUnaryHandlerSimple(
+		AdminServicePublishSpeechModelProcedure,
+		svc.PublishSpeechModel,
+		connect.WithSchema(adminServiceMethods.ByName("PublishSpeechModel")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceListAiProvidersHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceListAiProvidersProcedure,
 		svc.ListAiProviders,
@@ -2780,6 +2883,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceUpdateServerSettingsHandler.ServeHTTP(w, r)
 		case AdminServiceSetInstallationOfflineAccessProcedure:
 			adminServiceSetInstallationOfflineAccessHandler.ServeHTTP(w, r)
+		case AdminServiceGetSpeechModelProcedure:
+			adminServiceGetSpeechModelHandler.ServeHTTP(w, r)
+		case AdminServiceUploadSpeechModelPartProcedure:
+			adminServiceUploadSpeechModelPartHandler.ServeHTTP(w, r)
+		case AdminServicePublishSpeechModelProcedure:
+			adminServicePublishSpeechModelHandler.ServeHTTP(w, r)
 		case AdminServiceListAiProvidersProcedure:
 			adminServiceListAiProvidersHandler.ServeHTTP(w, r)
 		case AdminServiceUpdateAiProviderProcedure:
@@ -3023,6 +3132,18 @@ func (UnimplementedAdminServiceHandler) UpdateServerSettings(context.Context, *v
 
 func (UnimplementedAdminServiceHandler) SetInstallationOfflineAccess(context.Context, *v1.SetInstallationOfflineAccessRequest) (*v1.SetInstallationOfflineAccessResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.SetInstallationOfflineAccess is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetSpeechModel(context.Context, *v1.GetSpeechModelRequest) (*v1.GetSpeechModelResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetSpeechModel is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UploadSpeechModelPart(context.Context, *v1.UploadSpeechModelPartRequest) (*v1.UploadSpeechModelPartResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UploadSpeechModelPart is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.PublishSpeechModel is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ListAiProviders(context.Context, *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error) {

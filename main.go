@@ -149,6 +149,7 @@ func run() error {
 		Attempts: service.NewAttempts(), Now: time.Now,
 		AIProviders: []provider.Provider{avalAI}, AIGate: aiGate,
 		AIDisclosure: disclosure.Current(),
+		Releases:     appReleases,
 	}
 	if cfg.AvalAIKey.IsSet() {
 		slog.Info("AI key set", "disclosure_approved", deps.AIDisclosure != nil)

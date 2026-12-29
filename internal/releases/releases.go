@@ -150,6 +150,9 @@ type Store struct {
 	// Of the file last read, to notice changes.
 	modTime time.Time
 	size    int64
+
+	// One upload of a speech model at a time.
+	upload sync.Mutex
 }
 
 // Open reads the release in dir, if any. A broken release.json is an error: it should never ship.

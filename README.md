@@ -167,3 +167,6 @@ Database backups made before step 2 still need the old key.
 3. Installed apps find it within the hour (or at start) and offer it. If it is forced,
    older apps stop until they install it. To force it later, raise `minimumVersion` in
    `release.json` by hand.
+
+The speech model (Persian speech to text) has its own version and is not part of an app update: upload
+a new one in the admin panel, on the settings page. The server must be allowed to write to `UPDATES_DIR`.

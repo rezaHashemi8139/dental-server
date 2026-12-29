@@ -243,6 +243,23 @@ service AdminService {
   // Fails with NOT_FOUND "installation_not_found".
   rpc SetInstallationOfflineAccess(SetInstallationOfflineAccessRequest) returns (SetInstallationOfflineAccessResponse) {}
 
+  // The speech model the desktop apps are offered: it turns Persian speech into text on
+  // the clinic's own computer.
+  rpc GetSpeechModel(GetSpeechModelRequest) returns (GetSpeechModelResponse) {}
+
+  // Uploads the archive of a new speech model (.tar.bz2, with one .onnx file and
+  // tokens.txt), one part after the other; PublishSpeechModel then offers it. Fails with
+  // ABORTED "speech_model_upload_broken" if the part does not follow the one before:
+  // the upload has to start again from offset 0.
+  rpc UploadSpeechModelPart(UploadSpeechModelPartRequest) returns (UploadSpeechModelPartResponse) {}
+
+  // Offers the uploaded archive to every desktop app, instead of the model before. It may
+  // take some seconds. Fails with INVALID_ARGUMENT "speech_model_invalid" (not an archive
+  // of a model the apps can run), FAILED_PRECONDITION "speech_model_not_newer" (than the
+  // one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
+  // then has to be uploaded again.
+  rpc PublishSpeechModel(PublishSpeechModelRequest) returns (PublishSpeechModelResponse) {}
+
   // ---- AI: providers ----
   // Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
   // (no prefix, suffix, length or hash): only key_configured and the status.
@@ -475,6 +492,43 @@ message UpdateServerSettingsRequest {
 
 message UpdateServerSettingsResponse {
   ServerSettings settings = 1;
+}
+
+message SpeechModel {
+  // major.minor.patch
+  string version = 1;
+  // What an app downloads, in bytes.
+  int64 size = 2;
+}
+
+message GetSpeechModelRequest {}
+
+message GetSpeechModelResponse {
+  // Unset: none is on offer.
+  SpeechModel model = 1;
+}
+
+message UploadSpeechModelPartRequest {
+  // How many bytes were uploaded before this part; 0 starts a new upload.
+  int64 offset = 1 [(buf.validate.field).int64 = {
+    gte: 0
+    lte: 2147483648
+  }];
+  bytes data = 2 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 1048576
+  }];
+}
+
+message UploadSpeechModelPartResponse {}
+
+message PublishSpeechModelRequest {
+  // Newer than the version on offer.
+  string version = 1 [(buf.validate.field).string.pattern = "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$"];
+}
+
+message PublishSpeechModelResponse {
+  SpeechModel model = 1;
 }
 
 message SetInstallationOfflineAccessRequest {

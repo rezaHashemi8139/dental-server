@@ -15,6 +15,7 @@ import (
 	"dental-server/gen/dental/v1/dentalv1connect"
 	"dental-server/internal/ai/disclosure"
 	"dental-server/internal/ai/provider"
+	"dental-server/internal/releases"
 	"dental-server/internal/secure"
 )
 
@@ -33,6 +34,8 @@ type Deps struct {
 	// The AI companies with an adapter, and the kill switch for all of them (nil: always off).
 	AIProviders []provider.Provider
 	AIGate      *AIGate
+	// The speech model the desktop apps are offered.
+	Releases *releases.Store
 	// The text that a clinic's owner must accept before AI runs there. nil: none is approved, and
 	// AI is on for nobody.
 	AIDisclosure *disclosure.Disclosure
@@ -108,6 +111,10 @@ const (
 	reasonTreatmentTypeNotFound    = "treatment_type_not_found"
 	reasonTreatmentTypeNameTaken   = "treatment_type_name_taken"
 	reasonInvalidTreatmentTypeName = "invalid_treatment_type_name"
+
+	reasonSpeechModelUploadBroken = "speech_model_upload_broken"
+	reasonSpeechModelInvalid      = "speech_model_invalid"
+	reasonSpeechModelNotNewer     = "speech_model_not_newer"
 
 	reasonAiDisabled              = "ai_disabled"
 	reasonAiUnavailable           = "ai_unavailable"
