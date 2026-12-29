@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 142,
+    "version": 143,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -243,7 +243,7 @@
       },
       "voice": {
         "title": "Speech to text, built into this computer",
-        "description": "Speak to Smart Tooth instead of typing, on the computer or with your phone. When the app is in Persian, your speech becomes text on this computer itself, and the sound is not sent to the internet. This part is separate: after you log in, the app asks once to download it. You see the text, correct it and send it yourself."
+        "description": "Speak to Smart Tooth instead of typing, on the computer or with your phone. When the app is in Persian, your speech becomes text on this computer itself, and the sound is not sent to the internet. This part is separate: the first time you press the voice button, the app offers to download it. You see the text, correct it and send it yourself."
       },
       "offline": {
         "title": "Works without internet too",
@@ -454,7 +454,6 @@
     }
   },
   "speechModel": {
-    "button": "Speech to text",
     "title": "Download speech to text",
     "description": "To turn Persian speech into text on this computer, a separate part has to be downloaded ({{size}}). This is done once, and from then on the sound itself is not sent to the internet.",
     "updateTitle": "New version of speech to text",
