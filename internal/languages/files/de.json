@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 143,
+    "version": 144,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -249,6 +249,168 @@
         "title": "Funktioniert auch ohne Internet",
         "description": "Die Daten der Praxis werden verschlüsselt auf diesem Computer gespeichert und sind auch ohne Internet verfügbar; sobald wieder eine Verbindung besteht, werden sie automatisch abgeglichen. Über die Seite „Datenbank“ können Sie Sicherungen erstellen. Melden Sie sich zum Start an oder registrieren Sie sich und wählen Sie dann Ihre Praxis."
       }
+    }
+  },
+  "guide": {
+    "label": "Anleitung",
+    "done": "Fertig",
+    "sections": {
+      "home": "Sehen Sie die Termine jedes Tages im Kalender, vergeben Sie neue und setzen Sie Erinnerungen für wichtige Aufgaben.",
+      "patients": "Finden Sie Patienten nach Name oder Code oder legen Sie neue an. Jede Akte enthält Termine, Behandlungen, medizinische Warnhinweise und Finanzen.",
+      "messages": "Tauschen Sie Nachrichten und Dateien mit Kollegen aus, die im Netzwerk der Praxis online sind, oder rufen Sie sie an.",
+      "assistant": "Schreiben oder sagen Sie, was Sie brauchen, und der smarte Assistent hilft Ihnen, zum Beispiel mit den Terminen von morgen.",
+      "reports": "Verfolgen Sie Einnahmen, Ausgaben und Gewinn der Praxis nach Monat oder Jahr.",
+      "treatmentsReport": "Sehen Sie die Behandlungen eines Zeitraums mit Patientenname, Gebühr und erhaltenem Betrag.",
+      "expenses": "Hier finden Sie laufende Kosten, Lieferantenrechnungen und Zahlungen an Kollegen.",
+      "suppliers": "Verwalten Sie hier die Daten der Lieferanten und Partner der Praxis, zum Beispiel Labore.",
+      "workHours": "Erfassen Sie Beginn und Ende der Arbeit an jedem Tag.",
+      "workHoursReport": "Sehen Sie die Arbeitsstunden jedes Monats mit den Einzelheiten jedes Tages.",
+      "employees": "Sehen und verwalten Sie die Kollegen der Praxis, ihren Beschäftigungsstatus und -verlauf.",
+      "roles": "Legen Sie fest, welche Bereiche jede Rolle nutzen darf und welche Rolle jeder Kollege hat.",
+      "database": "Sichern Sie die Daten der Praxis oder stellen Sie eine frühere Sicherung wieder her.",
+      "phones": "Sehen Sie die Handys, die Sie mit dieser App verbunden haben, und entfernen Sie nicht mehr benötigte.",
+      "subscription": "Sehen Sie den Stand des Abonnements der Praxis und verlängern Sie es."
+    },
+    "settings": "Hier finden Sie Sprache, Kalender, Schriftart und die weiteren Einstellungen der App. Darin erklärt das Anleitungssymbol jede Option.",
+    "settingsRows": {
+      "language": "Ändern Sie die Sprache der App. Über „Sprachen verwalten“ können Sie weitere Sprachen herunterladen.",
+      "calendar": "Datumsangaben werden in diesem Kalender angezeigt. Bei automatischer Einstellung richtet er sich nach der Sprache der App.",
+      "currency": "Beträge werden in dieser Währung angezeigt und eingegeben. Bei automatischer Einstellung richtet sie sich nach der Sprache der App.",
+      "font": "Wählen Sie die Schriftart, die Ihnen für die Texte der App am besten gefällt.",
+      "lan": "Solange dies eingeschaltet ist, können Kollegen im Netzwerk der Praxis Sie sehen und Ihnen Nachrichten senden.",
+      "device": "Trennt diesen Computer von der Praxis und löscht alle Praxisdaten darauf, erstellen Sie also zuerst eine Sicherung. Das kann nur der Inhaber der Praxis, und es wird eine Internetverbindung benötigt."
+    }
+  },
+  "demo": {
+    "button": "Demomodus",
+    "title": "Die App im Demomodus ausprobieren",
+    "description": "Eine erfundene Praxis mit Beispieldaten bis zum heutigen Tag wird angelegt, sodass Sie alle Bereiche frei ausprobieren können.",
+    "facts": {
+      "noServer": "Im Demomodus verbindet sich die App nie mit dem Server, und nichts wird synchronisiert.",
+      "ownData": "Die echten Daten auf diesem Computer werden weder gelesen noch geändert.",
+      "gone": "Wenn Sie den Demomodus verlassen oder die App schließen, werden die Beispieldaten und Ihre Änderungen gelöscht.",
+      "phone": "Ein Telefon kann sich mit demselben Konto mit dem Computer verbinden, aber Smart Tooth und die Kollegenverwaltung brauchen den Server und funktionieren in der Demo nicht."
+    },
+    "account": "Melden Sie sich mit diesem fertigen Konto an:",
+    "start": "Demomodus starten",
+    "starting": "Beispieldaten werden angelegt...",
+    "badge": "Demo",
+    "status": "Demomodus, nicht mit dem Server verbunden",
+    "voiceOnly": "In der Demo können Sie ausprobieren, wie Sprache zu Text wird. Smart Tooth selbst braucht den Server und antwortet nicht.",
+    "leave": {
+      "button": "Demo verlassen",
+      "title": "Demomodus verlassen?",
+      "description": "Die Beispieldaten und alles, was Sie in der Demo erfasst haben, werden gelöscht. Die echten Daten auf diesem Computer bleiben unberührt."
+    },
+    "errors": {
+      "notAvailable": "Das ist im Demomodus nicht möglich."
+    },
+    "sample": {
+      "accountName": "Demo-Leitung",
+      "priceUnit": 10,
+      "women": [
+        "Anna",
+        "Lena",
+        "Marie",
+        "Sophie",
+        "Clara",
+        "Laura",
+        "Julia",
+        "Emma",
+        "Nina",
+        "Greta"
+      ],
+      "men": [
+        "Lukas",
+        "Felix",
+        "Jonas",
+        "Paul",
+        "Max",
+        "Tim",
+        "David",
+        "Simon",
+        "Moritz",
+        "Jakob"
+      ],
+      "lastNames": [
+        "Müller",
+        "Schmidt",
+        "Schneider",
+        "Fischer",
+        "Weber",
+        "Wagner",
+        "Becker",
+        "Hoffmann",
+        "Koch",
+        "Richter",
+        "Klein",
+        "Wolf"
+      ],
+      "addresses": [
+        "Frühlingsstraße 12",
+        "Gartenallee 45",
+        "Musterhaus, Hauptstraße 8, 2. Stock",
+        "Tulpenweg 7",
+        "Parkstraße 21"
+      ],
+      "doctors": [
+        "Katrin Vogel",
+        "Stefan Brandt"
+      ],
+      "colleagues": [
+        "Petra Lang",
+        "Sabine Otto",
+        "Nico Franke"
+      ],
+      "treatmentTypes": [
+        "Untersuchung und Beratung",
+        "Zahnsteinentfernung",
+        "Füllung",
+        "Wurzelbehandlung",
+        "Zahnentfernung",
+        "Krone",
+        "Bildgebung",
+        "Aufhellung"
+      ],
+      "alerts": [
+        "Penicillinallergie",
+        "Nimmt Blutverdünner",
+        "Diabetes",
+        "Ängstlich bei der Behandlung"
+      ],
+      "expenseCategories": [
+        "Miete",
+        "Nebenkosten",
+        "Verbrauchsmaterial",
+        "Werbung",
+        "Wartung"
+      ],
+      "expenses": [
+        "Monatsmiete",
+        "Strom, Wasser und Internet",
+        "Einkauf von Verbrauchsmaterial",
+        "Werbung in sozialen Medien",
+        "Wartung der Geräte"
+      ],
+      "suppliers": [
+        "Muster Medizintechnik",
+        "Gesundheitspartner Handel",
+        "Beispiel Pharma"
+      ],
+      "items": [
+        "Untersuchungshandschuhe",
+        "Masken",
+        "Spritzen",
+        "Betäubungsmittel",
+        "Desinfektionsmittel",
+        "Sterile Kompressen"
+      ],
+      "unit": "Packung",
+      "reminders": [
+        "Patienten von morgen an ihre Termine erinnern",
+        "Handschuhe und Masken bestellen",
+        "Wöchentliche Besprechung der Kollegen"
+      ]
     }
   },
   "billing": {

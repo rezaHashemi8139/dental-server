@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 143,
+    "version": 144,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -249,6 +249,168 @@
         "title": "Works without internet too",
         "description": "The clinic's data is kept encrypted on this computer and stays available without internet; it syncs by itself once you are connected again. You can make backups from the Database page. To begin, log in or sign up, then choose your clinic."
       }
+    }
+  },
+  "guide": {
+    "label": "Guide",
+    "done": "Finish",
+    "sections": {
+      "home": "See each day's appointments on the calendar, book new ones and set reminders for important tasks.",
+      "patients": "Find a patient by name or code, or add a new one. Each patient's record holds their appointments, treatments, medical alerts and finances.",
+      "messages": "Exchange messages and files with colleagues who are online on the clinic's network, or call them.",
+      "assistant": "Type or say what you need and the smart assistant helps you, for example by showing tomorrow's appointments.",
+      "reports": "Follow the clinic's income, expenses and profit by month or by year.",
+      "treatmentsReport": "See the treatments of a period with the patient's name, the fee and the amount received.",
+      "expenses": "Running costs, supplier invoices and payments to colleagues are here.",
+      "suppliers": "Keep the details of the clinic's suppliers and partners, such as laboratories, here.",
+      "workHours": "Record the start and end of each day's work.",
+      "workHoursReport": "See the total hours worked each month, with the details of each day.",
+      "employees": "See and manage the clinic's colleagues, their employment status and history.",
+      "roles": "Decide which sections each role can use and which role each colleague has.",
+      "database": "Back up the clinic's data or restore an earlier backup.",
+      "phones": "See the phones you connected to this app and remove those you no longer need.",
+      "subscription": "See the state of the clinic's subscription and renew it."
+    },
+    "settings": "Language, calendar, font and the app's other settings are here. Inside, the guide icon explains each option.",
+    "settingsRows": {
+      "language": "Change the app's language. You can download other languages from \"Manage languages\".",
+      "calendar": "Dates are shown in this calendar. On automatic, it follows the app's language.",
+      "currency": "Amounts are shown and entered in this currency. On automatic, it follows the app's language.",
+      "font": "Choose the font you prefer for the app's text.",
+      "lan": "While this is on, colleagues on the clinic's network can see you and send you messages.",
+      "device": "Disconnects this computer from the clinic and erases all of the clinic's data on it, so make a backup first. Only the clinic owner can do it, and it needs the internet."
+    }
+  },
+  "demo": {
+    "button": "Demo mode",
+    "title": "Try the app in demo mode",
+    "description": "An invented clinic is made with sample data up to today, so you can try every section freely.",
+    "facts": {
+      "noServer": "In demo mode the app never connects to the server, and nothing is synced.",
+      "ownData": "The real data on this computer is neither read nor changed.",
+      "gone": "When you leave demo mode or close the app, the sample data and your changes are deleted.",
+      "phone": "A phone can connect to the computer with the same account, but Smart Tooth and Colleague Management need the server and do not work in the demo."
+    },
+    "account": "Log in with this ready-made account:",
+    "start": "Start demo mode",
+    "starting": "Making the sample data...",
+    "badge": "Demo",
+    "status": "Demo mode, not connected to the server",
+    "voiceOnly": "In the demo you can try turning speech into text. Smart Tooth itself needs the server and does not answer.",
+    "leave": {
+      "button": "Leave demo",
+      "title": "Leave demo mode?",
+      "description": "The sample data and everything you recorded in the demo are deleted. The real data on this computer is untouched."
+    },
+    "errors": {
+      "notAvailable": "This is not possible in demo mode."
+    },
+    "sample": {
+      "accountName": "Demo manager",
+      "priceUnit": 10,
+      "women": [
+        "Emma",
+        "Olivia",
+        "Grace",
+        "Sophia",
+        "Lucy",
+        "Hannah",
+        "Alice",
+        "Chloe",
+        "Nora",
+        "Ruby"
+      ],
+      "men": [
+        "James",
+        "Oliver",
+        "Henry",
+        "Jack",
+        "Daniel",
+        "Thomas",
+        "Adam",
+        "Leo",
+        "Samuel",
+        "Peter"
+      ],
+      "lastNames": [
+        "Smith",
+        "Johnson",
+        "Brown",
+        "Taylor",
+        "Wilson",
+        "Evans",
+        "Walker",
+        "Wright",
+        "Green",
+        "Hall",
+        "Baker",
+        "Carter"
+      ],
+      "addresses": [
+        "12 Spring Street",
+        "45 Garden Avenue, Apartment 3",
+        "Sample Building, 8 Main Street, 2nd floor",
+        "7 Tulip Lane",
+        "21 Park Road"
+      ],
+      "doctors": [
+        "Julia Reed",
+        "Martin Cole"
+      ],
+      "colleagues": [
+        "Anna Price",
+        "Sandra Hill",
+        "Paul Foster"
+      ],
+      "treatmentTypes": [
+        "Examination and advice",
+        "Scaling",
+        "Filling",
+        "Root canal treatment",
+        "Tooth extraction",
+        "Crown",
+        "Imaging",
+        "Whitening"
+      ],
+      "alerts": [
+        "Penicillin allergy",
+        "Takes a blood thinner",
+        "Diabetes",
+        "Anxious during treatment"
+      ],
+      "expenseCategories": [
+        "Rent",
+        "Utilities",
+        "Supplies",
+        "Advertising",
+        "Maintenance"
+      ],
+      "expenses": [
+        "Monthly rent",
+        "Electricity, water and internet",
+        "Purchase of supplies",
+        "Social media advertising",
+        "Equipment service"
+      ],
+      "suppliers": [
+        "Sample Medical Equipment",
+        "Health Partner Trading",
+        "Example Pharma"
+      ],
+      "items": [
+        "Examination gloves",
+        "Masks",
+        "Syringes",
+        "Anaesthetic",
+        "Disinfectant",
+        "Sterile gauze"
+      ],
+      "unit": "pack",
+      "reminders": [
+        "Call tomorrow's patients to remind them of their appointments",
+        "Order gloves and masks",
+        "Weekly meeting of the colleagues"
+      ]
     }
   },
   "billing": {
