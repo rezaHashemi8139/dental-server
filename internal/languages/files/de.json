@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 140,
+    "version": 141,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -240,6 +240,10 @@
       "team": {
         "title": "Kollegen und Zugriffsrechte",
         "description": "Fügen Sie Kollegen zur Praxis hinzu und legen Sie für jede Rolle fest, welche Bereiche sie nutzen darf. Kollegen, die im Netzwerk der Praxis online sind, können einander Nachrichten und Dateien schicken und sich anrufen."
+      },
+      "voice": {
+        "title": "Sprache zu Text, direkt auf diesem Computer",
+        "description": "Sprechen Sie mit Smart Tooth, statt zu tippen, am Computer oder mit dem Handy. Ist die App auf Persisch eingestellt, wird Ihre Sprache auf diesem Computer selbst in Text umgewandelt, und der Ton wird nicht ins Internet gesendet. Sie sehen den Text, korrigieren ihn und senden ihn selbst."
       },
       "offline": {
         "title": "Funktioniert auch ohne Internet",

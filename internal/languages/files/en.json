@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 140,
+    "version": 141,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -240,6 +240,10 @@
       "team": {
         "title": "Colleagues and access",
         "description": "Add colleagues to the clinic and decide, for each role, which sections it can use. Colleagues online on the clinic's network can message each other, send files and call."
+      },
+      "voice": {
+        "title": "Speech to text, built into this computer",
+        "description": "Speak to Smart Tooth instead of typing, on the computer or with your phone. When the app is in Persian, your speech becomes text on this computer itself, and the sound is not sent to the internet. You see the text, correct it and send it yourself."
       },
       "offline": {
         "title": "Works without internet too",
