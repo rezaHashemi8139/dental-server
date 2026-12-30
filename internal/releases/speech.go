@@ -112,9 +112,12 @@ func (s *Store) offerSpeech(signer SpeechSigner) http.HandlerFunc {
 	}
 }
 
-// offered reports whether name belongs to the release or the speech model on offer.
+// offered reports whether name belongs to a release or the speech model on offer.
 func (s *Store) offered(name string) bool {
-	if release := s.Current(); release != nil {
+	for _, release := range []*Release{s.Current(), s.phone.release()} {
+		if release == nil {
+			continue
+		}
 		for _, p := range release.Platforms {
 			if p.File == name {
 				return true

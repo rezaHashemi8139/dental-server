@@ -80,7 +80,7 @@ internal/config/        settings from environment / .env
 internal/database/      PostgreSQL connection, migrations, rights of the server's database login
 internal/languages/     downloadable interface languages for the app (see its README)
 internal/logging/       the log: every line is searched for secrets before it is written
-internal/releases/      desktop app updates: release.json + installer from UPDATES_DIR, forced updates
+internal/releases/      updates of the desktop app (release.json) and the phone app (phone.json) from UPDATES_DIR, forced updates
 internal/service/       RPC implementations
 internal/statuspage/    HTML status page at / (server + database health)
 main.go                 server setup, interceptors, graceful shutdown
@@ -168,5 +168,19 @@ Database backups made before step 2 still need the old key.
    older apps stop until they install it. To force it later, raise `minimumVersion` in
    `release.json` by hand.
 
+The app asks `GET /updates/{target}/{arch}/{version}`, e.g. `/updates/windows/x86_64/0.1.1`. The `platforms` of
+`release.json` name the systems there is an installer for: `windows-x86_64`, `darwin-aarch64`, `linux-x86_64`...
+
 The speech model (Persian speech to text) has its own version and is not part of an app update: upload
 a new one in the admin panel, on the settings page. The server must be allowed to write to `UPDATES_DIR`.
+
+## Publishing a phone app update
+
+The phone app has its own versions, in `UPDATES_DIR/phone.json` (format: `internal/releases/phone.go`). It asks
+`GET /updates/phone/{platform}/{version}`, e.g. `/updates/phone/android/1.0.0`, and gets 204 when there is nothing newer, or
+the new version, its download address and SHA-256, and whether it is `required`.
+
+1. Build the APK with a higher `versionCode` and `versionName`, signed with the same key as before: Android refuses any other.
+2. Copy it into `UPDATES_DIR`, then write `phone.json` with its name and hash
+   (`(Get-FileHash app.apk).Hash.ToLower()`). It is picked up without a restart.
+3. To force it, set `minimumVersion`.

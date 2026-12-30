@@ -13,7 +13,9 @@ const (
 	// GET: what the updater plugin asks; {target}-{arch} is the platform, e.g.
 	// "windows" and "x86_64". 204 when there is nothing newer than {current}.
 	checkPattern = "GET /updates/{target}/{arch}/{current}"
-	// GET: an installer named in release.json, or a file of the speech model.
+	// GET: what the phone app asks; {platform} is e.g. "android". 204 when there is nothing newer than {current}.
+	phonePattern = "GET /updates/phone/{platform}/{current}"
+	// GET: an installer named in release.json or phone.json, or a file of the speech model.
 	filePattern = "GET /updates/files/{name}"
 	// GET: the speech model on offer (speech.go). 204 when there is none.
 	speechPattern = "GET /updates/speech"
@@ -25,6 +27,7 @@ const CheckURL = "/updates/{{target}}/{{arch}}/{{current_version}}"
 // Register adds the update endpoints to mux.
 func Register(mux *http.ServeMux, s *Store, signer SpeechSigner) {
 	mux.HandleFunc(checkPattern, s.check)
+	mux.HandleFunc(phonePattern, s.checkPhone)
 	mux.HandleFunc(filePattern, s.file)
 	mux.HandleFunc(speechPattern, s.offerSpeech(signer))
 }
@@ -45,11 +48,7 @@ func (s *Store) check(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid version", http.StatusBadRequest)
 		return
 	}
-	if release == nil || !current.Less(release.Version) {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	platform, ok := release.Platforms[r.PathValue("target")+"-"+r.PathValue("arch")]
+	platform, ok := release.newerFor(current, r.PathValue("target")+"-"+r.PathValue("arch"))
 	if !ok {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -58,7 +57,7 @@ func (s *Store) check(w http.ResponseWriter, r *http.Request) {
 	res := updateResponse{
 		Version:   release.Version.String(),
 		Notes:     release.Notes,
-		URL:       baseURL(r) + "/updates/files/" + platform.File,
+		URL:       fileURL(r, platform),
 		Signature: platform.Signature,
 	}
 	if !release.PubDate.IsZero() {
@@ -87,8 +86,25 @@ func (s *Store) file(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unavailable", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "application/octet-stream")
+	contentType := "application/octet-stream"
+	if filepath.Ext(name) == ".apk" {
+		contentType = "application/vnd.android.package-archive" // so that Android's browser offers to install it
+	}
+	w.Header().Set("Content-Type", contentType)
 	http.ServeContent(w, r, name, info.ModTime(), f)
+}
+
+// newerFor is the installer for a platform, if the release is newer than current.
+func (r *Release) newerFor(current Version, platform string) (Platform, bool) {
+	if r == nil || !current.Less(r.Version) {
+		return Platform{}, false
+	}
+	p, ok := r.Platforms[platform]
+	return p, ok
+}
+
+func fileURL(r *http.Request, p Platform) string {
+	return baseURL(r) + "/updates/files/" + p.File
 }
 
 // baseURL is the address the request came to, so download links point back at

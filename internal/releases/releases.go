@@ -17,6 +17,8 @@
 //
 // Copy a new release over the old one; it is picked up without a restart.
 // minimumVersion can also be raised by hand at any time, to force an update later.
+//
+// The phone app has versions of its own, see phone.go.
 package releases
 
 import (
@@ -74,9 +76,11 @@ func (v Version) String() string {
 type Platform struct {
 	File      string `json:"file"`
 	Signature string `json:"signature"`
+	// In lower-case hex, for the phone app only.
+	SHA256 string `json:"sha256"`
 }
 
-// Release is a checked release.json.
+// Release is a checked release.json or phone.json.
 type Release struct {
 	Version Version
 	// Zero when no version is forced to update.
@@ -100,8 +104,8 @@ type releaseFile struct {
 	Platforms      map[string]Platform `json:"platforms"`
 }
 
-// parse checks a release.json; the installers it names must be in dir.
-func parse(dir string, content []byte) (*Release, error) {
+// parse checks a description; the installers it names must be in dir and pass check.
+func parse(dir string, content []byte, check func(path string, p Platform) error) (*Release, error) {
 	var f releaseFile
 	if err := json.Unmarshal(content, &f); err != nil {
 		return nil, err
@@ -131,35 +135,51 @@ func parse(dir string, content []byte) (*Release, error) {
 		if p.File == "" || p.File != filepath.Base(p.File) || strings.HasPrefix(p.File, ".") {
 			return nil, fmt.Errorf("platform %s: %q is not a file name", name, p.File)
 		}
-		if strings.TrimSpace(p.Signature) == "" {
-			return nil, fmt.Errorf("platform %s: no signature", name)
-		}
-		if info, err := os.Stat(filepath.Join(dir, p.File)); err != nil || !info.Mode().IsRegular() {
+		path := filepath.Join(dir, p.File)
+		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
 			return nil, fmt.Errorf("platform %s: installer %s not found in %s", name, p.File, dir)
+		}
+		if err := check(path, p); err != nil {
+			return nil, fmt.Errorf("platform %s: %w", name, err)
 		}
 	}
 	return r, nil
 }
 
-// Store reads UPDATES_DIR/release.json, again whenever the file changes.
+// Store reads the releases in UPDATES_DIR, each again whenever its file changes.
 type Store struct {
-	dir string
+	dir     string
+	desktop offer
+	phone   offer // phone.go
+
+	// One upload of a speech model at a time.
+	upload sync.Mutex
+}
+
+// offer is the release that one file in UPDATES_DIR describes.
+type offer struct {
+	path string
+	// Checks what a platform's installer needs besides being there.
+	check func(path string, p Platform) error
 
 	mu      sync.Mutex
 	current *Release
 	// Of the file last read, to notice changes.
 	modTime time.Time
 	size    int64
-
-	// One upload of a speech model at a time.
-	upload sync.Mutex
 }
 
-// Open reads the release in dir, if any. A broken release.json is an error: it should never ship.
+// Open reads the releases in dir, if any. A broken description is an error: it should never ship.
 func Open(dir string) (*Store, error) {
-	s := &Store{dir: dir}
-	if err := s.reload(); err != nil {
-		return nil, fmt.Errorf("%s: %w", filepath.Join(dir, FileName), err)
+	s := &Store{
+		dir:     dir,
+		desktop: offer{path: filepath.Join(dir, FileName), check: checkSignature},
+		phone:   offer{path: filepath.Join(dir, PhoneFileName), check: checkHash},
+	}
+	for _, o := range []*offer{&s.desktop, &s.phone} {
+		if err := o.reload(); err != nil {
+			return nil, fmt.Errorf("%s: %w", o.path, err)
+		}
 	}
 	return s, nil
 }
@@ -169,44 +189,56 @@ func (s *Store) Dir() string {
 	return s.dir
 }
 
-// Current is the release on offer, or nil if there is none (or no store). A
-// release.json broken after startup is logged and the last good release kept.
+// Current is the desktop release on offer, or nil if there is none (or no store).
 func (s *Store) Current() *Release {
 	if s == nil {
 		return nil
 	}
-	if err := s.reload(); err != nil {
-		slog.Error("release not updated: keeping the previous one", "file", filepath.Join(s.dir, FileName), "error", err)
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.current
+	return s.desktop.release()
 }
 
-func (s *Store) reload() error {
-	path := filepath.Join(s.dir, FileName)
-	info, err := os.Stat(path)
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// release is the release on offer, or nil. A description broken after startup is
+// logged and the last good release kept.
+func (o *offer) release() *Release {
+	if err := o.reload(); err != nil {
+		slog.Error("release not updated: keeping the previous one", "file", o.path, "error", err)
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.current
+}
+
+func (o *offer) reload() error {
+	info, err := os.Stat(o.path)
+	o.mu.Lock()
+	defer o.mu.Unlock()
 	if errors.Is(err, fs.ErrNotExist) {
-		s.current, s.modTime, s.size = nil, time.Time{}, 0
+		o.current, o.modTime, o.size = nil, time.Time{}, 0
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if info.ModTime().Equal(s.modTime) && info.Size() == s.size {
+	if info.ModTime().Equal(o.modTime) && info.Size() == o.size {
 		return nil
 	}
-	content, err := os.ReadFile(path)
+	content, err := os.ReadFile(o.path)
 	if err != nil {
 		return err
 	}
-	release, err := parse(s.dir, content)
+	release, err := parse(filepath.Dir(o.path), content, o.check)
 	if err != nil {
 		return err
 	}
-	s.current, s.modTime, s.size = release, info.ModTime(), info.Size()
-	slog.Info("app release", "version", release.Version, "minimumVersion", release.MinimumVersion)
+	o.current, o.modTime, o.size = release, info.ModTime(), info.Size()
+	slog.Info("app release", "file", filepath.Base(o.path), "version", release.Version, "minimumVersion", release.MinimumVersion)
+	return nil
+}
+
+// checkSignature: the desktop app installs nothing without one, and checks it itself.
+func checkSignature(_ string, p Platform) error {
+	if strings.TrimSpace(p.Signature) == "" {
+		return errors.New("no signature")
+	}
 	return nil
 }
