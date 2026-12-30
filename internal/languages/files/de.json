@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 146,
+    "version": 147,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -282,26 +282,10 @@
     }
   },
   "demo": {
-    "button": "Demomodus",
-    "title": "Die App im Demomodus ausprobieren",
-    "description": "Eine erfundene Praxis mit Beispieldaten bis zum heutigen Tag wird angelegt, sodass Sie alle Bereiche frei ausprobieren können.",
-    "facts": {
-      "noServer": "Im Demomodus verbindet sich die App nie mit dem Server, und nichts wird synchronisiert.",
-      "ownData": "Die echten Daten auf diesem Computer werden weder gelesen noch geändert.",
-      "gone": "Wenn Sie den Demomodus verlassen oder die App schließen, werden die Beispieldaten und Ihre Änderungen gelöscht.",
-      "phone": "Ein Telefon kann sich mit demselben Konto mit dem Computer verbinden, aber Smart Tooth und die Kollegenverwaltung brauchen den Server und funktionieren in der Demo nicht."
-    },
     "account": "Melden Sie sich mit diesem fertigen Konto an:",
-    "start": "Demomodus starten",
-    "starting": "Beispieldaten werden angelegt...",
     "badge": "Demo",
     "status": "Demomodus, nicht mit dem Server verbunden",
     "voiceOnly": "In der Demo können Sie ausprobieren, wie Sprache zu Text wird. Smart Tooth selbst braucht den Server und antwortet nicht.",
-    "leave": {
-      "button": "Demo verlassen",
-      "title": "Demomodus verlassen?",
-      "description": "Die Beispieldaten und alles, was Sie in der Demo erfasst haben, werden gelöscht. Die echten Daten auf diesem Computer bleiben unberührt."
-    },
     "errors": {
       "notAvailable": "Das ist im Demomodus nicht möglich."
     },

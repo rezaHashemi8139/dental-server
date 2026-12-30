@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 146,
+    "version": 147,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -282,26 +282,10 @@
     }
   },
   "demo": {
-    "button": "Demo mode",
-    "title": "Try the app in demo mode",
-    "description": "An invented clinic is made with sample data up to today, so you can try every section freely.",
-    "facts": {
-      "noServer": "In demo mode the app never connects to the server, and nothing is synced.",
-      "ownData": "The real data on this computer is neither read nor changed.",
-      "gone": "When you leave demo mode or close the app, the sample data and your changes are deleted.",
-      "phone": "A phone can connect to the computer with the same account, but Smart Tooth and Colleague Management need the server and do not work in the demo."
-    },
     "account": "Log in with this ready-made account:",
-    "start": "Start demo mode",
-    "starting": "Making the sample data...",
     "badge": "Demo",
     "status": "Demo mode, not connected to the server",
     "voiceOnly": "In the demo you can try turning speech into text. Smart Tooth itself needs the server and does not answer.",
-    "leave": {
-      "button": "Leave demo",
-      "title": "Leave demo mode?",
-      "description": "The sample data and everything you recorded in the demo are deleted. The real data on this computer is untouched."
-    },
     "errors": {
       "notAvailable": "This is not possible in demo mode."
     },
