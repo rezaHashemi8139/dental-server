@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"dental-server/internal/ai/provider"
-	"dental-server/internal/ai/provider/openai"
 )
 
 var _ provider.CostReporter = (*Client)(nil)
@@ -180,7 +179,7 @@ func (l *accountLimit) wait(ctx context.Context) error {
 		}
 		l.mu.Lock()
 		if ctx.Err() != nil {
-			return openai.TransportError(ctx.Err())
+			return transportError(ctx.Err())
 		}
 	}
 }

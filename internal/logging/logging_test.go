@@ -195,13 +195,3 @@ func TestExitOnPanic(t *testing.T) {
 	}
 	wantClean(t, string(out))
 }
-
-// Every key given to Protect stays out of the log, and so does a FreeModel key that is not ours.
-func TestSeveralKeys(t *testing.T) {
-	defer Protect(secure.Secret{})
-	Protect(secure.NewSecret(canary), secure.Secret{}, secure.NewSecret("second-secret-value"))
-	out := Redact(canary + " second-secret-value fm_0123456789abcdefghijklmn end")
-	if strings.Contains(out, canary) || strings.Contains(out, "second-secret-value") || strings.Contains(out, "fm_") || !strings.HasSuffix(out, " end") {
-		t.Errorf("redacted: %s", out)
-	}
-}

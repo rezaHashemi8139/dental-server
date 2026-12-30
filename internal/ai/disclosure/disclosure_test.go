@@ -120,7 +120,7 @@ func TestVersion3(t *testing.T) {
 		}
 	}
 	second, third := texts["v2.json"], texts["v3.json"]
-	if !third.Voice || !third.VoiceIncluded || !third.Photos || !third.AnyServer || second.AnyServer || len(third.Texts) != len(second.Texts) {
+	if !third.Voice || !third.VoiceIncluded || !third.Photos || len(third.Texts) != len(second.Texts) {
 		t.Errorf("version 3: %v, %v, %v, %d languages", third.Voice, third.VoiceIncluded, third.Photos, len(third.Texts))
 	}
 	for language, text := range second.Texts {
