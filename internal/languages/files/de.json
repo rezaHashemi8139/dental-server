@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 144,
+    "version": 145,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -267,7 +267,7 @@
       "workHoursReport": "Sehen Sie die Arbeitsstunden jedes Monats mit den Einzelheiten jedes Tages.",
       "employees": "Sehen und verwalten Sie die Kollegen der Praxis, ihren Beschäftigungsstatus und -verlauf.",
       "roles": "Legen Sie fest, welche Bereiche jede Rolle nutzen darf und welche Rolle jeder Kollege hat.",
-      "database": "Sichern Sie die Daten der Praxis oder stellen Sie eine frühere Sicherung wieder her.",
+      "database": "Sichern Sie die Daten der Praxis, stellen Sie eine frühere Sicherung wieder her oder halten Sie die Daten auf den Computern der Praxis über das Netzwerk gleich.",
       "phones": "Sehen Sie die Handys, die Sie mit dieser App verbunden haben, und entfernen Sie nicht mehr benötigte.",
       "subscription": "Sehen Sie den Stand des Abonnements der Praxis und verlängern Sie es."
     },
@@ -589,7 +589,7 @@
     "upToDate": "Alle Änderungen sind auf dem Server gespeichert.",
     "rejected": "Vom Server abgelehnte Einträge, die korrigiert werden müssen: {{count}}",
     "lastSyncedAt": "Zuletzt synchronisiert: {{time}}",
-    "financialLocal": "Finanzdaten werden nie synchronisiert und bleiben nur auf diesem Computer."
+    "financialLocal": "Finanzdaten werden nicht an den Server gesendet."
   },
   "update": {
     "button": "Aktualisieren",
@@ -2480,6 +2480,74 @@
       "notAllowed": "Ihre Rolle erlaubt einige dieser Aktionen nicht, deshalb sind sie ausgeschaltet."
     }
   },
+  "lanShare": {
+    "title": "Abgleich mit den Computern der Praxis",
+    "summary": "Die Daten dieses Computers und der anderen Computer der Praxis im lokalen Netzwerk gleich halten.",
+    "explanation": "Alle Praxisdaten, einschließlich Finanzdaten, Rollen und Arbeitszeiten, werden auf beiden Computern angeglichen und bleiben gleich. Sie werden nur im lokalen Netzwerk und verschlüsselt übertragen. Der Abgleich muss auf beiden Computern erlaubt werden.",
+    "empty": "Im Netzwerk wurde kein anderer Computer dieser Praxis gefunden. Die App muss dort geöffnet und ein Kollege angemeldet sein, und Nachrichten im Netzwerk müssen in den Einstellungen beider Computer eingeschaltet sein.",
+    "switch": "Abgleich mit {{computer}}",
+    "scheduled": "Geplant",
+    "yes": "Ja",
+    "no": "Nein",
+    "offer": {
+      "title": "Beide Computer gleich halten?",
+      "description": "Der Computer „{{computer}}“ dieser Praxis wurde im Netzwerk gefunden. Dort ist {{name}} angemeldet.",
+      "accept": "Gleich halten",
+      "decline": "Nein"
+    },
+    "state": {
+      "undecided": "Noch nicht erlaubt.",
+      "declined": "Der Abgleich ist ausgeschaltet.",
+      "waiting": "Wartet auf die Erlaubnis auf jenem Computer",
+      "offline": "Gerade nicht im Netzwerk.",
+      "otherVersion": "Die beiden Computer haben verschiedene Versionen der App. Aktualisieren Sie beide.",
+      "sharing": "Der Abgleich ist eingeschaltet."
+    },
+    "conflicts": {
+      "title": "Abgleichkonflikte",
+      "summary": "Was auf zwei Computern unterschiedlich geändert wurde und auf Ihre Auswahl wartet.",
+      "description": "Dies wurde auf zwei Computern unterschiedlich geändert. Wählen Sie den richtigen Wert, dann wird er auf beiden gespeichert. Bis dahin behält jeder Computer seinen eigenen.",
+      "empty": "Es gibt keine Konflikte.",
+      "thisComputer": "Dieser Computer",
+      "waiting": "Abgleichkonflikte, die auf eine Auswahl warten: {{count}}",
+      "notAllowed": "Ihrer Rolle fehlt die Berechtigung „Abgleichkonflikte sehen und lösen“."
+    },
+    "values": {
+      "empty": "Leer",
+      "deleted": "Gelöscht",
+      "kept": "Geändert und behalten"
+    },
+    "records": {
+      "colleague": "Kollege",
+      "role": "Rolle",
+      "patient": "Patient",
+      "supplier": "Lieferant",
+      "treatment": "Behandlung",
+      "treatmentFee": "Behandlungskosten",
+      "medicalAlert": "Medizinischer Hinweis",
+      "appointment": "Termin",
+      "patientPayment": "Patientenzahlung",
+      "expenseCategory": "Ausgabenkategorie",
+      "expense": "Ausgabe",
+      "invoice": "Rechnung",
+      "invoicePayment": "Rechnungszahlung",
+      "colleaguePayment": "Zahlung an Kollegen",
+      "workHours": "Arbeitszeiten",
+      "reminder": "Erinnerung"
+    },
+    "fields": {
+      "wholeRecord": "Gesamter Eintrag",
+      "status": "Status",
+      "amount": "Betrag",
+      "text": "Text",
+      "city": "Stadt",
+      "other": "Weitere Angaben"
+    },
+    "errors": {
+      "notConnected": "Jener Computer ist gerade nicht im Netzwerk. Versuchen Sie es erneut, wenn er verbunden ist.",
+      "conflictGone": "Diesen Konflikt gibt es nicht mehr."
+    }
+  },
   "backup": {
     "secretsTitle": "Passwort und Wiederherstellungsschlüssel nicht verlieren",
     "fileType": "Praxissicherung",
@@ -2733,7 +2801,9 @@
       "database": {
         "backup": "Sicherungen erstellen",
         "restore": "Sicherungen wiederherstellen",
-        "clear": "Alle Daten auf diesem Computer löschen"
+        "clear": "Alle Daten auf diesem Computer löschen",
+        "share": "Daten mit den anderen Computern der Praxis abgleichen",
+        "conflicts": "Abgleichkonflikte sehen und lösen (einschließlich Finanzdaten)"
       }
     },
     "templates": {

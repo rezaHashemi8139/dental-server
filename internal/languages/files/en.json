@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 144,
+    "version": 145,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -267,7 +267,7 @@
       "workHoursReport": "See the total hours worked each month, with the details of each day.",
       "employees": "See and manage the clinic's colleagues, their employment status and history.",
       "roles": "Decide which sections each role can use and which role each colleague has.",
-      "database": "Back up the clinic's data or restore an earlier backup.",
+      "database": "Back up the clinic's data, restore an earlier backup, or keep the data the same on the clinic's computers over the network.",
       "phones": "See the phones you connected to this app and remove those you no longer need.",
       "subscription": "See the state of the clinic's subscription and renew it."
     },
@@ -589,7 +589,7 @@
     "upToDate": "All changes are saved on the server.",
     "rejected": "Records the server refused, waiting to be fixed: {{count}}",
     "lastSyncedAt": "Last synced: {{time}}",
-    "financialLocal": "Financial data is never synced and stays on this computer only."
+    "financialLocal": "Financial data is not sent to the server."
   },
   "update": {
     "button": "Update",
@@ -2480,6 +2480,74 @@
       "notAllowed": "Your role does not allow some of these actions, so they are turned off."
     }
   },
+  "lanShare": {
+    "title": "Sync with the clinic's computers",
+    "summary": "Keep this computer's data the same as the clinic's other computers over the local network.",
+    "explanation": "All clinic data, including financial data, roles and working hours, is made the same on both computers and stays the same. It travels only over the local network, encrypted. It must be allowed on both computers.",
+    "empty": "No other computer of this clinic was found on the network. The app must be open there with a colleague logged in, and network messaging must be on in the settings of both computers.",
+    "switch": "Sync with {{computer}}",
+    "scheduled": "Scheduled",
+    "yes": "Yes",
+    "no": "No",
+    "offer": {
+      "title": "Keep the two computers the same?",
+      "description": "The computer \"{{computer}}\" of this clinic was found on the network, with {{name}} logged in.",
+      "accept": "Keep them the same",
+      "decline": "No"
+    },
+    "state": {
+      "undecided": "Not allowed yet.",
+      "declined": "Syncing is off.",
+      "waiting": "Waiting to be allowed on that computer",
+      "offline": "Not on the network now.",
+      "otherVersion": "The two computers have different versions of the app. Update both.",
+      "sharing": "Syncing is on."
+    },
+    "conflicts": {
+      "title": "Sync conflicts",
+      "summary": "Things changed differently on two computers, waiting for your choice.",
+      "description": "These were changed differently on two computers. Choose the right value and it is saved on both. Until then each computer keeps its own.",
+      "empty": "There are no conflicts.",
+      "thisComputer": "This computer",
+      "waiting": "Sync conflicts waiting for a choice: {{count}}",
+      "notAllowed": "Your role does not have the permission \"See and resolve sync conflicts\"."
+    },
+    "values": {
+      "empty": "Empty",
+      "deleted": "Deleted",
+      "kept": "Changed and kept"
+    },
+    "records": {
+      "colleague": "Colleague",
+      "role": "Role",
+      "patient": "Patient",
+      "supplier": "Supplier",
+      "treatment": "Treatment",
+      "treatmentFee": "Treatment fee",
+      "medicalAlert": "Medical alert",
+      "appointment": "Appointment",
+      "patientPayment": "Patient payment",
+      "expenseCategory": "Expense category",
+      "expense": "Expense",
+      "invoice": "Invoice",
+      "invoicePayment": "Invoice payment",
+      "colleaguePayment": "Payment to colleague",
+      "workHours": "Working hours",
+      "reminder": "Reminder"
+    },
+    "fields": {
+      "wholeRecord": "The whole record",
+      "status": "Status",
+      "amount": "Amount",
+      "text": "Text",
+      "city": "City",
+      "other": "Other details"
+    },
+    "errors": {
+      "notConnected": "That computer is not on the network now. Try again when it is connected.",
+      "conflictGone": "This conflict no longer exists."
+    }
+  },
   "backup": {
     "secretsTitle": "Don't lose the password and recovery key",
     "fileType": "Clinic backup",
@@ -2733,7 +2801,9 @@
       "database": {
         "backup": "Make backups",
         "restore": "Restore backups",
-        "clear": "Clear all data on this computer"
+        "clear": "Clear all data on this computer",
+        "share": "Keep data the same as the clinic's other computers",
+        "conflicts": "See and resolve sync conflicts (including financial data)"
       }
     },
     "templates": {
