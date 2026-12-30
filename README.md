@@ -75,7 +75,7 @@ buf and the protoc plugins are pinned in `go.mod` as tools, so nothing needs to 
 proto/dental/v1/        API definitions (shared with the desktop app)
 gen/                    generated code — do not edit
 internal/ai/disclosure/ what a clinic's owner reads before switching AI on, one file per version
-internal/ai/provider/   AI companies: the interface, AvalAI's client (allow-list of calls), a fake for tests
+internal/ai/provider/   AI companies: the interface, AvalAI's client (allow-list of calls), FreeModel's, a fake for tests
 internal/config/        settings from environment / .env
 internal/database/      PostgreSQL connection, migrations, rights of the server's database login
 internal/languages/     downloadable interface languages for the app (see its README)
@@ -100,7 +100,7 @@ header it sets to the client's address (e.g. `X-Real-IP`), so password guessing 
 client (see `AuthService` in `proto/dental/v1/auth.proto`).
 
 Keep the secrets out of the environment: set `DATABASE_URL_FILE`, `KEY_ENCRYPTION_KEY_FILE`,
-`SIGNING_KEY_FILE`, `ADMIN_TOKEN_KEY_FILE` and `AVALAI_API_KEY_FILE` to files only the server's user can read (e.g.
+`SIGNING_KEY_FILE`, `ADMIN_TOKEN_KEY_FILE`, `AVALAI_API_KEY_FILE` and `FREEMODEL_API_KEY_FILE` to files only the server's user can read (e.g.
 Docker or systemd secrets) instead of the variables themselves.
 
 ### Database login of the server
@@ -125,6 +125,12 @@ every start. While `DATABASE_URL` is the owner, nothing of this is needed.
 off until an administrator switches it on (`AdminService.SetAiEnabled`), and that switch also stops every other use of
 the key. The key is sent only to `https://api.avalai.ir`, only for the calls listed in
 `internal/ai/provider/avalai/client.go`, and never appears in a log, an error or an answer.
+
+`FREEMODEL_API_KEY_FILE` is optional: the key of FreeModel (`https://freemodel.in`), whose free tokens answer chats before
+AvalAI is asked. An administrator switches it on like AvalAI, and it is used only for models that both offer, and only for
+clinics whose owner accepted a text that covers every AI server (`any_ai_server`). When it fails or its tokens are used
+up, AvalAI is asked at once, and FreeModel is left alone for a while. Such a call costs us nothing and is recorded so; the
+owner is charged as if AvalAI had answered. Recordings and the topic filter always go to AvalAI.
 
 Every clinic can use AI while its owner has a prepaid balance; an administrator can stop single owners in the panel.
 An owner has one balance that all their clinics share, and one more for each clinic topped up on its own. A call is paid

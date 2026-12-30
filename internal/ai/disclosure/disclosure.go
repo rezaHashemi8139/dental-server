@@ -36,6 +36,8 @@ type Disclosure struct {
 	VoiceIncluded bool
 	// The text tells that photos are sent. Without that, none can be.
 	Photos bool
+	// The text names no AI company and covers every AI server. Without that, nothing goes to a second company.
+	AnyServer bool
 	// The exact words by language code; Persian is always there.
 	Texts map[string]string
 }
@@ -88,13 +90,14 @@ func parse(data []byte) (d *Disclosure, approved bool, err error) {
 		Texts    map[string]string
 
 		VoiceIncluded bool `json:"voice_included"`
+		AnyServer     bool `json:"any_ai_server"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&file); err != nil {
 		return nil, false, err
 	}
-	d = &Disclosure{Version: file.Version, Voice: file.Voice, VoiceIncluded: file.VoiceIncluded, Photos: file.Photos, Texts: file.Texts}
+	d = &Disclosure{Version: file.Version, Voice: file.Voice, VoiceIncluded: file.VoiceIncluded, Photos: file.Photos, AnyServer: file.AnyServer, Texts: file.Texts}
 	if d.Version == 0 {
 		return nil, false, errors.New("no version")
 	}

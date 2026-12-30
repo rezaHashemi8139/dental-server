@@ -56,6 +56,8 @@ type Config struct {
 	// The one key of the AI company AvalAI, for AI calls and for looking up their cost. Not
 	// set: the server runs as usual, without AI.
 	AvalAIKey secure.Secret
+	// The key of FreeModel, which answers chats for nothing before AvalAI is asked. Not set: AvalAI alone.
+	FreeModelKey secure.Secret
 	// AvalAI's address, always avalAIBaseURL.
 	AvalAIBaseURL string
 }
@@ -63,9 +65,9 @@ type Config struct {
 // avalAIBaseURL is the only address the AvalAI key is ever sent to.
 const avalAIBaseURL = "https://api.avalai.ir"
 
-// minAvalAIKeyLength refuses a placeholder: the log filter replaces the key wherever it
+// minAIKeyLength refuses a placeholder: the log filter replaces the key wherever it
 // appears, so a word like "test" as the key would blank it out everywhere.
-const minAvalAIKeyLength = 16
+const minAIKeyLength = 16
 
 // loadEnvFile reads .env. A missing one is fine: in production the variables come from the environment.
 func loadEnvFile() error {
@@ -149,7 +151,10 @@ func Load() (Config, error) {
 	if cfg.AdminSessionTTL, err = time.ParseDuration(getenv("SESSION_TTL", "12h")); err != nil || cfg.AdminSessionTTL <= 0 {
 		return Config{}, fmt.Errorf("SESSION_TTL: invalid duration %q", os.Getenv("SESSION_TTL"))
 	}
-	if cfg.AvalAIKey, err = avalAIKey(); err != nil {
+	if cfg.AvalAIKey, err = aiKey("AVALAI_API_KEY"); err != nil {
+		return Config{}, err
+	}
+	if cfg.FreeModelKey, err = aiKey("FREEMODEL_API_KEY"); err != nil {
 		return Config{}, err
 	}
 	if cfg.AvalAIBaseURL, err = checkAvalAIBaseURL(getenv("AVALAI_BASE_URL", avalAIBaseURL)); err != nil {
@@ -176,9 +181,9 @@ func migrationAtStart() (string, error) {
 	return migrationURL, nil
 }
 
-// avalAIKey reads AVALAI_API_KEY (see secret). Its errors never contain the value.
-func avalAIKey() (secure.Secret, error) {
-	value, err := secret("AVALAI_API_KEY")
+// aiKey reads the key of an AI company (see secret). Its errors never contain the value.
+func aiKey(name string) (secure.Secret, error) {
+	value, err := secret(name)
 	if err != nil {
 		return secure.Secret{}, err
 	}
@@ -186,12 +191,12 @@ func avalAIKey() (secure.Secret, error) {
 	if value == "" {
 		return secure.Secret{}, nil
 	}
-	if len(value) < minAvalAIKeyLength {
-		return secure.Secret{}, errors.New("AVALAI_API_KEY is too short to be a key; leave it empty to run without AI")
+	if len(value) < minAIKeyLength {
+		return secure.Secret{}, errors.New(name + " is too short to be a key; leave it empty to run without it")
 	}
 	// It goes into a header: one word of printable ASCII.
 	if strings.ContainsFunc(value, func(r rune) bool { return r <= ' ' || r > '~' }) {
-		return secure.Secret{}, errors.New("AVALAI_API_KEY contains a space or another character that no key has")
+		return secure.Secret{}, errors.New(name + " contains a space or another character that no key has")
 	}
 	return secure.NewSecret(value), nil
 }

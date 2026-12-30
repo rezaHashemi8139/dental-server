@@ -21,6 +21,7 @@ import (
 	"dental-server/internal/ai/disclosure"
 	"dental-server/internal/ai/provider"
 	"dental-server/internal/ai/provider/avalai"
+	"dental-server/internal/ai/provider/freemodel"
 	"dental-server/internal/config"
 	"dental-server/internal/database"
 	"dental-server/internal/languages"
@@ -76,10 +77,10 @@ func main() {
 	}
 }
 
-// loadConfig reads the settings and keeps the AI key out of the log from then on.
+// loadConfig reads the settings and keeps the AI keys out of the log from then on.
 func loadConfig() (config.Config, error) {
 	cfg, err := config.Load()
-	logging.Protect(cfg.AvalAIKey)
+	logging.Protect(cfg.AvalAIKey, cfg.FreeModelKey)
 	return cfg, err
 }
 
@@ -144,10 +145,13 @@ func run() error {
 		return err
 	}
 
+	// Answers chats for nothing before AvalAI is asked, once an administrator switches it on.
+	freeModel := freemodel.New(cfg.FreeModelKey, aiGate.Open)
+
 	deps := &service.Deps{
 		DB: db.Pool, Keys: keys, Signer: signer, AdminTokens: adminTokens, AdminSessionTTL: cfg.AdminSessionTTL,
 		Attempts: service.NewAttempts(), Now: time.Now,
-		AIProviders: []provider.Provider{avalAI}, AIGate: aiGate,
+		AIProviders: []provider.Provider{avalAI, freeModel}, AIGate: aiGate,
 		AIDisclosure: disclosure.Current(),
 		Releases:     appReleases,
 	}

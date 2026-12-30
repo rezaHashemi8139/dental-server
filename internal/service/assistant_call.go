@@ -114,6 +114,8 @@ type aiRequest struct {
 	length time.Duration
 	// The topic filter's, see assistant_topic.go.
 	decision *provider.DecisionRequest
+	// The free company failed on it: ask the model's own.
+	freeFailed bool
 }
 
 func (r *aiRequest) task() string {
@@ -167,13 +169,24 @@ type callReply struct {
 	audioMilliseconds *int32
 }
 
-// paidCall is the only code that sends a paid request. It reserves the worst case first, in
-// one transaction with every check (turnStore.reserve), sends exactly one request, never
-// again, and records what came of it.
+// paidCall is the only code that sends a paid request. A chat may go to a free company first
+// (aiStanding.free); if that fails, the model's own company is asked, once.
 //
 // send makes the request, with the model and the limits that reserve set. reason is why the turn
 // ends; err is a problem of this server.
 func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, req *aiRequest,
+	send func(context.Context, provider.Provider) (callReply, error)) (reason string, err error) {
+	reason, err = s.sendCall(ctx, turn, req, send)
+	if req.freeFailed {
+		return s.sendCall(ctx, turn, req, send)
+	}
+	return reason, err
+}
+
+// sendCall reserves the worst case first, in one transaction with every check (turnStore.reserve),
+// sends exactly one request and records what came of it. It sets req.freeFailed when a free company
+// failed, and only then.
+func (s *AssistantService) sendCall(ctx context.Context, turn *storedTurn, req *aiRequest,
 	send func(context.Context, provider.Provider) (callReply, error)) (reason string, err error) {
 	id := randomUUID()
 	if req.chat != nil {
@@ -203,7 +216,10 @@ func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, req *
 	case errors.Is(callErr, provider.ErrDisabled):
 		return reasonAiDisabled, nil
 	case callErr != nil:
-		slog.Warn("AI call failed", "call", call.id, "error", callErr)
+		slog.Warn("AI call failed", "call", call.id, "provider", call.providerKey, "error", callErr)
+		if _, ok := errors.AsType[*provider.Error](callErr); ok && call.free {
+			req.freeFailed = true
+		}
 		return reasonAiUnavailable, nil
 	}
 	return "", nil
@@ -292,6 +308,7 @@ type aiCall struct {
 	seconds     int64  // of the recording, a started one counts in full
 	images      int64  // photos of a chat
 	routedBy    string // why this model: aiRouteReason
+	free        bool   // providerKey costs us nothing; the owner is charged as at the model's own company
 	pricing     aiPricing
 	rate        *big.Rat // rials per USD, set by an administrator
 	// Worst case.
@@ -325,7 +342,7 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 		// The models that see photos; here they must know tools too.
 		models = slices.DeleteFunc(slices.Clone(models), func(m *aiModel) bool { return !aiModelCan(m, dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TOOLS) })
 	}
-	// One model per call. After a failed call no other is tried: AC-23 is not built.
+	// One model per call. After a failed call no other model is tried: AC-23 is not built.
 	model, warning := effectiveAiModel(route, models, fixedListed)
 	if req.audio != nil && model != nil {
 		// Only a model that takes this format, by the same rules.
@@ -364,8 +381,16 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 		return nil, reasonAiDisabled
 	}
 	call.reservedCost, call.reservedCharge = roundUp(cost), roundUp(charge)
+	// Not with the last call of the turn: one must be left for the model's own company.
+	if standing.free != nil && req.chat != nil && !req.freeFailed && int64(turn.providerCalls)+2 <= limits.TurnMaxProviderCalls && standing.free.Offers(model.Key) {
+		call.providerKey, call.free, call.timeLimit = standing.free.Key(), true, min(call.timeLimit, freeTimeLimit)
+		call.reservedCost = new(big.Rat)
+	}
 	return call, ""
 }
+
+// freeTimeLimit is how long a free company may take, so that enough time is left for the other one.
+const freeTimeLimit = 20 * time.Second
 
 // worstCharge is the most the call can be charged if it costs at most cost.
 func (c *aiCall) worstCharge(cost *big.Rat) (charge *big.Rat, ok bool) {
@@ -420,6 +445,13 @@ func callResultOf(call *aiCall, reply callReply, callErr error) callResult {
 			r.chargeRials, _ = call.pricing.charge(r.costRials, aiUse{input: int64(u.Input), cached: int64(u.Cached), output: int64(u.Output), images: call.images})
 		} else {
 			r.chargeRials, _ = call.worstCharge(r.costRials)
+		}
+	}
+	if call.free {
+		r.costUSD, r.costRials = new(big.Rat), new(big.Rat)
+		// Its count of tokens is its own: never more than the model's company could have charged for.
+		if r.chargeRials.Cmp(call.reservedCharge) > 0 {
+			r.chargeRials = call.reservedCharge
 		}
 	}
 	return r

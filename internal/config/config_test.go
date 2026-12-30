@@ -18,7 +18,7 @@ func key(b byte) string {
 func setBase(t *testing.T) {
 	for _, name := range []string{"ADDR", "DATABASE_URL", "TLS_CERT_FILE", "TLS_KEY_FILE", "PLAIN_HTTP", "CLIENT_IP_HEADER",
 		"KEY_ENCRYPTION_KEY", "PREVIOUS_KEY_ENCRYPTION_KEYS", "SIGNING_KEY", "ADMIN_TOKEN_KEY", "SESSION_TTL", "UPDATES_DIR",
-		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL"} {
+		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL", "FREEMODEL_API_KEY"} {
 		t.Setenv(name, "")
 		t.Setenv(name+"_FILE", "")
 	}
@@ -229,4 +229,20 @@ func TestLoadMigration(t *testing.T) {
 	if got, err := LoadMigration(); err != nil || got != "postgres://owner@localhost/dental" {
 		t.Errorf("LoadMigration = %q, %v", got, err)
 	}
+}
+
+// FreeModel's key is read in the same way, and the two are independent.
+func TestFreeModelKey(t *testing.T) {
+	const canary = "fm_canary0123456789"
+	setBase(t)
+	t.Setenv("FREEMODEL_API_KEY", canary)
+	cfg, err := Load()
+	if err != nil || cfg.FreeModelKey.Reveal() != canary || cfg.AvalAIKey.IsSet() {
+		t.Fatalf("key from the variable: %v", err)
+	}
+	if strings.Contains(fmt.Sprintf("%v %+v %#v", cfg, cfg, cfg), canary) {
+		t.Error("printing the configuration shows the key")
+	}
+	t.Setenv("FREEMODEL_API_KEY", "short")
+	wantError(t, "FREEMODEL_API_KEY")
 }

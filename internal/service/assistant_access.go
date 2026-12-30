@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	dentalv1 "dental-server/gen/dental/v1"
+	"dental-server/internal/ai/provider"
 )
 
 // aiStanding is everything that decides whether a clinic may use AI now.
@@ -37,6 +38,9 @@ type aiStanding struct {
 	voiceOptIn bool
 	// The text he accepted is the current one and covers photos. They have no switch of their own (AC-39).
 	photoOptIn bool
+	// Answers chats for nothing before the model's own company is asked. nil: none may be used. Only with a
+	// yes to a current text that covers every AI server.
+	free provider.Substitute
 	// The owner's subscription in force; not valid: none.
 	subscriptionID pgtype.UUID
 
@@ -131,6 +135,27 @@ func (d *Deps) voiceOffered() bool { return d.AIDisclosure != nil && d.AIDisclos
 // photosCovered reports whether the current text tells that photos are sent.
 func (d *Deps) photosCovered() bool { return d.AIDisclosure != nil && d.AIDisclosure.Photos }
 
+// anyServerCovered reports whether the current text covers every AI server.
+func (d *Deps) anyServerCovered() bool { return d.AIDisclosure != nil && d.AIDisclosure.AnyServer }
+
+// freeProvider is the free company that is configured and switched on, or nil.
+func (d *Deps) freeProvider(ctx context.Context, q querier) (provider.Substitute, error) {
+	for _, p := range d.AIProviders {
+		free, ok := p.(provider.Substitute)
+		if !ok || !p.Configured() {
+			continue
+		}
+		var enabled bool
+		if err := q.QueryRow(ctx, `SELECT enabled FROM ai_providers WHERE key = $1`, p.Key()).Scan(&enabled); err != nil {
+			return nil, err
+		}
+		if enabled {
+			return free, nil
+		}
+	}
+	return nil, nil
+}
+
 func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUID, now time.Time) (*aiStanding, error) {
 	s := &aiStanding{}
 	current, test := d.disclosureVersions()
@@ -146,6 +171,7 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 		*target = time.Duration(seconds[i]) * time.Second
 	}
 
+	var anyServer bool
 	// The opt-in counts only while the person who gave it owns the clinic, and only for the
 	// current text: nobody agreed to a newer one.
 	if err := q.QueryRow(ctx, `
@@ -156,17 +182,24 @@ func loadAiStanding(ctx context.Context, d *Deps, q querier, clinicID pgtype.UUI
 			coalesce(a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version < $3::bigint, false),
 			coalesce($5::boolean AND a.voice_enabled AND a.voice_changed_by = c.owner_id AND a.voice_disclosure_version = $3::bigint, false),
 			coalesce($6::boolean AND a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version = $3::bigint, false),
+			coalesce($8::boolean AND a.ai_enabled AND a.changed_by = c.owner_id AND a.disclosure_version = $3::bigint, false),
 			(SELECT u.id FROM subscriptions u WHERE u.user_id = c.owner_id AND u.canceled_at IS NULL AND u.starts_at <= $7 AND u.ends_at > $7
 				ORDER BY u.starts_at, u.id LIMIT 1),
 			coalesce((SELECT cost_rials + reserved_cost_rials FROM ai_daily_spend WHERE day = $2::date), 0)::text
 		FROM clinics c
 		LEFT JOIN ai_owner_settings o ON o.owner_user_id = c.owner_id
 		LEFT JOIN ai_clinic_settings a ON a.clinic_id = c.id
-		WHERE c.id = $1`, clinicID, billingDay(now), current, test, d.voiceOffered(), d.photosCovered(), now).
-		Scan(&s.ownerID, &s.ownerEnabled, &s.clinicBalance, &s.sharedBalance, &s.clinicOptIn, &s.acceptedEarlier, &s.voiceOptIn, &s.photoOptIn, &s.subscriptionID, &s.dayUsed); err != nil {
+		WHERE c.id = $1`, clinicID, billingDay(now), current, test, d.voiceOffered(), d.photosCovered(), now, d.anyServerCovered()).
+		Scan(&s.ownerID, &s.ownerEnabled, &s.clinicBalance, &s.sharedBalance, &s.clinicOptIn, &s.acceptedEarlier, &s.voiceOptIn, &s.photoOptIn, &anyServer, &s.subscriptionID, &s.dayUsed); err != nil {
 		return nil, err
 	}
 	s.voiceOptIn = s.voiceOptIn && s.clinicOptIn // off with AI, always
+	if anyServer {
+		var err error
+		if s.free, err = d.freeProvider(ctx, q); err != nil {
+			return nil, err
+		}
+	}
 
 	if err := q.QueryRow(ctx, `
 		SELECT id, rials_per_usd::text FROM ai_exchange_rates WHERE valid_from <= $1 ORDER BY valid_from DESC LIMIT 1`, now).

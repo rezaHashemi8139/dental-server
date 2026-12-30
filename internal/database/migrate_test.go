@@ -81,8 +81,8 @@ func TestMigrationsUpDownUp(t *testing.T) {
 			spend_alarm_margin_rials, balance_floor_rials, unexplained_spend_trip_rials) = 0 FROM ai_settings`) {
 		t.Error("AI is on, or an amount is set, after the migration")
 	}
-	if !queryOne[bool](t, db, `SELECT count(*) = 1 AND bool_and(key = 'avalai' AND NOT enabled) FROM ai_providers`) {
-		t.Error("want one provider, avalai, switched off")
+	if !queryOne[bool](t, db, `SELECT count(*) = 2 AND bool_and(key IN ('avalai', 'freemodel') AND NOT enabled) FROM ai_providers`) {
+		t.Error("want two providers, avalai and freemodel, switched off")
 	}
 	if n := queryOne[int](t, db, `SELECT count(*) FROM ai_routing_policies WHERE mode = 'auto'`); n != 6 {
 		t.Errorf("%d routing rows, want 6", n)

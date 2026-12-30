@@ -15,27 +15,32 @@ import (
 
 const redacted = "[redacted]"
 
-// tokenPattern matches any AvalAI key, also one that is not ours.
-var tokenPattern = regexp.MustCompile(`aa-[A-Za-z0-9_-]{8,}`)
+// tokenPattern matches any key of AvalAI (aa-) or FreeModel (fm_), also one that is not ours.
+var tokenPattern = regexp.MustCompile(`aa-[A-Za-z0-9_-]{8,}|fm_[A-Za-z0-9]{20,}`)
 
-// protected replaces the value given to Protect; nil before that.
+// protected replaces the values given to Protect; nil before that.
 var protected atomic.Pointer[strings.Replacer]
 
-// Protect makes Redact replace the secret wherever it appears, also in the usual ways of
+// Protect makes Redact replace the secrets wherever they appear, also in the usual ways of
 // writing it differently (quoted, bytes, hex, base64, URL). A second call replaces the first.
-func Protect(secret secure.Secret) {
-	if !secret.IsSet() {
+func Protect(secrets ...secure.Secret) {
+	var pairs []string
+	for _, secret := range secrets {
+		if !secret.IsSet() {
+			continue
+		}
+		for _, form := range forms(secret.Reveal()) {
+			pairs = append(pairs, form, redacted)
+		}
+	}
+	if len(pairs) == 0 {
 		protected.Store(nil)
 		return
-	}
-	var pairs []string
-	for _, form := range forms(secret.Reveal()) {
-		pairs = append(pairs, form, redacted)
 	}
 	protected.Store(strings.NewReplacer(pairs...))
 }
 
-// Redact returns text without the protected secret and without anything that looks like an AvalAI key.
+// Redact returns text without the protected secrets and without anything that looks like a key of an AI company.
 func Redact(text string) string {
 	if replacer := protected.Load(); replacer != nil {
 		text = replacer.Replace(text)

@@ -106,7 +106,8 @@ func TestVersion2OnlyAddsToVersion1(t *testing.T) {
 	}
 }
 
-// Version 3 changes three lines of version 2: what it says about photos, voice and turning them off.
+// Version 3 changes five lines of version 2: what it says about photos, voice and turning them off, and
+// where everything goes, now without the name of a company.
 func TestVersion3(t *testing.T) {
 	texts := map[string]*Disclosure{}
 	for _, name := range []string{"v2.json", "v3.json"} {
@@ -119,7 +120,7 @@ func TestVersion3(t *testing.T) {
 		}
 	}
 	second, third := texts["v2.json"], texts["v3.json"]
-	if !third.Voice || !third.VoiceIncluded || !third.Photos || len(third.Texts) != len(second.Texts) {
+	if !third.Voice || !third.VoiceIncluded || !third.Photos || !third.AnyServer || second.AnyServer || len(third.Texts) != len(second.Texts) {
 		t.Errorf("version 3: %v, %v, %v, %d languages", third.Voice, third.VoiceIncluded, third.Photos, len(third.Texts))
 	}
 	for language, text := range second.Texts {
@@ -133,8 +134,11 @@ func TestVersion3(t *testing.T) {
 				changed++
 			}
 		}
-		if changed != 3 {
-			t.Errorf("%s: %d lines changed, want 3", language, changed)
+		if changed != 5 {
+			t.Errorf("%s: %d lines changed, want 5", language, changed)
+		}
+		if strings.Contains(third.Texts[language], "AvalAI") {
+			t.Errorf("%s: the text names a company", language)
 		}
 	}
 }

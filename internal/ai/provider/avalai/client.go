@@ -1,20 +1,19 @@
-// Package avalai talks to AvalAI, the one AI company of this server.
+// Package avalai talks to AvalAI, the AI company whose models and prices this server uses.
 package avalai
 
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"time"
 
 	"dental-server/internal/ai/provider"
+	"dental-server/internal/ai/provider/openai"
 	"dental-server/internal/secure"
 )
 
@@ -63,27 +62,13 @@ func New(baseURL string, key secure.Secret, allowed func(context.Context) bool) 
 	if baseURL != BaseURL {
 		return nil, errors.New("avalai: the address must be " + BaseURL)
 	}
-	dialer := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
-	return newClient(baseURL, key, allowed, dialer.DialContext), nil
+	return newClient(baseURL, key, allowed, openai.Dialer()), nil
 }
 
-func newClient(baseURL string, key secure.Secret, allowed func(context.Context) bool, dial func(context.Context, string, string) (net.Conn, error)) *Client {
+func newClient(baseURL string, key secure.Secret, allowed func(context.Context) bool, dial openai.Dial) *Client {
 	return &Client{
 		baseURL: baseURL, key: key, allowed: allowed, account: &accountLimit{now: time.Now},
-		http: &http.Client{
-			// A redirect is an answer like any other, and not a good one: see categoryOf.
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-			// Not http.DefaultTransport: that one takes a proxy from the environment.
-			Transport: &http.Transport{
-				DialContext:            dial,
-				TLSHandshakeTimeout:    10 * time.Second,
-				TLSClientConfig:        &tls.Config{MinVersion: tls.VersionTLS12},
-				ForceAttemptHTTP2:      true,
-				MaxResponseHeaderBytes: 64 << 10,
-				MaxIdleConns:           10,
-				IdleConnTimeout:        90 * time.Second,
-			},
-		},
+		http: openai.HTTPClient(dial),
 	}
 }
 
@@ -136,62 +121,23 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 
 	res, err := c.http.Do(req)
 	if err != nil {
-		return nil, transportError(err)
+		return nil, openai.TransportError(err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		if e.path == transcriptionsPath {
 			logRefusal(res)
 		}
-		return &answer{header: res.Header}, &provider.Error{Category: categoryOf(res.StatusCode), Status: res.StatusCode}
+		return &answer{header: res.Header}, &provider.Error{Category: openai.CategoryOf(res.StatusCode), Status: res.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, e.maxAnswer+1))
 	if err != nil {
-		return &answer{header: res.Header}, transportError(err)
+		return &answer{header: res.Header}, openai.TransportError(err)
 	}
 	if int64(len(data)) > e.maxAnswer {
 		return &answer{header: res.Header}, &provider.Error{Category: provider.InvalidResponse, Status: res.StatusCode}
 	}
 	return &answer{header: res.Header, body: data}, nil
-}
-
-// transportError keeps only the kind of err, which can hold the URL and the request.
-func transportError(err error) *provider.Error {
-	switch {
-	case errors.Is(err, context.Canceled):
-		return &provider.Error{Category: provider.Cancelled}
-	case errors.Is(err, context.DeadlineExceeded):
-		return &provider.Error{Category: provider.Timeout}
-	}
-	result := &provider.Error{Category: provider.Unavailable}
-	if timeout, ok := errors.AsType[net.Error](err); ok && timeout.Timeout() {
-		result.Category = provider.Timeout
-	}
-	if _, ok := errors.AsType[*net.DNSError](err); ok {
-		result.Stage = "dns"
-	} else if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
-		result.Stage = "tls"
-	} else if op, ok := errors.AsType[*net.OpError](err); ok && op.Op == "dial" {
-		result.Stage = "connect"
-	}
-	return result
-}
-
-func categoryOf(status int) provider.Category {
-	switch {
-	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return provider.Auth
-	case status == http.StatusRequestTimeout || status == http.StatusGatewayTimeout:
-		return provider.Timeout
-	case status == http.StatusTooManyRequests:
-		return provider.RateLimited
-	case status >= 500:
-		return provider.Unavailable
-	case status >= 400:
-		return provider.BadRequest
-	default: // a redirect, which is never followed
-		return provider.InvalidResponse
-	}
 }
 
 // Catalogue fetches GET /v1/models, which is free.
