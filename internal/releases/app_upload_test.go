@@ -153,7 +153,7 @@ func TestPublishDesktopApp(t *testing.T) {
 	if err := publish(installer, app(Version{0, 2, 0}, true)); err != nil {
 		t.Fatal(err)
 	}
-	got := store.Current()
+	got := store.Release(WindowsPlatform)
 	if got.Version != (Version{0, 2, 0}) || got.MinimumVersion != (Version{0, 2, 0}) || got.Notes != "Fixes" || got.PubDate.IsZero() ||
 		got.Platforms[WindowsPlatform].Size != int64(len(installer)) {
 		t.Errorf("on offer: %+v", got)
@@ -163,7 +163,7 @@ func TestPublishDesktopApp(t *testing.T) {
 	if err := publish(installer, app(Version{0, 3, 0}, false)); err != nil {
 		t.Fatal(err)
 	}
-	if got := store.Current(); got.Version != (Version{0, 3, 0}) || got.MinimumVersion != (Version{0, 2, 0}) {
+	if got := store.Release(WindowsPlatform); got.Version != (Version{0, 3, 0}) || got.MinimumVersion != (Version{0, 2, 0}) {
 		t.Errorf("after an update that is not forced: %+v", got)
 	}
 	wantFiles(t, store, "dental-desktop-0.3.0-windows-x86_64.exe", FileName)
@@ -196,7 +196,7 @@ func TestPublishDesktopApp(t *testing.T) {
 		}
 	}
 	// Nothing of that changed what is on offer.
-	if got := store.Current(); got.Version != (Version{0, 3, 0}) || got.MinimumVersion != (Version{0, 2, 0}) {
+	if got := store.Release(WindowsPlatform); got.Version != (Version{0, 3, 0}) || got.MinimumVersion != (Version{0, 2, 0}) {
 		t.Errorf("after refused uploads: %+v", got)
 	}
 	wantFiles(t, store, "dental-desktop-0.3.0-windows-x86_64.exe", FileName)
@@ -227,10 +227,10 @@ func TestPublishPhoneApp(t *testing.T) {
 	if err := publish(apk("1.1.0", 3), app(Version{1, 1, 0}, false)); err != nil {
 		t.Fatal(err)
 	}
-	if got := store.Phone(); got.Version != (Version{1, 1, 0}) || got.MinimumVersion != (Version{1, 0, 0}) {
+	if got := store.Release(AndroidPlatform); got.Version != (Version{1, 1, 0}) || got.MinimumVersion != (Version{1, 0, 0}) {
 		t.Errorf("on offer: %+v", got)
 	}
-	if store.Current() != nil {
+	if store.Release(WindowsPlatform) != nil {
 		t.Error("a phone app is offered to the desktop")
 	}
 	wantFiles(t, store, "dental-android-1.1.0.apk", PhoneFileName)

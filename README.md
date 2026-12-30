@@ -80,7 +80,7 @@ internal/config/        settings from environment / .env
 internal/database/      PostgreSQL connection, migrations, rights of the server's database login
 internal/languages/     downloadable interface languages for the app (see its README)
 internal/logging/       the log: every line is searched for secrets before it is written
-internal/releases/      updates of the desktop app (release.json) and the phone app (phone.json) from UPDATES_DIR, forced updates
+internal/releases/      updates of the desktop and phone apps from UPDATES_DIR, one release for each system, forced updates
 internal/service/       RPC implementations
 internal/statuspage/    HTML status page at / (server + database health)
 main.go                 server setup, interceptors, graceful shutdown
@@ -169,11 +169,19 @@ Database backups made before step 2 still need the old key.
    older apps stop until they install it. To force it later, raise `minimumVersion` in
    `release.json` by hand.
 
-The app asks `GET /updates/{target}/{arch}/{version}`, e.g. `/updates/windows/x86_64/0.1.1`. The `platforms` of
-`release.json` name the systems there is an installer for: `windows-x86_64`, `darwin-aarch64`, `linux-x86_64`...
+The app asks `GET /updates/{target}/{arch}/{version}`, e.g. `/updates/windows/x86_64/0.1.1`. `release.json` is the release
+for Windows (`windows-x86_64`); every other system has its own, see below.
 
 The speech model (Persian speech to text) has its own version and is not part of an app update: upload
 a new one in the admin panel, on the settings page. The server must be allowed to write to `UPDATES_DIR`.
+
+## Systems there is an app for
+
+Administrators add, change and remove them in the admin panel; the list is in `UPDATES_DIR/platforms.json` (format:
+`internal/releases/platforms.go`), and is Windows and Android until it is changed. Each system has a key, e.g.
+`linux-x86_64`, and a release of its own in `app-<key>.json`, so an update that is forced for one does not touch the others.
+An entry alone updates nothing: there has to be an app that asks with that key. A desktop app for another system than
+Windows also has to send the key in the header `Dental-App-Platform` with its calls; without it, it counts as Windows.
 
 ## Publishing a phone app update
 

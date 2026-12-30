@@ -117,10 +117,17 @@ const (
 	reasonSpeechModelInvalid      = "speech_model_invalid"
 	reasonSpeechModelNotNewer     = "speech_model_not_newer"
 
-	reasonAppReleaseUploadBroken = "app_release_upload_broken"
-	reasonAppReleaseInvalid      = "app_release_invalid"
-	reasonAppReleaseOtherVersion = "app_release_other_version"
-	reasonAppReleaseNotNewer     = "app_release_not_newer"
+	reasonAppPlatformNotFound = "app_platform_not_found"
+	reasonAppPlatformKeyTaken = "app_platform_key_taken"
+	reasonAppPlatformInvalid  = "app_platform_invalid"
+
+	reasonAppReleaseNotFound       = "app_release_not_found"
+	reasonAppReleaseChanged        = "app_release_changed"
+	reasonAppReleaseMinimumInvalid = "app_release_minimum_invalid"
+	reasonAppReleaseUploadBroken   = "app_release_upload_broken"
+	reasonAppReleaseInvalid        = "app_release_invalid"
+	reasonAppReleaseOtherVersion   = "app_release_other_version"
+	reasonAppReleaseNotNewer       = "app_release_not_newer"
 
 	reasonAiDisabled              = "ai_disabled"
 	reasonAiUnavailable           = "ai_unavailable"

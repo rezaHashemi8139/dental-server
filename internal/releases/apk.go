@@ -31,9 +31,9 @@ type apkInfo struct {
 	versionCode uint32
 }
 
-// checkAPK checks an uploaded phone app against the one on offer (nil: none) and returns its hash. Whose key it is
-// signed with is not checked: Android does, and refuses any other than that of the installed app.
-func (s *Store) checkAPK(path string, version Version, before *Release) (hash string, err error) {
+// checkAPK checks an uploaded Android app against the platform's one on offer (nil: none) and returns its hash. Whose
+// key it is signed with is not checked: Android does, and refuses any other than that of the installed app.
+func (s *Store) checkAPK(path, key string, version Version, before *Release) (hash string, err error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return "", err
@@ -49,7 +49,20 @@ func (s *Store) checkAPK(path string, version Version, before *Release) (hash st
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", ErrAppInvalid, err)
 	}
-	if app.appID != phoneAppID {
+	// Which app a platform is for is only known of the phone app. The first release of another one decides it.
+	appID, versionCode := app.appID, uint32(0)
+	if before != nil {
+		// One that cannot be read was put there by hand, and there is nothing to compare with.
+		if old, err := os.ReadFile(filepath.Join(s.dir, before.Platforms[key].File)); err == nil {
+			if on, err := readAPK(old); err == nil {
+				appID, versionCode = on.appID, on.versionCode
+			}
+		}
+	}
+	if key == AndroidPlatform {
+		appID = phoneAppID
+	}
+	if app.appID != appID {
 		return "", fmt.Errorf("%w: application id %q", ErrAppInvalid, app.appID)
 	}
 	if !bytes.Contains(data, signingBlock) {
@@ -58,13 +71,8 @@ func (s *Store) checkAPK(path string, version Version, before *Release) (hash st
 	if app.versionName != version.String() {
 		return "", fmt.Errorf("%w: %q", ErrAppOtherVersion, app.versionName)
 	}
-	if before != nil {
-		// One that cannot be read was put there by hand, and there is nothing to compare with.
-		if old, err := os.ReadFile(filepath.Join(s.dir, before.Platforms[AndroidPlatform].File)); err == nil {
-			if on, err := readAPK(old); err == nil && app.versionCode <= on.versionCode {
-				return "", fmt.Errorf("%w: versionCode %d after %d", ErrAppNotNewer, app.versionCode, on.versionCode)
-			}
-		}
+	if before != nil && app.versionCode <= versionCode {
+		return "", fmt.Errorf("%w: versionCode %d after %d", ErrAppNotNewer, app.versionCode, versionCode)
 	}
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), nil

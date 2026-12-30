@@ -114,7 +114,8 @@ func (s *Store) offerSpeech(signer SpeechSigner) http.HandlerFunc {
 
 // offered reports whether name belongs to a release or the speech model on offer.
 func (s *Store) offered(name string) bool {
-	for _, release := range []*Release{s.Current(), s.phone.release()} {
+	for _, p := range s.list() {
+		release := p.release()
 		if release == nil {
 			continue
 		}

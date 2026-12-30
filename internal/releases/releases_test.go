@@ -58,7 +58,7 @@ func release(version, minimum string) map[string]any {
 
 func TestOpen(t *testing.T) {
 	store, err := Open(t.TempDir())
-	if err != nil || store.Current() != nil {
+	if err != nil || store.Release(WindowsPlatform) != nil {
 		t.Fatalf("empty folder: %v, %v", store, err)
 	}
 
@@ -66,7 +66,7 @@ func TestOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := store.Current()
+	r := store.Release(WindowsPlatform)
 	if r.Version != (Version{0, 3, 0}) || r.MinimumVersion != (Version{0, 2, 0}) {
 		t.Fatalf("release = %+v", r)
 	}
@@ -102,7 +102,7 @@ func TestReloadKeepsLastGoodRelease(t *testing.T) {
 
 	// A new release is picked up without a restart (the size changes, so no clock games are needed).
 	writeJSON(t, dir, release("0.10.0", "0.10.0"))
-	if got := store.Current().Version; got != (Version{0, 10, 0}) {
+	if got := store.Release(WindowsPlatform).Version; got != (Version{0, 10, 0}) {
 		t.Fatalf("after a new release: %v", got)
 	}
 
@@ -112,13 +112,13 @@ func TestReloadKeepsLastGoodRelease(t *testing.T) {
 	}
 	future := time.Now().Add(time.Hour)
 	_ = os.Chtimes(filepath.Join(dir, FileName), future, future)
-	if got := store.Current(); got == nil || got.MinimumVersion != (Version{0, 10, 0}) {
+	if got := store.Release(WindowsPlatform); got == nil || got.MinimumVersion != (Version{0, 10, 0}) {
 		t.Fatalf("after a broken file: %+v", got)
 	}
 
 	// Removing it withdraws the release.
 	_ = os.Remove(filepath.Join(dir, FileName))
-	if store.Current() != nil {
+	if store.Release(WindowsPlatform) != nil {
 		t.Fatal("release still offered after release.json was removed")
 	}
 }

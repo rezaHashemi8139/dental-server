@@ -260,9 +260,21 @@ service AdminService {
   // then has to be uploaded again.
   rpc PublishSpeechModel(PublishSpeechModelRequest) returns (PublishSpeechModelResponse) {}
 
-  // The apps on offer to users: one entry for each platform that has one. Of the desktop's
-  // systems only those in AppPlatform are listed.
-  rpc ListAppReleases(ListAppReleasesRequest) returns (ListAppReleasesResponse) {}
+  // The systems there is an app for, each with the release on offer, in the order they were added.
+  rpc ListAppPlatforms(ListAppPlatformsRequest) returns (ListAppPlatformsResponse) {}
+
+  // Adds a system. That alone updates no app: it has to ask with the key. Fails with ALREADY_EXISTS
+  // "app_platform_key_taken" or INVALID_ARGUMENT "app_platform_invalid" (see AppPlatform).
+  rpc CreateAppPlatform(CreateAppPlatformRequest) returns (CreateAppPlatformResponse) {}
+
+  // Changes the name and the file extension; the release on offer stays. Fails with NOT_FOUND
+  // "app_platform_not_found" or INVALID_ARGUMENT "app_platform_invalid".
+  rpc UpdateAppPlatform(UpdateAppPlatformRequest) returns (UpdateAppPlatformResponse) {}
+
+  // Removes a system and withdraws its release: the installer is deleted, its apps are offered
+  // nothing, and a forced update of it is lifted. It can be added again, with no release. Fails with
+  // NOT_FOUND "app_platform_not_found".
+  rpc DeleteAppPlatform(DeleteAppPlatformRequest) returns (DeleteAppPlatformResponse) {}
 
   // Uploads the installer of a new app version, one part after the other; PublishAppRelease
   // then offers it. Fails with ABORTED "app_release_upload_broken" if the part does not follow
@@ -270,18 +282,27 @@ service AdminService {
   rpc UploadAppReleasePart(UploadAppReleasePartRequest) returns (UploadAppReleasePartResponse) {}
 
   // Offers the uploaded installer at once to every app of that platform that is older. If it
-  // is forced, those stop working until they are updated. Publishing for Windows withdraws
-  // the installers for other desktop systems: they share one version.
-  //
-  // The installer is checked first. Windows: the signature, as the app's updater does. Android:
-  // that it is the phone app, signed, and at most 64 MB; the key it is signed with is not
-  // checked. Fails with
+  // is forced, those stop working until they are updated. Other platforms are not touched. The
+  // installer is checked first, as the installed apps will; for the kind OTHER nothing is.
+  // Fails with
+  // NOT_FOUND "app_platform_not_found",
   // INVALID_ARGUMENT "app_release_invalid" (not such an installer, or a wrong signature),
   // INVALID_ARGUMENT "app_release_other_version" (a good installer of another version),
-  // FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for Android also when
+  // FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for an APK also when
   // its versionCode is not higher) or ABORTED "app_release_upload_broken" (nothing uploaded).
   // The installer then has to be uploaded again.
   rpc PublishAppRelease(PublishAppReleaseRequest) returns (PublishAppReleaseResponse) {}
+
+  // Changes the notes and the minimum version of the release on offer; the installer stays. Fails with
+  // NOT_FOUND "app_platform_not_found" or "app_release_not_found" (none is on offer),
+  // FAILED_PRECONDITION "app_release_changed" (another version is on offer by now) or
+  // INVALID_ARGUMENT "app_release_minimum_invalid" (newer than the version on offer).
+  rpc UpdateAppRelease(UpdateAppReleaseRequest) returns (UpdateAppReleaseResponse) {}
+
+  // Withdraws the release on offer and deletes its installer; the platform stays. Its apps are offered
+  // nothing, none must update, and the release before does not come back. Any version can be
+  // published next, also an older one. Fails like UpdateAppRelease.
+  rpc DeleteAppRelease(DeleteAppReleaseRequest) returns (DeleteAppReleaseResponse) {}
 
   // ---- AI: providers ----
   // Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
@@ -561,16 +582,35 @@ message PublishSpeechModelResponse {
   SpeechModel model = 1;
 }
 
-enum AppPlatform {
-  APP_PLATFORM_UNSPECIFIED = 0;
-  // The desktop app, from the .exe that its build writes to build/update.
-  APP_PLATFORM_WINDOWS_X86_64 = 1;
-  // The phone app, an .apk.
-  APP_PLATFORM_ANDROID = 2;
+// How the installers of a platform are checked, and how its apps ask for updates.
+enum AppPlatformKind {
+  APP_PLATFORM_KIND_UNSPECIFIED = 0;
+  // The desktop app: needs the signature of its build. Asks GET /updates/{target}/{arch}/{version},
+  // the key being {target}-{arch}.
+  APP_PLATFORM_KIND_DESKTOP = 1;
+  // An Android app, an .apk. Asks GET /updates/phone/{key}/{version}.
+  APP_PLATFORM_KIND_PHONE_APK = 2;
+  // Any file: its contents are not checked. Asks like the phone app and gets the file's SHA-256.
+  APP_PLATFORM_KIND_OTHER = 3;
+}
+
+message AppPlatform {
+  // What the apps ask with, e.g. "windows-x86_64", "linux-x86_64" or "android". Never changes.
+  // For DESKTOP it is the system and the processor, as Tauri names them.
+  string key = 1;
+  // For the administrators.
+  string name = 2;
+  // Never changes. "windows-x86_64" is always DESKTOP and "android" always PHONE_APK.
+  AppPlatformKind kind = 3;
+  // Of its installers, e.g. ".exe" or ".tar.gz"; always ".apk" for PHONE_APK. A new one counts from the
+  // next release on.
+  string file_extension = 4;
+  // Unset if none is on offer.
+  AppRelease release = 5;
 }
 
 message AppRelease {
-  AppPlatform platform = 1;
+  reserved 1;
   // major.minor.patch
   string version = 2;
   // Older apps must update before they keep working. Empty: none must.
@@ -583,11 +623,47 @@ message AppRelease {
   int64 size = 6;
 }
 
-message ListAppReleasesRequest {}
+message ListAppPlatformsRequest {}
 
-message ListAppReleasesResponse {
-  repeated AppRelease releases = 1;
+message ListAppPlatformsResponse {
+  repeated AppPlatform platforms = 1;
 }
+
+message CreateAppPlatformRequest {
+  string key = 1 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9_-]{0,39}$"];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 60
+  }];
+  AppPlatformKind kind = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string file_extension = 4 [(buf.validate.field).string.pattern = "^(\\.[A-Za-z0-9]{1,10}){1,3}$"];
+}
+
+message CreateAppPlatformResponse {
+  AppPlatform platform = 1;
+}
+
+message UpdateAppPlatformRequest {
+  string key = 1 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9_-]{0,39}$"];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 60
+  }];
+  string file_extension = 3 [(buf.validate.field).string.pattern = "^(\\.[A-Za-z0-9]{1,10}){1,3}$"];
+}
+
+message UpdateAppPlatformResponse {
+  AppPlatform platform = 1;
+}
+
+message DeleteAppPlatformRequest {
+  string key = 1 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9_-]{0,39}$"];
+}
+
+message DeleteAppPlatformResponse {}
 
 message UploadAppReleasePartRequest {
   // How many bytes were uploaded before this part; 0 starts a new upload.
@@ -604,25 +680,45 @@ message UploadAppReleasePartRequest {
 message UploadAppReleasePartResponse {}
 
 message PublishAppReleaseRequest {
-  AppPlatform platform = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  // Newer than the version on offer, and the installer's own.
+  reserved 1;
+  string platform_key = 6 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9_-]{0,39}$"];
+  // Newer than the version on offer, and the installer's own (for the kind OTHER that is not checked).
   string version = 2 [(buf.validate.field).string.pattern = "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"];
   // Older apps must update before they keep working. false leaves the minimum version as it
   // was: it does not lift an earlier forced update.
   bool forced = 3;
   // Shown to the user; may be empty.
   string notes = 4 [(buf.validate.field).string.max_len = 2000];
-  // For Windows, required: "signature" in the release.json beside the installer, which is the
-  // contents of its .sig file. Not used for Android.
+  // For the kind DESKTOP, required: "signature" in the release.json beside the installer, which is the
+  // contents of its .sig file. Not used for the others.
   string signature = 5 [(buf.validate.field).string.max_len = 2000];
 }
 
 message PublishAppReleaseResponse {
   AppRelease release = 1;
 }
+
+message UpdateAppReleaseRequest {
+  string platform_key = 1 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9_-]{0,39}$"];
+  // The version on offer that the administrator saw.
+  string version = 2 [(buf.validate.field).string.pattern = "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"];
+  // Shown to the user; may be empty.
+  string notes = 3 [(buf.validate.field).string.max_len = 2000];
+  // Older apps must update before they keep working; at most version. Empty: none must.
+  string minimum_version = 4 [(buf.validate.field).string.pattern = "^$|^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"];
+}
+
+message UpdateAppReleaseResponse {
+  AppRelease release = 1;
+}
+
+message DeleteAppReleaseRequest {
+  string platform_key = 1 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9_-]{0,39}$"];
+  // The version on offer that the administrator saw.
+  string version = 2 [(buf.validate.field).string.pattern = "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"];
+}
+
+message DeleteAppReleaseResponse {}
 
 message SetInstallationOfflineAccessRequest {
   // 16 raw UUID bytes.

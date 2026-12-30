@@ -13,6 +13,10 @@ import (
 // AppVersionHeader carries the desktop app's version ("major.minor.patch") on every call.
 const AppVersionHeader = "Dental-App-Version"
 
+// AppPlatformHeader carries the key of the app's platform (internal/releases). Without it the
+// app is the desktop app for Windows: that one was there before the header.
+const AppPlatformHeader = "Dental-App-Platform"
+
 // anyVersionProcedures answer every app version: the health check tells an outdated
 // app that it must update, and the login screen still offers languages.
 var anyVersionProcedures = map[string]bool{
@@ -21,8 +25,8 @@ var anyVersionProcedures = map[string]bool{
 	dentalv1connect.LanguageServiceGetLanguageProcedure:   true,
 }
 
-// AppVersionInterceptor refuses calls from desktop apps older than the current
-// release's minimum version (a forced update, see internal/releases) with
+// AppVersionInterceptor refuses calls from apps older than the minimum version of their
+// platform's current release (a forced update, see internal/releases) with
 // FAILED_PRECONDITION "update_required": an outdated app cannot log in or sync
 // until it is updated. An app that does not say its version counts as the oldest.
 // A nil store forces nothing.
@@ -40,9 +44,18 @@ func AppVersionInterceptor(store *releases.Store) connect.UnaryInterceptorFunc {
 	}
 }
 
+// appRelease is the release on offer for the app that sent header, or nil.
+func appRelease(store *releases.Store, header http.Header) *releases.Release {
+	platform := header.Get(AppPlatformHeader)
+	if platform == "" {
+		platform = releases.WindowsPlatform
+	}
+	return store.Release(platform)
+}
+
 func checkAppVersion(store *releases.Store, header http.Header) error {
 	version, _ := releases.ParseVersion(header.Get(AppVersionHeader))
-	if store.Current().Requires(version) {
+	if appRelease(store, header).Requires(version) {
 		return fail(connect.CodeFailedPrecondition, reasonUpdateRequired)
 	}
 	return nil

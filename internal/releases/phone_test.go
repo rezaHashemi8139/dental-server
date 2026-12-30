@@ -87,7 +87,7 @@ func TestPhone(t *testing.T) {
 	// The desktop's release and its minimum are untouched.
 	status("/updates/windows/x86_64/0.2.0", http.StatusOK)
 	status("/updates/files/setup.exe", http.StatusOK)
-	if got := store.Current(); got.Version != (Version{0, 3, 0}) || got.MinimumVersion != (Version{0, 3, 0}) {
+	if got := store.Release(WindowsPlatform); got.Version != (Version{0, 3, 0}) || got.MinimumVersion != (Version{0, 3, 0}) {
 		t.Errorf("desktop release = %+v", got)
 	}
 }
@@ -108,7 +108,7 @@ func TestPhoneHash(t *testing.T) {
 	writePhone(t, dir, "1.3.0", "1.3.0", "00")
 	future := time.Now().Add(time.Hour)
 	_ = os.Chtimes(filepath.Join(dir, PhoneFileName), future, future)
-	if got := store.phone.release(); got == nil || got.Version != (Version{1, 2, 0}) {
+	if got := store.Release(AndroidPlatform); got == nil || got.Version != (Version{1, 2, 0}) {
 		t.Errorf("after a wrong hash: %+v, want the last good release", got)
 	}
 }

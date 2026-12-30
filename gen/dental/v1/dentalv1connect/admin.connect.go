@@ -143,15 +143,30 @@ const (
 	// AdminServicePublishSpeechModelProcedure is the fully-qualified name of the AdminService's
 	// PublishSpeechModel RPC.
 	AdminServicePublishSpeechModelProcedure = "/dental.v1.AdminService/PublishSpeechModel"
-	// AdminServiceListAppReleasesProcedure is the fully-qualified name of the AdminService's
-	// ListAppReleases RPC.
-	AdminServiceListAppReleasesProcedure = "/dental.v1.AdminService/ListAppReleases"
+	// AdminServiceListAppPlatformsProcedure is the fully-qualified name of the AdminService's
+	// ListAppPlatforms RPC.
+	AdminServiceListAppPlatformsProcedure = "/dental.v1.AdminService/ListAppPlatforms"
+	// AdminServiceCreateAppPlatformProcedure is the fully-qualified name of the AdminService's
+	// CreateAppPlatform RPC.
+	AdminServiceCreateAppPlatformProcedure = "/dental.v1.AdminService/CreateAppPlatform"
+	// AdminServiceUpdateAppPlatformProcedure is the fully-qualified name of the AdminService's
+	// UpdateAppPlatform RPC.
+	AdminServiceUpdateAppPlatformProcedure = "/dental.v1.AdminService/UpdateAppPlatform"
+	// AdminServiceDeleteAppPlatformProcedure is the fully-qualified name of the AdminService's
+	// DeleteAppPlatform RPC.
+	AdminServiceDeleteAppPlatformProcedure = "/dental.v1.AdminService/DeleteAppPlatform"
 	// AdminServiceUploadAppReleasePartProcedure is the fully-qualified name of the AdminService's
 	// UploadAppReleasePart RPC.
 	AdminServiceUploadAppReleasePartProcedure = "/dental.v1.AdminService/UploadAppReleasePart"
 	// AdminServicePublishAppReleaseProcedure is the fully-qualified name of the AdminService's
 	// PublishAppRelease RPC.
 	AdminServicePublishAppReleaseProcedure = "/dental.v1.AdminService/PublishAppRelease"
+	// AdminServiceUpdateAppReleaseProcedure is the fully-qualified name of the AdminService's
+	// UpdateAppRelease RPC.
+	AdminServiceUpdateAppReleaseProcedure = "/dental.v1.AdminService/UpdateAppRelease"
+	// AdminServiceDeleteAppReleaseProcedure is the fully-qualified name of the AdminService's
+	// DeleteAppRelease RPC.
+	AdminServiceDeleteAppReleaseProcedure = "/dental.v1.AdminService/DeleteAppRelease"
 	// AdminServiceListAiProvidersProcedure is the fully-qualified name of the AdminService's
 	// ListAiProviders RPC.
 	AdminServiceListAiProvidersProcedure = "/dental.v1.AdminService/ListAiProviders"
@@ -474,26 +489,42 @@ type AdminServiceClient interface {
 	// one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
 	// then has to be uploaded again.
 	PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error)
-	// The apps on offer to users: one entry for each platform that has one. Of the desktop's
-	// systems only those in AppPlatform are listed.
-	ListAppReleases(context.Context, *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error)
+	// The systems there is an app for, each with the release on offer, in the order they were added.
+	ListAppPlatforms(context.Context, *v1.ListAppPlatformsRequest) (*v1.ListAppPlatformsResponse, error)
+	// Adds a system. That alone updates no app: it has to ask with the key. Fails with ALREADY_EXISTS
+	// "app_platform_key_taken" or INVALID_ARGUMENT "app_platform_invalid" (see AppPlatform).
+	CreateAppPlatform(context.Context, *v1.CreateAppPlatformRequest) (*v1.CreateAppPlatformResponse, error)
+	// Changes the name and the file extension; the release on offer stays. Fails with NOT_FOUND
+	// "app_platform_not_found" or INVALID_ARGUMENT "app_platform_invalid".
+	UpdateAppPlatform(context.Context, *v1.UpdateAppPlatformRequest) (*v1.UpdateAppPlatformResponse, error)
+	// Removes a system and withdraws its release: the installer is deleted, its apps are offered
+	// nothing, and a forced update of it is lifted. It can be added again, with no release. Fails with
+	// NOT_FOUND "app_platform_not_found".
+	DeleteAppPlatform(context.Context, *v1.DeleteAppPlatformRequest) (*v1.DeleteAppPlatformResponse, error)
 	// Uploads the installer of a new app version, one part after the other; PublishAppRelease
 	// then offers it. Fails with ABORTED "app_release_upload_broken" if the part does not follow
 	// the one before: the upload has to start again from offset 0.
 	UploadAppReleasePart(context.Context, *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error)
 	// Offers the uploaded installer at once to every app of that platform that is older. If it
-	// is forced, those stop working until they are updated. Publishing for Windows withdraws
-	// the installers for other desktop systems: they share one version.
-	//
-	// The installer is checked first. Windows: the signature, as the app's updater does. Android:
-	// that it is the phone app, signed, and at most 64 MB; the key it is signed with is not
-	// checked. Fails with
+	// is forced, those stop working until they are updated. Other platforms are not touched. The
+	// installer is checked first, as the installed apps will; for the kind OTHER nothing is.
+	// Fails with
+	// NOT_FOUND "app_platform_not_found",
 	// INVALID_ARGUMENT "app_release_invalid" (not such an installer, or a wrong signature),
 	// INVALID_ARGUMENT "app_release_other_version" (a good installer of another version),
-	// FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for Android also when
+	// FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for an APK also when
 	// its versionCode is not higher) or ABORTED "app_release_upload_broken" (nothing uploaded).
 	// The installer then has to be uploaded again.
 	PublishAppRelease(context.Context, *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error)
+	// Changes the notes and the minimum version of the release on offer; the installer stays. Fails with
+	// NOT_FOUND "app_platform_not_found" or "app_release_not_found" (none is on offer),
+	// FAILED_PRECONDITION "app_release_changed" (another version is on offer by now) or
+	// INVALID_ARGUMENT "app_release_minimum_invalid" (newer than the version on offer).
+	UpdateAppRelease(context.Context, *v1.UpdateAppReleaseRequest) (*v1.UpdateAppReleaseResponse, error)
+	// Withdraws the release on offer and deletes its installer; the platform stays. Its apps are offered
+	// nothing, none must update, and the release before does not come back. Any version can be
+	// published next, also an older one. Fails like UpdateAppRelease.
+	DeleteAppRelease(context.Context, *v1.DeleteAppReleaseRequest) (*v1.DeleteAppReleaseResponse, error)
 	// ---- AI: providers ----
 	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
 	// (no prefix, suffix, length or hash): only key_configured and the status.
@@ -893,10 +924,28 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("PublishSpeechModel")),
 			connect.WithClientOptions(opts...),
 		),
-		listAppReleases: connect.NewClient[v1.ListAppReleasesRequest, v1.ListAppReleasesResponse](
+		listAppPlatforms: connect.NewClient[v1.ListAppPlatformsRequest, v1.ListAppPlatformsResponse](
 			httpClient,
-			baseURL+AdminServiceListAppReleasesProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("ListAppReleases")),
+			baseURL+AdminServiceListAppPlatformsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAppPlatforms")),
+			connect.WithClientOptions(opts...),
+		),
+		createAppPlatform: connect.NewClient[v1.CreateAppPlatformRequest, v1.CreateAppPlatformResponse](
+			httpClient,
+			baseURL+AdminServiceCreateAppPlatformProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CreateAppPlatform")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAppPlatform: connect.NewClient[v1.UpdateAppPlatformRequest, v1.UpdateAppPlatformResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAppPlatformProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAppPlatform")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAppPlatform: connect.NewClient[v1.DeleteAppPlatformRequest, v1.DeleteAppPlatformResponse](
+			httpClient,
+			baseURL+AdminServiceDeleteAppPlatformProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("DeleteAppPlatform")),
 			connect.WithClientOptions(opts...),
 		),
 		uploadAppReleasePart: connect.NewClient[v1.UploadAppReleasePartRequest, v1.UploadAppReleasePartResponse](
@@ -909,6 +958,18 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AdminServicePublishAppReleaseProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("PublishAppRelease")),
+			connect.WithClientOptions(opts...),
+		),
+		updateAppRelease: connect.NewClient[v1.UpdateAppReleaseRequest, v1.UpdateAppReleaseResponse](
+			httpClient,
+			baseURL+AdminServiceUpdateAppReleaseProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UpdateAppRelease")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAppRelease: connect.NewClient[v1.DeleteAppReleaseRequest, v1.DeleteAppReleaseResponse](
+			httpClient,
+			baseURL+AdminServiceDeleteAppReleaseProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("DeleteAppRelease")),
 			connect.WithClientOptions(opts...),
 		),
 		listAiProviders: connect.NewClient[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse](
@@ -1226,9 +1287,14 @@ type adminServiceClient struct {
 	getSpeechModel               *connect.Client[v1.GetSpeechModelRequest, v1.GetSpeechModelResponse]
 	uploadSpeechModelPart        *connect.Client[v1.UploadSpeechModelPartRequest, v1.UploadSpeechModelPartResponse]
 	publishSpeechModel           *connect.Client[v1.PublishSpeechModelRequest, v1.PublishSpeechModelResponse]
-	listAppReleases              *connect.Client[v1.ListAppReleasesRequest, v1.ListAppReleasesResponse]
+	listAppPlatforms             *connect.Client[v1.ListAppPlatformsRequest, v1.ListAppPlatformsResponse]
+	createAppPlatform            *connect.Client[v1.CreateAppPlatformRequest, v1.CreateAppPlatformResponse]
+	updateAppPlatform            *connect.Client[v1.UpdateAppPlatformRequest, v1.UpdateAppPlatformResponse]
+	deleteAppPlatform            *connect.Client[v1.DeleteAppPlatformRequest, v1.DeleteAppPlatformResponse]
 	uploadAppReleasePart         *connect.Client[v1.UploadAppReleasePartRequest, v1.UploadAppReleasePartResponse]
 	publishAppRelease            *connect.Client[v1.PublishAppReleaseRequest, v1.PublishAppReleaseResponse]
+	updateAppRelease             *connect.Client[v1.UpdateAppReleaseRequest, v1.UpdateAppReleaseResponse]
+	deleteAppRelease             *connect.Client[v1.DeleteAppReleaseRequest, v1.DeleteAppReleaseResponse]
 	listAiProviders              *connect.Client[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse]
 	updateAiProvider             *connect.Client[v1.UpdateAiProviderRequest, v1.UpdateAiProviderResponse]
 	checkAiProvider              *connect.Client[v1.CheckAiProviderRequest, v1.CheckAiProviderResponse]
@@ -1636,9 +1702,36 @@ func (c *adminServiceClient) PublishSpeechModel(ctx context.Context, req *v1.Pub
 	return nil, err
 }
 
-// ListAppReleases calls dental.v1.AdminService.ListAppReleases.
-func (c *adminServiceClient) ListAppReleases(ctx context.Context, req *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error) {
-	response, err := c.listAppReleases.CallUnary(ctx, connect.NewRequest(req))
+// ListAppPlatforms calls dental.v1.AdminService.ListAppPlatforms.
+func (c *adminServiceClient) ListAppPlatforms(ctx context.Context, req *v1.ListAppPlatformsRequest) (*v1.ListAppPlatformsResponse, error) {
+	response, err := c.listAppPlatforms.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// CreateAppPlatform calls dental.v1.AdminService.CreateAppPlatform.
+func (c *adminServiceClient) CreateAppPlatform(ctx context.Context, req *v1.CreateAppPlatformRequest) (*v1.CreateAppPlatformResponse, error) {
+	response, err := c.createAppPlatform.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAppPlatform calls dental.v1.AdminService.UpdateAppPlatform.
+func (c *adminServiceClient) UpdateAppPlatform(ctx context.Context, req *v1.UpdateAppPlatformRequest) (*v1.UpdateAppPlatformResponse, error) {
+	response, err := c.updateAppPlatform.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// DeleteAppPlatform calls dental.v1.AdminService.DeleteAppPlatform.
+func (c *adminServiceClient) DeleteAppPlatform(ctx context.Context, req *v1.DeleteAppPlatformRequest) (*v1.DeleteAppPlatformResponse, error) {
+	response, err := c.deleteAppPlatform.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -1657,6 +1750,24 @@ func (c *adminServiceClient) UploadAppReleasePart(ctx context.Context, req *v1.U
 // PublishAppRelease calls dental.v1.AdminService.PublishAppRelease.
 func (c *adminServiceClient) PublishAppRelease(ctx context.Context, req *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error) {
 	response, err := c.publishAppRelease.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateAppRelease calls dental.v1.AdminService.UpdateAppRelease.
+func (c *adminServiceClient) UpdateAppRelease(ctx context.Context, req *v1.UpdateAppReleaseRequest) (*v1.UpdateAppReleaseResponse, error) {
+	response, err := c.updateAppRelease.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// DeleteAppRelease calls dental.v1.AdminService.DeleteAppRelease.
+func (c *adminServiceClient) DeleteAppRelease(ctx context.Context, req *v1.DeleteAppReleaseRequest) (*v1.DeleteAppReleaseResponse, error) {
+	response, err := c.deleteAppRelease.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -2256,26 +2367,42 @@ type AdminServiceHandler interface {
 	// one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
 	// then has to be uploaded again.
 	PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error)
-	// The apps on offer to users: one entry for each platform that has one. Of the desktop's
-	// systems only those in AppPlatform are listed.
-	ListAppReleases(context.Context, *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error)
+	// The systems there is an app for, each with the release on offer, in the order they were added.
+	ListAppPlatforms(context.Context, *v1.ListAppPlatformsRequest) (*v1.ListAppPlatformsResponse, error)
+	// Adds a system. That alone updates no app: it has to ask with the key. Fails with ALREADY_EXISTS
+	// "app_platform_key_taken" or INVALID_ARGUMENT "app_platform_invalid" (see AppPlatform).
+	CreateAppPlatform(context.Context, *v1.CreateAppPlatformRequest) (*v1.CreateAppPlatformResponse, error)
+	// Changes the name and the file extension; the release on offer stays. Fails with NOT_FOUND
+	// "app_platform_not_found" or INVALID_ARGUMENT "app_platform_invalid".
+	UpdateAppPlatform(context.Context, *v1.UpdateAppPlatformRequest) (*v1.UpdateAppPlatformResponse, error)
+	// Removes a system and withdraws its release: the installer is deleted, its apps are offered
+	// nothing, and a forced update of it is lifted. It can be added again, with no release. Fails with
+	// NOT_FOUND "app_platform_not_found".
+	DeleteAppPlatform(context.Context, *v1.DeleteAppPlatformRequest) (*v1.DeleteAppPlatformResponse, error)
 	// Uploads the installer of a new app version, one part after the other; PublishAppRelease
 	// then offers it. Fails with ABORTED "app_release_upload_broken" if the part does not follow
 	// the one before: the upload has to start again from offset 0.
 	UploadAppReleasePart(context.Context, *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error)
 	// Offers the uploaded installer at once to every app of that platform that is older. If it
-	// is forced, those stop working until they are updated. Publishing for Windows withdraws
-	// the installers for other desktop systems: they share one version.
-	//
-	// The installer is checked first. Windows: the signature, as the app's updater does. Android:
-	// that it is the phone app, signed, and at most 64 MB; the key it is signed with is not
-	// checked. Fails with
+	// is forced, those stop working until they are updated. Other platforms are not touched. The
+	// installer is checked first, as the installed apps will; for the kind OTHER nothing is.
+	// Fails with
+	// NOT_FOUND "app_platform_not_found",
 	// INVALID_ARGUMENT "app_release_invalid" (not such an installer, or a wrong signature),
 	// INVALID_ARGUMENT "app_release_other_version" (a good installer of another version),
-	// FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for Android also when
+	// FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for an APK also when
 	// its versionCode is not higher) or ABORTED "app_release_upload_broken" (nothing uploaded).
 	// The installer then has to be uploaded again.
 	PublishAppRelease(context.Context, *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error)
+	// Changes the notes and the minimum version of the release on offer; the installer stays. Fails with
+	// NOT_FOUND "app_platform_not_found" or "app_release_not_found" (none is on offer),
+	// FAILED_PRECONDITION "app_release_changed" (another version is on offer by now) or
+	// INVALID_ARGUMENT "app_release_minimum_invalid" (newer than the version on offer).
+	UpdateAppRelease(context.Context, *v1.UpdateAppReleaseRequest) (*v1.UpdateAppReleaseResponse, error)
+	// Withdraws the release on offer and deletes its installer; the platform stays. Its apps are offered
+	// nothing, none must update, and the release before does not come back. Any version can be
+	// published next, also an older one. Fails like UpdateAppRelease.
+	DeleteAppRelease(context.Context, *v1.DeleteAppReleaseRequest) (*v1.DeleteAppReleaseResponse, error)
 	// ---- AI: providers ----
 	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
 	// (no prefix, suffix, length or hash): only key_configured and the status.
@@ -2671,10 +2798,28 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("PublishSpeechModel")),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceListAppReleasesHandler := connect.NewUnaryHandlerSimple(
-		AdminServiceListAppReleasesProcedure,
-		svc.ListAppReleases,
-		connect.WithSchema(adminServiceMethods.ByName("ListAppReleases")),
+	adminServiceListAppPlatformsHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAppPlatformsProcedure,
+		svc.ListAppPlatforms,
+		connect.WithSchema(adminServiceMethods.ByName("ListAppPlatforms")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceCreateAppPlatformHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceCreateAppPlatformProcedure,
+		svc.CreateAppPlatform,
+		connect.WithSchema(adminServiceMethods.ByName("CreateAppPlatform")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAppPlatformHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAppPlatformProcedure,
+		svc.UpdateAppPlatform,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAppPlatform")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceDeleteAppPlatformHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceDeleteAppPlatformProcedure,
+		svc.DeleteAppPlatform,
+		connect.WithSchema(adminServiceMethods.ByName("DeleteAppPlatform")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceUploadAppReleasePartHandler := connect.NewUnaryHandlerSimple(
@@ -2687,6 +2832,18 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		AdminServicePublishAppReleaseProcedure,
 		svc.PublishAppRelease,
 		connect.WithSchema(adminServiceMethods.ByName("PublishAppRelease")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUpdateAppReleaseHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUpdateAppReleaseProcedure,
+		svc.UpdateAppRelease,
+		connect.WithSchema(adminServiceMethods.ByName("UpdateAppRelease")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceDeleteAppReleaseHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceDeleteAppReleaseProcedure,
+		svc.DeleteAppRelease,
+		connect.WithSchema(adminServiceMethods.ByName("DeleteAppRelease")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceListAiProvidersHandler := connect.NewUnaryHandlerSimple(
@@ -3041,12 +3198,22 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceUploadSpeechModelPartHandler.ServeHTTP(w, r)
 		case AdminServicePublishSpeechModelProcedure:
 			adminServicePublishSpeechModelHandler.ServeHTTP(w, r)
-		case AdminServiceListAppReleasesProcedure:
-			adminServiceListAppReleasesHandler.ServeHTTP(w, r)
+		case AdminServiceListAppPlatformsProcedure:
+			adminServiceListAppPlatformsHandler.ServeHTTP(w, r)
+		case AdminServiceCreateAppPlatformProcedure:
+			adminServiceCreateAppPlatformHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAppPlatformProcedure:
+			adminServiceUpdateAppPlatformHandler.ServeHTTP(w, r)
+		case AdminServiceDeleteAppPlatformProcedure:
+			adminServiceDeleteAppPlatformHandler.ServeHTTP(w, r)
 		case AdminServiceUploadAppReleasePartProcedure:
 			adminServiceUploadAppReleasePartHandler.ServeHTTP(w, r)
 		case AdminServicePublishAppReleaseProcedure:
 			adminServicePublishAppReleaseHandler.ServeHTTP(w, r)
+		case AdminServiceUpdateAppReleaseProcedure:
+			adminServiceUpdateAppReleaseHandler.ServeHTTP(w, r)
+		case AdminServiceDeleteAppReleaseProcedure:
+			adminServiceDeleteAppReleaseHandler.ServeHTTP(w, r)
 		case AdminServiceListAiProvidersProcedure:
 			adminServiceListAiProvidersHandler.ServeHTTP(w, r)
 		case AdminServiceUpdateAiProviderProcedure:
@@ -3306,8 +3473,20 @@ func (UnimplementedAdminServiceHandler) PublishSpeechModel(context.Context, *v1.
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.PublishSpeechModel is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) ListAppReleases(context.Context, *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAppReleases is not implemented"))
+func (UnimplementedAdminServiceHandler) ListAppPlatforms(context.Context, *v1.ListAppPlatformsRequest) (*v1.ListAppPlatformsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAppPlatforms is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CreateAppPlatform(context.Context, *v1.CreateAppPlatformRequest) (*v1.CreateAppPlatformResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.CreateAppPlatform is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAppPlatform(context.Context, *v1.UpdateAppPlatformRequest) (*v1.UpdateAppPlatformResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAppPlatform is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) DeleteAppPlatform(context.Context, *v1.DeleteAppPlatformRequest) (*v1.DeleteAppPlatformResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.DeleteAppPlatform is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) UploadAppReleasePart(context.Context, *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error) {
@@ -3316,6 +3495,14 @@ func (UnimplementedAdminServiceHandler) UploadAppReleasePart(context.Context, *v
 
 func (UnimplementedAdminServiceHandler) PublishAppRelease(context.Context, *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.PublishAppRelease is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UpdateAppRelease(context.Context, *v1.UpdateAppReleaseRequest) (*v1.UpdateAppReleaseResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UpdateAppRelease is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) DeleteAppRelease(context.Context, *v1.DeleteAppReleaseRequest) (*v1.DeleteAppReleaseResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.DeleteAppRelease is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ListAiProviders(context.Context, *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error) {

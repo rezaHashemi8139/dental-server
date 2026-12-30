@@ -3,8 +3,10 @@ package service
 
 import (
 	"context"
+	"net/http"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -24,7 +26,7 @@ var _ dentalv1connect.HealthServiceHandler = (*HealthService)(nil)
 
 // NewHealthService: notReady reports why the database is not usable yet (nil = ready).
 // A nil notReady means the database is always considered set up. A nil releases
-// means no desktop app version is forced to update.
+// means no app version is forced to update.
 func NewHealthService(db *pgxpool.Pool, version string, notReady func() error, releases *releases.Store) *HealthService {
 	return &HealthService{db: db, version: version, notReady: notReady, releases: releases}
 }
@@ -35,7 +37,11 @@ func (s *HealthService) Check(ctx context.Context, _ *dentalv1.CheckRequest) (*d
 		ServerTime: timestamppb.Now(),
 		DatabaseOk: s.databaseOK(ctx),
 	}
-	if release := s.releases.Current(); release != nil && release.MinimumVersion != (releases.Version{}) {
+	var header http.Header
+	if call, ok := connect.CallInfoForHandlerContext(ctx); ok {
+		header = call.RequestHeader()
+	}
+	if release := appRelease(s.releases, header); release != nil && release.MinimumVersion != (releases.Version{}) {
 		res.MinimumAppVersion = release.MinimumVersion.String()
 	}
 	return res, nil

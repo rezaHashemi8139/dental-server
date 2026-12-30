@@ -329,7 +329,8 @@ public half is built into the app), and `release.json`. Apps update themselves f
 it. Its `minimumVersion` forces an update: `HealthService.Check` reports it, older
 apps stop working until they have updated (they remember it, so this holds offline
 too), and `AppVersionInterceptor` refuses their calls with `update_required`
-(apps send their version in the `Dental-App-Version` header).
+(apps send their version in the `Dental-App-Version` header). Each system has a release of its own;
+an app that does not name its system in the `Dental-App-Platform` header counts as Windows.
 
 ## Speech model
 

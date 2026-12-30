@@ -13,9 +13,9 @@ const (
 	// GET: what the updater plugin asks; {target}-{arch} is the platform, e.g.
 	// "windows" and "x86_64". 204 when there is nothing newer than {current}.
 	checkPattern = "GET /updates/{target}/{arch}/{current}"
-	// GET: what the phone app asks; {platform} is e.g. "android". 204 when there is nothing newer than {current}.
+	// GET: what the phone app and every other app without that plugin asks; {platform} is e.g. "android". 204 when there is nothing newer than {current}.
 	phonePattern = "GET /updates/phone/{platform}/{current}"
-	// GET: an installer named in release.json or phone.json, or a file of the speech model.
+	// GET: an installer named in the description of a release, or a file of the speech model.
 	filePattern = "GET /updates/files/{name}"
 	// GET: the speech model on offer (speech.go). 204 when there is none.
 	speechPattern = "GET /updates/speech"
@@ -42,13 +42,12 @@ type updateResponse struct {
 }
 
 func (s *Store) check(w http.ResponseWriter, r *http.Request) {
-	release := s.Current()
 	current, err := ParseVersion(r.PathValue("current"))
 	if err != nil {
 		http.Error(w, "invalid version", http.StatusBadRequest)
 		return
 	}
-	platform, ok := release.newerFor(current, r.PathValue("target")+"-"+r.PathValue("arch"))
+	release, platform, ok := s.newerFor(current, r.PathValue("target")+"-"+r.PathValue("arch"), true)
 	if !ok {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -94,13 +93,19 @@ func (s *Store) file(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, name, info.ModTime(), f)
 }
 
-// newerFor is the installer for a platform, if the release is newer than current.
-func (r *Release) newerFor(current Version, platform string) (Platform, bool) {
-	if r == nil || !current.Less(r.Version) {
-		return Platform{}, false
+// newerFor is the platform's release and its installer, if it is newer than current. signed: the desktop's
+// updater asks, which needs a signature; the others get a hash.
+func (s *Store) newerFor(current Version, key string, signed bool) (*Release, Platform, bool) {
+	p, ok := s.platform(key)
+	if !ok || (p.Kind == KindDesktop) != signed {
+		return nil, Platform{}, false
 	}
-	p, ok := r.Platforms[platform]
-	return p, ok
+	release := p.release()
+	if release == nil || !current.Less(release.Version) {
+		return nil, Platform{}, false
+	}
+	installer, ok := release.Platforms[key]
+	return release, installer, ok
 }
 
 func fileURL(r *http.Request, p Platform) string {

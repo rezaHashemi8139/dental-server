@@ -594,6 +594,22 @@ func TestAppVersionInterceptor(t *testing.T) {
 		t.Errorf("minimum version refused: %v", err)
 	}
 
+	// The release is for Windows: an app that says it is for another system is not held up by it.
+	linux := connect.WithInterceptors(connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			req.Header().Set(AppPlatformHeader, "linux-x86_64")
+			return next(ctx, req)
+		}
+	}))
+	if _, err := dentalv1connect.NewSyncServiceClient(server.Client(), server.URL, withVersion("0.1.0"), linux).
+		Pull(context.Background(), &dentalv1.PullRequest{}); connect.CodeOf(err) != connect.CodeUnimplemented {
+		t.Errorf("an app for another system: %v", err)
+	}
+	if res, err := dentalv1connect.NewHealthServiceClient(server.Client(), server.URL, withVersion("0.1.0"), linux).
+		Check(context.Background(), &dentalv1.CheckRequest{}); err != nil || res.GetMinimumAppVersion() != "" {
+		t.Errorf("health check of an app for another system: %v %v", res, err)
+	}
+
 	health := dentalv1connect.NewHealthServiceClient(server.Client(), server.URL, withVersion("0.1.0"))
 	res, err := health.Check(context.Background(), &dentalv1.CheckRequest{})
 	if err != nil || res.GetMinimumAppVersion() != "0.2.0" {

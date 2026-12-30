@@ -1,8 +1,9 @@
-// Package releases publishes new versions of the desktop app, for its built-in
-// updater (Tauri's updater plugin), and says which versions must update before
-// they may keep working (a forced update).
+// Package releases publishes new versions of the apps and says which versions must
+// update before they may keep working (a forced update). Each system there is an app
+// for (platforms.go) has a release of its own. The desktop app has a built-in updater
+// (Tauri's updater plugin).
 //
-// The folder UPDATES_DIR holds what the desktop app's `pnpm build` writes to its
+// For Windows, the folder UPDATES_DIR holds what the desktop app's `pnpm build` writes to its
 // build/update folder: the installer and release.json:
 //
 //	{
@@ -19,7 +20,9 @@
 // up without a restart.
 // minimumVersion can also be raised by hand at any time, to force an update later.
 //
-// The phone app has versions of its own, see phone.go.
+// The description of another desktop system has the same form, in app-<key>.json, e.g.
+// app-linux-x86_64.json. Of the "platforms" in a description only its own counts. That of
+// the phone app is phone.json, see phone.go.
 package releases
 
 import (
@@ -36,7 +39,7 @@ import (
 	"time"
 )
 
-// FileName is the release description in UPDATES_DIR.
+// FileName is the release description of WindowsPlatform in UPDATES_DIR.
 const FileName = "release.json"
 
 // Version is a "major.minor.patch" version, the only form the app uses.
@@ -77,13 +80,13 @@ func (v Version) String() string {
 type Platform struct {
 	File      string `json:"file"`
 	Signature string `json:"signature,omitempty"`
-	// In lower-case hex, for the phone app only.
+	// In lower-case hex, where there is no signature.
 	SHA256 string `json:"sha256,omitempty"`
 	// In bytes.
 	Size int64 `json:"-"`
 }
 
-// Release is a checked release.json or phone.json.
+// Release is a checked description.
 type Release struct {
 	Version Version
 	// Zero when no version is forced to update.
@@ -154,14 +157,15 @@ func parse(dir string, content []byte, check func(path string, p Platform) error
 
 // Store reads the releases in UPDATES_DIR, each again whenever its file changes.
 type Store struct {
-	dir     string
-	desktop offer
-	phone   offer // phone.go
+	dir string
+
+	mu        sync.RWMutex
+	platforms []platform // replaced, never changed (platforms.go)
 
 	// The key that signs the desktop app's updates: desktopUpdaterKey, but for tests.
 	updaterKey string
 
-	// One upload at a time.
+	// One upload or change of the platforms at a time.
 	upload sync.Mutex
 }
 
@@ -180,17 +184,9 @@ type offer struct {
 
 // Open reads the releases in dir, if any. A broken description is an error: it should never ship.
 func Open(dir string) (*Store, error) {
-	s := &Store{
-		dir:     dir,
-		desktop: offer{path: filepath.Join(dir, FileName), check: checkSignature},
-		phone:   offer{path: filepath.Join(dir, PhoneFileName), check: checkHash},
-
-		updaterKey: desktopUpdaterKey,
-	}
-	for _, o := range []*offer{&s.desktop, &s.phone} {
-		if err := o.reload(); err != nil {
-			return nil, fmt.Errorf("%s: %w", o.path, err)
-		}
+	s := &Store{dir: dir, updaterKey: desktopUpdaterKey}
+	if err := s.readPlatforms(); err != nil {
+		return nil, err
 	}
 	return s, nil
 }
@@ -200,12 +196,16 @@ func (s *Store) Dir() string {
 	return s.dir
 }
 
-// Current is the desktop release on offer, or nil if there is none (or no store).
-func (s *Store) Current() *Release {
+// Release is the release on offer for the platform, or nil if there is none (or no store).
+func (s *Store) Release(key string) *Release {
 	if s == nil {
 		return nil
 	}
-	return s.desktop.release()
+	p, ok := s.platform(key)
+	if !ok {
+		return nil
+	}
+	return p.release()
 }
 
 // release is the release on offer, or nil. A description broken after startup is
