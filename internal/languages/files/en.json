@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 145,
+    "version": 146,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -596,6 +596,7 @@
     "available": "Version {{version}} is available",
     "description": "You have version {{current}}. Installing closes and reopens the app, and you will need to log in again.",
     "install": "Install update",
+    "later": "Later",
     "installing": "Installing...",
     "downloading": "Downloading...",
     "downloadingPercent": "Downloading... {{percent}}%",

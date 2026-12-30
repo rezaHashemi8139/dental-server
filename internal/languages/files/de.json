@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 145,
+    "version": 146,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -596,6 +596,7 @@
     "available": "Version {{version}} ist verfügbar",
     "description": "Sie haben Version {{current}}. Bei der Installation wird die App geschlossen und neu gestartet; danach melden Sie sich erneut an.",
     "install": "Update installieren",
+    "later": "Später",
     "installing": "Wird installiert...",
     "downloading": "Wird heruntergeladen...",
     "downloadingPercent": "Wird heruntergeladen... {{percent}} %",

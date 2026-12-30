@@ -4,7 +4,7 @@
     "name": "فارسی",
     "abbr": "FA",
     "dir": "rtl",
-    "version": 179,
+    "version": 180,
     "currency": {
       "default": "IRT",
       "minorUnit": false
@@ -596,6 +596,7 @@
     "available": "نسخه‌ی {{version}} آماده است",
     "description": "نسخه‌ی فعلی شما {{current}} است. هنگام نصب، برنامه بسته و دوباره باز می‌شود و باید دوباره وارد شوید.",
     "install": "نصب به‌روزرسانی",
+    "later": "بعداً",
     "installing": "در حال نصب...",
     "downloading": "در حال دانلود...",
     "downloadingPercent": "در حال دانلود... {{percent}}٪",
