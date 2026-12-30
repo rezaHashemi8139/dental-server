@@ -3,13 +3,14 @@ package service
 import (
 	"fmt"
 	"math/big"
+	"strings"
 	"time"
 
 	"dental-server/internal/ai/provider"
 )
 
 // AI amounts are exact fractions, never floating point. USD prices come from the provider's
-// catalogue, rials from the administrator's exchange rate.
+// catalogue, rials from the exchange rate in force.
 
 var million = big.NewRat(1_000_000, 1)
 
@@ -20,6 +21,11 @@ func rat(text string) *big.Rat {
 		return new(big.Rat)
 	}
 	return value
+}
+
+// decimal writes an amount with up to 6 decimals, without zeros at the end.
+func decimal(value *big.Rat) string {
+	return strings.TrimSuffix(strings.TrimRight(value.FloatString(6), "0"), ".")
 }
 
 // chatCostUSD is what a chat costs at a price. cached input tokens are part of input; without

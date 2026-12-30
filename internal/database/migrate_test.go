@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-// The version before the AI gateway's migrations (00040 to 00047).
+// The version before the AI gateway's migrations (00040 to 00050).
 const beforeAI = 39
 
 // downTo rolls the schema back to version, as the owner.

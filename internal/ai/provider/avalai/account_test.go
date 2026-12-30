@@ -33,8 +33,12 @@ func TestBalance(t *testing.T) {
 		body string
 		want provider.Balance
 	}{
-		"numbers": {`{"limit":5,"remaining_irt":1520000.55,"remaining_unit":13.2,"exchange_rate":115250,"credit_sources":{"grants":[]}}`, provider.Balance{IRT: "1520000.55", USD: "13.2"}},
-		"text":    {`{"remaining_irt":"-3","remaining_unit":null}`, provider.Balance{IRT: "-3"}},
+		"numbers":       {`{"limit":5,"remaining_irt":1520000.55,"remaining_unit":13.2,"exchange_rate":115250,"credit_sources":{"grants":[]}}`, provider.Balance{IRT: "1520000.55", USD: "13.2", TomanPerUSD: "115250"}},
+		"text":          {`{"remaining_irt":"-3","remaining_unit":null}`, provider.Balance{IRT: "-3"}},
+		"rate as text":  {`{"remaining_irt":1,"exchange_rate":"115250.5"}`, provider.Balance{IRT: "1", TomanPerUSD: "115250.5"}},
+		"zero rate":     {`{"remaining_irt":1,"exchange_rate":0}`, provider.Balance{IRT: "1", TomanPerUSD: "0"}},
+		"unusable rate": {`{"remaining_irt":1,"exchange_rate":{"irt":5}}`, provider.Balance{IRT: "1"}},
+		"null rate":     {`{"remaining_irt":1,"exchange_rate":null}`, provider.Balance{IRT: "1"}},
 	} {
 		balance, err := accountClient(t, 200, test.body, nil).Balance(t.Context())
 		if err != nil || balance != test.want {

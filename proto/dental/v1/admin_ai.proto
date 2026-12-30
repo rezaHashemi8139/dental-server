@@ -502,7 +502,10 @@ message UpdateAiOwnerResponse {
 message AiExchangeRate {
   string usd_to_rial_dec = 1;
   google.protobuf.Timestamp valid_from = 2;
+  // the administrator, or the provider ("AvalAI")
   string set_by_name = 3;
+  // the provider stated it; false: an administrator set it
+  bool from_provider = 4;
 }
 
 message ListAiExchangeRatesRequest {
@@ -696,7 +699,7 @@ enum AiHoldReason {
   AI_HOLD_REASON_NEGATIVE = 1;
   // more than 10 times the estimate
   AI_HOLD_REASON_OVER_ESTIMATE = 2;
-  // derived rate too far from the admin rate (provider_rate_band_percent)
+  // derived rate too far from the rate in force (provider_rate_band_percent)
   AI_HOLD_REASON_RATE_OUTSIDE_BAND = 3;
   // source "credit", but toman was paid too
   AI_HOLD_REASON_MIXED_PAYMENT = 4;
@@ -910,6 +913,27 @@ message AiAuditRecord {
   string object_name = 12;
 }
 
+// ---- the provider's account ----
+
+message GetAiProviderAccountRequest {}
+
+message GetAiProviderAccountResponse {
+  // Money in rials (AvalAI toman x 10), decimals as text; empty = never read. It can be negative.
+  string balance_rials_dec = 1;
+  // empty = not stated
+  string balance_usd_dec = 2;
+  // when the balance was read; unset = never
+  google.protobuf.Timestamp read_at = 3;
+  // Why the values are not fresh: "unavailable", "rate_limited", "refused" (the key), "ai_disabled" (kill switch off: no
+  // outbound key use) or "not_configured". Empty = read within the last minute.
+  string error_category = 4;
+  // what new costs are computed with; unset = none yet
+  AiExchangeRate rate_in_force = 5;
+  // A rate the provider stated with this balance that was not put in force, because it is 0 or less than half or more
+  // than double the one in force. Empty = none was refused.
+  string refused_usd_to_rial_dec = 6;
+}
+
 // ---- spend check ----
 
 enum AiSpendCheckOutcome {
@@ -949,7 +973,7 @@ message AiSpendCheck {
   string balance_rials_dec = 6;
   // remaining_unit
   string balance_usd_dec = 7;
-  // AvalAI's account rate is not read, stored or shown
+  // AvalAI's account rate is in GetAiProviderAccountResponse and ListAiExchangeRates
   reserved 8;
   reserved "avalai_rate_rials_per_usd_dec";
   // previous balance - this balance (top-ups make it negative); empty on the first

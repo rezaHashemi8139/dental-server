@@ -34,6 +34,7 @@ type Deps struct {
 	// The AI companies with an adapter, and the kill switch for all of them (nil: always off).
 	AIProviders []provider.Provider
 	AIGate      *AIGate
+	aiAccount   aiAccount
 	// The speech model the desktop apps are offered.
 	Releases *releases.Store
 	// The text that a clinic's owner must accept before AI runs there. nil: none is approved, and

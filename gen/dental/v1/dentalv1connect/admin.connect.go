@@ -221,6 +221,9 @@ const (
 	// AdminServiceExportAiUsageProcedure is the fully-qualified name of the AdminService's
 	// ExportAiUsage RPC.
 	AdminServiceExportAiUsageProcedure = "/dental.v1.AdminService/ExportAiUsage"
+	// AdminServiceGetAiProviderAccountProcedure is the fully-qualified name of the AdminService's
+	// GetAiProviderAccount RPC.
+	AdminServiceGetAiProviderAccountProcedure = "/dental.v1.AdminService/GetAiProviderAccount"
 	// AdminServiceGetAiSpendCheckProcedure is the fully-qualified name of the AdminService's
 	// GetAiSpendCheck RPC.
 	AdminServiceGetAiSpendCheckProcedure = "/dental.v1.AdminService/GetAiSpendCheck"
@@ -540,8 +543,9 @@ type AdminServiceClient interface {
 	GetAiOwner(context.Context, *v1.GetAiOwnerRequest) (*v1.GetAiOwnerResponse, error)
 	// Owner switch and own budget (unset = global default).
 	UpdateAiOwner(context.Context, *v1.UpdateAiOwnerRequest) (*v1.UpdateAiOwnerResponse, error)
-	// Admin-set USD-to-rial rates, newest first.
+	// USD-to-rial rates, newest first: the AI provider's own, and those an administrator set.
 	ListAiExchangeRates(context.Context, *v1.ListAiExchangeRatesRequest) (*v1.ListAiExchangeRatesResponse, error)
+	// In force until the provider states a usable rate again.
 	SetAiExchangeRate(context.Context, *v1.SetAiExchangeRateRequest) (*v1.SetAiExchangeRateResponse, error)
 	// ---- AI: usage and reconciliation ----
 	// Dashboard of one Persian month.
@@ -559,6 +563,11 @@ type AdminServiceClient interface {
 	// The filtered list as CSV, formula cells neutralised. Fails with
 	// FAILED_PRECONDITION "ai_export_too_large" over 100,000 rows.
 	ExportAiUsage(context.Context, *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error)
+	// ---- AI: the provider's account ----
+	// The balance and the exchange rate, asked from the provider at most once a minute. It can take 25 seconds, because the
+	// provider allows few such questions. When it cannot be asked or does not answer, the call still succeeds, with what was
+	// read last and an error_category. A usable rate is put in force (see AiExchangeRate.from_provider).
+	GetAiProviderAccount(context.Context, *v1.GetAiProviderAccountRequest) (*v1.GetAiProviderAccountResponse, error)
 	// ---- AI: spend check ----
 	// The latest spend check: AvalAI balance, recorded vs observed spend, unexplained amount,
 	// foreign transactions, and whether it tripped the kill switch.
@@ -1046,6 +1055,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ExportAiUsage")),
 			connect.WithClientOptions(opts...),
 		),
+		getAiProviderAccount: connect.NewClient[v1.GetAiProviderAccountRequest, v1.GetAiProviderAccountResponse](
+			httpClient,
+			baseURL+AdminServiceGetAiProviderAccountProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetAiProviderAccount")),
+			connect.WithClientOptions(opts...),
+		),
 		getAiSpendCheck: connect.NewClient[v1.GetAiSpendCheckRequest, v1.GetAiSpendCheckResponse](
 			httpClient,
 			baseURL+AdminServiceGetAiSpendCheckProcedure,
@@ -1238,6 +1253,7 @@ type adminServiceClient struct {
 	getAiTurn                    *connect.Client[v1.GetAiTurnRequest, v1.GetAiTurnResponse]
 	resolveAiHeldCost            *connect.Client[v1.ResolveAiHeldCostRequest, v1.ResolveAiHeldCostResponse]
 	exportAiUsage                *connect.Client[v1.ExportAiUsageRequest, v1.ExportAiUsageResponse]
+	getAiProviderAccount         *connect.Client[v1.GetAiProviderAccountRequest, v1.GetAiProviderAccountResponse]
 	getAiSpendCheck              *connect.Client[v1.GetAiSpendCheckRequest, v1.GetAiSpendCheckResponse]
 	runAiSpendCheck              *connect.Client[v1.RunAiSpendCheckRequest, v1.RunAiSpendCheckResponse]
 	listAiSpendChecks            *connect.Client[v1.ListAiSpendChecksRequest, v1.ListAiSpendChecksResponse]
@@ -1863,6 +1879,15 @@ func (c *adminServiceClient) ExportAiUsage(ctx context.Context, req *v1.ExportAi
 	return nil, err
 }
 
+// GetAiProviderAccount calls dental.v1.AdminService.GetAiProviderAccount.
+func (c *adminServiceClient) GetAiProviderAccount(ctx context.Context, req *v1.GetAiProviderAccountRequest) (*v1.GetAiProviderAccountResponse, error) {
+	response, err := c.getAiProviderAccount.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GetAiSpendCheck calls dental.v1.AdminService.GetAiSpendCheck.
 func (c *adminServiceClient) GetAiSpendCheck(ctx context.Context, req *v1.GetAiSpendCheckRequest) (*v1.GetAiSpendCheckResponse, error) {
 	response, err := c.getAiSpendCheck.CallUnary(ctx, connect.NewRequest(req))
@@ -2300,8 +2325,9 @@ type AdminServiceHandler interface {
 	GetAiOwner(context.Context, *v1.GetAiOwnerRequest) (*v1.GetAiOwnerResponse, error)
 	// Owner switch and own budget (unset = global default).
 	UpdateAiOwner(context.Context, *v1.UpdateAiOwnerRequest) (*v1.UpdateAiOwnerResponse, error)
-	// Admin-set USD-to-rial rates, newest first.
+	// USD-to-rial rates, newest first: the AI provider's own, and those an administrator set.
 	ListAiExchangeRates(context.Context, *v1.ListAiExchangeRatesRequest) (*v1.ListAiExchangeRatesResponse, error)
+	// In force until the provider states a usable rate again.
 	SetAiExchangeRate(context.Context, *v1.SetAiExchangeRateRequest) (*v1.SetAiExchangeRateResponse, error)
 	// ---- AI: usage and reconciliation ----
 	// Dashboard of one Persian month.
@@ -2319,6 +2345,11 @@ type AdminServiceHandler interface {
 	// The filtered list as CSV, formula cells neutralised. Fails with
 	// FAILED_PRECONDITION "ai_export_too_large" over 100,000 rows.
 	ExportAiUsage(context.Context, *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error)
+	// ---- AI: the provider's account ----
+	// The balance and the exchange rate, asked from the provider at most once a minute. It can take 25 seconds, because the
+	// provider allows few such questions. When it cannot be asked or does not answer, the call still succeeds, with what was
+	// read last and an error_category. A usable rate is put in force (see AiExchangeRate.from_provider).
+	GetAiProviderAccount(context.Context, *v1.GetAiProviderAccountRequest) (*v1.GetAiProviderAccountResponse, error)
 	// ---- AI: spend check ----
 	// The latest spend check: AvalAI balance, recorded vs observed spend, unexplained amount,
 	// foreign transactions, and whether it tripped the kill switch.
@@ -2802,6 +2833,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ExportAiUsage")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGetAiProviderAccountHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceGetAiProviderAccountProcedure,
+		svc.GetAiProviderAccount,
+		connect.WithSchema(adminServiceMethods.ByName("GetAiProviderAccount")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceGetAiSpendCheckHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceGetAiSpendCheckProcedure,
 		svc.GetAiSpendCheck,
@@ -3058,6 +3095,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceResolveAiHeldCostHandler.ServeHTTP(w, r)
 		case AdminServiceExportAiUsageProcedure:
 			adminServiceExportAiUsageHandler.ServeHTTP(w, r)
+		case AdminServiceGetAiProviderAccountProcedure:
+			adminServiceGetAiProviderAccountHandler.ServeHTTP(w, r)
 		case AdminServiceGetAiSpendCheckProcedure:
 			adminServiceGetAiSpendCheckHandler.ServeHTTP(w, r)
 		case AdminServiceRunAiSpendCheckProcedure:
@@ -3373,6 +3412,10 @@ func (UnimplementedAdminServiceHandler) ResolveAiHeldCost(context.Context, *v1.R
 
 func (UnimplementedAdminServiceHandler) ExportAiUsage(context.Context, *v1.ExportAiUsageRequest) (*v1.ExportAiUsageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ExportAiUsage is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetAiProviderAccount(context.Context, *v1.GetAiProviderAccountRequest) (*v1.GetAiProviderAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.GetAiProviderAccount is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) GetAiSpendCheck(context.Context, *v1.GetAiSpendCheckRequest) (*v1.GetAiSpendCheckResponse, error) {

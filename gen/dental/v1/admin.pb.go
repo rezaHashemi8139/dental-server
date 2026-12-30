@@ -6782,7 +6782,7 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x1aSUBSCRIPTION_STATUS_ACTIVE\x10\x01\x12 \n" +
 	"\x1cSUBSCRIPTION_STATUS_UPCOMING\x10\x02\x12\x1d\n" +
 	"\x19SUBSCRIPTION_STATUS_ENDED\x10\x03\x12 \n" +
-	"\x1cSUBSCRIPTION_STATUS_CANCELED\x10\x042\xae@\n" +
+	"\x1cSUBSCRIPTION_STATUS_CANCELED\x10\x042\x99A\n" +
 	"\fAdminService\x12T\n" +
 	"\x05Login\x12#.dental.v1.AdminServiceLoginRequest\x1a$.dental.v1.AdminServiceLoginResponse\"\x00\x12W\n" +
 	"\x06Logout\x12$.dental.v1.AdminServiceLogoutRequest\x1a%.dental.v1.AdminServiceLogoutResponse\"\x00\x12l\n" +
@@ -6856,7 +6856,8 @@ const file_dental_v1_admin_proto_rawDesc = "" +
 	"\x13GetAiUsageBreakdown\x12%.dental.v1.GetAiUsageBreakdownRequest\x1a&.dental.v1.GetAiUsageBreakdownResponse\"\x00\x12H\n" +
 	"\tGetAiTurn\x12\x1b.dental.v1.GetAiTurnRequest\x1a\x1c.dental.v1.GetAiTurnResponse\"\x00\x12`\n" +
 	"\x11ResolveAiHeldCost\x12#.dental.v1.ResolveAiHeldCostRequest\x1a$.dental.v1.ResolveAiHeldCostResponse\"\x00\x12T\n" +
-	"\rExportAiUsage\x12\x1f.dental.v1.ExportAiUsageRequest\x1a .dental.v1.ExportAiUsageResponse\"\x00\x12Z\n" +
+	"\rExportAiUsage\x12\x1f.dental.v1.ExportAiUsageRequest\x1a .dental.v1.ExportAiUsageResponse\"\x00\x12i\n" +
+	"\x14GetAiProviderAccount\x12&.dental.v1.GetAiProviderAccountRequest\x1a'.dental.v1.GetAiProviderAccountResponse\"\x00\x12Z\n" +
 	"\x0fGetAiSpendCheck\x12!.dental.v1.GetAiSpendCheckRequest\x1a\".dental.v1.GetAiSpendCheckResponse\"\x00\x12Z\n" +
 	"\x0fRunAiSpendCheck\x12!.dental.v1.RunAiSpendCheckRequest\x1a\".dental.v1.RunAiSpendCheckResponse\"\x00\x12`\n" +
 	"\x11ListAiSpendChecks\x12#.dental.v1.ListAiSpendChecksRequest\x1a$.dental.v1.ListAiSpendChecksResponse\"\x00\x12c\n" +
@@ -7040,70 +7041,72 @@ var file_dental_v1_admin_proto_goTypes = []any{
 	(*GetAiTurnRequest)(nil),                     // 141: dental.v1.GetAiTurnRequest
 	(*ResolveAiHeldCostRequest)(nil),             // 142: dental.v1.ResolveAiHeldCostRequest
 	(*ExportAiUsageRequest)(nil),                 // 143: dental.v1.ExportAiUsageRequest
-	(*GetAiSpendCheckRequest)(nil),               // 144: dental.v1.GetAiSpendCheckRequest
-	(*RunAiSpendCheckRequest)(nil),               // 145: dental.v1.RunAiSpendCheckRequest
-	(*ListAiSpendChecksRequest)(nil),             // 146: dental.v1.ListAiSpendChecksRequest
-	(*ListAiAuditRecordsRequest)(nil),            // 147: dental.v1.ListAiAuditRecordsRequest
-	(*GetAiPricingRequest)(nil),                  // 148: dental.v1.GetAiPricingRequest
-	(*CreateAiPricingPolicyRequest)(nil),         // 149: dental.v1.CreateAiPricingPolicyRequest
-	(*PreviewAiPricingRequest)(nil),              // 150: dental.v1.PreviewAiPricingRequest
-	(*ListAiOwnerPricingRequest)(nil),            // 151: dental.v1.ListAiOwnerPricingRequest
-	(*SetAiOwnerPricingRequest)(nil),             // 152: dental.v1.SetAiOwnerPricingRequest
-	(*DeleteAiOwnerPricingRequest)(nil),          // 153: dental.v1.DeleteAiOwnerPricingRequest
-	(*ListAiStatementsRequest)(nil),              // 154: dental.v1.ListAiStatementsRequest
-	(*GetAiStatementRequest)(nil),                // 155: dental.v1.GetAiStatementRequest
-	(*FinalizeAiStatementRequest)(nil),           // 156: dental.v1.FinalizeAiStatementRequest
-	(*MarkAiStatementPaidRequest)(nil),           // 157: dental.v1.MarkAiStatementPaidRequest
-	(*VoidAiStatementRequest)(nil),               // 158: dental.v1.VoidAiStatementRequest
-	(*ReplaceAiStatementRequest)(nil),            // 159: dental.v1.ReplaceAiStatementRequest
-	(*CreateAiAdjustmentRequest)(nil),            // 160: dental.v1.CreateAiAdjustmentRequest
-	(*ListAiAdjustmentsRequest)(nil),             // 161: dental.v1.ListAiAdjustmentsRequest
-	(*GetAiStatementClinicCopyRequest)(nil),      // 162: dental.v1.GetAiStatementClinicCopyRequest
-	(*LiftAiPaymentBlockRequest)(nil),            // 163: dental.v1.LiftAiPaymentBlockRequest
-	(*ListAiProvidersResponse)(nil),              // 164: dental.v1.ListAiProvidersResponse
-	(*UpdateAiProviderResponse)(nil),             // 165: dental.v1.UpdateAiProviderResponse
-	(*CheckAiProviderResponse)(nil),              // 166: dental.v1.CheckAiProviderResponse
-	(*ListAiModelsResponse)(nil),                 // 167: dental.v1.ListAiModelsResponse
-	(*GetAiModelResponse)(nil),                   // 168: dental.v1.GetAiModelResponse
-	(*RefreshAiModelsResponse)(nil),              // 169: dental.v1.RefreshAiModelsResponse
-	(*UpdateAiModelResponse)(nil),                // 170: dental.v1.UpdateAiModelResponse
-	(*GetAiRoutingResponse)(nil),                 // 171: dental.v1.GetAiRoutingResponse
-	(*UpdateAiRouteResponse)(nil),                // 172: dental.v1.UpdateAiRouteResponse
-	(*UpdateAiDecisionEngineResponse)(nil),       // 173: dental.v1.UpdateAiDecisionEngineResponse
-	(*ListAiToolCatalogsResponse)(nil),           // 174: dental.v1.ListAiToolCatalogsResponse
-	(*GetAiLimitsResponse)(nil),                  // 175: dental.v1.GetAiLimitsResponse
-	(*SetAiEnabledResponse)(nil),                 // 176: dental.v1.SetAiEnabledResponse
-	(*UpdateAiLimitsResponse)(nil),               // 177: dental.v1.UpdateAiLimitsResponse
-	(*GetAiOwnerResponse)(nil),                   // 178: dental.v1.GetAiOwnerResponse
-	(*UpdateAiOwnerResponse)(nil),                // 179: dental.v1.UpdateAiOwnerResponse
-	(*ListAiExchangeRatesResponse)(nil),          // 180: dental.v1.ListAiExchangeRatesResponse
-	(*SetAiExchangeRateResponse)(nil),            // 181: dental.v1.SetAiExchangeRateResponse
-	(*GetAiDashboardResponse)(nil),               // 182: dental.v1.GetAiDashboardResponse
-	(*ListAiUsageResponse)(nil),                  // 183: dental.v1.ListAiUsageResponse
-	(*GetAiUsageBreakdownResponse)(nil),          // 184: dental.v1.GetAiUsageBreakdownResponse
-	(*GetAiTurnResponse)(nil),                    // 185: dental.v1.GetAiTurnResponse
-	(*ResolveAiHeldCostResponse)(nil),            // 186: dental.v1.ResolveAiHeldCostResponse
-	(*ExportAiUsageResponse)(nil),                // 187: dental.v1.ExportAiUsageResponse
-	(*GetAiSpendCheckResponse)(nil),              // 188: dental.v1.GetAiSpendCheckResponse
-	(*RunAiSpendCheckResponse)(nil),              // 189: dental.v1.RunAiSpendCheckResponse
-	(*ListAiSpendChecksResponse)(nil),            // 190: dental.v1.ListAiSpendChecksResponse
-	(*ListAiAuditRecordsResponse)(nil),           // 191: dental.v1.ListAiAuditRecordsResponse
-	(*GetAiPricingResponse)(nil),                 // 192: dental.v1.GetAiPricingResponse
-	(*CreateAiPricingPolicyResponse)(nil),        // 193: dental.v1.CreateAiPricingPolicyResponse
-	(*PreviewAiPricingResponse)(nil),             // 194: dental.v1.PreviewAiPricingResponse
-	(*ListAiOwnerPricingResponse)(nil),           // 195: dental.v1.ListAiOwnerPricingResponse
-	(*SetAiOwnerPricingResponse)(nil),            // 196: dental.v1.SetAiOwnerPricingResponse
-	(*DeleteAiOwnerPricingResponse)(nil),         // 197: dental.v1.DeleteAiOwnerPricingResponse
-	(*ListAiStatementsResponse)(nil),             // 198: dental.v1.ListAiStatementsResponse
-	(*GetAiStatementResponse)(nil),               // 199: dental.v1.GetAiStatementResponse
-	(*FinalizeAiStatementResponse)(nil),          // 200: dental.v1.FinalizeAiStatementResponse
-	(*MarkAiStatementPaidResponse)(nil),          // 201: dental.v1.MarkAiStatementPaidResponse
-	(*VoidAiStatementResponse)(nil),              // 202: dental.v1.VoidAiStatementResponse
-	(*ReplaceAiStatementResponse)(nil),           // 203: dental.v1.ReplaceAiStatementResponse
-	(*CreateAiAdjustmentResponse)(nil),           // 204: dental.v1.CreateAiAdjustmentResponse
-	(*ListAiAdjustmentsResponse)(nil),            // 205: dental.v1.ListAiAdjustmentsResponse
-	(*GetAiStatementClinicCopyResponse)(nil),     // 206: dental.v1.GetAiStatementClinicCopyResponse
-	(*LiftAiPaymentBlockResponse)(nil),           // 207: dental.v1.LiftAiPaymentBlockResponse
+	(*GetAiProviderAccountRequest)(nil),          // 144: dental.v1.GetAiProviderAccountRequest
+	(*GetAiSpendCheckRequest)(nil),               // 145: dental.v1.GetAiSpendCheckRequest
+	(*RunAiSpendCheckRequest)(nil),               // 146: dental.v1.RunAiSpendCheckRequest
+	(*ListAiSpendChecksRequest)(nil),             // 147: dental.v1.ListAiSpendChecksRequest
+	(*ListAiAuditRecordsRequest)(nil),            // 148: dental.v1.ListAiAuditRecordsRequest
+	(*GetAiPricingRequest)(nil),                  // 149: dental.v1.GetAiPricingRequest
+	(*CreateAiPricingPolicyRequest)(nil),         // 150: dental.v1.CreateAiPricingPolicyRequest
+	(*PreviewAiPricingRequest)(nil),              // 151: dental.v1.PreviewAiPricingRequest
+	(*ListAiOwnerPricingRequest)(nil),            // 152: dental.v1.ListAiOwnerPricingRequest
+	(*SetAiOwnerPricingRequest)(nil),             // 153: dental.v1.SetAiOwnerPricingRequest
+	(*DeleteAiOwnerPricingRequest)(nil),          // 154: dental.v1.DeleteAiOwnerPricingRequest
+	(*ListAiStatementsRequest)(nil),              // 155: dental.v1.ListAiStatementsRequest
+	(*GetAiStatementRequest)(nil),                // 156: dental.v1.GetAiStatementRequest
+	(*FinalizeAiStatementRequest)(nil),           // 157: dental.v1.FinalizeAiStatementRequest
+	(*MarkAiStatementPaidRequest)(nil),           // 158: dental.v1.MarkAiStatementPaidRequest
+	(*VoidAiStatementRequest)(nil),               // 159: dental.v1.VoidAiStatementRequest
+	(*ReplaceAiStatementRequest)(nil),            // 160: dental.v1.ReplaceAiStatementRequest
+	(*CreateAiAdjustmentRequest)(nil),            // 161: dental.v1.CreateAiAdjustmentRequest
+	(*ListAiAdjustmentsRequest)(nil),             // 162: dental.v1.ListAiAdjustmentsRequest
+	(*GetAiStatementClinicCopyRequest)(nil),      // 163: dental.v1.GetAiStatementClinicCopyRequest
+	(*LiftAiPaymentBlockRequest)(nil),            // 164: dental.v1.LiftAiPaymentBlockRequest
+	(*ListAiProvidersResponse)(nil),              // 165: dental.v1.ListAiProvidersResponse
+	(*UpdateAiProviderResponse)(nil),             // 166: dental.v1.UpdateAiProviderResponse
+	(*CheckAiProviderResponse)(nil),              // 167: dental.v1.CheckAiProviderResponse
+	(*ListAiModelsResponse)(nil),                 // 168: dental.v1.ListAiModelsResponse
+	(*GetAiModelResponse)(nil),                   // 169: dental.v1.GetAiModelResponse
+	(*RefreshAiModelsResponse)(nil),              // 170: dental.v1.RefreshAiModelsResponse
+	(*UpdateAiModelResponse)(nil),                // 171: dental.v1.UpdateAiModelResponse
+	(*GetAiRoutingResponse)(nil),                 // 172: dental.v1.GetAiRoutingResponse
+	(*UpdateAiRouteResponse)(nil),                // 173: dental.v1.UpdateAiRouteResponse
+	(*UpdateAiDecisionEngineResponse)(nil),       // 174: dental.v1.UpdateAiDecisionEngineResponse
+	(*ListAiToolCatalogsResponse)(nil),           // 175: dental.v1.ListAiToolCatalogsResponse
+	(*GetAiLimitsResponse)(nil),                  // 176: dental.v1.GetAiLimitsResponse
+	(*SetAiEnabledResponse)(nil),                 // 177: dental.v1.SetAiEnabledResponse
+	(*UpdateAiLimitsResponse)(nil),               // 178: dental.v1.UpdateAiLimitsResponse
+	(*GetAiOwnerResponse)(nil),                   // 179: dental.v1.GetAiOwnerResponse
+	(*UpdateAiOwnerResponse)(nil),                // 180: dental.v1.UpdateAiOwnerResponse
+	(*ListAiExchangeRatesResponse)(nil),          // 181: dental.v1.ListAiExchangeRatesResponse
+	(*SetAiExchangeRateResponse)(nil),            // 182: dental.v1.SetAiExchangeRateResponse
+	(*GetAiDashboardResponse)(nil),               // 183: dental.v1.GetAiDashboardResponse
+	(*ListAiUsageResponse)(nil),                  // 184: dental.v1.ListAiUsageResponse
+	(*GetAiUsageBreakdownResponse)(nil),          // 185: dental.v1.GetAiUsageBreakdownResponse
+	(*GetAiTurnResponse)(nil),                    // 186: dental.v1.GetAiTurnResponse
+	(*ResolveAiHeldCostResponse)(nil),            // 187: dental.v1.ResolveAiHeldCostResponse
+	(*ExportAiUsageResponse)(nil),                // 188: dental.v1.ExportAiUsageResponse
+	(*GetAiProviderAccountResponse)(nil),         // 189: dental.v1.GetAiProviderAccountResponse
+	(*GetAiSpendCheckResponse)(nil),              // 190: dental.v1.GetAiSpendCheckResponse
+	(*RunAiSpendCheckResponse)(nil),              // 191: dental.v1.RunAiSpendCheckResponse
+	(*ListAiSpendChecksResponse)(nil),            // 192: dental.v1.ListAiSpendChecksResponse
+	(*ListAiAuditRecordsResponse)(nil),           // 193: dental.v1.ListAiAuditRecordsResponse
+	(*GetAiPricingResponse)(nil),                 // 194: dental.v1.GetAiPricingResponse
+	(*CreateAiPricingPolicyResponse)(nil),        // 195: dental.v1.CreateAiPricingPolicyResponse
+	(*PreviewAiPricingResponse)(nil),             // 196: dental.v1.PreviewAiPricingResponse
+	(*ListAiOwnerPricingResponse)(nil),           // 197: dental.v1.ListAiOwnerPricingResponse
+	(*SetAiOwnerPricingResponse)(nil),            // 198: dental.v1.SetAiOwnerPricingResponse
+	(*DeleteAiOwnerPricingResponse)(nil),         // 199: dental.v1.DeleteAiOwnerPricingResponse
+	(*ListAiStatementsResponse)(nil),             // 200: dental.v1.ListAiStatementsResponse
+	(*GetAiStatementResponse)(nil),               // 201: dental.v1.GetAiStatementResponse
+	(*FinalizeAiStatementResponse)(nil),          // 202: dental.v1.FinalizeAiStatementResponse
+	(*MarkAiStatementPaidResponse)(nil),          // 203: dental.v1.MarkAiStatementPaidResponse
+	(*VoidAiStatementResponse)(nil),              // 204: dental.v1.VoidAiStatementResponse
+	(*ReplaceAiStatementResponse)(nil),           // 205: dental.v1.ReplaceAiStatementResponse
+	(*CreateAiAdjustmentResponse)(nil),           // 206: dental.v1.CreateAiAdjustmentResponse
+	(*ListAiAdjustmentsResponse)(nil),            // 207: dental.v1.ListAiAdjustmentsResponse
+	(*GetAiStatementClinicCopyResponse)(nil),     // 208: dental.v1.GetAiStatementClinicCopyResponse
+	(*LiftAiPaymentBlockResponse)(nil),           // 209: dental.v1.LiftAiPaymentBlockResponse
 }
 var file_dental_v1_admin_proto_depIdxs = []int32{
 	102, // 0: dental.v1.ServerSettings.offline_access:type_name -> google.protobuf.Duration
@@ -7288,115 +7291,117 @@ var file_dental_v1_admin_proto_depIdxs = []int32{
 	141, // 179: dental.v1.AdminService.GetAiTurn:input_type -> dental.v1.GetAiTurnRequest
 	142, // 180: dental.v1.AdminService.ResolveAiHeldCost:input_type -> dental.v1.ResolveAiHeldCostRequest
 	143, // 181: dental.v1.AdminService.ExportAiUsage:input_type -> dental.v1.ExportAiUsageRequest
-	144, // 182: dental.v1.AdminService.GetAiSpendCheck:input_type -> dental.v1.GetAiSpendCheckRequest
-	145, // 183: dental.v1.AdminService.RunAiSpendCheck:input_type -> dental.v1.RunAiSpendCheckRequest
-	146, // 184: dental.v1.AdminService.ListAiSpendChecks:input_type -> dental.v1.ListAiSpendChecksRequest
-	147, // 185: dental.v1.AdminService.ListAiAuditRecords:input_type -> dental.v1.ListAiAuditRecordsRequest
-	148, // 186: dental.v1.AdminService.GetAiPricing:input_type -> dental.v1.GetAiPricingRequest
-	149, // 187: dental.v1.AdminService.CreateAiPricingPolicy:input_type -> dental.v1.CreateAiPricingPolicyRequest
-	150, // 188: dental.v1.AdminService.PreviewAiPricing:input_type -> dental.v1.PreviewAiPricingRequest
-	151, // 189: dental.v1.AdminService.ListAiOwnerPricing:input_type -> dental.v1.ListAiOwnerPricingRequest
-	152, // 190: dental.v1.AdminService.SetAiOwnerPricing:input_type -> dental.v1.SetAiOwnerPricingRequest
-	153, // 191: dental.v1.AdminService.DeleteAiOwnerPricing:input_type -> dental.v1.DeleteAiOwnerPricingRequest
-	154, // 192: dental.v1.AdminService.ListAiStatements:input_type -> dental.v1.ListAiStatementsRequest
-	155, // 193: dental.v1.AdminService.GetAiStatement:input_type -> dental.v1.GetAiStatementRequest
-	156, // 194: dental.v1.AdminService.FinalizeAiStatement:input_type -> dental.v1.FinalizeAiStatementRequest
-	157, // 195: dental.v1.AdminService.MarkAiStatementPaid:input_type -> dental.v1.MarkAiStatementPaidRequest
-	158, // 196: dental.v1.AdminService.VoidAiStatement:input_type -> dental.v1.VoidAiStatementRequest
-	159, // 197: dental.v1.AdminService.ReplaceAiStatement:input_type -> dental.v1.ReplaceAiStatementRequest
-	160, // 198: dental.v1.AdminService.CreateAiAdjustment:input_type -> dental.v1.CreateAiAdjustmentRequest
-	161, // 199: dental.v1.AdminService.ListAiAdjustments:input_type -> dental.v1.ListAiAdjustmentsRequest
-	162, // 200: dental.v1.AdminService.GetAiStatementClinicCopy:input_type -> dental.v1.GetAiStatementClinicCopyRequest
-	163, // 201: dental.v1.AdminService.LiftAiPaymentBlock:input_type -> dental.v1.LiftAiPaymentBlockRequest
-	26,  // 202: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
-	28,  // 203: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
-	30,  // 204: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
-	32,  // 205: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
-	34,  // 206: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
-	36,  // 207: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
-	38,  // 208: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
-	40,  // 209: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
-	42,  // 210: dental.v1.AdminService.ListTreatmentTypes:output_type -> dental.v1.ListTreatmentTypesResponse
-	45,  // 211: dental.v1.AdminService.CreateTreatmentType:output_type -> dental.v1.CreateTreatmentTypeResponse
-	47,  // 212: dental.v1.AdminService.UpdateTreatmentType:output_type -> dental.v1.UpdateTreatmentTypeResponse
-	49,  // 213: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
-	51,  // 214: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
-	53,  // 215: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
-	55,  // 216: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
-	57,  // 217: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
-	60,  // 218: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
-	67,  // 219: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
-	66,  // 220: dental.v1.AdminService.ListClinicEmploymentHistory:output_type -> dental.v1.ListClinicEmploymentHistoryResponse
-	72,  // 221: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
-	75,  // 222: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
-	77,  // 223: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
-	79,  // 224: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
-	81,  // 225: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
-	83,  // 226: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
-	85,  // 227: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
-	88,  // 228: dental.v1.AdminService.GetPatient:output_type -> dental.v1.GetPatientResponse
-	90,  // 229: dental.v1.AdminService.ListPatientTreatments:output_type -> dental.v1.ListPatientTreatmentsResponse
-	92,  // 230: dental.v1.AdminService.ListPatientAppointments:output_type -> dental.v1.ListPatientAppointmentsResponse
-	94,  // 231: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
-	63,  // 232: dental.v1.AdminService.ListUserClinics:output_type -> dental.v1.ListUserClinicsResponse
-	99,  // 233: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
-	97,  // 234: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
-	101, // 235: dental.v1.AdminService.SetUserDoctor:output_type -> dental.v1.SetUserDoctorResponse
-	4,   // 236: dental.v1.AdminService.GetServerSettings:output_type -> dental.v1.GetServerSettingsResponse
-	6,   // 237: dental.v1.AdminService.UpdateServerSettings:output_type -> dental.v1.UpdateServerSettingsResponse
-	22,  // 238: dental.v1.AdminService.SetInstallationOfflineAccess:output_type -> dental.v1.SetInstallationOfflineAccessResponse
-	9,   // 239: dental.v1.AdminService.GetSpeechModel:output_type -> dental.v1.GetSpeechModelResponse
-	11,  // 240: dental.v1.AdminService.UploadSpeechModelPart:output_type -> dental.v1.UploadSpeechModelPartResponse
-	13,  // 241: dental.v1.AdminService.PublishSpeechModel:output_type -> dental.v1.PublishSpeechModelResponse
-	16,  // 242: dental.v1.AdminService.ListAppReleases:output_type -> dental.v1.ListAppReleasesResponse
-	18,  // 243: dental.v1.AdminService.UploadAppReleasePart:output_type -> dental.v1.UploadAppReleasePartResponse
-	20,  // 244: dental.v1.AdminService.PublishAppRelease:output_type -> dental.v1.PublishAppReleaseResponse
-	164, // 245: dental.v1.AdminService.ListAiProviders:output_type -> dental.v1.ListAiProvidersResponse
-	165, // 246: dental.v1.AdminService.UpdateAiProvider:output_type -> dental.v1.UpdateAiProviderResponse
-	166, // 247: dental.v1.AdminService.CheckAiProvider:output_type -> dental.v1.CheckAiProviderResponse
-	167, // 248: dental.v1.AdminService.ListAiModels:output_type -> dental.v1.ListAiModelsResponse
-	168, // 249: dental.v1.AdminService.GetAiModel:output_type -> dental.v1.GetAiModelResponse
-	169, // 250: dental.v1.AdminService.RefreshAiModels:output_type -> dental.v1.RefreshAiModelsResponse
-	170, // 251: dental.v1.AdminService.UpdateAiModel:output_type -> dental.v1.UpdateAiModelResponse
-	171, // 252: dental.v1.AdminService.GetAiRouting:output_type -> dental.v1.GetAiRoutingResponse
-	172, // 253: dental.v1.AdminService.UpdateAiRoute:output_type -> dental.v1.UpdateAiRouteResponse
-	173, // 254: dental.v1.AdminService.UpdateAiDecisionEngine:output_type -> dental.v1.UpdateAiDecisionEngineResponse
-	174, // 255: dental.v1.AdminService.ListAiToolCatalogs:output_type -> dental.v1.ListAiToolCatalogsResponse
-	175, // 256: dental.v1.AdminService.GetAiLimits:output_type -> dental.v1.GetAiLimitsResponse
-	176, // 257: dental.v1.AdminService.SetAiEnabled:output_type -> dental.v1.SetAiEnabledResponse
-	177, // 258: dental.v1.AdminService.UpdateAiLimits:output_type -> dental.v1.UpdateAiLimitsResponse
-	178, // 259: dental.v1.AdminService.GetAiOwner:output_type -> dental.v1.GetAiOwnerResponse
-	179, // 260: dental.v1.AdminService.UpdateAiOwner:output_type -> dental.v1.UpdateAiOwnerResponse
-	180, // 261: dental.v1.AdminService.ListAiExchangeRates:output_type -> dental.v1.ListAiExchangeRatesResponse
-	181, // 262: dental.v1.AdminService.SetAiExchangeRate:output_type -> dental.v1.SetAiExchangeRateResponse
-	182, // 263: dental.v1.AdminService.GetAiDashboard:output_type -> dental.v1.GetAiDashboardResponse
-	183, // 264: dental.v1.AdminService.ListAiUsage:output_type -> dental.v1.ListAiUsageResponse
-	184, // 265: dental.v1.AdminService.GetAiUsageBreakdown:output_type -> dental.v1.GetAiUsageBreakdownResponse
-	185, // 266: dental.v1.AdminService.GetAiTurn:output_type -> dental.v1.GetAiTurnResponse
-	186, // 267: dental.v1.AdminService.ResolveAiHeldCost:output_type -> dental.v1.ResolveAiHeldCostResponse
-	187, // 268: dental.v1.AdminService.ExportAiUsage:output_type -> dental.v1.ExportAiUsageResponse
-	188, // 269: dental.v1.AdminService.GetAiSpendCheck:output_type -> dental.v1.GetAiSpendCheckResponse
-	189, // 270: dental.v1.AdminService.RunAiSpendCheck:output_type -> dental.v1.RunAiSpendCheckResponse
-	190, // 271: dental.v1.AdminService.ListAiSpendChecks:output_type -> dental.v1.ListAiSpendChecksResponse
-	191, // 272: dental.v1.AdminService.ListAiAuditRecords:output_type -> dental.v1.ListAiAuditRecordsResponse
-	192, // 273: dental.v1.AdminService.GetAiPricing:output_type -> dental.v1.GetAiPricingResponse
-	193, // 274: dental.v1.AdminService.CreateAiPricingPolicy:output_type -> dental.v1.CreateAiPricingPolicyResponse
-	194, // 275: dental.v1.AdminService.PreviewAiPricing:output_type -> dental.v1.PreviewAiPricingResponse
-	195, // 276: dental.v1.AdminService.ListAiOwnerPricing:output_type -> dental.v1.ListAiOwnerPricingResponse
-	196, // 277: dental.v1.AdminService.SetAiOwnerPricing:output_type -> dental.v1.SetAiOwnerPricingResponse
-	197, // 278: dental.v1.AdminService.DeleteAiOwnerPricing:output_type -> dental.v1.DeleteAiOwnerPricingResponse
-	198, // 279: dental.v1.AdminService.ListAiStatements:output_type -> dental.v1.ListAiStatementsResponse
-	199, // 280: dental.v1.AdminService.GetAiStatement:output_type -> dental.v1.GetAiStatementResponse
-	200, // 281: dental.v1.AdminService.FinalizeAiStatement:output_type -> dental.v1.FinalizeAiStatementResponse
-	201, // 282: dental.v1.AdminService.MarkAiStatementPaid:output_type -> dental.v1.MarkAiStatementPaidResponse
-	202, // 283: dental.v1.AdminService.VoidAiStatement:output_type -> dental.v1.VoidAiStatementResponse
-	203, // 284: dental.v1.AdminService.ReplaceAiStatement:output_type -> dental.v1.ReplaceAiStatementResponse
-	204, // 285: dental.v1.AdminService.CreateAiAdjustment:output_type -> dental.v1.CreateAiAdjustmentResponse
-	205, // 286: dental.v1.AdminService.ListAiAdjustments:output_type -> dental.v1.ListAiAdjustmentsResponse
-	206, // 287: dental.v1.AdminService.GetAiStatementClinicCopy:output_type -> dental.v1.GetAiStatementClinicCopyResponse
-	207, // 288: dental.v1.AdminService.LiftAiPaymentBlock:output_type -> dental.v1.LiftAiPaymentBlockResponse
-	202, // [202:289] is the sub-list for method output_type
-	115, // [115:202] is the sub-list for method input_type
+	144, // 182: dental.v1.AdminService.GetAiProviderAccount:input_type -> dental.v1.GetAiProviderAccountRequest
+	145, // 183: dental.v1.AdminService.GetAiSpendCheck:input_type -> dental.v1.GetAiSpendCheckRequest
+	146, // 184: dental.v1.AdminService.RunAiSpendCheck:input_type -> dental.v1.RunAiSpendCheckRequest
+	147, // 185: dental.v1.AdminService.ListAiSpendChecks:input_type -> dental.v1.ListAiSpendChecksRequest
+	148, // 186: dental.v1.AdminService.ListAiAuditRecords:input_type -> dental.v1.ListAiAuditRecordsRequest
+	149, // 187: dental.v1.AdminService.GetAiPricing:input_type -> dental.v1.GetAiPricingRequest
+	150, // 188: dental.v1.AdminService.CreateAiPricingPolicy:input_type -> dental.v1.CreateAiPricingPolicyRequest
+	151, // 189: dental.v1.AdminService.PreviewAiPricing:input_type -> dental.v1.PreviewAiPricingRequest
+	152, // 190: dental.v1.AdminService.ListAiOwnerPricing:input_type -> dental.v1.ListAiOwnerPricingRequest
+	153, // 191: dental.v1.AdminService.SetAiOwnerPricing:input_type -> dental.v1.SetAiOwnerPricingRequest
+	154, // 192: dental.v1.AdminService.DeleteAiOwnerPricing:input_type -> dental.v1.DeleteAiOwnerPricingRequest
+	155, // 193: dental.v1.AdminService.ListAiStatements:input_type -> dental.v1.ListAiStatementsRequest
+	156, // 194: dental.v1.AdminService.GetAiStatement:input_type -> dental.v1.GetAiStatementRequest
+	157, // 195: dental.v1.AdminService.FinalizeAiStatement:input_type -> dental.v1.FinalizeAiStatementRequest
+	158, // 196: dental.v1.AdminService.MarkAiStatementPaid:input_type -> dental.v1.MarkAiStatementPaidRequest
+	159, // 197: dental.v1.AdminService.VoidAiStatement:input_type -> dental.v1.VoidAiStatementRequest
+	160, // 198: dental.v1.AdminService.ReplaceAiStatement:input_type -> dental.v1.ReplaceAiStatementRequest
+	161, // 199: dental.v1.AdminService.CreateAiAdjustment:input_type -> dental.v1.CreateAiAdjustmentRequest
+	162, // 200: dental.v1.AdminService.ListAiAdjustments:input_type -> dental.v1.ListAiAdjustmentsRequest
+	163, // 201: dental.v1.AdminService.GetAiStatementClinicCopy:input_type -> dental.v1.GetAiStatementClinicCopyRequest
+	164, // 202: dental.v1.AdminService.LiftAiPaymentBlock:input_type -> dental.v1.LiftAiPaymentBlockRequest
+	26,  // 203: dental.v1.AdminService.Login:output_type -> dental.v1.AdminServiceLoginResponse
+	28,  // 204: dental.v1.AdminService.Logout:output_type -> dental.v1.AdminServiceLogoutResponse
+	30,  // 205: dental.v1.AdminService.UpdateProfile:output_type -> dental.v1.AdminServiceUpdateProfileResponse
+	32,  // 206: dental.v1.AdminService.ChangePassword:output_type -> dental.v1.AdminServiceChangePasswordResponse
+	34,  // 207: dental.v1.AdminService.CreateAdmin:output_type -> dental.v1.CreateAdminResponse
+	36,  // 208: dental.v1.AdminService.ListPlans:output_type -> dental.v1.ListPlansResponse
+	38,  // 209: dental.v1.AdminService.CreatePlan:output_type -> dental.v1.CreatePlanResponse
+	40,  // 210: dental.v1.AdminService.UpdatePlan:output_type -> dental.v1.UpdatePlanResponse
+	42,  // 211: dental.v1.AdminService.ListTreatmentTypes:output_type -> dental.v1.ListTreatmentTypesResponse
+	45,  // 212: dental.v1.AdminService.CreateTreatmentType:output_type -> dental.v1.CreateTreatmentTypeResponse
+	47,  // 213: dental.v1.AdminService.UpdateTreatmentType:output_type -> dental.v1.UpdateTreatmentTypeResponse
+	49,  // 214: dental.v1.AdminService.GetUser:output_type -> dental.v1.GetUserResponse
+	51,  // 215: dental.v1.AdminService.SellSubscription:output_type -> dental.v1.SellSubscriptionResponse
+	53,  // 216: dental.v1.AdminService.CancelSubscription:output_type -> dental.v1.CancelSubscriptionResponse
+	55,  // 217: dental.v1.AdminService.DeleteSubscription:output_type -> dental.v1.DeleteSubscriptionResponse
+	57,  // 218: dental.v1.AdminService.ListSubscriptions:output_type -> dental.v1.ListSubscriptionsResponse
+	60,  // 219: dental.v1.AdminService.GetSubscription:output_type -> dental.v1.GetSubscriptionResponse
+	67,  // 220: dental.v1.AdminService.GetClinic:output_type -> dental.v1.GetClinicResponse
+	66,  // 221: dental.v1.AdminService.ListClinicEmploymentHistory:output_type -> dental.v1.ListClinicEmploymentHistoryResponse
+	72,  // 222: dental.v1.AdminService.ListPayments:output_type -> dental.v1.ListPaymentsResponse
+	75,  // 223: dental.v1.AdminService.ApprovePayment:output_type -> dental.v1.ApprovePaymentResponse
+	77,  // 224: dental.v1.AdminService.RejectPayment:output_type -> dental.v1.RejectPaymentResponse
+	79,  // 225: dental.v1.AdminService.ListPaymentAccounts:output_type -> dental.v1.ListPaymentAccountsResponse
+	81,  // 226: dental.v1.AdminService.CreatePaymentAccount:output_type -> dental.v1.CreatePaymentAccountResponse
+	83,  // 227: dental.v1.AdminService.UpdatePaymentAccount:output_type -> dental.v1.UpdatePaymentAccountResponse
+	85,  // 228: dental.v1.AdminService.ListPatients:output_type -> dental.v1.ListPatientsResponse
+	88,  // 229: dental.v1.AdminService.GetPatient:output_type -> dental.v1.GetPatientResponse
+	90,  // 230: dental.v1.AdminService.ListPatientTreatments:output_type -> dental.v1.ListPatientTreatmentsResponse
+	92,  // 231: dental.v1.AdminService.ListPatientAppointments:output_type -> dental.v1.ListPatientAppointmentsResponse
+	94,  // 232: dental.v1.AdminService.ListUsers:output_type -> dental.v1.ListUsersResponse
+	63,  // 233: dental.v1.AdminService.ListUserClinics:output_type -> dental.v1.ListUserClinicsResponse
+	99,  // 234: dental.v1.AdminService.ResetUserPassword:output_type -> dental.v1.ResetUserPasswordResponse
+	97,  // 235: dental.v1.AdminService.DeleteUser:output_type -> dental.v1.DeleteUserResponse
+	101, // 236: dental.v1.AdminService.SetUserDoctor:output_type -> dental.v1.SetUserDoctorResponse
+	4,   // 237: dental.v1.AdminService.GetServerSettings:output_type -> dental.v1.GetServerSettingsResponse
+	6,   // 238: dental.v1.AdminService.UpdateServerSettings:output_type -> dental.v1.UpdateServerSettingsResponse
+	22,  // 239: dental.v1.AdminService.SetInstallationOfflineAccess:output_type -> dental.v1.SetInstallationOfflineAccessResponse
+	9,   // 240: dental.v1.AdminService.GetSpeechModel:output_type -> dental.v1.GetSpeechModelResponse
+	11,  // 241: dental.v1.AdminService.UploadSpeechModelPart:output_type -> dental.v1.UploadSpeechModelPartResponse
+	13,  // 242: dental.v1.AdminService.PublishSpeechModel:output_type -> dental.v1.PublishSpeechModelResponse
+	16,  // 243: dental.v1.AdminService.ListAppReleases:output_type -> dental.v1.ListAppReleasesResponse
+	18,  // 244: dental.v1.AdminService.UploadAppReleasePart:output_type -> dental.v1.UploadAppReleasePartResponse
+	20,  // 245: dental.v1.AdminService.PublishAppRelease:output_type -> dental.v1.PublishAppReleaseResponse
+	165, // 246: dental.v1.AdminService.ListAiProviders:output_type -> dental.v1.ListAiProvidersResponse
+	166, // 247: dental.v1.AdminService.UpdateAiProvider:output_type -> dental.v1.UpdateAiProviderResponse
+	167, // 248: dental.v1.AdminService.CheckAiProvider:output_type -> dental.v1.CheckAiProviderResponse
+	168, // 249: dental.v1.AdminService.ListAiModels:output_type -> dental.v1.ListAiModelsResponse
+	169, // 250: dental.v1.AdminService.GetAiModel:output_type -> dental.v1.GetAiModelResponse
+	170, // 251: dental.v1.AdminService.RefreshAiModels:output_type -> dental.v1.RefreshAiModelsResponse
+	171, // 252: dental.v1.AdminService.UpdateAiModel:output_type -> dental.v1.UpdateAiModelResponse
+	172, // 253: dental.v1.AdminService.GetAiRouting:output_type -> dental.v1.GetAiRoutingResponse
+	173, // 254: dental.v1.AdminService.UpdateAiRoute:output_type -> dental.v1.UpdateAiRouteResponse
+	174, // 255: dental.v1.AdminService.UpdateAiDecisionEngine:output_type -> dental.v1.UpdateAiDecisionEngineResponse
+	175, // 256: dental.v1.AdminService.ListAiToolCatalogs:output_type -> dental.v1.ListAiToolCatalogsResponse
+	176, // 257: dental.v1.AdminService.GetAiLimits:output_type -> dental.v1.GetAiLimitsResponse
+	177, // 258: dental.v1.AdminService.SetAiEnabled:output_type -> dental.v1.SetAiEnabledResponse
+	178, // 259: dental.v1.AdminService.UpdateAiLimits:output_type -> dental.v1.UpdateAiLimitsResponse
+	179, // 260: dental.v1.AdminService.GetAiOwner:output_type -> dental.v1.GetAiOwnerResponse
+	180, // 261: dental.v1.AdminService.UpdateAiOwner:output_type -> dental.v1.UpdateAiOwnerResponse
+	181, // 262: dental.v1.AdminService.ListAiExchangeRates:output_type -> dental.v1.ListAiExchangeRatesResponse
+	182, // 263: dental.v1.AdminService.SetAiExchangeRate:output_type -> dental.v1.SetAiExchangeRateResponse
+	183, // 264: dental.v1.AdminService.GetAiDashboard:output_type -> dental.v1.GetAiDashboardResponse
+	184, // 265: dental.v1.AdminService.ListAiUsage:output_type -> dental.v1.ListAiUsageResponse
+	185, // 266: dental.v1.AdminService.GetAiUsageBreakdown:output_type -> dental.v1.GetAiUsageBreakdownResponse
+	186, // 267: dental.v1.AdminService.GetAiTurn:output_type -> dental.v1.GetAiTurnResponse
+	187, // 268: dental.v1.AdminService.ResolveAiHeldCost:output_type -> dental.v1.ResolveAiHeldCostResponse
+	188, // 269: dental.v1.AdminService.ExportAiUsage:output_type -> dental.v1.ExportAiUsageResponse
+	189, // 270: dental.v1.AdminService.GetAiProviderAccount:output_type -> dental.v1.GetAiProviderAccountResponse
+	190, // 271: dental.v1.AdminService.GetAiSpendCheck:output_type -> dental.v1.GetAiSpendCheckResponse
+	191, // 272: dental.v1.AdminService.RunAiSpendCheck:output_type -> dental.v1.RunAiSpendCheckResponse
+	192, // 273: dental.v1.AdminService.ListAiSpendChecks:output_type -> dental.v1.ListAiSpendChecksResponse
+	193, // 274: dental.v1.AdminService.ListAiAuditRecords:output_type -> dental.v1.ListAiAuditRecordsResponse
+	194, // 275: dental.v1.AdminService.GetAiPricing:output_type -> dental.v1.GetAiPricingResponse
+	195, // 276: dental.v1.AdminService.CreateAiPricingPolicy:output_type -> dental.v1.CreateAiPricingPolicyResponse
+	196, // 277: dental.v1.AdminService.PreviewAiPricing:output_type -> dental.v1.PreviewAiPricingResponse
+	197, // 278: dental.v1.AdminService.ListAiOwnerPricing:output_type -> dental.v1.ListAiOwnerPricingResponse
+	198, // 279: dental.v1.AdminService.SetAiOwnerPricing:output_type -> dental.v1.SetAiOwnerPricingResponse
+	199, // 280: dental.v1.AdminService.DeleteAiOwnerPricing:output_type -> dental.v1.DeleteAiOwnerPricingResponse
+	200, // 281: dental.v1.AdminService.ListAiStatements:output_type -> dental.v1.ListAiStatementsResponse
+	201, // 282: dental.v1.AdminService.GetAiStatement:output_type -> dental.v1.GetAiStatementResponse
+	202, // 283: dental.v1.AdminService.FinalizeAiStatement:output_type -> dental.v1.FinalizeAiStatementResponse
+	203, // 284: dental.v1.AdminService.MarkAiStatementPaid:output_type -> dental.v1.MarkAiStatementPaidResponse
+	204, // 285: dental.v1.AdminService.VoidAiStatement:output_type -> dental.v1.VoidAiStatementResponse
+	205, // 286: dental.v1.AdminService.ReplaceAiStatement:output_type -> dental.v1.ReplaceAiStatementResponse
+	206, // 287: dental.v1.AdminService.CreateAiAdjustment:output_type -> dental.v1.CreateAiAdjustmentResponse
+	207, // 288: dental.v1.AdminService.ListAiAdjustments:output_type -> dental.v1.ListAiAdjustmentsResponse
+	208, // 289: dental.v1.AdminService.GetAiStatementClinicCopy:output_type -> dental.v1.GetAiStatementClinicCopyResponse
+	209, // 290: dental.v1.AdminService.LiftAiPaymentBlock:output_type -> dental.v1.LiftAiPaymentBlockResponse
+	203, // [203:291] is the sub-list for method output_type
+	115, // [115:203] is the sub-list for method input_type
 	115, // [115:115] is the sub-list for extension type_name
 	115, // [115:115] is the sub-list for extension extendee
 	0,   // [0:115] is the sub-list for field type_name

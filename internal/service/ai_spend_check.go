@@ -19,7 +19,8 @@ import (
 
 // The spend check (AC-124): compares the balance and the transactions of the AI account with
 // our own calls. Money that is missing, or a transaction we did not make, means that someone
-// else has the key. Above the limit the check switches AI off.
+// else has the key. Above the limit the check switches AI off. The provider's exchange rate comes
+// with the balance (ai_account.go).
 
 const (
 	// How often the worker looks whether a check is due. The first one after AI was switched on
@@ -176,7 +177,7 @@ func (d *Deps) checkSpend(ctx context.Context, admin pgtype.UUID, audit func(tx 
 				}
 			}
 		}
-		id, err = d.saveSpendCheck(ctx, p.Key(), c, admin, audit)
+		id, err = d.saveSpendCheck(ctx, p, c, admin, audit)
 		return err
 	})
 	return id, err
@@ -192,7 +193,7 @@ func spendCheckProblem(what string, err error) (string, error) {
 	if !ok || failed.Category == provider.Cancelled {
 		return "", err
 	}
-	slog.Warn("AI spend check: the provider did not answer", "asked", what, "error", err)
+	slog.Warn("AI account: the provider did not answer", "asked", what, "error", err)
 	switch failed.Category {
 	case provider.RateLimited:
 		return spendRateLimited, nil
@@ -278,7 +279,7 @@ var maxSpendRials = rat("1e21")
 func asStored(rials *big.Rat) *big.Rat { return rat(rials.FloatString(6)) }
 
 // foreignCostRials is what a transaction took from the account: the toman paid, or else its
-// dollar amount at the administrator's rate. Never below 0, so that nothing hides another one.
+// dollar amount at the rate in force. Never below 0, so that nothing hides another one.
 func foreignCostRials(cost provider.ExactCost, rate string) *big.Rat {
 	paid := new(big.Rat).Add(rat(cost.PaidIRT), rat(cost.PaidGrantIRT))
 	value := paid.Mul(paid, big.NewRat(10, 1))
@@ -362,9 +363,9 @@ const recordedCosts = `
 
 // saveSpendCheck judges a check and stores it. When it switches AI off, that and both audit
 // records are one transaction with it.
-func (d *Deps) saveSpendCheck(ctx context.Context, providerKey string, c *spendCheck, admin pgtype.UUID, audit func(tx pgx.Tx, id pgtype.UUID, now time.Time) error) (id pgtype.UUID, err error) {
+func (d *Deps) saveSpendCheck(ctx context.Context, p provider.Provider, c *spendCheck, admin pgtype.UUID, audit func(tx pgx.Tx, id pgtype.UUID, now time.Time) error) (id pgtype.UUID, err error) {
 	now := d.Now()
-	tripReason := ""
+	tripReason, refusedRate := "", ""
 	var alerts []string
 	err = pgx.BeginFunc(ctx, d.DB, func(tx pgx.Tx) error {
 		var enabled bool
@@ -376,8 +377,14 @@ func (d *Deps) saveSpendCheck(ctx context.Context, providerKey string, c *spendC
 			FROM ai_settings FOR UPDATE`).Scan(&enabled, &switched, &margin, &floor, &trip); err != nil {
 			return err
 		}
-		if err := keepMatchedCalls(ctx, tx, providerKey, c.ours, now); err != nil {
+		if err := keepMatchedCalls(ctx, tx, p.Key(), c.ours, now); err != nil {
 			return err
+		}
+		if c.errorCategory == "" {
+			var err error
+			if refusedRate, err = keepExchangeRate(ctx, tx, p.Name(), c.balance.TomanPerUSD, c.at); err != nil {
+				return err
+			}
 		}
 		var balance, drop, recorded *string
 		if c.errorCategory == "" {
@@ -459,6 +466,9 @@ func (d *Deps) saveSpendCheck(ctx context.Context, providerKey string, c *spendC
 		}
 		return tripKillSwitch(ctx, tx, id, tripReason, enabled, now)
 	})
+	if err == nil && c.errorCategory == "" {
+		d.aiAccount.note(newAccountReading(c.balance, refusedRate, c.at), now)
+	}
 	if tripReason != "" {
 		// Also after an error: a commit whose answer was lost may still have happened.
 		d.AIGate.Changed()

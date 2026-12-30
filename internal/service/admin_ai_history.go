@@ -18,6 +18,17 @@ import (
 
 // What was set before, for administrators: exchange rates, a model's prices, and the audit.
 
+// aiRateFields are read by scanAiRate.
+const aiRateFields = `trim_scale(rials_per_usd)::text, valid_from, created_by_name, created_by IS NULL`
+
+func scanAiRate(row pgx.Row) (*dentalv1.AiExchangeRate, error) {
+	rate := &dentalv1.AiExchangeRate{}
+	var validFrom time.Time
+	err := row.Scan(&rate.UsdToRialDec, &validFrom, &rate.SetByName, &rate.FromProvider)
+	rate.ValidFrom = timestamppb.New(validFrom)
+	return rate, err
+}
+
 func (s *AdminService) ListAiExchangeRates(ctx context.Context, req *dentalv1.ListAiExchangeRatesRequest) (*dentalv1.ListAiExchangeRatesResponse, error) {
 	var total int64
 	if err := s.d.DB.QueryRow(ctx, `SELECT count(*) FROM ai_exchange_rates`).Scan(&total); err != nil {
@@ -25,18 +36,12 @@ func (s *AdminService) ListAiExchangeRates(ctx context.Context, req *dentalv1.Li
 	}
 	limit, offset := pageBounds(req.GetPage(), req.GetPageSize())
 	rows, err := s.d.DB.Query(ctx, `
-		SELECT trim_scale(rials_per_usd)::text, valid_from, created_by_name FROM ai_exchange_rates
+		SELECT `+aiRateFields+` FROM ai_exchange_rates
 		ORDER BY valid_from DESC, id DESC LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, internal(err)
 	}
-	rates, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.AiExchangeRate, error) {
-		rate := &dentalv1.AiExchangeRate{}
-		var validFrom time.Time
-		err := row.Scan(&rate.UsdToRialDec, &validFrom, &rate.SetByName)
-		rate.ValidFrom = timestamppb.New(validFrom)
-		return rate, err
-	})
+	rates, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.AiExchangeRate, error) { return scanAiRate(row) })
 	if err != nil {
 		return nil, internal(err)
 	}

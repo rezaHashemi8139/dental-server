@@ -1,9 +1,11 @@
 package avalai
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -17,8 +19,8 @@ var _ provider.AccountReporter = (*Client)(nil)
 // Entries of one page: the most AvalAI gives.
 const transactionPageSize = 1000
 
-// Balance sends GET /user/v1/credit. The account's exchange rate is in the answer too, and is
-// not decoded: it is not used.
+// Balance sends GET /user/v1/credit. An exchange rate that is not a number is left out: the
+// balance counts without it.
 func (c *Client) Balance(ctx context.Context) (provider.Balance, error) {
 	res, err := c.ask(ctx, "GET", "/user/v1/credit", nil, "", nil)
 	if err != nil {
@@ -27,9 +29,12 @@ func (c *Client) Balance(ctx context.Context) (provider.Balance, error) {
 	var in struct {
 		IRT  *json.Number `json:"remaining_irt"`
 		Unit *json.Number `json:"remaining_unit"`
+		Rate any          `json:"exchange_rate"`
 	}
 	invalid := &provider.Error{Category: provider.InvalidResponse, Status: 200}
-	if json.Unmarshal(res.body, &in) != nil || in.IRT == nil || !validAmount(in.IRT.String()) {
+	decoder := json.NewDecoder(bytes.NewReader(res.body))
+	decoder.UseNumber()
+	if decoder.Decode(&in) != nil || in.IRT == nil || !validAmount(in.IRT.String()) {
 		return provider.Balance{}, invalid
 	}
 	balance := provider.Balance{IRT: in.IRT.String()}
@@ -37,6 +42,9 @@ func (c *Client) Balance(ctx context.Context) (provider.Balance, error) {
 		if balance.USD = in.Unit.String(); !validAmount(balance.USD) {
 			return provider.Balance{}, invalid
 		}
+	}
+	if rate := fmt.Sprint(in.Rate); validAmount(rate) {
+		balance.TomanPerUSD = rate
 	}
 	return balance, nil
 }

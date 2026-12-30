@@ -60,6 +60,7 @@ type spendTest struct {
 	*assistantDB
 	clock   time.Time
 	toman   string // balance; "" with err: no answer
+	rate    string // toman for a dollar; "": not stated
 	err     error  // of the balance
 	listErr error
 	costErr error
@@ -82,7 +83,9 @@ func newSpendTest(t *testing.T) *spendTest {
 		}
 		return found, s.costErr
 	}}}
-	account.Credit = func() (provider.Balance, error) { return provider.Balance{IRT: s.toman, USD: "1.5"}, s.err }
+	account.Credit = func() (provider.Balance, error) {
+		return provider.Balance{IRT: s.toman, USD: "1.5", TomanPerUSD: s.rate}, s.err
+	}
 	account.List = func(hours, page int) (provider.TransactionPage, error) {
 		s.hours = append(s.hours, hours)
 		return provider.TransactionPage{Transactions: s.list, More: s.endless}, s.listErr

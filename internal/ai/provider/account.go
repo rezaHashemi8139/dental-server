@@ -20,6 +20,8 @@ type AccountReporter interface {
 type Balance struct {
 	IRT string // toman
 	USD string // "": not stated
+	// Toman for one dollar at the account's present rate. "": not stated, or not a number.
+	TomanPerUSD string
 }
 
 // Transaction is a call that the provider counted.
