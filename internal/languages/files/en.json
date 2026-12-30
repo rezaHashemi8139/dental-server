@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 147,
+    "version": 148,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -2330,9 +2330,16 @@
   },
   "clock": {
     "fromNetwork": "Exact time from the internet ({{source}})",
+    "fromServer": "Exact time from the server",
     "wrong": {
       "title": "The system clock is not set correctly",
-      "description": "This computer shows {{system}}, but the correct time is {{actual}}. Please set the date, time and time zone in Windows; otherwise the times you record will be saved incorrectly."
+      "description": "This computer shows {{system}}, but the correct time is {{actual}}. Set it right with the button below; otherwise the times you record will be saved incorrectly."
+    },
+    "fix": {
+      "button": "Set the system clock",
+      "waiting": "Waiting for your approval...",
+      "failed": "The clock was not set. When the system asks for an administrator's approval or password, give it and try again.",
+      "noTime": "The correct time could not be found. Check the internet connection and try again."
     }
   },
   "calendarEvents": {

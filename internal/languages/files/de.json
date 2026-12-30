@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 147,
+    "version": 148,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -2330,9 +2330,16 @@
   },
   "clock": {
     "fromNetwork": "Genaue Zeit aus dem Internet ({{source}})",
+    "fromServer": "Genaue Zeit vom Server",
     "wrong": {
       "title": "Die Systemuhr ist nicht richtig eingestellt",
-      "description": "Dieser Computer zeigt {{system}} an, die richtige Zeit ist aber {{actual}}. Bitte stellen Sie Datum, Uhrzeit und Zeitzone in Windows richtig ein; sonst werden erfasste Zeiten falsch gespeichert."
+      "description": "Dieser Computer zeigt {{system}} an, die richtige Zeit ist aber {{actual}}. Stellen Sie sie mit der Schaltfläche unten richtig; sonst werden erfasste Zeiten falsch gespeichert."
+    },
+    "fix": {
+      "button": "Systemuhr stellen",
+      "waiting": "Warten auf Ihre Bestätigung...",
+      "failed": "Die Uhr wurde nicht gestellt. Bestätigen Sie die Anfrage des Systems nach Administratorrechten oder geben Sie das Passwort ein und versuchen Sie es erneut.",
+      "noTime": "Die richtige Zeit wurde nicht gefunden. Prüfen Sie die Internetverbindung und versuchen Sie es erneut."
     }
   },
   "calendarEvents": {
