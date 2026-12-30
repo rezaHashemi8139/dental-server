@@ -15,7 +15,8 @@
 //	  }
 //	}
 //
-// Copy a new release over the old one; it is picked up without a restart.
+// An administrator uploads a new one in the panel (app_upload.go), or it is copied over the old one; it is picked
+// up without a restart.
 // minimumVersion can also be raised by hand at any time, to force an update later.
 //
 // The phone app has versions of its own, see phone.go.
@@ -75,9 +76,11 @@ func (v Version) String() string {
 // Platform is the installer for one platform, e.g. "windows-x86_64".
 type Platform struct {
 	File      string `json:"file"`
-	Signature string `json:"signature"`
+	Signature string `json:"signature,omitempty"`
 	// In lower-case hex, for the phone app only.
-	SHA256 string `json:"sha256"`
+	SHA256 string `json:"sha256,omitempty"`
+	// In bytes.
+	Size int64 `json:"-"`
 }
 
 // Release is a checked release.json or phone.json.
@@ -136,12 +139,15 @@ func parse(dir string, content []byte, check func(path string, p Platform) error
 			return nil, fmt.Errorf("platform %s: %q is not a file name", name, p.File)
 		}
 		path := filepath.Join(dir, p.File)
-		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		info, err := os.Stat(path)
+		if err != nil || !info.Mode().IsRegular() {
 			return nil, fmt.Errorf("platform %s: installer %s not found in %s", name, p.File, dir)
 		}
 		if err := check(path, p); err != nil {
 			return nil, fmt.Errorf("platform %s: %w", name, err)
 		}
+		p.Size = info.Size()
+		r.Platforms[name] = p
 	}
 	return r, nil
 }
@@ -152,7 +158,10 @@ type Store struct {
 	desktop offer
 	phone   offer // phone.go
 
-	// One upload of a speech model at a time.
+	// The key that signs the desktop app's updates: desktopUpdaterKey, but for tests.
+	updaterKey string
+
+	// One upload at a time.
 	upload sync.Mutex
 }
 
@@ -175,6 +184,8 @@ func Open(dir string) (*Store, error) {
 		dir:     dir,
 		desktop: offer{path: filepath.Join(dir, FileName), check: checkSignature},
 		phone:   offer{path: filepath.Join(dir, PhoneFileName), check: checkHash},
+
+		updaterKey: desktopUpdaterKey,
 	}
 	for _, o := range []*offer{&s.desktop, &s.phone} {
 		if err := o.reload(); err != nil {

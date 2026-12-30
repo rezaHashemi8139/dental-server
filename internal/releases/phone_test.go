@@ -76,8 +76,8 @@ func TestPhone(t *testing.T) {
 		}
 	}
 	status("/updates/phone/android/1.2.0", http.StatusNoContent)
-	status("/updates/phone/android-personal/1.0.0", http.StatusNoContent)
-	status("/updates/phone/android/1.0.0-personal", http.StatusBadRequest)
+	status("/updates/phone/ios/1.0.0", http.StatusNoContent)
+	status("/updates/phone/android/1.0.0-debug", http.StatusBadRequest)
 
 	res, body := get("/updates/files/app.apk")
 	if res.StatusCode != http.StatusOK || body != "app" || res.Header.Get("Content-Type") != "application/vnd.android.package-archive" {

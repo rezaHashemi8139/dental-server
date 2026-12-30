@@ -25,8 +25,7 @@ import (
 //	  }
 //	}
 //
-// A platform is a build that can update only itself. The personal build has another application id
-// than the published one, so it is a platform too: "android-personal".
+// An administrator uploads a new one in the panel (app_upload.go).
 const PhoneFileName = "phone.json"
 
 // phoneResponse says that a newer phone app is there.

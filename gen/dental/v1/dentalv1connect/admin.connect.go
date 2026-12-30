@@ -143,6 +143,15 @@ const (
 	// AdminServicePublishSpeechModelProcedure is the fully-qualified name of the AdminService's
 	// PublishSpeechModel RPC.
 	AdminServicePublishSpeechModelProcedure = "/dental.v1.AdminService/PublishSpeechModel"
+	// AdminServiceListAppReleasesProcedure is the fully-qualified name of the AdminService's
+	// ListAppReleases RPC.
+	AdminServiceListAppReleasesProcedure = "/dental.v1.AdminService/ListAppReleases"
+	// AdminServiceUploadAppReleasePartProcedure is the fully-qualified name of the AdminService's
+	// UploadAppReleasePart RPC.
+	AdminServiceUploadAppReleasePartProcedure = "/dental.v1.AdminService/UploadAppReleasePart"
+	// AdminServicePublishAppReleaseProcedure is the fully-qualified name of the AdminService's
+	// PublishAppRelease RPC.
+	AdminServicePublishAppReleaseProcedure = "/dental.v1.AdminService/PublishAppRelease"
 	// AdminServiceListAiProvidersProcedure is the fully-qualified name of the AdminService's
 	// ListAiProviders RPC.
 	AdminServiceListAiProvidersProcedure = "/dental.v1.AdminService/ListAiProviders"
@@ -462,6 +471,26 @@ type AdminServiceClient interface {
 	// one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
 	// then has to be uploaded again.
 	PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error)
+	// The apps on offer to users: one entry for each platform that has one. Of the desktop's
+	// systems only those in AppPlatform are listed.
+	ListAppReleases(context.Context, *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error)
+	// Uploads the installer of a new app version, one part after the other; PublishAppRelease
+	// then offers it. Fails with ABORTED "app_release_upload_broken" if the part does not follow
+	// the one before: the upload has to start again from offset 0.
+	UploadAppReleasePart(context.Context, *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error)
+	// Offers the uploaded installer at once to every app of that platform that is older. If it
+	// is forced, those stop working until they are updated. Publishing for Windows withdraws
+	// the installers for other desktop systems: they share one version.
+	//
+	// The installer is checked first. Windows: the signature, as the app's updater does. Android:
+	// that it is the phone app, signed, and at most 64 MB; the key it is signed with is not
+	// checked. Fails with
+	// INVALID_ARGUMENT "app_release_invalid" (not such an installer, or a wrong signature),
+	// INVALID_ARGUMENT "app_release_other_version" (a good installer of another version),
+	// FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for Android also when
+	// its versionCode is not higher) or ABORTED "app_release_upload_broken" (nothing uploaded).
+	// The installer then has to be uploaded again.
+	PublishAppRelease(context.Context, *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error)
 	// ---- AI: providers ----
 	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
 	// (no prefix, suffix, length or hash): only key_configured and the status.
@@ -855,6 +884,24 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("PublishSpeechModel")),
 			connect.WithClientOptions(opts...),
 		),
+		listAppReleases: connect.NewClient[v1.ListAppReleasesRequest, v1.ListAppReleasesResponse](
+			httpClient,
+			baseURL+AdminServiceListAppReleasesProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListAppReleases")),
+			connect.WithClientOptions(opts...),
+		),
+		uploadAppReleasePart: connect.NewClient[v1.UploadAppReleasePartRequest, v1.UploadAppReleasePartResponse](
+			httpClient,
+			baseURL+AdminServiceUploadAppReleasePartProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("UploadAppReleasePart")),
+			connect.WithClientOptions(opts...),
+		),
+		publishAppRelease: connect.NewClient[v1.PublishAppReleaseRequest, v1.PublishAppReleaseResponse](
+			httpClient,
+			baseURL+AdminServicePublishAppReleaseProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("PublishAppRelease")),
+			connect.WithClientOptions(opts...),
+		),
 		listAiProviders: connect.NewClient[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse](
 			httpClient,
 			baseURL+AdminServiceListAiProvidersProcedure,
@@ -1164,6 +1211,9 @@ type adminServiceClient struct {
 	getSpeechModel               *connect.Client[v1.GetSpeechModelRequest, v1.GetSpeechModelResponse]
 	uploadSpeechModelPart        *connect.Client[v1.UploadSpeechModelPartRequest, v1.UploadSpeechModelPartResponse]
 	publishSpeechModel           *connect.Client[v1.PublishSpeechModelRequest, v1.PublishSpeechModelResponse]
+	listAppReleases              *connect.Client[v1.ListAppReleasesRequest, v1.ListAppReleasesResponse]
+	uploadAppReleasePart         *connect.Client[v1.UploadAppReleasePartRequest, v1.UploadAppReleasePartResponse]
+	publishAppRelease            *connect.Client[v1.PublishAppReleaseRequest, v1.PublishAppReleaseResponse]
 	listAiProviders              *connect.Client[v1.ListAiProvidersRequest, v1.ListAiProvidersResponse]
 	updateAiProvider             *connect.Client[v1.UpdateAiProviderRequest, v1.UpdateAiProviderResponse]
 	checkAiProvider              *connect.Client[v1.CheckAiProviderRequest, v1.CheckAiProviderResponse]
@@ -1564,6 +1614,33 @@ func (c *adminServiceClient) UploadSpeechModelPart(ctx context.Context, req *v1.
 // PublishSpeechModel calls dental.v1.AdminService.PublishSpeechModel.
 func (c *adminServiceClient) PublishSpeechModel(ctx context.Context, req *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error) {
 	response, err := c.publishSpeechModel.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListAppReleases calls dental.v1.AdminService.ListAppReleases.
+func (c *adminServiceClient) ListAppReleases(ctx context.Context, req *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error) {
+	response, err := c.listAppReleases.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UploadAppReleasePart calls dental.v1.AdminService.UploadAppReleasePart.
+func (c *adminServiceClient) UploadAppReleasePart(ctx context.Context, req *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error) {
+	response, err := c.uploadAppReleasePart.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// PublishAppRelease calls dental.v1.AdminService.PublishAppRelease.
+func (c *adminServiceClient) PublishAppRelease(ctx context.Context, req *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error) {
+	response, err := c.publishAppRelease.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -2154,6 +2231,26 @@ type AdminServiceHandler interface {
 	// one on offer) or ABORTED "speech_model_upload_broken" (nothing uploaded); the archive
 	// then has to be uploaded again.
 	PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error)
+	// The apps on offer to users: one entry for each platform that has one. Of the desktop's
+	// systems only those in AppPlatform are listed.
+	ListAppReleases(context.Context, *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error)
+	// Uploads the installer of a new app version, one part after the other; PublishAppRelease
+	// then offers it. Fails with ABORTED "app_release_upload_broken" if the part does not follow
+	// the one before: the upload has to start again from offset 0.
+	UploadAppReleasePart(context.Context, *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error)
+	// Offers the uploaded installer at once to every app of that platform that is older. If it
+	// is forced, those stop working until they are updated. Publishing for Windows withdraws
+	// the installers for other desktop systems: they share one version.
+	//
+	// The installer is checked first. Windows: the signature, as the app's updater does. Android:
+	// that it is the phone app, signed, and at most 64 MB; the key it is signed with is not
+	// checked. Fails with
+	// INVALID_ARGUMENT "app_release_invalid" (not such an installer, or a wrong signature),
+	// INVALID_ARGUMENT "app_release_other_version" (a good installer of another version),
+	// FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for Android also when
+	// its versionCode is not higher) or ABORTED "app_release_upload_broken" (nothing uploaded).
+	// The installer then has to be uploaded again.
+	PublishAppRelease(context.Context, *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error)
 	// ---- AI: providers ----
 	// Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
 	// (no prefix, suffix, length or hash): only key_configured and the status.
@@ -2543,6 +2640,24 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("PublishSpeechModel")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListAppReleasesHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceListAppReleasesProcedure,
+		svc.ListAppReleases,
+		connect.WithSchema(adminServiceMethods.ByName("ListAppReleases")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceUploadAppReleasePartHandler := connect.NewUnaryHandlerSimple(
+		AdminServiceUploadAppReleasePartProcedure,
+		svc.UploadAppReleasePart,
+		connect.WithSchema(adminServiceMethods.ByName("UploadAppReleasePart")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServicePublishAppReleaseHandler := connect.NewUnaryHandlerSimple(
+		AdminServicePublishAppReleaseProcedure,
+		svc.PublishAppRelease,
+		connect.WithSchema(adminServiceMethods.ByName("PublishAppRelease")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceListAiProvidersHandler := connect.NewUnaryHandlerSimple(
 		AdminServiceListAiProvidersProcedure,
 		svc.ListAiProviders,
@@ -2889,6 +3004,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceUploadSpeechModelPartHandler.ServeHTTP(w, r)
 		case AdminServicePublishSpeechModelProcedure:
 			adminServicePublishSpeechModelHandler.ServeHTTP(w, r)
+		case AdminServiceListAppReleasesProcedure:
+			adminServiceListAppReleasesHandler.ServeHTTP(w, r)
+		case AdminServiceUploadAppReleasePartProcedure:
+			adminServiceUploadAppReleasePartHandler.ServeHTTP(w, r)
+		case AdminServicePublishAppReleaseProcedure:
+			adminServicePublishAppReleaseHandler.ServeHTTP(w, r)
 		case AdminServiceListAiProvidersProcedure:
 			adminServiceListAiProvidersHandler.ServeHTTP(w, r)
 		case AdminServiceUpdateAiProviderProcedure:
@@ -3144,6 +3265,18 @@ func (UnimplementedAdminServiceHandler) UploadSpeechModelPart(context.Context, *
 
 func (UnimplementedAdminServiceHandler) PublishSpeechModel(context.Context, *v1.PublishSpeechModelRequest) (*v1.PublishSpeechModelResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.PublishSpeechModel is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListAppReleases(context.Context, *v1.ListAppReleasesRequest) (*v1.ListAppReleasesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.ListAppReleases is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) UploadAppReleasePart(context.Context, *v1.UploadAppReleasePartRequest) (*v1.UploadAppReleasePartResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.UploadAppReleasePart is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) PublishAppRelease(context.Context, *v1.PublishAppReleaseRequest) (*v1.PublishAppReleaseResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.AdminService.PublishAppRelease is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ListAiProviders(context.Context, *v1.ListAiProvidersRequest) (*v1.ListAiProvidersResponse, error) {

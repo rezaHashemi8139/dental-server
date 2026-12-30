@@ -6,7 +6,6 @@ import (
 	"compress/bzip2"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -37,8 +36,6 @@ const (
 var modelType = []byte("EncDecCTCModel")
 
 var (
-	// ErrSpeechPart: a part does not follow the one before; the upload has to start again.
-	ErrSpeechPart = errors.New("not the next part of the upload")
 	// ErrSpeechArchive: the uploaded file is not a speech model the apps can run.
 	ErrSpeechArchive = errors.New("not a usable speech model")
 	// ErrSpeechVersion: apps are only offered a newer version.
@@ -47,29 +44,7 @@ var (
 
 // AddSpeechPart adds data to the uploaded archive, which has offset bytes so far; 0 starts a new upload.
 func (s *Store) AddSpeechPart(offset int64, data []byte) error {
-	s.upload.Lock()
-	defer s.upload.Unlock()
-	flags := os.O_CREATE | os.O_WRONLY
-	if offset == 0 {
-		flags |= os.O_TRUNC
-		if err := os.MkdirAll(s.dir, 0o755); err != nil {
-			return err
-		}
-	}
-	f, err := os.OpenFile(filepath.Join(s.dir, speechUploadFile), flags, 0o644)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return err
-	}
-	if info.Size() != offset {
-		return ErrSpeechPart
-	}
-	_, err = f.WriteAt(data, offset)
-	return err
+	return s.addPart(speechUploadFile, offset, data)
 }
 
 // PublishSpeech offers the uploaded archive as version. The upload is over afterwards, also if it fails.
@@ -99,21 +74,13 @@ func (s *Store) offerUploaded(model *SpeechModel) error {
 	if err := s.unpackSpeech(model); err != nil {
 		return err
 	}
-	description, err := json.MarshalIndent(model, "", "  ")
-	if err != nil {
-		return err
-	}
-	target := filepath.Join(s.dir, SpeechFileName)
-	if err := os.WriteFile(target+".part", description, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(target+".part", target)
+	return writeDescription(filepath.Join(s.dir, SpeechFileName), model)
 }
 
 func (s *Store) unpackSpeech(model *SpeechModel) error {
 	archive, err := os.Open(filepath.Join(s.dir, speechUploadFile))
 	if err != nil {
-		return ErrSpeechPart
+		return ErrUploadPart
 	}
 	defer archive.Close()
 	files := tar.NewReader(bzip2.NewReader(archive))

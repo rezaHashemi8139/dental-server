@@ -162,8 +162,9 @@ Database backups made before step 2 still need the old key.
 
 1. In the desktop repository run `pnpm build`. It asks for the version and whether the
    update is forced, and writes the signed release to its `build/update/` folder.
-2. Copy the files of that folder into `UPDATES_DIR` (default `updates/` next to the binary),
-   replacing the previous release. It is picked up without a restart.
+2. Upload it in the admin panel, which checks the signature and asks again whether it is forced. Or copy the files
+   of that folder into `UPDATES_DIR` (default `updates/` next to the binary), replacing the previous release.
+   Either is picked up without a restart.
 3. Installed apps find it within the hour (or at start) and offer it. If it is forced,
    older apps stop until they install it. To force it later, raise `minimumVersion` in
    `release.json` by hand.
@@ -181,6 +182,6 @@ The phone app has its own versions, in `UPDATES_DIR/phone.json` (format: `intern
 the new version, its download address and SHA-256, and whether it is `required`.
 
 1. Build the APK with a higher `versionCode` and `versionName`, signed with the same key as before: Android refuses any other.
-2. Copy it into `UPDATES_DIR`, then write `phone.json` with its name and hash
-   (`(Get-FileHash app.apk).Hash.ToLower()`). It is picked up without a restart.
-3. To force it, set `minimumVersion`.
+2. Upload it in the admin panel, and say there whether it is forced. Or copy it into `UPDATES_DIR`, then write `phone.json`
+   with its name and hash (`(Get-FileHash app.apk).Hash.ToLower()`), and `minimumVersion` to force it. Either is picked
+   up without a restart.

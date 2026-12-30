@@ -116,6 +116,11 @@ const (
 	reasonSpeechModelInvalid      = "speech_model_invalid"
 	reasonSpeechModelNotNewer     = "speech_model_not_newer"
 
+	reasonAppReleaseUploadBroken = "app_release_upload_broken"
+	reasonAppReleaseInvalid      = "app_release_invalid"
+	reasonAppReleaseOtherVersion = "app_release_other_version"
+	reasonAppReleaseNotNewer     = "app_release_not_newer"
+
 	reasonAiDisabled              = "ai_disabled"
 	reasonAiUnavailable           = "ai_unavailable"
 	reasonAiProviderNotConfigured = "ai_provider_not_configured"

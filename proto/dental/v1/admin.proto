@@ -260,6 +260,29 @@ service AdminService {
   // then has to be uploaded again.
   rpc PublishSpeechModel(PublishSpeechModelRequest) returns (PublishSpeechModelResponse) {}
 
+  // The apps on offer to users: one entry for each platform that has one. Of the desktop's
+  // systems only those in AppPlatform are listed.
+  rpc ListAppReleases(ListAppReleasesRequest) returns (ListAppReleasesResponse) {}
+
+  // Uploads the installer of a new app version, one part after the other; PublishAppRelease
+  // then offers it. Fails with ABORTED "app_release_upload_broken" if the part does not follow
+  // the one before: the upload has to start again from offset 0.
+  rpc UploadAppReleasePart(UploadAppReleasePartRequest) returns (UploadAppReleasePartResponse) {}
+
+  // Offers the uploaded installer at once to every app of that platform that is older. If it
+  // is forced, those stop working until they are updated. Publishing for Windows withdraws
+  // the installers for other desktop systems: they share one version.
+  //
+  // The installer is checked first. Windows: the signature, as the app's updater does. Android:
+  // that it is the phone app, signed, and at most 64 MB; the key it is signed with is not
+  // checked. Fails with
+  // INVALID_ARGUMENT "app_release_invalid" (not such an installer, or a wrong signature),
+  // INVALID_ARGUMENT "app_release_other_version" (a good installer of another version),
+  // FAILED_PRECONDITION "app_release_not_newer" (than the one on offer; for Android also when
+  // its versionCode is not higher) or ABORTED "app_release_upload_broken" (nothing uploaded).
+  // The installer then has to be uploaded again.
+  rpc PublishAppRelease(PublishAppReleaseRequest) returns (PublishAppReleaseResponse) {}
+
   // ---- AI: providers ----
   // Every provider with an adapter in this build (today AvalAI). Never returns any part of a key
   // (no prefix, suffix, length or hash): only key_configured and the status.
@@ -529,6 +552,69 @@ message PublishSpeechModelRequest {
 
 message PublishSpeechModelResponse {
   SpeechModel model = 1;
+}
+
+enum AppPlatform {
+  APP_PLATFORM_UNSPECIFIED = 0;
+  // The desktop app, from the .exe that its build writes to build/update.
+  APP_PLATFORM_WINDOWS_X86_64 = 1;
+  // The phone app, an .apk.
+  APP_PLATFORM_ANDROID = 2;
+}
+
+message AppRelease {
+  AppPlatform platform = 1;
+  // major.minor.patch
+  string version = 2;
+  // Older apps must update before they keep working. Empty: none must.
+  string minimum_version = 3;
+  // Shown to the user; may be empty.
+  string notes = 4;
+  // Unset if it is not known.
+  google.protobuf.Timestamp published_at = 5;
+  // What an app downloads, in bytes.
+  int64 size = 6;
+}
+
+message ListAppReleasesRequest {}
+
+message ListAppReleasesResponse {
+  repeated AppRelease releases = 1;
+}
+
+message UploadAppReleasePartRequest {
+  // How many bytes were uploaded before this part; 0 starts a new upload.
+  int64 offset = 1 [(buf.validate.field).int64 = {
+    gte: 0
+    lte: 536870912
+  }];
+  bytes data = 2 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 1048576
+  }];
+}
+
+message UploadAppReleasePartResponse {}
+
+message PublishAppReleaseRequest {
+  AppPlatform platform = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Newer than the version on offer, and the installer's own.
+  string version = 2 [(buf.validate.field).string.pattern = "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"];
+  // Older apps must update before they keep working. false leaves the minimum version as it
+  // was: it does not lift an earlier forced update.
+  bool forced = 3;
+  // Shown to the user; may be empty.
+  string notes = 4 [(buf.validate.field).string.max_len = 2000];
+  // For Windows, required: "signature" in the release.json beside the installer, which is the
+  // contents of its .sig file. Not used for Android.
+  string signature = 5 [(buf.validate.field).string.max_len = 2000];
+}
+
+message PublishAppReleaseResponse {
+  AppRelease release = 1;
 }
 
 message SetInstallationOfflineAccessRequest {

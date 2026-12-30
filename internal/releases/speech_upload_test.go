@@ -47,7 +47,7 @@ func TestUploadedSpeechModel(t *testing.T) {
 		}
 	}
 
-	if err := store.PublishSpeech(Version{1, 0, 0}); !errors.Is(err, ErrSpeechPart) {
+	if err := store.PublishSpeech(Version{1, 0, 0}); !errors.Is(err, ErrUploadPart) {
 		t.Errorf("nothing uploaded: %v", err)
 	}
 	if err := publish(goodArchive, Version{1, 0, 0}); err != nil {
@@ -86,7 +86,7 @@ func TestUploadedSpeechModel(t *testing.T) {
 	if err := store.AddSpeechPart(0, []byte("abc")); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.AddSpeechPart(4, []byte("e")); !errors.Is(err, ErrSpeechPart) {
+	if err := store.AddSpeechPart(4, []byte("e")); !errors.Is(err, ErrUploadPart) {
 		t.Errorf("a part too far: %v", err)
 	}
 }

@@ -47,7 +47,7 @@ func (s *AdminService) PublishSpeechModel(ctx context.Context, req *dentalv1.Pub
 
 func speechModelError(err error) error {
 	switch {
-	case errors.Is(err, releases.ErrSpeechPart):
+	case errors.Is(err, releases.ErrUploadPart):
 		return fail(connect.CodeAborted, reasonSpeechModelUploadBroken)
 	case errors.Is(err, releases.ErrSpeechArchive):
 		return fail(connect.CodeInvalidArgument, reasonSpeechModelInvalid)
