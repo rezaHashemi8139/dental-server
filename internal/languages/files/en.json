@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 150,
+    "version": 151,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -256,7 +256,7 @@
     "done": "Finish",
     "sections": {
       "home": "See each day's appointments on the calendar, book new ones and set reminders for important tasks.",
-      "patients": "Find a patient by name or code, or add a new one. Each patient's record holds their appointments, treatments, medical alerts and finances.",
+      "patients": "Find a patient by name or code, or add a new one. Each patient's record holds their appointments, treatments, medical alerts, 3D teeth and finances.",
       "messages": "Exchange messages and files with colleagues who are online on the clinic's network, and see earlier conversations.",
       "assistant": "Type or say what you need and the smart assistant helps you, for example by showing tomorrow's appointments.",
       "reports": "Follow the clinic's income, expenses and profit by month or by year.",
@@ -279,6 +279,13 @@
       "font": "Choose the font you prefer for the app's text.",
       "lan": "While this is on, colleagues on the clinic's network can see you and send you messages.",
       "device": "Disconnects this computer from the clinic and erases all of the clinic's data on it, so make a backup first. Only the clinic owner can do it, and it needs the internet."
+    },
+    "teeth": {
+      "views": "See the model from the front, the side or over each jaw, go straight to the wisdom teeth, or save this view as a picture.",
+      "model": "Drag the model to turn it and use the mouse wheel to zoom. Click a tooth to select it.",
+      "display": "Make the gum clear to see the roots and impacted teeth, open and close the mouth, and hide the palate and tongue. These settings are not stored.",
+      "details": "Record the state, findings, treatments, angle, depth and notes of the selected tooth here. Changes are saved by themselves and shared with every clinic of this patient.",
+      "chart": "See all teeth at once. The coloured dots show what is recorded about each tooth."
     }
   },
   "demo": {
@@ -635,6 +642,10 @@
     "notGiven": "Not given",
     "owes": "Owes",
     "otherDetailsTitle": "Other details",
+    "tabs": {
+      "record": "Record",
+      "teeth": "3D teeth"
+    },
     "columns": {
       "name": "Name",
       "mobile": "Mobile number"
@@ -749,6 +760,88 @@
         "entryMismatch": "This alert does not belong to this patient. Record it again.",
         "notFound": "This alert was not found."
       }
+    },
+    "teeth": {
+      "title": "3D model of the mouth",
+      "model": "3D model of the patient's teeth",
+      "details": "Tooth details",
+      "chart": "Tooth chart",
+      "wisdomTeeth": "Wisdom teeth",
+      "unavailable": {
+        "title": "This computer cannot show 3D",
+        "description": "See and record the state of the teeth in the chart below. To see the 3D model, update the graphics driver and open the app again."
+      },
+      "views": {
+        "label": "View",
+        "front": "Front",
+        "right": "Patient's right",
+        "left": "Patient's left",
+        "upper": "Upper jaw",
+        "lower": "Lower jaw"
+      },
+      "display": {
+        "label": "Display",
+        "gum": "Gum visibility",
+        "opening": "Mouth opening",
+        "softTissue": "Show palate and tongue"
+      },
+      "picture": {
+        "save": "Save this view",
+        "fileType": "JPEG picture",
+        "saved": "View saved."
+      },
+      "select": {
+        "title": "Select a tooth",
+        "hint": "Click a tooth in the model or in the chart below to record its state.",
+        "readOnlyHint": "Click a tooth in the model or in the chart below to see its state."
+      },
+      "close": "Close tooth details",
+      "kinds": {
+        "1": "Central incisor",
+        "2": "Lateral incisor",
+        "3": "Canine",
+        "4": "First premolar",
+        "5": "Second premolar",
+        "6": "First molar",
+        "7": "Second molar",
+        "8": "Wisdom tooth"
+      },
+      "status": {
+        "label": "State",
+        "healthy": "Healthy",
+        "present": "In the mouth",
+        "implant": "Implant",
+        "missing": "Extracted",
+        "absent": "Never erupted"
+      },
+      "eruption": {
+        "label": "Eruption",
+        "full": "Fully erupted",
+        "partial": "Partially impacted",
+        "impacted": "Impacted"
+      },
+      "findings": {
+        "label": "Treatments and findings",
+        "caries": "Caries",
+        "filled": "Filling",
+        "rootCanal": "Root canal",
+        "crown": "Crown"
+      },
+      "angles": {
+        "label": "Angle",
+        "vertical": "Vertical",
+        "mesial": "Mesial",
+        "horizontal": "Horizontal",
+        "distal": "Distal"
+      },
+      "position": {
+        "mesialTilt": "Mesial / distal tilt",
+        "buccalTilt": "Buccal / lingual tilt",
+        "depth": "Depth in the bone"
+      },
+      "notes": "Notes",
+      "notesHint": "E.g. close to the nerve canal, referred to a surgeon",
+      "reset": "Clear what is recorded"
     },
     "errors": {
       "nameRequired": "Enter the patient's first and last name.",
@@ -2548,6 +2641,7 @@
       "treatment": "Treatment",
       "treatmentFee": "Treatment fee",
       "medicalAlert": "Medical alert",
+      "tooth": "Tooth",
       "appointment": "Appointment",
       "patientPayment": "Patient payment",
       "expenseCategory": "Expense category",
@@ -2564,6 +2658,7 @@
       "amount": "Amount",
       "text": "Text",
       "city": "City",
+      "toothDepth": "Depth in the bone (tenths of a millimetre)",
       "other": "Other details"
     },
     "errors": {
@@ -2742,6 +2837,8 @@
         "create": "Register new patients",
         "edit": "Edit patient details",
         "alerts": "Add and remove medical alerts",
+        "teeth": "See the 3D model and the state of the teeth",
+        "teethEdit": "Record the state of the teeth",
         "history": "See a patient's treatments at other clinics"
       },
       "treatments": {

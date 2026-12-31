@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 150,
+    "version": 151,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -256,7 +256,7 @@
     "done": "Fertig",
     "sections": {
       "home": "Sehen Sie die Termine jedes Tages im Kalender, vergeben Sie neue und setzen Sie Erinnerungen für wichtige Aufgaben.",
-      "patients": "Finden Sie Patienten nach Name oder Code oder legen Sie neue an. Jede Akte enthält Termine, Behandlungen, medizinische Warnhinweise und Finanzen.",
+      "patients": "Finden Sie Patienten nach Name oder Code oder legen Sie neue an. Jede Akte enthält Termine, Behandlungen, medizinische Warnhinweise, 3D-Zähne und Finanzen.",
       "messages": "Tauschen Sie Nachrichten und Dateien mit Kollegen aus, die im Netzwerk der Praxis online sind, und sehen Sie frühere Unterhaltungen.",
       "assistant": "Schreiben oder sagen Sie, was Sie brauchen, und der smarte Assistent hilft Ihnen, zum Beispiel mit den Terminen von morgen.",
       "reports": "Verfolgen Sie Einnahmen, Ausgaben und Gewinn der Praxis nach Monat oder Jahr.",
@@ -279,6 +279,13 @@
       "font": "Wählen Sie die Schriftart, die Ihnen für die Texte der App am besten gefällt.",
       "lan": "Solange dies eingeschaltet ist, können Kollegen im Netzwerk der Praxis Sie sehen und Ihnen Nachrichten senden.",
       "device": "Trennt diesen Computer von der Praxis und löscht alle Praxisdaten darauf, erstellen Sie also zuerst eine Sicherung. Das kann nur der Inhaber der Praxis, und es wird eine Internetverbindung benötigt."
+    },
+    "teeth": {
+      "views": "Sehen Sie das Modell von vorne, von der Seite oder über jedem Kiefer, gehen Sie direkt zu den Weisheitszähnen oder speichern Sie diese Ansicht als Bild.",
+      "model": "Ziehen Sie am Modell, um es zu drehen, und zoomen Sie mit dem Mausrad. Klicken Sie auf einen Zahn, um ihn auszuwählen.",
+      "display": "Machen Sie das Zahnfleisch durchsichtig, um Wurzeln und retinierte Zähne zu sehen, öffnen und schließen Sie den Mund und blenden Sie Gaumen und Zunge aus. Diese Einstellungen werden nicht gespeichert.",
+      "details": "Erfassen Sie hier Zustand, Befunde, Behandlungen, Winkel, Tiefe und Notizen des gewählten Zahns. Änderungen werden automatisch gespeichert und mit allen Praxen dieses Patienten geteilt.",
+      "chart": "Sehen Sie alle Zähne auf einmal. Die farbigen Punkte zeigen, was zu jedem Zahn erfasst ist."
     }
   },
   "demo": {
@@ -635,6 +642,10 @@
     "notGiven": "Nicht angegeben",
     "owes": "Offener Betrag",
     "otherDetailsTitle": "Weitere Angaben",
+    "tabs": {
+      "record": "Akte",
+      "teeth": "3D-Zähne"
+    },
     "columns": {
       "name": "Name",
       "mobile": "Mobilnummer"
@@ -749,6 +760,88 @@
         "entryMismatch": "Dieser Warnhinweis gehört nicht zu diesem Patienten. Erfassen Sie ihn erneut.",
         "notFound": "Dieser Warnhinweis wurde nicht gefunden."
       }
+    },
+    "teeth": {
+      "title": "3D-Modell des Mundes",
+      "model": "3D-Modell der Zähne des Patienten",
+      "details": "Angaben zum Zahn",
+      "chart": "Zahnschema",
+      "wisdomTeeth": "Weisheitszähne",
+      "unavailable": {
+        "title": "Dieser Computer kann kein 3D anzeigen",
+        "description": "Sehen und erfassen Sie den Zustand der Zähne im Schema unten. Für das 3D-Modell aktualisieren Sie den Grafiktreiber und öffnen Sie die App erneut."
+      },
+      "views": {
+        "label": "Ansicht",
+        "front": "Vorne",
+        "right": "Rechts (Patient)",
+        "left": "Links (Patient)",
+        "upper": "Oberkiefer",
+        "lower": "Unterkiefer"
+      },
+      "display": {
+        "label": "Darstellung",
+        "gum": "Sichtbarkeit des Zahnfleischs",
+        "opening": "Mundöffnung",
+        "softTissue": "Gaumen und Zunge anzeigen"
+      },
+      "picture": {
+        "save": "Ansicht speichern",
+        "fileType": "JPEG-Bild",
+        "saved": "Ansicht gespeichert."
+      },
+      "select": {
+        "title": "Wählen Sie einen Zahn",
+        "hint": "Klicken Sie auf einen Zahn im Modell oder im Schema unten, um seinen Zustand zu erfassen.",
+        "readOnlyHint": "Klicken Sie auf einen Zahn im Modell oder im Schema unten, um seinen Zustand zu sehen."
+      },
+      "close": "Angaben zum Zahn schließen",
+      "kinds": {
+        "1": "Mittlerer Schneidezahn",
+        "2": "Seitlicher Schneidezahn",
+        "3": "Eckzahn",
+        "4": "Erster Prämolar",
+        "5": "Zweiter Prämolar",
+        "6": "Erster Molar",
+        "7": "Zweiter Molar",
+        "8": "Weisheitszahn"
+      },
+      "status": {
+        "label": "Zustand",
+        "healthy": "Gesund",
+        "present": "Im Mund",
+        "implant": "Implantat",
+        "missing": "Gezogen",
+        "absent": "Nie durchgebrochen"
+      },
+      "eruption": {
+        "label": "Durchbruch",
+        "full": "Vollständig durchgebrochen",
+        "partial": "Teilretiniert",
+        "impacted": "Retiniert"
+      },
+      "findings": {
+        "label": "Behandlungen und Befunde",
+        "caries": "Karies",
+        "filled": "Füllung",
+        "rootCanal": "Wurzelbehandlung",
+        "crown": "Krone"
+      },
+      "angles": {
+        "label": "Winkel",
+        "vertical": "Vertikal",
+        "mesial": "Mesial",
+        "horizontal": "Horizontal",
+        "distal": "Distal"
+      },
+      "position": {
+        "mesialTilt": "Kippung mesial / distal",
+        "buccalTilt": "Kippung bukkal / lingual",
+        "depth": "Tiefe im Knochen"
+      },
+      "notes": "Notizen",
+      "notesHint": "Z. B. nahe am Nervkanal, an Chirurgen überwiesen",
+      "reset": "Erfassten Zustand löschen"
     },
     "errors": {
       "nameRequired": "Geben Sie Vor- und Nachnamen des Patienten ein.",
@@ -2548,6 +2641,7 @@
       "treatment": "Behandlung",
       "treatmentFee": "Behandlungskosten",
       "medicalAlert": "Medizinischer Hinweis",
+      "tooth": "Zahn",
       "appointment": "Termin",
       "patientPayment": "Patientenzahlung",
       "expenseCategory": "Ausgabenkategorie",
@@ -2564,6 +2658,7 @@
       "amount": "Betrag",
       "text": "Text",
       "city": "Stadt",
+      "toothDepth": "Tiefe im Knochen (Zehntelmillimeter)",
       "other": "Weitere Angaben"
     },
     "errors": {
@@ -2742,6 +2837,8 @@
         "create": "Neue Patienten aufnehmen",
         "edit": "Patientendaten bearbeiten",
         "alerts": "Medizinische Warnhinweise erfassen und entfernen",
+        "teeth": "3D-Modell und Zustand der Zähne ansehen",
+        "teethEdit": "Zustand der Zähne erfassen",
         "history": "Behandlungen eines Patienten in anderen Praxen ansehen"
       },
       "treatments": {
