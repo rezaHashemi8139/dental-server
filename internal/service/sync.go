@@ -16,7 +16,7 @@ import (
 	"dental-server/gen/dental/v1/dentalv1connect"
 )
 
-// SyncService keeps a clinic's patients, treatments, appointments and suppliers the same on all its
+// SyncService keeps a clinic's patients, their teeth, treatments, appointments and suppliers the same on all its
 // installations, and gives them the treatment types (see proto/dental/v1/sync.proto). Request fields are checked by
 // ValidateInterceptor; the handlers check what the rules there cannot.
 type SyncService struct {
@@ -213,6 +213,17 @@ func (s *SyncService) Push(ctx context.Context, req *dentalv1.PushRequest) (*den
 			return nil, internal(err)
 		case reason != "":
 			res.Rejected = append(res.Rejected, &dentalv1.RejectedRecord{Id: s.GetId(), Reason: reason, ExistingId: existing})
+		default:
+			res.Accepted++
+		}
+	}
+	for _, t := range req.GetTeeth() {
+		reason, err := pushTooth(ctx, tx, session, t, now)
+		switch {
+		case err != nil:
+			return nil, internal(err)
+		case reason != "":
+			reject(t.GetId(), reason)
 		default:
 			res.Accepted++
 		}
@@ -557,13 +568,17 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 	if err != nil {
 		return nil, internal(err)
 	}
+	teeth, toothRevisions, err := queryTeeth(ctx, tx, pullTeethQuery, session.ClinicID, since, pullPageSize)
+	if err != nil {
+		return nil, internal(err)
+	}
 
 	// A full page may have more after it. Only what is below the end of every full
 	// page is complete, so the response stops there and the client asks again.
 	res := &dentalv1.PullResponse{Revision: since}
 	upTo := int64(math.MaxInt64)
 	for _, revisions := range [][]int64{patientRevisions, treatmentRevisions, alertRevisions, appointmentRevisions,
-		supplierRevisions, treatmentTypeRevisions} {
+		supplierRevisions, treatmentTypeRevisions, toothRevisions} {
 		if len(revisions) >= pullPageSize {
 			upTo = min(upTo, revisions[len(revisions)-1])
 			res.HasMore = true
@@ -603,6 +618,12 @@ func (s *SyncService) Pull(ctx context.Context, req *dentalv1.PullRequest) (*den
 		if treatmentTypeRevisions[i] <= upTo {
 			res.TreatmentTypes = append(res.TreatmentTypes, tt)
 			res.Revision = max(res.Revision, treatmentTypeRevisions[i])
+		}
+	}
+	for i, t := range teeth {
+		if toothRevisions[i] <= upTo {
+			res.Teeth = append(res.Teeth, t)
+			res.Revision = max(res.Revision, toothRevisions[i])
 		}
 	}
 	return res, nil

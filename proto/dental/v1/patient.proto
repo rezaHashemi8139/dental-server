@@ -349,6 +349,72 @@ message MedicalAlertRecord {
   string recorded_by_username = 8;
 }
 
+// What stands where a permanent tooth belongs.
+enum ToothStatus {
+  TOOTH_STATUS_UNSPECIFIED = 0;
+  // The patient's own tooth. The default.
+  TOOTH_STATUS_PRESENT = 1;
+  TOOTH_STATUS_IMPLANT = 2;
+  // Extracted or lost.
+  TOOTH_STATUS_MISSING = 3;
+  // Never erupted.
+  TOOTH_STATUS_ABSENT = 4;
+}
+
+// The current state of one permanent tooth of a patient: one record per patient and
+// tooth, together the patient's teeth profile. Shared by every clinic that treats
+// the patient, like Patient; the latest change wins, tooth by tooth.
+//
+// Earlier states are not kept, and a tooth is never deleted: resetting one is an
+// ordinary change back to the default values. A tooth without a record has them.
+//
+// The findings (caries, filled, root_canal, crown) are independent of each other and
+// of the status: the server keeps them as sent. Text is sent trimmed; lengths count
+// characters, not bytes.
+message PatientTooth {
+  // 16 bytes: the first 16 bytes of
+  //   SHA-256("dental/tooth/v1" 0x00 <patient_id, 16 raw bytes> <number, 1 byte>)
+  // with the UUID version set to 8 and the variant to RFC 4122, like Patient.id. The
+  // server checks it, so every installation gives the same tooth the same id, even
+  // offline.
+  bytes id = 1 [(buf.validate.field).bytes.len = 16];
+  // The patient (Patient.id).
+  bytes patient_id = 2 [(buf.validate.field).bytes.len = 16];
+  // FDI number of a permanent tooth: 11–18, 21–28, 31–38 or 41–48.
+  int32 number = 3 [(buf.validate.field).cel = {
+    id: "tooth_number"
+    message: "must be the FDI number of a permanent tooth"
+    expression: "this >= 11 && this <= 48 && this % 10 >= 1 && this % 10 <= 8"
+  }];
+  ToothStatus status = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  bool caries = 5;
+  bool filled = 6;
+  bool root_canal = 7;
+  bool crown = 8;
+  // Degrees, -90 to 90; positive towards the midline.
+  int32 mesial_tilt = 9 [(buf.validate.field).int32 = {
+    gte: -90
+    lte: 90
+  }];
+  // Degrees, -45 to 45; positive towards the cheek or lip.
+  int32 buccal_tilt = 10 [(buf.validate.field).int32 = {
+    gte: -45
+    lte: 45
+  }];
+  // Depth in the bone in tenths of a millimetre, 0 to 140.
+  int32 depth = 11 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 140
+  }];
+  // At most 1000 characters.
+  string notes = 12 [(buf.validate.field).string.max_len = 1000];
+  // Same rule as Patient.updated_at.
+  google.protobuf.Timestamp updated_at = 13 [(buf.validate.field).required = true];
+}
+
 message GetPatientHistoryRequest {
   PersonIdentity identity = 1 [(buf.validate.field).required = true];
 }

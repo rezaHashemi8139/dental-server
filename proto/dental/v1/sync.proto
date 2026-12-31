@@ -19,6 +19,8 @@ import "dental/v1/supplier.proto";
 //   the patient gets the current version of each of the patient's alerts. The
 //   server keeps every version (the admin panel shows them); clinics only get the
 //   latest. Versions never change.
+// - Teeth (PatientTooth) go with their patient: every clinic that gets the patient
+//   gets the current state of each of the patient's teeth, and may change it.
 // - Appointments belong to the clinic that booked them; only that clinic's
 //   installations receive or change them.
 // - Suppliers (Supplier) are shared by every clinic linked to them: a clinic gets
@@ -40,8 +42,8 @@ service SyncService {
 }
 
 message PushRequest {
-  // Patients come first: a treatment, a medical alert or an appointment may refer
-  // to a patient in the same request. At most 500 records in all.
+  // Patients come first: a treatment, a medical alert, an appointment or a tooth may
+  // refer to a patient in the same request. At most 500 records in all.
   repeated Patient patients = 1 [(buf.validate.field).repeated.max_items = 500];
   repeated Treatment treatments = 2 [(buf.validate.field).repeated.max_items = 500];
   // New versions of medical alerts. A version the server already has is accepted
@@ -51,23 +53,27 @@ message PushRequest {
   // New or changed suppliers, and suppliers found with SupplierService.SearchSuppliers
   // that the clinic starts using (see SupplierService).
   repeated Supplier suppliers = 5 [(buf.validate.field).repeated.max_items = 500];
+  // New or changed teeth of patients.
+  repeated PatientTooth teeth = 6 [(buf.validate.field).repeated.max_items = 500];
 
   option (buf.validate.message).cel = {
     id: "push_size"
     message: "at most 500 records per request"
-    expression: "size(this.patients) + size(this.treatments) + size(this.medical_alerts) + size(this.appointments) + size(this.suppliers) <= 500"
+    expression: "size(this.patients) + size(this.treatments) + size(this.medical_alerts) + size(this.appointments) + size(this.suppliers) + size(this.teeth) <= 500"
   };
 }
 
 // A record the server did not store and never will as it is: the client should
 // stop sending it until it is changed.
 message RejectedRecord {
-  // Patient.id, Treatment.id, MedicalAlert.id, Appointment.id or Supplier.id.
+  // Patient.id, Treatment.id, MedicalAlert.id, Appointment.id, Supplier.id or
+  // PatientTooth.id.
   bytes id = 1;
   // Why, as a stable code:
   // - "invalid_patient_id": Patient.id does not match its identity;
-  // - "unknown_patient": the treatment's, medical alert's or appointment's patient
-  //   is not on the server;
+  // - "invalid_tooth_id": PatientTooth.id does not match its patient_id and number;
+  // - "unknown_patient": the treatment's, medical alert's, appointment's or tooth's
+  //   patient is not on the server;
   // - "unknown_user": Treatment.performed_by or Appointment.doctor_id is not an
   //   account (an unknown recorded_by is not rejected: the record is stored without it);
   // - "other_clinic": the treatment or appointment id belongs to another clinic's
@@ -128,4 +134,9 @@ message PullResponse {
   // the type changed after the treatment was recorded), so do not require the type
   // to be there until has_more is false.
   repeated TreatmentType treatment_types = 8;
+  // The teeth of the clinic's patients that changed: each replaces what the
+  // installation had for its id. A clinic that just got a patient receives all of the
+  // patient's teeth that have a record. A page may hold more than its usual size: teeth
+  // that became news to the clinic at once are never split over two.
+  repeated PatientTooth teeth = 9;
 }

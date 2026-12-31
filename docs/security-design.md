@@ -12,7 +12,7 @@ for message formats and the crypto scheme.
 
 | Where | What |
 |---|---|
-| Server (PostgreSQL) | users (+ identity: one unique identification code, e.g. a national ID; no nationality), clinics (+ unique license number, owner), installations (+ machine info, clinic), clinic membership + admin flag, subscriptions of clinic owners, database keys (encrypted with `KEY_ENCRYPTION_KEY`), sessions; administrators and their sessions, kept apart from users; patients, their treatments, appointments and the versions of their medical alerts (never financial data), and the logs of who viewed a patient's history or, in the admin panel, their medical alerts |
+| Server (PostgreSQL) | users (+ identity: one unique identification code, e.g. a national ID; no nationality), clinics (+ unique license number, owner), installations (+ machine info, clinic), clinic membership + admin flag, subscriptions of clinic owners, database keys (encrypted with `KEY_ENCRYPTION_KEY`), sessions; administrators and their sessions, kept apart from users; patients, the state of their teeth, their treatments, appointments and the versions of their medical alerts (never financial data), and the logs of who viewed a patient's history or, in the admin panel, their medical alerts |
 | Desktop app (Rust) | installation id + secret (DPAPI), per-user offline vault, roles and permissions (inside the encrypted local DB) |
 | Both | server Ed25519 public key built into the app, to verify offline grants |
 
@@ -260,7 +260,7 @@ logins keep working until their grant expires, so keep offline access short.
 ## Patient records
 
 The desktop app always works on its local database, online or offline. Patients
-and their treatments and appointments are also synced with this server (`SyncService`,
+and their teeth, treatments and appointments are also synced with this server (`SyncService`,
 `proto/dental/v1/sync.proto`):
 
 - Every synced row carries a `sync_state` in the local database: `new` (never stored
@@ -298,6 +298,13 @@ and their treatments and appointments are also synced with this server (`SyncSer
   who pushed it and when it arrived. Names are copied at that moment and none of
   these columns has a foreign key, so the history survives deleted accounts, clinics
   and installations.
+- Teeth (`PatientTooth`, table `patient_teeth`: the state of each permanent tooth, findings,
+  tilt, depth and notes) go with their patient: every clinic linked to the patient receives
+  them and may change them, like the patient's own details. Only the current state is kept,
+  with who sent the latest change and from which clinic (`updated_by`, `updated_in`), which
+  clinics never see. The tooth id is derived from the patient id and the tooth number
+  (SHA-256, see `PatientTooth.id`) and checked by the server. Neither the patient's history
+  nor the admin panel shows teeth.
 - The latest change wins, record by record (`updated_at`, the client's clock, capped at
   the server's time so a clock running ahead cannot win forever).
 - Pull returns changes after a revision (`sync_revision_seq`). Every synced write takes

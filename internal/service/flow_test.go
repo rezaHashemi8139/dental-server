@@ -66,7 +66,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 	t.Cleanup(owner.Close)
 	if _, err := owner.Exec(ctx, `TRUNCATE users, clinics, installations, clinic_members, installation_keys, sessions,
-		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, admin_patient_views, admin_treatment_views, appointments, admin_appointment_views, suppliers, clinic_suppliers, treatment_types
+		admins, admin_sessions, plans, subscriptions, payments, payment_accounts, patients, clinic_patients, treatments, patient_history_views, medical_alerts, patient_teeth, admin_patient_views, admin_treatment_views, appointments, admin_appointment_views, suppliers, clinic_suppliers, treatment_types
 		CASCADE`); err != nil {
 		t.Fatal(err)
 	}

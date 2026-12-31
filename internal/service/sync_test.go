@@ -94,6 +94,7 @@ func pullAll(t *testing.T, client dentalv1connect.SyncServiceClient, since int64
 		all.Appointments = append(all.Appointments, res.GetAppointments()...)
 		all.Suppliers = append(all.Suppliers, res.GetSuppliers()...)
 		all.TreatmentTypes = append(all.TreatmentTypes, res.GetTreatmentTypes()...)
+		all.Teeth = append(all.Teeth, res.GetTeeth()...)
 		all.Revision = res.GetRevision()
 		if !res.GetHasMore() {
 			return all
@@ -348,6 +349,15 @@ const (
 		      WHERE ` + isCurrentAlertVersion + `
 		      ORDER BY ` + currentAlertOrder + `) a
 		ORDER BY a.changed, a.entry_id`
+	scanAllPullTeethQuery = `
+		WITH changes AS (
+			SELECT t.id, GREATEST(t.revision, cp.revision) AS changed
+			FROM clinic_patients cp JOIN patient_teeth t ON t.patient_id = cp.patient_id
+			WHERE cp.clinic_id = $1 AND GREATEST(t.revision, cp.revision) > $2)
+		SELECT ` + toothColumns + `, changes.changed
+		FROM changes JOIN patient_teeth t ON t.id = changes.id
+		WHERE changes.changed <= (SELECT max(changed) FROM (SELECT changed FROM changes ORDER BY changed LIMIT $3) first)
+		ORDER BY changes.changed, t.number`
 )
 
 // The pull queries return the same records, in the same order and with the same
@@ -395,12 +405,18 @@ func TestPullQueriesMatchFullScan(t *testing.T) {
 	removed := testAlert(7, 2, 2, mina, aliceID, "Latex", at(5))
 	removed.Removed = true
 	push(alice, &dentalv1.PushRequest{MedicalAlerts: []*dentalv1.MedicalAlert{removed}})
+	// Teeth of patients of one clinic and of two; then Carol links Sara, whose teeth all
+	// become news to her at once, and one of them changes again.
+	push(alice, &dentalv1.PushRequest{Teeth: []*dentalv1.PatientTooth{testTooth(sara, 11, at(1)), testTooth(sara, 36, at(1)), testTooth(mina, 21, at(1))}})
+	push(bob, &dentalv1.PushRequest{Teeth: []*dentalv1.PatientTooth{testTooth(reza, 48, at(1)), testTooth(sara, 12, at(2))}})
+	push(carol, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{testPatient(personCode(7000), "S.", at(-10))}})
+	push(alice, &dentalv1.PushRequest{Teeth: []*dentalv1.PatientTooth{testTooth(sara, 36, at(3))}})
 
 	// Results change only at a revision: pulling from each one and from just below
 	// it covers every cursor.
 	rows, err := e.deps.DB.Query(ctx, `
 		SELECT r - d FROM (SELECT revision FROM patients UNION SELECT revision FROM clinic_patients
-		                   UNION SELECT revision FROM medical_alerts) revisions (r), (VALUES (0), (1)) offsets (d)
+		                   UNION SELECT revision FROM medical_alerts UNION SELECT revision FROM patient_teeth) revisions (r), (VALUES (0), (1)) offsets (d)
 		UNION SELECT 0 ORDER BY 1`)
 	if err != nil {
 		t.Fatal(err)
@@ -418,7 +434,7 @@ func TestPullQueriesMatchFullScan(t *testing.T) {
 		t.Fatalf("clinics: %v %v", clinics, err)
 	}
 
-	compared := 0
+	compared, comparedTeeth := 0, 0
 	for _, clinic := range clinics {
 		for _, since := range cursors {
 			for _, size := range []int{1, 2, 500} {
@@ -444,11 +460,23 @@ func TestPullQueriesMatchFullScan(t *testing.T) {
 				if !slices.Equal(gotRevisions, wantRevisions) || !slices.EqualFunc(gotAlerts, wantAlerts, equalMessages) {
 					t.Fatalf("alerts from %d, page %d: %v %v, want %v %v", since, size, gotRevisions, gotAlerts, wantRevisions, wantAlerts)
 				}
+				gotTeeth, gotRevisions, err := queryTeeth(ctx, e.deps.DB, pullTeethQuery, clinic, since, size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantTeeth, wantRevisions, err := queryTeeth(ctx, e.deps.DB, scanAllPullTeethQuery, clinic, since, size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Equal(gotRevisions, wantRevisions) || !slices.EqualFunc(gotTeeth, wantTeeth, equalMessages) {
+					t.Fatalf("teeth from %d, page %d: %v %v, want %v %v", since, size, gotRevisions, gotTeeth, wantRevisions, wantTeeth)
+				}
+				comparedTeeth += len(wantTeeth)
 				compared += len(wantPatients) + len(wantAlerts)
 			}
 		}
 	}
-	if compared == 0 {
+	if compared == 0 || comparedTeeth == 0 {
 		t.Fatal("no record compared")
 	}
 }
