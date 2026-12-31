@@ -478,8 +478,8 @@ type AdminServiceClient interface {
 	// The speech model the desktop apps are offered: it turns Persian speech into text on
 	// the clinic's own computer.
 	GetSpeechModel(context.Context, *v1.GetSpeechModelRequest) (*v1.GetSpeechModelResponse, error)
-	// Uploads the archive of a new speech model (.tar.bz2, with one .onnx file and
-	// tokens.txt), one part after the other; PublishSpeechModel then offers it. Fails with
+	// Uploads the archive of a new speech model (.tar.bz2, with one .tzf file and
+	// silero_vad.onnx), one part after the other; PublishSpeechModel then offers it. Fails with
 	// ABORTED "speech_model_upload_broken" if the part does not follow the one before:
 	// the upload has to start again from offset 0.
 	UploadSpeechModelPart(context.Context, *v1.UploadSpeechModelPartRequest) (*v1.UploadSpeechModelPartResponse, error)
@@ -2356,8 +2356,8 @@ type AdminServiceHandler interface {
 	// The speech model the desktop apps are offered: it turns Persian speech into text on
 	// the clinic's own computer.
 	GetSpeechModel(context.Context, *v1.GetSpeechModelRequest) (*v1.GetSpeechModelResponse, error)
-	// Uploads the archive of a new speech model (.tar.bz2, with one .onnx file and
-	// tokens.txt), one part after the other; PublishSpeechModel then offers it. Fails with
+	// Uploads the archive of a new speech model (.tar.bz2, with one .tzf file and
+	// silero_vad.onnx), one part after the other; PublishSpeechModel then offers it. Fails with
 	// ABORTED "speech_model_upload_broken" if the part does not follow the one before:
 	// the upload has to start again from offset 0.
 	UploadSpeechModelPart(context.Context, *v1.UploadSpeechModelPartRequest) (*v1.UploadSpeechModelPartResponse, error)

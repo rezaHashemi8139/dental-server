@@ -17,13 +17,13 @@ import (
 // from their own updates, and are offered another one when "version" changes:
 //
 //	{
-//	  "version": "1.0.0",
-//	  "engine": "nemo-ctc", // how the app has to run it; an app that cannot ignores the offer
-//	  "files": [{ "name": "model.onnx", "file": "<file name here>", "size": 174183383, "sha256": "<hex>" }]
+//	  "version": "2.0.0",
+//	  "engine": "tinyasr", // how the app has to run it; an app that cannot ignores the offer
+//	  "files": [{ "name": "model.tzf", "file": "<file name here>", "size": 40114515, "sha256": "<hex>" }]
 //	}
 //
 // An administrator uploads a new one in the panel (speech_upload.go); the first can also be written, with its
-// files, by `pnpm speech-model` in the desktop repository. It is picked up without a restart.
+// files, by scripts/speech-model.mjs in the desktop repository. It is picked up without a restart.
 const SpeechFileName = "speech.json"
 
 // SpeechSigner signs the description, so an app knows that the hashes in it come from this server.

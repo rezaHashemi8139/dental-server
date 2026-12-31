@@ -14,6 +14,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 // A new speech model, uploaded in the admin panel: the .tar.bz2 archive it is published as, in parts, then
@@ -22,18 +23,15 @@ import (
 const (
 	speechUploadFile = "speech-upload.part"
 	// What the desktop app calls the files (src-tauri/src/speech_model.rs) and can run (speech.rs).
-	speechModelName   = "model.onnx"
-	speechTokensName  = "tokens.txt"
+	speechModelName   = "model.tzf"
+	speechVADName     = "silero_vad.onnx"
 	speechLicenseName = "LICENSE"
-	speechEngine      = "nemo-ctc"
+	speechEngine      = "tinyasr"
 	maxSpeechFile     = 2 << 30
-	// The end of an ONNX file holds its description.
-	modelDescriptionBytes = 64 << 10
 )
 
-// modelType is in the description of every model that speechEngine runs. Another one would break the
-// app of every clinic.
-var modelType = []byte("EncDecCTCModel")
+// modelType starts every model that speechEngine runs. Another one would break the app of every clinic.
+var modelType = []byte("TZF7")
 
 var (
 	// ErrSpeechArchive: the uploaded file is not a speech model the apps can run.
@@ -105,7 +103,7 @@ func (s *Store) unpackSpeech(model *SpeechModel) error {
 			return err
 		}
 	}
-	if !model.has(speechModelName) || !model.has(speechTokensName) {
+	if !model.has(speechModelName) || !model.has(speechVADName) {
 		return fmt.Errorf("%w: a file is missing", ErrSpeechArchive)
 	}
 	return s.checkModelType("speech-" + model.Version + "-" + speechModelName)
@@ -117,10 +115,12 @@ func speechFileName(header *tar.Header) string {
 	switch {
 	case header.Typeflag != tar.TypeReg:
 		return ""
-	case path.Ext(name) == ".onnx":
+	case path.Ext(name) == ".tzf":
 		return speechModelName
-	case name == speechTokensName, name == speechLicenseName:
-		return name
+	case path.Ext(name) == ".onnx":
+		return speechVADName
+	case strings.HasSuffix(name, speechLicenseName):
+		return speechLicenseName
 	}
 	return ""
 }
@@ -149,15 +149,11 @@ func (s *Store) checkModelType(name string) error {
 		return err
 	}
 	defer f.Close()
-	info, err := f.Stat()
+	start, err := io.ReadAll(io.LimitReader(f, int64(len(modelType))))
 	if err != nil {
 		return err
 	}
-	end, err := io.ReadAll(io.NewSectionReader(f, max(0, info.Size()-modelDescriptionBytes), modelDescriptionBytes))
-	if err != nil {
-		return err
-	}
-	if !bytes.Contains(end, modelType) {
+	if !bytes.Equal(start, modelType) {
 		return fmt.Errorf("%w: another type of model", ErrSpeechArchive)
 	}
 	return nil
