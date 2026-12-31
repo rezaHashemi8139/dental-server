@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 148,
+    "version": 149,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -2334,6 +2334,10 @@
     "wrong": {
       "title": "The system clock is not set correctly",
       "description": "This computer shows {{system}}, but the correct time is {{actual}}. Set it right with the button below; otherwise the times you record will be saved incorrectly."
+    },
+    "wrongTimeZone": {
+      "title": "The time zone of the system is not correct",
+      "description": "This computer is in Iran, but its time zone is {{timeZone}}, so times are shown incorrectly. Set the time zone to Tehran in the date and time settings of the system."
     },
     "fix": {
       "button": "Set the system clock",

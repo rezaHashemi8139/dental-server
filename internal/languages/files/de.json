@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 148,
+    "version": 149,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -2334,6 +2334,10 @@
     "wrong": {
       "title": "Die Systemuhr ist nicht richtig eingestellt",
       "description": "Dieser Computer zeigt {{system}} an, die richtige Zeit ist aber {{actual}}. Stellen Sie sie mit der Schaltfläche unten richtig; sonst werden erfasste Zeiten falsch gespeichert."
+    },
+    "wrongTimeZone": {
+      "title": "Die Zeitzone des Systems stimmt nicht",
+      "description": "Dieser Computer ist im Iran, seine Zeitzone ist aber {{timeZone}}, daher werden Zeiten falsch angezeigt. Stellen Sie die Zeitzone in den Datums- und Uhrzeiteinstellungen des Systems auf Teheran (Tehran)."
     },
     "fix": {
       "button": "Systemuhr stellen",
