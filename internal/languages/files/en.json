@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 149,
+    "version": 150,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -257,7 +257,7 @@
     "sections": {
       "home": "See each day's appointments on the calendar, book new ones and set reminders for important tasks.",
       "patients": "Find a patient by name or code, or add a new one. Each patient's record holds their appointments, treatments, medical alerts and finances.",
-      "messages": "Exchange messages and files with colleagues who are online on the clinic's network, or call them.",
+      "messages": "Exchange messages and files with colleagues who are online on the clinic's network, and see earlier conversations.",
       "assistant": "Type or say what you need and the smart assistant helps you, for example by showing tomorrow's appointments.",
       "reports": "Follow the clinic's income, expenses and profit by month or by year.",
       "treatmentsReport": "See the treatments of a period with the patient's name, the fee and the amount received.",
@@ -1564,15 +1564,42 @@
   },
   "messages": {
     "title": "Messages",
-    "description": "Colleagues online now on the clinic's local network.",
+    "description": "Exchange messages and files with colleagues who are online on the clinic's local network. Messages are stored only on your computer and your colleague's.",
     "empty": "No colleagues are online on the local network.",
     "emptyHint": "Colleagues appear here when they are on the same network and logged in to the app.",
+    "list": "Conversations",
+    "choose": "Choose a colleague from the list.",
+    "back": "Back to conversations",
+    "you": "You:",
+    "unread": "{{number}} unread messages",
+    "noMessages": "No messages yet.",
+    "older": "Older messages",
+    "placeholder": "Write your message...",
+    "send": "Send",
+    "sendFile": "Send a file",
+    "showFile": "Show in folder",
+    "offlineHint": "{{name}} is not online now. You can send messages once they log in to the app on the clinic's network.",
+    "delete": "Delete conversation",
+    "deleteDialog": {
+      "title": "Delete the conversation with {{name}}?",
+      "description": "The messages are deleted for you on this computer only, and cannot be restored. Files you saved stay."
+    },
     "status": {
       "online": "Online",
-      "locked": "Screen locked"
+      "locked": "Screen locked",
+      "offline": "Offline"
     },
     "errors": {
-      "turnedOff": "Messaging on the local network is turned off for you. You can turn it on in settings."
+      "turnedOff": "Messaging on the local network is turned off for you. You can turn it on in settings.",
+      "notOnline": "This colleague is not online now. Send it again once they are logged in.",
+      "notDelivered": "The message did not reach your colleague's computer. Send it again.",
+      "oldVersion": "The app on this colleague's computer is too old to receive messages. It must be updated first.",
+      "tooLong": "The message is too long. You can send at most {{max}} characters.",
+      "fileTooLarge": "The file is too large. You can send at most {{max}} MB.",
+      "fileAway": "The colleague who sent this file is not online on the same computer now. Try again once they are logged in.",
+      "fileUnavailable": "This file is no longer available on the sender's computer. Ask your colleague to send it again.",
+      "fileMoved": "The file was not found. It may have been moved or deleted.",
+      "interrupted": "The connection was lost and the file did not arrive completely. Save it again."
     }
   },
   "assistant": {
@@ -2758,7 +2785,8 @@
         "manageAll": "Record, edit and delete other people's working hours"
       },
       "messages": {
-        "use": "See colleagues online on the network and message them"
+        "use": "See colleagues online on the network and message them",
+        "files": "Send files to colleagues on the network"
       },
       "ai": {
         "use": "Use Smart Tooth",

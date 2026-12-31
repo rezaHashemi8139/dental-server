@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 149,
+    "version": 150,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -257,7 +257,7 @@
     "sections": {
       "home": "Sehen Sie die Termine jedes Tages im Kalender, vergeben Sie neue und setzen Sie Erinnerungen für wichtige Aufgaben.",
       "patients": "Finden Sie Patienten nach Name oder Code oder legen Sie neue an. Jede Akte enthält Termine, Behandlungen, medizinische Warnhinweise und Finanzen.",
-      "messages": "Tauschen Sie Nachrichten und Dateien mit Kollegen aus, die im Netzwerk der Praxis online sind, oder rufen Sie sie an.",
+      "messages": "Tauschen Sie Nachrichten und Dateien mit Kollegen aus, die im Netzwerk der Praxis online sind, und sehen Sie frühere Unterhaltungen.",
       "assistant": "Schreiben oder sagen Sie, was Sie brauchen, und der smarte Assistent hilft Ihnen, zum Beispiel mit den Terminen von morgen.",
       "reports": "Verfolgen Sie Einnahmen, Ausgaben und Gewinn der Praxis nach Monat oder Jahr.",
       "treatmentsReport": "Sehen Sie die Behandlungen eines Zeitraums mit Patientenname, Gebühr und erhaltenem Betrag.",
@@ -1564,15 +1564,42 @@
   },
   "messages": {
     "title": "Nachrichten",
-    "description": "Kollegen, die gerade im lokalen Netzwerk der Praxis online sind.",
+    "description": "Tauschen Sie Nachrichten und Dateien mit Kollegen aus, die im lokalen Netzwerk der Praxis online sind. Nachrichten werden nur auf Ihrem Computer und dem Ihres Kollegen gespeichert.",
     "empty": "Im lokalen Netzwerk sind keine Kollegen online.",
     "emptyHint": "Kollegen erscheinen hier, wenn sie im selben Netzwerk und in der App angemeldet sind.",
+    "list": "Unterhaltungen",
+    "choose": "Wählen Sie einen Kollegen aus der Liste.",
+    "back": "Zurück zu den Unterhaltungen",
+    "you": "Sie:",
+    "unread": "{{number}} ungelesene Nachrichten",
+    "noMessages": "Noch keine Nachrichten.",
+    "older": "Ältere Nachrichten",
+    "placeholder": "Schreiben Sie Ihre Nachricht...",
+    "send": "Senden",
+    "sendFile": "Datei senden",
+    "showFile": "Im Ordner anzeigen",
+    "offlineHint": "{{name}} ist gerade nicht online. Sie können Nachrichten senden, sobald die Person im Netzwerk der Praxis in der App angemeldet ist.",
+    "delete": "Unterhaltung löschen",
+    "deleteDialog": {
+      "title": "Unterhaltung mit {{name}} löschen?",
+      "description": "Die Nachrichten werden nur für Sie auf diesem Computer gelöscht und können nicht wiederhergestellt werden. Gespeicherte Dateien bleiben erhalten."
+    },
     "status": {
       "online": "Online",
-      "locked": "Bildschirm gesperrt"
+      "locked": "Bildschirm gesperrt",
+      "offline": "Offline"
     },
     "errors": {
-      "turnedOff": "Nachrichten im lokalen Netzwerk sind für Sie ausgeschaltet. Sie können sie in den Einstellungen einschalten."
+      "turnedOff": "Nachrichten im lokalen Netzwerk sind für Sie ausgeschaltet. Sie können sie in den Einstellungen einschalten.",
+      "notOnline": "Diese Person ist gerade nicht online. Senden Sie es erneut, sobald sie angemeldet ist.",
+      "notDelivered": "Die Nachricht hat den Computer der anderen Person nicht erreicht. Senden Sie sie erneut.",
+      "oldVersion": "Die App auf dem Computer dieser Person ist zu alt, um Nachrichten zu empfangen. Sie muss zuerst aktualisiert werden.",
+      "tooLong": "Die Nachricht ist zu lang. Sie können höchstens {{max}} Zeichen senden.",
+      "fileTooLarge": "Die Datei ist zu groß. Sie können höchstens {{max}} MB senden.",
+      "fileAway": "Die Person, die diese Datei gesendet hat, ist gerade nicht am selben Computer online. Versuchen Sie es erneut, sobald sie angemeldet ist.",
+      "fileUnavailable": "Diese Datei ist auf dem Computer des Absenders nicht mehr verfügbar. Bitten Sie darum, sie erneut zu senden.",
+      "fileMoved": "Die Datei wurde nicht gefunden. Vielleicht wurde sie verschoben oder gelöscht.",
+      "interrupted": "Die Verbindung wurde unterbrochen und die Datei ist nicht vollständig angekommen. Speichern Sie sie erneut."
     }
   },
   "assistant": {
@@ -2758,7 +2785,8 @@
         "manageAll": "Arbeitszeiten anderer erfassen, bearbeiten und löschen"
       },
       "messages": {
-        "use": "Online-Kollegen im Netzwerk sehen und ihnen Nachrichten senden"
+        "use": "Online-Kollegen im Netzwerk sehen und ihnen Nachrichten senden",
+        "files": "Dateien an Kollegen im Netzwerk senden"
       },
       "ai": {
         "use": "Smart Tooth verwenden",
