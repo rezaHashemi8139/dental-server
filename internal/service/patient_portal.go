@@ -35,6 +35,8 @@ const (
 	patientTokenCookie = "dental_patient_token"
 	// patientSessionTTL is how long a portal session lasts.
 	patientSessionTTL = 7 * 24 * time.Hour
+	// maxPortalAppointments is how many appointments ListAppointments returns.
+	maxPortalAppointments = 100
 )
 
 // PatientSession is the logged-in number of a PatientPortalService request, set by
@@ -173,6 +175,34 @@ func (s *PatientPortalService) GetProfile(ctx context.Context, _ *dentalv1.Patie
 		return nil, internal(err)
 	}
 	return &dentalv1.PatientPortalServiceGetProfileResponse{Mobile: mobile, Patients: patients}, nil
+}
+
+func (s *PatientPortalService) ListAppointments(ctx context.Context, _ *dentalv1.PatientPortalServiceListAppointmentsRequest) (*dentalv1.PatientPortalServiceListAppointmentsResponse, error) {
+	rows, err := s.d.DB.Query(ctx, `
+		SELECT a.id, a.patient_id, a.scheduled_at, a.status, coalesce(d.full_name, ''), c.name, c.phone, c.city, c.address
+		FROM patients p
+		JOIN appointments a ON a.patient_id = p.id
+		JOIN clinics c ON c.id = a.clinic_id
+		LEFT JOIN users d ON d.id = a.doctor_id
+		WHERE p.phone = ANY($1) AND a.deleted_at IS NULL
+		ORDER BY a.scheduled_at DESC, a.id LIMIT $2`, mobileSpellings(patientSessionFrom(ctx).Mobile), maxPortalAppointments)
+	if err != nil {
+		return nil, internal(err)
+	}
+	appointments, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.PortalAppointment, error) {
+		var id, patientID pgtype.UUID
+		var scheduledAt time.Time
+		var status string
+		a := &dentalv1.PortalAppointment{}
+		err := row.Scan(&id, &patientID, &scheduledAt, &status, &a.DoctorName, &a.ClinicName, &a.ClinicPhone, &a.ClinicCity, &a.ClinicAddress)
+		a.Id, a.PatientId, a.ScheduledAt = uuidBytes(id), uuidBytes(patientID), timestamppb.New(scheduledAt)
+		a.Status = appointmentStatusFromName(status)
+		return a, err
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.PatientPortalServiceListAppointmentsResponse{Appointments: appointments}, nil
 }
 
 // mobileSpellings is every way Patient.phone may hold an Iranian mobile number given as

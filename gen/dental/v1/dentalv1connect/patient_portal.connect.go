@@ -45,6 +45,9 @@ const (
 	// PatientPortalServiceGetProfileProcedure is the fully-qualified name of the PatientPortalService's
 	// GetProfile RPC.
 	PatientPortalServiceGetProfileProcedure = "/dental.v1.PatientPortalService/GetProfile"
+	// PatientPortalServiceListAppointmentsProcedure is the fully-qualified name of the
+	// PatientPortalService's ListAppointments RPC.
+	PatientPortalServiceListAppointmentsProcedure = "/dental.v1.PatientPortalService/ListAppointments"
 )
 
 // PatientPortalServiceClient is a client for the dental.v1.PatientPortalService service.
@@ -60,6 +63,9 @@ type PatientPortalServiceClient interface {
 	Logout(context.Context, *v1.PatientPortalServiceLogoutRequest) (*v1.PatientPortalServiceLogoutResponse, error)
 	// The number logged in with and the patients who have it.
 	GetProfile(context.Context, *v1.PatientPortalServiceGetProfileRequest) (*v1.PatientPortalServiceGetProfileResponse, error)
+	// The appointments of the patients GetProfile returns, at every clinic, without the
+	// canceled ones.
+	ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error)
 }
 
 // NewPatientPortalServiceClient constructs a client for the dental.v1.PatientPortalService service.
@@ -97,6 +103,12 @@ func NewPatientPortalServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(patientPortalServiceMethods.ByName("GetProfile")),
 			connect.WithClientOptions(opts...),
 		),
+		listAppointments: connect.NewClient[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse](
+			httpClient,
+			baseURL+PatientPortalServiceListAppointmentsProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("ListAppointments")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -106,6 +118,7 @@ type patientPortalServiceClient struct {
 	login            *connect.Client[v1.PatientPortalServiceLoginRequest, v1.PatientPortalServiceLoginResponse]
 	logout           *connect.Client[v1.PatientPortalServiceLogoutRequest, v1.PatientPortalServiceLogoutResponse]
 	getProfile       *connect.Client[v1.PatientPortalServiceGetProfileRequest, v1.PatientPortalServiceGetProfileResponse]
+	listAppointments *connect.Client[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse]
 }
 
 // RequestLoginCode calls dental.v1.PatientPortalService.RequestLoginCode.
@@ -144,6 +157,15 @@ func (c *patientPortalServiceClient) GetProfile(ctx context.Context, req *v1.Pat
 	return nil, err
 }
 
+// ListAppointments calls dental.v1.PatientPortalService.ListAppointments.
+func (c *patientPortalServiceClient) ListAppointments(ctx context.Context, req *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error) {
+	response, err := c.listAppointments.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // PatientPortalServiceHandler is an implementation of the dental.v1.PatientPortalService service.
 type PatientPortalServiceHandler interface {
 	// Asks for a login code for a mobile number. Succeeds for every number, and does not say
@@ -157,6 +179,9 @@ type PatientPortalServiceHandler interface {
 	Logout(context.Context, *v1.PatientPortalServiceLogoutRequest) (*v1.PatientPortalServiceLogoutResponse, error)
 	// The number logged in with and the patients who have it.
 	GetProfile(context.Context, *v1.PatientPortalServiceGetProfileRequest) (*v1.PatientPortalServiceGetProfileResponse, error)
+	// The appointments of the patients GetProfile returns, at every clinic, without the
+	// canceled ones.
+	ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error)
 }
 
 // NewPatientPortalServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -190,6 +215,12 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 		connect.WithSchema(patientPortalServiceMethods.ByName("GetProfile")),
 		connect.WithHandlerOptions(opts...),
 	)
+	patientPortalServiceListAppointmentsHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceListAppointmentsProcedure,
+		svc.ListAppointments,
+		connect.WithSchema(patientPortalServiceMethods.ByName("ListAppointments")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.PatientPortalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PatientPortalServiceRequestLoginCodeProcedure:
@@ -200,6 +231,8 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 			patientPortalServiceLogoutHandler.ServeHTTP(w, r)
 		case PatientPortalServiceGetProfileProcedure:
 			patientPortalServiceGetProfileHandler.ServeHTTP(w, r)
+		case PatientPortalServiceListAppointmentsProcedure:
+			patientPortalServiceListAppointmentsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -223,4 +256,8 @@ func (UnimplementedPatientPortalServiceHandler) Logout(context.Context, *v1.Pati
 
 func (UnimplementedPatientPortalServiceHandler) GetProfile(context.Context, *v1.PatientPortalServiceGetProfileRequest) (*v1.PatientPortalServiceGetProfileResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.GetProfile is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.ListAppointments is not implemented"))
 }

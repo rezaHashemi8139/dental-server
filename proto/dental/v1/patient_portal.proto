@@ -3,6 +3,7 @@ syntax = "proto3";
 package dental.v1;
 
 import "buf/validate/validate.proto";
+import "dental/v1/patient.proto";
 import "google/protobuf/timestamp.proto";
 
 // The patient portal: a website where patients log in with their mobile number and a
@@ -35,6 +36,10 @@ service PatientPortalService {
 
   // The number logged in with and the patients who have it.
   rpc GetProfile(PatientPortalServiceGetProfileRequest) returns (PatientPortalServiceGetProfileResponse) {}
+
+  // The appointments of the patients GetProfile returns, at every clinic, without the
+  // canceled ones.
+  rpc ListAppointments(PatientPortalServiceListAppointmentsRequest) returns (PatientPortalServiceListAppointmentsResponse) {}
 }
 
 message RequestLoginCodeRequest {
@@ -65,6 +70,29 @@ message PatientPortalServiceGetProfileResponse {
   string mobile = 1;
   // By name. Empty when no patient has the number.
   repeated PortalPatient patients = 2;
+}
+
+message PatientPortalServiceListAppointmentsRequest {}
+
+message PatientPortalServiceListAppointmentsResponse {
+  // Latest scheduled_at first, at most 100.
+  repeated PortalAppointment appointments = 1;
+}
+
+// An appointment as the portal shows it. Nothing about treatments or who booked it.
+message PortalAppointment {
+  // Appointment.id.
+  bytes id = 1;
+  // One of GetProfile's patients.
+  bytes patient_id = 2;
+  google.protobuf.Timestamp scheduled_at = 3;
+  AppointmentStatus status = 4;
+  // Empty without a doctor.
+  string doctor_name = 5;
+  string clinic_name = 6;
+  string clinic_phone = 7;
+  string clinic_city = 8;
+  string clinic_address = 9;
 }
 
 // A patient as the portal shows them.

@@ -1,12 +1,14 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/gen/dental/v1/dentalv1connect"
@@ -155,4 +157,90 @@ func TestPatientPortalLoginRefused(t *testing.T) {
 	if n := e.count(`patient_sessions`); n != 1 {
 		t.Fatalf("%d sessions, want 1", n)
 	}
+}
+
+func TestPatientPortalAppointments(t *testing.T) {
+	e := newTestEnv(t)
+	e.deps.PatientLoginTestCode = testLoginCode
+	ctx := context.Background()
+	now := time.Now()
+	push := func(clinic dentalv1connect.SyncServiceClient, req *dentalv1.PushRequest) {
+		t.Helper()
+		if _, err := clinic.Push(ctx, req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	patient := func(n int, name, phone string) *dentalv1.Patient {
+		p := testPatient(personCode(n), name, now.Add(-time.Hour))
+		p.Phone = phone
+		return p
+	}
+	list := func(token string) ([]*dentalv1.PortalAppointment, error) {
+		res, err := e.portal(token).ListAppointments(ctx, &dentalv1.PatientPortalServiceListAppointmentsRequest{})
+		return res.GetAppointments(), err
+	}
+	alice, bob := e.sync(e.clinicToken(1, "alice")), e.sync(e.clinicToken(2, "bob"))
+
+	// Two patients with one number, at two clinics, and somebody else.
+	parent, child := patient(8100, "Parent", "09121234567"), patient(8101, "Child", "+989121234567")
+	other := patient(8102, "Other", "09121234568")
+	past := testAppointment(1, parent, now.Add(-24*time.Hour), now)
+	past.DoctorId, past.Status = e.userID("alice"), dentalv1.AppointmentStatus_APPOINTMENT_STATUS_DONE
+	canceled := testAppointment(2, parent, now.Add(time.Hour), now)
+	canceled.DeletedAt = timestamppb.New(now)
+	push(alice, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{parent, other}, Appointments: []*dentalv1.Appointment{
+		past, canceled, testAppointment(3, other, now.Add(2*time.Hour), now),
+	}})
+	next := testAppointment(4, child, now.Add(48*time.Hour), now)
+	push(bob, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{child}, Appointments: []*dentalv1.Appointment{next}})
+
+	token := e.portalLogin("09121234567").Value
+	got, err := list(token)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("appointments = %v, %v", got, err)
+	}
+	if a := got[0]; !bytes.Equal(a.GetId(), next.GetId()) || !bytes.Equal(a.GetPatientId(), child.GetId()) ||
+		a.GetStatus() != dentalv1.AppointmentStatus_APPOINTMENT_STATUS_SCHEDULED || a.GetDoctorName() != "" || a.GetClinicName() != "Clinic bob" {
+		t.Errorf("next appointment = %v", a)
+	}
+	if a := got[1]; !bytes.Equal(a.GetId(), past.GetId()) || !bytes.Equal(a.GetPatientId(), parent.GetId()) ||
+		a.GetStatus() != dentalv1.AppointmentStatus_APPOINTMENT_STATUS_DONE || a.GetDoctorName() != "Dr. alice" ||
+		a.GetClinicName() != "Clinic alice" || a.GetClinicPhone() != "02112345678" || a.GetClinicCity() == "" || a.GetClinicAddress() != "1 Test Street" ||
+		a.GetScheduledAt().AsTime().Sub(past.GetScheduledAt().AsTime()).Abs() > time.Millisecond {
+		t.Errorf("past appointment = %v", a)
+	}
+	if got, err := list(e.portalLogin("09350000000").Value); err != nil || len(got) != 0 {
+		t.Fatalf("appointments of an unknown number = %v, %v", got, err)
+	}
+
+	// With the number, the appointments of a patient are gone from the session too.
+	parent.Phone, parent.UpdatedAt = "09121234569", timestamppb.New(now)
+	push(alice, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{parent}})
+	if got, err := list(token); err != nil || len(got) != 1 {
+		t.Fatalf("appointments after the change = %v, %v", got, err)
+	}
+
+	// At most maxPortalAppointments, the latest ones.
+	var many []*dentalv1.Appointment
+	for i := range maxPortalAppointments {
+		many = append(many, testAppointment(byte(10+i), child, now.Add(time.Duration(i+72)*time.Hour), now))
+	}
+	push(bob, &dentalv1.PushRequest{Appointments: many})
+	got, err = list(token)
+	if err != nil || len(got) != maxPortalAppointments || !bytes.Equal(got[0].GetId(), many[len(many)-1].GetId()) {
+		t.Fatalf("%d appointments, %v", len(got), err)
+	}
+
+	// Only with a session that is open.
+	_, err = list("")
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+	expiring := e.portalLogin("09121234567").Value
+	if _, err := e.portal(token).Logout(ctx, &dentalv1.PatientPortalServiceLogoutRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = list(token)
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+	e.deps.Now = func() time.Time { return now.Add(patientSessionTTL + time.Minute) }
+	_, err = list(expiring)
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
 }

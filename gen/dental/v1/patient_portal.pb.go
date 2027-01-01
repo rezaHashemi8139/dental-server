@@ -363,6 +363,199 @@ func (x *PatientPortalServiceGetProfileResponse) GetPatients() []*PortalPatient 
 	return nil
 }
 
+type PatientPortalServiceListAppointmentsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PatientPortalServiceListAppointmentsRequest) Reset() {
+	*x = PatientPortalServiceListAppointmentsRequest{}
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PatientPortalServiceListAppointmentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PatientPortalServiceListAppointmentsRequest) ProtoMessage() {}
+
+func (x *PatientPortalServiceListAppointmentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PatientPortalServiceListAppointmentsRequest.ProtoReflect.Descriptor instead.
+func (*PatientPortalServiceListAppointmentsRequest) Descriptor() ([]byte, []int) {
+	return file_dental_v1_patient_portal_proto_rawDescGZIP(), []int{8}
+}
+
+type PatientPortalServiceListAppointmentsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Latest scheduled_at first, at most 100.
+	Appointments  []*PortalAppointment `protobuf:"bytes,1,rep,name=appointments,proto3" json:"appointments,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PatientPortalServiceListAppointmentsResponse) Reset() {
+	*x = PatientPortalServiceListAppointmentsResponse{}
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PatientPortalServiceListAppointmentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PatientPortalServiceListAppointmentsResponse) ProtoMessage() {}
+
+func (x *PatientPortalServiceListAppointmentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PatientPortalServiceListAppointmentsResponse.ProtoReflect.Descriptor instead.
+func (*PatientPortalServiceListAppointmentsResponse) Descriptor() ([]byte, []int) {
+	return file_dental_v1_patient_portal_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PatientPortalServiceListAppointmentsResponse) GetAppointments() []*PortalAppointment {
+	if x != nil {
+		return x.Appointments
+	}
+	return nil
+}
+
+// An appointment as the portal shows it. Nothing about treatments or who booked it.
+type PortalAppointment struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Appointment.id.
+	Id []byte `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// One of GetProfile's patients.
+	PatientId   []byte                 `protobuf:"bytes,2,opt,name=patient_id,json=patientId,proto3" json:"patient_id,omitempty"`
+	ScheduledAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	Status      AppointmentStatus      `protobuf:"varint,4,opt,name=status,proto3,enum=dental.v1.AppointmentStatus" json:"status,omitempty"`
+	// Empty without a doctor.
+	DoctorName    string `protobuf:"bytes,5,opt,name=doctor_name,json=doctorName,proto3" json:"doctor_name,omitempty"`
+	ClinicName    string `protobuf:"bytes,6,opt,name=clinic_name,json=clinicName,proto3" json:"clinic_name,omitempty"`
+	ClinicPhone   string `protobuf:"bytes,7,opt,name=clinic_phone,json=clinicPhone,proto3" json:"clinic_phone,omitempty"`
+	ClinicCity    string `protobuf:"bytes,8,opt,name=clinic_city,json=clinicCity,proto3" json:"clinic_city,omitempty"`
+	ClinicAddress string `protobuf:"bytes,9,opt,name=clinic_address,json=clinicAddress,proto3" json:"clinic_address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PortalAppointment) Reset() {
+	*x = PortalAppointment{}
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PortalAppointment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PortalAppointment) ProtoMessage() {}
+
+func (x *PortalAppointment) ProtoReflect() protoreflect.Message {
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PortalAppointment.ProtoReflect.Descriptor instead.
+func (*PortalAppointment) Descriptor() ([]byte, []int) {
+	return file_dental_v1_patient_portal_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *PortalAppointment) GetId() []byte {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *PortalAppointment) GetPatientId() []byte {
+	if x != nil {
+		return x.PatientId
+	}
+	return nil
+}
+
+func (x *PortalAppointment) GetScheduledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return nil
+}
+
+func (x *PortalAppointment) GetStatus() AppointmentStatus {
+	if x != nil {
+		return x.Status
+	}
+	return AppointmentStatus_APPOINTMENT_STATUS_UNSPECIFIED
+}
+
+func (x *PortalAppointment) GetDoctorName() string {
+	if x != nil {
+		return x.DoctorName
+	}
+	return ""
+}
+
+func (x *PortalAppointment) GetClinicName() string {
+	if x != nil {
+		return x.ClinicName
+	}
+	return ""
+}
+
+func (x *PortalAppointment) GetClinicPhone() string {
+	if x != nil {
+		return x.ClinicPhone
+	}
+	return ""
+}
+
+func (x *PortalAppointment) GetClinicCity() string {
+	if x != nil {
+		return x.ClinicCity
+	}
+	return ""
+}
+
+func (x *PortalAppointment) GetClinicAddress() string {
+	if x != nil {
+		return x.ClinicAddress
+	}
+	return ""
+}
+
 // A patient as the portal shows them.
 type PortalPatient struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -376,7 +569,7 @@ type PortalPatient struct {
 
 func (x *PortalPatient) Reset() {
 	*x = PortalPatient{}
-	mi := &file_dental_v1_patient_portal_proto_msgTypes[8]
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -388,7 +581,7 @@ func (x *PortalPatient) String() string {
 func (*PortalPatient) ProtoMessage() {}
 
 func (x *PortalPatient) ProtoReflect() protoreflect.Message {
-	mi := &file_dental_v1_patient_portal_proto_msgTypes[8]
+	mi := &file_dental_v1_patient_portal_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -401,7 +594,7 @@ func (x *PortalPatient) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortalPatient.ProtoReflect.Descriptor instead.
 func (*PortalPatient) Descriptor() ([]byte, []int) {
-	return file_dental_v1_patient_portal_proto_rawDescGZIP(), []int{8}
+	return file_dental_v1_patient_portal_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PortalPatient) GetId() []byte {
@@ -429,7 +622,7 @@ var File_dental_v1_patient_portal_proto protoreflect.FileDescriptor
 
 const file_dental_v1_patient_portal_proto_rawDesc = "" +
 	"\n" +
-	"\x1edental/v1/patient_portal.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"F\n" +
+	"\x1edental/v1/patient_portal.proto\x12\tdental.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17dental/v1/patient.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"F\n" +
 	"\x17RequestLoginCodeRequest\x12+\n" +
 	"\x06mobile\x18\x01 \x01(\tB\x13\xbaH\x10r\x0e2\f^09[0-9]{9}$R\x06mobile\"\x1a\n" +
 	"\x18RequestLoginCodeResponse\"v\n" +
@@ -444,18 +637,36 @@ const file_dental_v1_patient_portal_proto_rawDesc = "" +
 	"%PatientPortalServiceGetProfileRequest\"v\n" +
 	"&PatientPortalServiceGetProfileResponse\x12\x16\n" +
 	"\x06mobile\x18\x01 \x01(\tR\x06mobile\x124\n" +
-	"\bpatients\x18\x02 \x03(\v2\x18.dental.v1.PortalPatientR\bpatients\"[\n" +
+	"\bpatients\x18\x02 \x03(\v2\x18.dental.v1.PortalPatientR\bpatients\"-\n" +
+	"+PatientPortalServiceListAppointmentsRequest\"p\n" +
+	",PatientPortalServiceListAppointmentsResponse\x12@\n" +
+	"\fappointments\x18\x01 \x03(\v2\x1c.dental.v1.PortalAppointmentR\fappointments\"\xe4\x02\n" +
+	"\x11PortalAppointment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1d\n" +
+	"\n" +
+	"patient_id\x18\x02 \x01(\fR\tpatientId\x12=\n" +
+	"\fscheduled_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vscheduledAt\x124\n" +
+	"\x06status\x18\x04 \x01(\x0e2\x1c.dental.v1.AppointmentStatusR\x06status\x12\x1f\n" +
+	"\vdoctor_name\x18\x05 \x01(\tR\n" +
+	"doctorName\x12\x1f\n" +
+	"\vclinic_name\x18\x06 \x01(\tR\n" +
+	"clinicName\x12!\n" +
+	"\fclinic_phone\x18\a \x01(\tR\vclinicPhone\x12\x1f\n" +
+	"\vclinic_city\x18\b \x01(\tR\n" +
+	"clinicCity\x12%\n" +
+	"\x0eclinic_address\x18\t \x01(\tR\rclinicAddress\"[\n" +
 	"\rPortalPatient\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1d\n" +
 	"\n" +
 	"first_name\x18\x02 \x01(\tR\tfirstName\x12\x1b\n" +
-	"\tlast_name\x18\x03 \x01(\tR\blastName2\xb9\x03\n" +
+	"\tlast_name\x18\x03 \x01(\tR\blastName2\xc1\x04\n" +
 	"\x14PatientPortalService\x12]\n" +
 	"\x10RequestLoginCode\x12\".dental.v1.RequestLoginCodeRequest\x1a#.dental.v1.RequestLoginCodeResponse\"\x00\x12d\n" +
 	"\x05Login\x12+.dental.v1.PatientPortalServiceLoginRequest\x1a,.dental.v1.PatientPortalServiceLoginResponse\"\x00\x12g\n" +
 	"\x06Logout\x12,.dental.v1.PatientPortalServiceLogoutRequest\x1a-.dental.v1.PatientPortalServiceLogoutResponse\"\x00\x12s\n" +
 	"\n" +
-	"GetProfile\x120.dental.v1.PatientPortalServiceGetProfileRequest\x1a1.dental.v1.PatientPortalServiceGetProfileResponse\"\x00B\x8e\x01\n" +
+	"GetProfile\x120.dental.v1.PatientPortalServiceGetProfileRequest\x1a1.dental.v1.PatientPortalServiceGetProfileResponse\"\x00\x12\x85\x01\n" +
+	"\x10ListAppointments\x126.dental.v1.PatientPortalServiceListAppointmentsRequest\x1a7.dental.v1.PatientPortalServiceListAppointmentsResponse\"\x00B\x8e\x01\n" +
 	"\rcom.dental.v1B\x12PatientPortalProtoP\x01Z$dental-server/gen/dental/v1;dentalv1\xa2\x02\x03DXX\xaa\x02\tDental.V1\xca\x02\tDental\\V1\xe2\x02\x15Dental\\V1\\GPBMetadata\xea\x02\n" +
 	"Dental::V1b\x06proto3"
 
@@ -471,35 +682,44 @@ func file_dental_v1_patient_portal_proto_rawDescGZIP() []byte {
 	return file_dental_v1_patient_portal_proto_rawDescData
 }
 
-var file_dental_v1_patient_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_dental_v1_patient_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_dental_v1_patient_portal_proto_goTypes = []any{
-	(*RequestLoginCodeRequest)(nil),                // 0: dental.v1.RequestLoginCodeRequest
-	(*RequestLoginCodeResponse)(nil),               // 1: dental.v1.RequestLoginCodeResponse
-	(*PatientPortalServiceLoginRequest)(nil),       // 2: dental.v1.PatientPortalServiceLoginRequest
-	(*PatientPortalServiceLoginResponse)(nil),      // 3: dental.v1.PatientPortalServiceLoginResponse
-	(*PatientPortalServiceLogoutRequest)(nil),      // 4: dental.v1.PatientPortalServiceLogoutRequest
-	(*PatientPortalServiceLogoutResponse)(nil),     // 5: dental.v1.PatientPortalServiceLogoutResponse
-	(*PatientPortalServiceGetProfileRequest)(nil),  // 6: dental.v1.PatientPortalServiceGetProfileRequest
-	(*PatientPortalServiceGetProfileResponse)(nil), // 7: dental.v1.PatientPortalServiceGetProfileResponse
-	(*PortalPatient)(nil),                          // 8: dental.v1.PortalPatient
-	(*timestamppb.Timestamp)(nil),                  // 9: google.protobuf.Timestamp
+	(*RequestLoginCodeRequest)(nil),                      // 0: dental.v1.RequestLoginCodeRequest
+	(*RequestLoginCodeResponse)(nil),                     // 1: dental.v1.RequestLoginCodeResponse
+	(*PatientPortalServiceLoginRequest)(nil),             // 2: dental.v1.PatientPortalServiceLoginRequest
+	(*PatientPortalServiceLoginResponse)(nil),            // 3: dental.v1.PatientPortalServiceLoginResponse
+	(*PatientPortalServiceLogoutRequest)(nil),            // 4: dental.v1.PatientPortalServiceLogoutRequest
+	(*PatientPortalServiceLogoutResponse)(nil),           // 5: dental.v1.PatientPortalServiceLogoutResponse
+	(*PatientPortalServiceGetProfileRequest)(nil),        // 6: dental.v1.PatientPortalServiceGetProfileRequest
+	(*PatientPortalServiceGetProfileResponse)(nil),       // 7: dental.v1.PatientPortalServiceGetProfileResponse
+	(*PatientPortalServiceListAppointmentsRequest)(nil),  // 8: dental.v1.PatientPortalServiceListAppointmentsRequest
+	(*PatientPortalServiceListAppointmentsResponse)(nil), // 9: dental.v1.PatientPortalServiceListAppointmentsResponse
+	(*PortalAppointment)(nil),                            // 10: dental.v1.PortalAppointment
+	(*PortalPatient)(nil),                                // 11: dental.v1.PortalPatient
+	(*timestamppb.Timestamp)(nil),                        // 12: google.protobuf.Timestamp
+	(AppointmentStatus)(0),                               // 13: dental.v1.AppointmentStatus
 }
 var file_dental_v1_patient_portal_proto_depIdxs = []int32{
-	9, // 0: dental.v1.PatientPortalServiceLoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
-	8, // 1: dental.v1.PatientPortalServiceGetProfileResponse.patients:type_name -> dental.v1.PortalPatient
-	0, // 2: dental.v1.PatientPortalService.RequestLoginCode:input_type -> dental.v1.RequestLoginCodeRequest
-	2, // 3: dental.v1.PatientPortalService.Login:input_type -> dental.v1.PatientPortalServiceLoginRequest
-	4, // 4: dental.v1.PatientPortalService.Logout:input_type -> dental.v1.PatientPortalServiceLogoutRequest
-	6, // 5: dental.v1.PatientPortalService.GetProfile:input_type -> dental.v1.PatientPortalServiceGetProfileRequest
-	1, // 6: dental.v1.PatientPortalService.RequestLoginCode:output_type -> dental.v1.RequestLoginCodeResponse
-	3, // 7: dental.v1.PatientPortalService.Login:output_type -> dental.v1.PatientPortalServiceLoginResponse
-	5, // 8: dental.v1.PatientPortalService.Logout:output_type -> dental.v1.PatientPortalServiceLogoutResponse
-	7, // 9: dental.v1.PatientPortalService.GetProfile:output_type -> dental.v1.PatientPortalServiceGetProfileResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	12, // 0: dental.v1.PatientPortalServiceLoginResponse.session_expires_at:type_name -> google.protobuf.Timestamp
+	11, // 1: dental.v1.PatientPortalServiceGetProfileResponse.patients:type_name -> dental.v1.PortalPatient
+	10, // 2: dental.v1.PatientPortalServiceListAppointmentsResponse.appointments:type_name -> dental.v1.PortalAppointment
+	12, // 3: dental.v1.PortalAppointment.scheduled_at:type_name -> google.protobuf.Timestamp
+	13, // 4: dental.v1.PortalAppointment.status:type_name -> dental.v1.AppointmentStatus
+	0,  // 5: dental.v1.PatientPortalService.RequestLoginCode:input_type -> dental.v1.RequestLoginCodeRequest
+	2,  // 6: dental.v1.PatientPortalService.Login:input_type -> dental.v1.PatientPortalServiceLoginRequest
+	4,  // 7: dental.v1.PatientPortalService.Logout:input_type -> dental.v1.PatientPortalServiceLogoutRequest
+	6,  // 8: dental.v1.PatientPortalService.GetProfile:input_type -> dental.v1.PatientPortalServiceGetProfileRequest
+	8,  // 9: dental.v1.PatientPortalService.ListAppointments:input_type -> dental.v1.PatientPortalServiceListAppointmentsRequest
+	1,  // 10: dental.v1.PatientPortalService.RequestLoginCode:output_type -> dental.v1.RequestLoginCodeResponse
+	3,  // 11: dental.v1.PatientPortalService.Login:output_type -> dental.v1.PatientPortalServiceLoginResponse
+	5,  // 12: dental.v1.PatientPortalService.Logout:output_type -> dental.v1.PatientPortalServiceLogoutResponse
+	7,  // 13: dental.v1.PatientPortalService.GetProfile:output_type -> dental.v1.PatientPortalServiceGetProfileResponse
+	9,  // 14: dental.v1.PatientPortalService.ListAppointments:output_type -> dental.v1.PatientPortalServiceListAppointmentsResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_dental_v1_patient_portal_proto_init() }
@@ -507,13 +727,14 @@ func file_dental_v1_patient_portal_proto_init() {
 	if File_dental_v1_patient_portal_proto != nil {
 		return
 	}
+	file_dental_v1_patient_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dental_v1_patient_portal_proto_rawDesc), len(file_dental_v1_patient_portal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
