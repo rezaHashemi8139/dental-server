@@ -150,6 +150,11 @@ func run() error {
 		AIProviders: []provider.Provider{avalAI}, AIGate: aiGate,
 		AIDisclosure: disclosure.Current(),
 		Releases:     appReleases,
+
+		PatientLoginTestCode: cfg.PatientLoginTestCode,
+	}
+	if cfg.PatientLoginTestCode != "" {
+		slog.Warn("anyone can log in to the patient portal as any patient with the test code (PATIENT_LOGIN_TEST_CODE): only for development")
 	}
 	if cfg.AvalAIKey.IsSet() {
 		slog.Info("AI key set", "disclosure_approved", deps.AIDisclosure != nil)
@@ -197,6 +202,14 @@ func run() error {
 		service.ValidateInterceptor(),
 		service.ReadyInterceptor(db.NotReady),
 		service.AdminSessionInterceptor(deps),
+	)))
+	// So has the patient portal.
+	mux.Handle(dentalv1connect.NewPatientPortalServiceHandler(service.NewPatientPortalService(deps), connect.WithInterceptors(
+		loggingInterceptor(),
+		service.ClientAddressInterceptor(cfg.ClientIPHeader),
+		service.ValidateInterceptor(),
+		service.ReadyInterceptor(db.NotReady),
+		service.PatientSessionInterceptor(deps),
 	)))
 	// Status page for people and uptime monitors. Raw errors only without TLS (development).
 	mux.Handle("GET /{$}", &statuspage.Handler{DB: db.Pool, NotReady: db.NotReady, Version: version, Started: started, ShowErrors: !cfg.TLS()})

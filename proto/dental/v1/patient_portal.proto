@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package dental.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// The patient portal: a website where patients log in with their mobile number and a
+// code sent to it by SMS. Patients have no account: a session belongs to the number,
+// and shows the patients who have it as their phone (Patient.phone) at that moment, e.g.
+// a parent and their children. A portal session never works anywhere else, and no other
+// session works here.
+//
+// Every call except RequestLoginCode and Login needs a session, proven by the cookie
+// `dental_patient_token` that Login sets. It is HttpOnly, Secure, SameSite=Strict and sent
+// only to PatientPortalService paths, so another site can neither read it nor make a
+// browser send it. Without a valid session, calls fail with UNAUTHENTICATED
+// "unauthenticated".
+//
+// Codes are not sent yet: there is no SMS provider. Until there is, the portal works only
+// in development, with the one code in the server's setting PATIENT_LOGIN_TEST_CODE.
+// Without it, RequestLoginCode and Login fail with FAILED_PRECONDITION "sms_unavailable".
+service PatientPortalService {
+  // Asks for a login code for a mobile number. Succeeds for every number, and does not say
+  // whether a patient has it.
+  rpc RequestLoginCode(RequestLoginCodeRequest) returns (RequestLoginCodeResponse) {}
+
+  // Logs in with the code. Also succeeds when no patient has the number (GetProfile then
+  // returns none). Fails with UNAUTHENTICATED "invalid_login_code", or RESOURCE_EXHAUSTED
+  // "too_many_attempts" (too many wrong codes for the number or from this address).
+  rpc Login(PatientPortalServiceLoginRequest) returns (PatientPortalServiceLoginResponse) {}
+
+  // Ends the session at once and removes its cookie.
+  rpc Logout(PatientPortalServiceLogoutRequest) returns (PatientPortalServiceLogoutResponse) {}
+
+  // The number logged in with and the patients who have it.
+  rpc GetProfile(PatientPortalServiceGetProfileRequest) returns (PatientPortalServiceGetProfileResponse) {}
+}
+
+message RequestLoginCodeRequest {
+  // An Iranian mobile number: 11 digits starting with 09.
+  string mobile = 1 [(buf.validate.field).string.pattern = "^09[0-9]{9}$"];
+}
+
+message RequestLoginCodeResponse {}
+
+message PatientPortalServiceLoginRequest {
+  // As in RequestLoginCodeRequest.
+  string mobile = 1 [(buf.validate.field).string.pattern = "^09[0-9]{9}$"];
+  // 6 digits.
+  string code = 2 [(buf.validate.field).string.pattern = "^[0-9]{6}$"];
+}
+
+message PatientPortalServiceLoginResponse {
+  google.protobuf.Timestamp session_expires_at = 1;
+}
+
+message PatientPortalServiceLogoutRequest {}
+
+message PatientPortalServiceLogoutResponse {}
+
+message PatientPortalServiceGetProfileRequest {}
+
+message PatientPortalServiceGetProfileResponse {
+  string mobile = 1;
+  // By name. Empty when no patient has the number.
+  repeated PortalPatient patients = 2;
+}
+
+// A patient as the portal shows them.
+message PortalPatient {
+  // Patient.id.
+  bytes id = 1;
+  string first_name = 2;
+  string last_name = 3;
+}

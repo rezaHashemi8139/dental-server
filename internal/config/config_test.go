@@ -18,7 +18,8 @@ func key(b byte) string {
 func setBase(t *testing.T) {
 	for _, name := range []string{"ADDR", "DATABASE_URL", "TLS_CERT_FILE", "TLS_KEY_FILE", "PLAIN_HTTP", "CLIENT_IP_HEADER",
 		"KEY_ENCRYPTION_KEY", "PREVIOUS_KEY_ENCRYPTION_KEYS", "SIGNING_KEY", "ADMIN_TOKEN_KEY", "SESSION_TTL", "UPDATES_DIR",
-		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL"} {
+		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL",
+		"PATIENT_LOGIN_TEST_CODE"} {
 		t.Setenv(name, "")
 		t.Setenv(name+"_FILE", "")
 	}
@@ -57,6 +58,32 @@ func TestTLSRequired(t *testing.T) {
 	wantError(t, "choose one")
 	t.Setenv("PLAIN_HTTP", "yes")
 	wantError(t, "PLAIN_HTTP")
+}
+
+// The test code must never work on a server that is set up for the internet.
+func TestPatientLoginTestCode(t *testing.T) {
+	setBase(t)
+	if cfg, err := Load(); err != nil || cfg.PatientLoginTestCode != "" {
+		t.Fatalf("not set: %q, %v", cfg.PatientLoginTestCode, err)
+	}
+	t.Setenv("PATIENT_LOGIN_TEST_CODE", "123456")
+	if cfg, err := Load(); err != nil || cfg.PatientLoginTestCode != "123456" {
+		t.Fatalf("development: %q, %v", cfg.PatientLoginTestCode, err)
+	}
+
+	t.Setenv("CLIENT_IP_HEADER", "X-Real-IP")
+	wantError(t, "PATIENT_LOGIN_TEST_CODE")
+	t.Setenv("CLIENT_IP_HEADER", "")
+	t.Setenv("PLAIN_HTTP", "")
+	t.Setenv("TLS_CERT_FILE", "cert.pem")
+	t.Setenv("TLS_KEY_FILE", "key.pem")
+	wantError(t, "PATIENT_LOGIN_TEST_CODE")
+
+	setBase(t)
+	for _, code := range []string{"12345", "1234567", "12345a"} {
+		t.Setenv("PATIENT_LOGIN_TEST_CODE", code)
+		wantError(t, "6 digits")
+	}
 }
 
 func TestSecretsFromFiles(t *testing.T) {

@@ -29,6 +29,9 @@ type Deps struct {
 	// How long an admin panel session lasts. Desktop app sessions last
 	// server_settings.session_ttl (see sessionTTL).
 	AdminSessionTTL time.Duration
+	// The one code that logs in to the patient portal until codes can be sent by SMS. Only
+	// for development; empty: nobody can log in there.
+	PatientLoginTestCode string
 	// Limits password guessing; nil sets no limit.
 	Attempts *Attempts
 	// The AI companies with an adapter, and the kill switch for all of them (nil: always off).
@@ -55,6 +58,8 @@ const (
 	reasonInvalidInstallation = "invalid_installation"
 	reasonInstallationRevoked = "installation_revoked"
 	reasonInvalidCredentials  = "invalid_credentials"
+	reasonInvalidLoginCode    = "invalid_login_code"
+	reasonSMSUnavailable      = "sms_unavailable"
 	reasonUserDisabled        = "user_disabled"
 	reasonNotAMember          = "not_a_member"
 	reasonUsernameTaken       = "username_taken"

@@ -328,6 +328,25 @@ and their teeth, treatments and appointments are also synced with this server (`
   latest change and on which installation it was booked; each such view is logged in
   `admin_appointment_views` the same way. Addresses and medical notes are never sent to the panel.
 
+## Patient portal
+
+Patients log in to a website of their own (`../dental-patient`, `PatientPortalService`) with their mobile
+number and a 6-digit code.
+
+- There is no patient account. A session belongs to the number and shows the patients who have it as their
+  phone at that moment, so a family with one number sees all of its members, and a number that a clinic
+  changes stops showing the patient at once. Whoever holds the number a clinic entered sees the patient:
+  a mistyped number shows them to a stranger. For now the portal shows names only; decide on a second
+  proof (e.g. the identification code) before it shows anything medical.
+- The session token is random, in an HttpOnly, Secure, SameSite=Strict cookie sent only to this service;
+  the server keeps its SHA-256 (`patient_sessions`). It lasts 7 days and ends at once on logout. It works
+  nowhere else, and no other session works here.
+- Asking for a code and logging in do not reveal whether a patient has the number. Wrong codes are limited
+  per number and per address, like passwords.
+- **Codes are not sent yet.** `PATIENT_LOGIN_TEST_CODE` is one code for every number, for development only:
+  without it nobody can log in, and the server refuses to start with it together with `TLS_CERT_FILE` or
+  `CLIENT_IP_HEADER`. Random codes that expire, and a limit on how many are sent, come with the SMS provider.
+
 ## Forced updates
 
 The server publishes the current desktop app release from `UPDATES_DIR`

@@ -1,0 +1,183 @@
+package service
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/hex"
+	"errors"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	dentalv1 "dental-server/gen/dental/v1"
+	"dental-server/gen/dental/v1/dentalv1connect"
+	"dental-server/internal/secure"
+)
+
+// PatientPortalService is the website patients log in to with their mobile number (see
+// proto/dental/v1/patient_portal.proto).
+type PatientPortalService struct {
+	d *Deps
+}
+
+var _ dentalv1connect.PatientPortalServiceHandler = (*PatientPortalService)(nil)
+
+func NewPatientPortalService(d *Deps) *PatientPortalService {
+	return &PatientPortalService{d: d}
+}
+
+const (
+	// patientTokenCookie holds the token of a portal session.
+	patientTokenCookie = "dental_patient_token"
+	// patientSessionTTL is how long a portal session lasts.
+	patientSessionTTL = 7 * 24 * time.Hour
+)
+
+// PatientSession is the logged-in number of a PatientPortalService request, set by
+// PatientSessionInterceptor.
+type PatientSession struct {
+	ID     pgtype.UUID
+	Mobile string
+}
+
+type patientSessionKey struct{}
+
+// patientCookie returns the cookie that holds a portal session's token for maxAge
+// seconds. A negative maxAge removes it.
+func patientCookie(token string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name:  patientTokenCookie,
+		Value: token,
+		// Sent only to PatientPortalService, never to the other services.
+		Path:     "/" + dentalv1connect.PatientPortalServiceName + "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+	}
+}
+
+// PatientSessionInterceptor guards PatientPortalService, which is served with it instead
+// of SessionInterceptor. Every call except RequestLoginCode and Login needs the cookie of
+// a session that is not expired or revoked.
+func PatientSessionInterceptor(d *Deps) connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			switch req.Spec().Procedure {
+			case dentalv1connect.PatientPortalServiceRequestLoginCodeProcedure, dentalv1connect.PatientPortalServiceLoginProcedure:
+				return next(ctx, req)
+			}
+			token, ok := cookieValue(req.Header(), patientTokenCookie)
+			if !ok {
+				return nil, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
+			}
+			var s PatientSession
+			err := d.DB.QueryRow(ctx, `
+				SELECT id, mobile FROM patient_sessions
+				WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2`,
+				secure.HashToken(token), d.Now(),
+			).Scan(&s.ID, &s.Mobile)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, fail(connect.CodeUnauthenticated, reasonUnauthenticated)
+			}
+			if err != nil {
+				return nil, internal(err)
+			}
+			return next(context.WithValue(ctx, patientSessionKey{}, s), req)
+		}
+	}
+}
+
+// patientSessionFrom returns the session set by PatientSessionInterceptor.
+func patientSessionFrom(ctx context.Context) PatientSession {
+	s, ok := ctx.Value(patientSessionKey{}).(PatientSession)
+	if !ok {
+		panic("patientSessionFrom called on a procedure without PatientSessionInterceptor")
+	}
+	return s
+}
+
+// patientAccount is the name of a mobile number for Attempts. Not the number itself:
+// Attempts writes the name to the log.
+func patientAccount(mobile string) string {
+	return "patient:" + hex.EncodeToString(secure.HashToken(mobile)[:8])
+}
+
+// RequestLoginCode sends nothing yet: the only code is the test code.
+func (s *PatientPortalService) RequestLoginCode(_ context.Context, _ *dentalv1.RequestLoginCodeRequest) (*dentalv1.RequestLoginCodeResponse, error) {
+	if s.d.PatientLoginTestCode == "" {
+		return nil, fail(connect.CodeFailedPrecondition, reasonSMSUnavailable)
+	}
+	return &dentalv1.RequestLoginCodeResponse{}, nil
+}
+
+func (s *PatientPortalService) Login(ctx context.Context, req *dentalv1.PatientPortalServiceLoginRequest) (*dentalv1.PatientPortalServiceLoginResponse, error) {
+	if s.d.PatientLoginTestCode == "" {
+		return nil, fail(connect.CodeFailedPrecondition, reasonSMSUnavailable)
+	}
+	now := s.d.Now()
+	account := patientAccount(req.GetMobile())
+	if err := s.d.Attempts.check(ctx, account, now); err != nil {
+		return nil, err
+	}
+	if subtle.ConstantTimeCompare([]byte(req.GetCode()), []byte(s.d.PatientLoginTestCode)) != 1 {
+		s.d.Attempts.failed(ctx, account, now)
+		return nil, fail(connect.CodeUnauthenticated, reasonInvalidLoginCode)
+	}
+	s.d.Attempts.succeeded(account)
+
+	token, tokenHash := secure.NewToken()
+	expires := now.Add(patientSessionTTL)
+	if _, err := s.d.DB.Exec(ctx, `
+		INSERT INTO patient_sessions (token_hash, mobile, created_at, expires_at) VALUES ($1, $2, $3, $4)`,
+		tokenHash, req.GetMobile(), now, expires); err != nil {
+		return nil, internal(err)
+	}
+	if err := setCookie(ctx, patientCookie(token, int(patientSessionTTL/time.Second))); err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.PatientPortalServiceLoginResponse{SessionExpiresAt: timestamppb.New(expires)}, nil
+}
+
+func (s *PatientPortalService) Logout(ctx context.Context, _ *dentalv1.PatientPortalServiceLogoutRequest) (*dentalv1.PatientPortalServiceLogoutResponse, error) {
+	if _, err := s.d.DB.Exec(ctx, `UPDATE patient_sessions SET revoked_at = $2 WHERE id = $1`,
+		patientSessionFrom(ctx).ID, s.d.Now()); err != nil {
+		return nil, internal(err)
+	}
+	if err := setCookie(ctx, patientCookie("", -1)); err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.PatientPortalServiceLogoutResponse{}, nil
+}
+
+func (s *PatientPortalService) GetProfile(ctx context.Context, _ *dentalv1.PatientPortalServiceGetProfileRequest) (*dentalv1.PatientPortalServiceGetProfileResponse, error) {
+	mobile := patientSessionFrom(ctx).Mobile
+	rows, err := s.d.DB.Query(ctx, `
+		SELECT id, first_name, last_name FROM patients
+		WHERE phone = ANY($1) ORDER BY first_name, last_name, id`, mobileSpellings(mobile))
+	if err != nil {
+		return nil, internal(err)
+	}
+	patients, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.PortalPatient, error) {
+		var id pgtype.UUID
+		p := &dentalv1.PortalPatient{}
+		err := row.Scan(&id, &p.FirstName, &p.LastName)
+		p.Id = uuidBytes(id)
+		return p, err
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.PatientPortalServiceGetProfileResponse{Mobile: mobile, Patients: patients}, nil
+}
+
+// mobileSpellings is every way Patient.phone may hold an Iranian mobile number given as
+// 09xxxxxxxxx: clinics enter it with or without the country code.
+func mobileSpellings(mobile string) []string {
+	number := mobile[1:]
+	return []string{mobile, number, "98" + number, "+98" + number, "0098" + number}
+}

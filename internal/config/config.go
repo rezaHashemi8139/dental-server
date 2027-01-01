@@ -51,6 +51,9 @@ type Config struct {
 	// Header a reverse proxy sets to the client's address (e.g. X-Real-IP), used to limit
 	// password guessing per address. Empty: the address of the connection itself.
 	ClientIPHeader string
+	// The one code that logs in to the patient portal until codes can be sent by SMS
+	// (PATIENT_LOGIN_TEST_CODE). Only for development. Empty: nobody can log in there.
+	PatientLoginTestCode string
 	// Folder with the desktop app release on offer (release.json + installer), see internal/releases.
 	UpdatesDir string
 	// The one key of the AI company AvalAI, for AI calls and for looking up their cost. Not
@@ -134,6 +137,9 @@ func Load() (Config, error) {
 			"Set PLAIN_HTTP=true only for development, or behind a reverse proxy that serves HTTPS")
 	}
 
+	if cfg.PatientLoginTestCode, err = patientLoginTestCode(cfg); err != nil {
+		return Config{}, err
+	}
 	if cfg.KeyEncryptionKey, err = base64Key("KEY_ENCRYPTION_KEY"); err != nil {
 		return Config{}, err
 	}
@@ -174,6 +180,24 @@ func migrationAtStart() (string, error) {
 			"Run `dental-server migrate` with it and leave it unset here. Only for development: ALLOW_MIGRATIONS_AT_START=true")
 	}
 	return migrationURL, nil
+}
+
+// patientLoginTestCode reads PATIENT_LOGIN_TEST_CODE: with it, everyone who knows the code
+// can log in as every patient. So it is refused together with any setting that a server on
+// the internet needs: its own certificate, or the client's address from a reverse proxy.
+func patientLoginTestCode(cfg Config) (string, error) {
+	code := strings.TrimSpace(os.Getenv("PATIENT_LOGIN_TEST_CODE"))
+	if code == "" {
+		return "", nil
+	}
+	if len(code) != 6 || strings.ContainsFunc(code, func(r rune) bool { return r < '0' || r > '9' }) {
+		return "", errors.New("PATIENT_LOGIN_TEST_CODE must be 6 digits")
+	}
+	if cfg.TLS() || cfg.ClientIPHeader != "" {
+		return "", errors.New("PATIENT_LOGIN_TEST_CODE lets anyone log in as any patient: only for development, " +
+			"never together with TLS_CERT_FILE or CLIENT_IP_HEADER")
+	}
+	return code, nil
 }
 
 // avalAIKey reads AVALAI_API_KEY (see secret). Its errors never contain the value.

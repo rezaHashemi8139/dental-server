@@ -12,8 +12,8 @@ GRANT USAGE ON SCHEMA public TO dental_app;
 -- Existing tables: as today, except the five logs below.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     admin_sessions, admins, appointments, cities, clinic_members, clinic_patients, clinic_suppliers, clinics,
-    installation_keys, installations, medical_alerts, patient_teeth, patients, payment_accounts, payments, plans,
-    provinces, server_settings, sessions, subscriptions, suppliers, treatment_types, treatments, users
+    installation_keys, installations, medical_alerts, patient_sessions, patient_teeth, patients, payment_accounts, payments,
+    plans, provinces, server_settings, sessions, subscriptions, suppliers, treatment_types, treatments, users
     TO dental_app;
 -- Existing logs: insert-only. The first four say who looked at patient data (C-5a, R-009); employment events already
 -- have a trigger.
