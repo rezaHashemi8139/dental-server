@@ -57,6 +57,24 @@ service PatientPortalService {
   //
   // Fails with NOT_FOUND "patient_not_found" like GetRecord.
   rpc UpdateDetails(PatientPortalServiceUpdateDetailsRequest) returns (PatientPortalServiceUpdateDetailsResponse) {}
+
+  // Records a medical alert of one of GetProfile's patients, as the patient gives it, or a
+  // new version of one they see (MedicalAlert), whoever recorded that. Every clinic that has
+  // the patient receives it (SyncService.Pull). The patient chooses the severity too, also a
+  // lower one than a clinic gave. A patient cannot remove an alert.
+  //
+  // In the admin panel such a version has no recorder, clinic or installation: its
+  // MedicalAlert.recorded_by, MedicalAlertRecord.clinic_id and installation_id are empty.
+  // Versions from a clinic always have all three.
+  //
+  // An edit that changes nothing succeeds and records nothing.
+  //
+  // Fails with NOT_FOUND "patient_not_found" like GetRecord, NOT_FOUND "alert_not_found" (not
+  // an alert of this patient), FAILED_PRECONDITION "alert_changed" (alert_id is not the
+  // current version any more, or the alert was removed: load the record again), or
+  // RESOURCE_EXHAUSTED "too_many_changes" (20 versions from the portal in the last 24 hours
+  // for this patient).
+  rpc SaveMedicalAlert(PatientPortalServiceSaveMedicalAlertRequest) returns (PatientPortalServiceSaveMedicalAlertResponse) {}
 }
 
 message RequestLoginCodeRequest {
@@ -132,7 +150,8 @@ message PatientPortalServiceGetRecordResponse {
 // Only the fields that are set change, so a form left open does not undo what a clinic
 // changed meanwhile. An empty value (UNSPECIFIED) removes the detail; the names cannot be
 // empty. Not here: the phone, which is what the patient logs in with, the identification
-// code, and what only a clinic decides (medical notes, alerts, teeth).
+// code, the medical alerts (SaveMedicalAlert), and what only a clinic decides (medical
+// notes, teeth).
 message PatientPortalServiceUpdateDetailsRequest {
   // PortalPatient.id.
   bytes patient_id = 1 [(buf.validate.field).bytes.len = 16];
@@ -166,6 +185,36 @@ message PatientPortalServiceUpdateDetailsRequest {
 message PatientPortalServiceUpdateDetailsResponse {
   // All the details after the change, as in GetRecord.
   PortalPatientDetails patient = 1;
+}
+
+message PatientPortalServiceSaveMedicalAlertRequest {
+  // PortalPatient.id.
+  bytes patient_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The version to edit (PortalMedicalAlert.id), or empty for a new alert.
+  bytes alert_id = 2 [(buf.validate.field).cel = {
+    id: "alert_id_length"
+    message: "must be empty or 16 bytes"
+    expression: "size(this) == 0 || size(this) == 16"
+  }];
+  // The rules of MedicalAlert for each.
+  MedicalAlertCategory category = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string title = 4 [(buf.validate.field).string = {
+    max_len: 200
+    pattern: "^\\S(.*\\S)?$"
+  }];
+  string details = 5 [(buf.validate.field).string.max_len = 2000];
+  MedicalAlertSeverity severity = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message PatientPortalServiceSaveMedicalAlertResponse {
+  // The current version after the call, with its new id.
+  PortalMedicalAlert alert = 1;
 }
 
 // The fields of Patient that the portal shows.

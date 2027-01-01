@@ -306,7 +306,7 @@ and their teeth, treatments and appointments are also synced with this server (`
   and, set by the server from the session, the clinic, the installation, the user
   who pushed it and when it arrived. Names are copied at that moment and none of
   these columns has a foreign key, so the history survives deleted accounts, clinics
-  and installations.
+  and installations. A version the patient recorded in the patient portal has none of them.
 - Teeth (`PatientTooth`, table `patient_teeth`: the state of each permanent tooth, findings,
   tilt, depth and notes) go with their patient: every clinic linked to the patient receives
   them and may change them, like the patient's own details. Only the current state is kept,
@@ -354,9 +354,14 @@ number and a 6-digit code.
 - Whoever is logged in can also change the patient's personal details (`UpdateDetails`): names, birth date,
   gender, blood type, father's name, landline, email, address and supplementary insurance. Every clinic that
   has the patient receives the change. Not the phone, which is the proof, the identification code, the
-  medical notes, the alerts or the teeth. The change is stored with neither a user nor a clinic
+  medical notes or the teeth. The change is stored with neither a user nor a clinic
   (`patients.updated_by`, `updated_in`), so it is not taken for one of the staff's, but the earlier values are
   not kept, clinics are not told that the patient made it, and the number of changes is not limited.
+- They can also record medical alerts and edit the ones they see, a clinic's too (`SaveMedicalAlert`). They
+  cannot remove one, but an edit can lower the severity a clinic gave, or reword its alert until it says nothing:
+  every clinic then receives that version, without being told that it is the patient's. The earlier versions
+  stay, and the admin panel shows them and that no clinic recorded the new one. At most 20 versions in 24
+  hours for one patient.
 - The session token is random, in an HttpOnly, Secure, SameSite=Strict cookie sent only to this service;
   the server keeps its SHA-256 (`patient_sessions`). It lasts 7 days and ends at once on logout. It works
   nowhere else, and no other session works here.

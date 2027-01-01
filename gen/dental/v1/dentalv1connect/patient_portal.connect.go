@@ -54,6 +54,9 @@ const (
 	// PatientPortalServiceUpdateDetailsProcedure is the fully-qualified name of the
 	// PatientPortalService's UpdateDetails RPC.
 	PatientPortalServiceUpdateDetailsProcedure = "/dental.v1.PatientPortalService/UpdateDetails"
+	// PatientPortalServiceSaveMedicalAlertProcedure is the fully-qualified name of the
+	// PatientPortalService's SaveMedicalAlert RPC.
+	PatientPortalServiceSaveMedicalAlertProcedure = "/dental.v1.PatientPortalService/SaveMedicalAlert"
 )
 
 // PatientPortalServiceClient is a client for the dental.v1.PatientPortalService service.
@@ -86,6 +89,23 @@ type PatientPortalServiceClient interface {
 	//
 	// Fails with NOT_FOUND "patient_not_found" like GetRecord.
 	UpdateDetails(context.Context, *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error)
+	// Records a medical alert of one of GetProfile's patients, as the patient gives it, or a
+	// new version of one they see (MedicalAlert), whoever recorded that. Every clinic that has
+	// the patient receives it (SyncService.Pull). The patient chooses the severity too, also a
+	// lower one than a clinic gave. A patient cannot remove an alert.
+	//
+	// In the admin panel such a version has no recorder, clinic or installation: its
+	// MedicalAlert.recorded_by, MedicalAlertRecord.clinic_id and installation_id are empty.
+	// Versions from a clinic always have all three.
+	//
+	// An edit that changes nothing succeeds and records nothing.
+	//
+	// Fails with NOT_FOUND "patient_not_found" like GetRecord, NOT_FOUND "alert_not_found" (not
+	// an alert of this patient), FAILED_PRECONDITION "alert_changed" (alert_id is not the
+	// current version any more, or the alert was removed: load the record again), or
+	// RESOURCE_EXHAUSTED "too_many_changes" (20 versions from the portal in the last 24 hours
+	// for this patient).
+	SaveMedicalAlert(context.Context, *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error)
 }
 
 // NewPatientPortalServiceClient constructs a client for the dental.v1.PatientPortalService service.
@@ -141,6 +161,12 @@ func NewPatientPortalServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(patientPortalServiceMethods.ByName("UpdateDetails")),
 			connect.WithClientOptions(opts...),
 		),
+		saveMedicalAlert: connect.NewClient[v1.PatientPortalServiceSaveMedicalAlertRequest, v1.PatientPortalServiceSaveMedicalAlertResponse](
+			httpClient,
+			baseURL+PatientPortalServiceSaveMedicalAlertProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("SaveMedicalAlert")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -153,6 +179,7 @@ type patientPortalServiceClient struct {
 	listAppointments *connect.Client[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse]
 	getRecord        *connect.Client[v1.PatientPortalServiceGetRecordRequest, v1.PatientPortalServiceGetRecordResponse]
 	updateDetails    *connect.Client[v1.PatientPortalServiceUpdateDetailsRequest, v1.PatientPortalServiceUpdateDetailsResponse]
+	saveMedicalAlert *connect.Client[v1.PatientPortalServiceSaveMedicalAlertRequest, v1.PatientPortalServiceSaveMedicalAlertResponse]
 }
 
 // RequestLoginCode calls dental.v1.PatientPortalService.RequestLoginCode.
@@ -218,6 +245,15 @@ func (c *patientPortalServiceClient) UpdateDetails(ctx context.Context, req *v1.
 	return nil, err
 }
 
+// SaveMedicalAlert calls dental.v1.PatientPortalService.SaveMedicalAlert.
+func (c *patientPortalServiceClient) SaveMedicalAlert(ctx context.Context, req *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error) {
+	response, err := c.saveMedicalAlert.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // PatientPortalServiceHandler is an implementation of the dental.v1.PatientPortalService service.
 type PatientPortalServiceHandler interface {
 	// Asks for a login code for a mobile number. Succeeds for every number, and does not say
@@ -248,6 +284,23 @@ type PatientPortalServiceHandler interface {
 	//
 	// Fails with NOT_FOUND "patient_not_found" like GetRecord.
 	UpdateDetails(context.Context, *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error)
+	// Records a medical alert of one of GetProfile's patients, as the patient gives it, or a
+	// new version of one they see (MedicalAlert), whoever recorded that. Every clinic that has
+	// the patient receives it (SyncService.Pull). The patient chooses the severity too, also a
+	// lower one than a clinic gave. A patient cannot remove an alert.
+	//
+	// In the admin panel such a version has no recorder, clinic or installation: its
+	// MedicalAlert.recorded_by, MedicalAlertRecord.clinic_id and installation_id are empty.
+	// Versions from a clinic always have all three.
+	//
+	// An edit that changes nothing succeeds and records nothing.
+	//
+	// Fails with NOT_FOUND "patient_not_found" like GetRecord, NOT_FOUND "alert_not_found" (not
+	// an alert of this patient), FAILED_PRECONDITION "alert_changed" (alert_id is not the
+	// current version any more, or the alert was removed: load the record again), or
+	// RESOURCE_EXHAUSTED "too_many_changes" (20 versions from the portal in the last 24 hours
+	// for this patient).
+	SaveMedicalAlert(context.Context, *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error)
 }
 
 // NewPatientPortalServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -299,6 +352,12 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 		connect.WithSchema(patientPortalServiceMethods.ByName("UpdateDetails")),
 		connect.WithHandlerOptions(opts...),
 	)
+	patientPortalServiceSaveMedicalAlertHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceSaveMedicalAlertProcedure,
+		svc.SaveMedicalAlert,
+		connect.WithSchema(patientPortalServiceMethods.ByName("SaveMedicalAlert")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.PatientPortalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PatientPortalServiceRequestLoginCodeProcedure:
@@ -315,6 +374,8 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 			patientPortalServiceGetRecordHandler.ServeHTTP(w, r)
 		case PatientPortalServiceUpdateDetailsProcedure:
 			patientPortalServiceUpdateDetailsHandler.ServeHTTP(w, r)
+		case PatientPortalServiceSaveMedicalAlertProcedure:
+			patientPortalServiceSaveMedicalAlertHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -350,4 +411,8 @@ func (UnimplementedPatientPortalServiceHandler) GetRecord(context.Context, *v1.P
 
 func (UnimplementedPatientPortalServiceHandler) UpdateDetails(context.Context, *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.UpdateDetails is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) SaveMedicalAlert(context.Context, *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.SaveMedicalAlert is not implemented"))
 }

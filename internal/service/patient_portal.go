@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -40,6 +41,10 @@ const (
 	patientSessionTTL = 7 * 24 * time.Hour
 	// maxPortalAppointments is how many appointments ListAppointments returns.
 	maxPortalAppointments = 100
+	// maxPortalAlertVersions is how many medical alert versions SaveMedicalAlert records for
+	// one patient in portalAlertWindow: each is kept for good.
+	maxPortalAlertVersions = 20
+	portalAlertWindow      = 24 * time.Hour
 )
 
 // PatientSession is the logged-in number of a PatientPortalService request, set by
@@ -249,10 +254,7 @@ func (s *PatientPortalService) GetRecord(ctx context.Context, req *dentalv1.Pati
 		return nil, internal(err)
 	}
 	for _, a := range alerts {
-		res.MedicalAlerts = append(res.MedicalAlerts, &dentalv1.PortalMedicalAlert{
-			Id: a.GetId(), Category: a.GetCategory(), Severity: a.GetSeverity(), Title: a.GetTitle(),
-			Details: a.GetDetails(), RecordedAt: a.GetRecordedAt(),
-		})
+		res.MedicalAlerts = append(res.MedicalAlerts, portalMedicalAlert(a))
 	}
 
 	rows, err := s.d.DB.Query(ctx, `
@@ -331,6 +333,94 @@ func (s *PatientPortalService) UpdateDetails(ctx context.Context, req *dentalv1.
 		return nil, internal(err)
 	}
 	return res, nil
+}
+
+// SaveMedicalAlert is a synced write like UpdateDetails. The version it records has no
+// recorder, clinic or installation: that is how it is told from a clinic's.
+func (s *PatientPortalService) SaveMedicalAlert(ctx context.Context, req *dentalv1.PatientPortalServiceSaveMedicalAlertRequest) (*dentalv1.PatientPortalServiceSaveMedicalAlertResponse, error) {
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(syncWriteLock)); err != nil {
+		return nil, internal(err)
+	}
+	patient, err := portalPatient(ctx, tx, req.GetPatientId())
+	if err != nil {
+		return nil, err
+	}
+	patientID := optionalUUID(patient.GetId())
+	// Read while holding the lock, so the version is the latest recorded.
+	now := s.d.Now()
+
+	id := secure.RandomBytes(16)
+	a := &dentalv1.MedicalAlert{
+		Id: id, EntryId: id, Category: req.GetCategory(), Severity: req.GetSeverity(),
+		Title: req.GetTitle(), Details: req.GetDetails(), RecordedAt: timestamppb.New(now),
+	}
+	if len(req.GetAlertId()) > 0 {
+		replaced, err := currentPortalAlert(ctx, tx, patientID, req.GetAlertId())
+		if err != nil {
+			return nil, err
+		}
+		if replaced.GetCategory() == a.GetCategory() && replaced.GetSeverity() == a.GetSeverity() &&
+			replaced.GetTitle() == a.GetTitle() && replaced.GetDetails() == a.GetDetails() {
+			return &dentalv1.PatientPortalServiceSaveMedicalAlertResponse{Alert: portalMedicalAlert(replaced)}, nil
+		}
+		a.EntryId, a.ReplacesId = replaced.GetEntryId(), replaced.GetId()
+	}
+
+	var recent int
+	if err := tx.QueryRow(ctx, `
+		SELECT count(*) FROM medical_alerts WHERE patient_id = $1 AND recorded_by IS NULL AND recorded_at > $2`,
+		patientID, now.Add(-portalAlertWindow)).Scan(&recent); err != nil {
+		return nil, internal(err)
+	}
+	if recent >= maxPortalAlertVersions {
+		return nil, fail(connect.CodeResourceExhausted, reasonTooManyChanges)
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO medical_alerts (id, entry_id, replaces_id, patient_id, category, severity, title, details, recorded_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		optionalUUID(a.GetId()), optionalUUID(a.GetEntryId()), optionalUUID(a.GetReplacesId()), patientID,
+		alertCategoryNames[a.GetCategory()], alertSeverityNames[a.GetSeverity()], a.GetTitle(), a.GetDetails(), now,
+	); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.PatientPortalServiceSaveMedicalAlertResponse{Alert: portalMedicalAlert(a)}, nil
+}
+
+// currentPortalAlert is the alert of a patient whose current version has this id.
+func currentPortalAlert(ctx context.Context, q querier, patientID pgtype.UUID, id []byte) (*dentalv1.MedicalAlert, error) {
+	current, err := currentMedicalAlerts(ctx, q, patientID)
+	if err != nil {
+		return nil, internal(err)
+	}
+	for _, a := range current {
+		if bytes.Equal(a.GetId(), id) {
+			return a, nil
+		}
+	}
+	var known bool
+	if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM medical_alerts WHERE id = $1 AND patient_id = $2)`,
+		optionalUUID(id), patientID).Scan(&known); err != nil {
+		return nil, internal(err)
+	}
+	if known {
+		return nil, fail(connect.CodeFailedPrecondition, reasonAlertChanged)
+	}
+	return nil, fail(connect.CodeNotFound, reasonAlertNotFound)
+}
+
+func portalMedicalAlert(a *dentalv1.MedicalAlert) *dentalv1.PortalMedicalAlert {
+	return &dentalv1.PortalMedicalAlert{
+		Id: a.GetId(), Category: a.GetCategory(), Severity: a.GetSeverity(), Title: a.GetTitle(),
+		Details: a.GetDetails(), RecordedAt: a.GetRecordedAt(),
+	}
 }
 
 // setIfSent sets a field to the value of an optional request field, if the client sent it.

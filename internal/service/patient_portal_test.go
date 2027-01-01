@@ -513,3 +513,193 @@ func TestPatientPortalUpdateDetails(t *testing.T) {
 		t.Errorf("%d patients changed by refused calls", n)
 	}
 }
+
+func TestPatientPortalSaveMedicalAlert(t *testing.T) {
+	e := newTestEnv(t)
+	e.deps.PatientLoginTestCode = testLoginCode
+	ctx := context.Background()
+	now := time.Now().Truncate(time.Microsecond)
+	e.deps.Now = func() time.Time { return now }
+	type request = dentalv1.PatientPortalServiceSaveMedicalAlertRequest
+	const allergy, condition = dentalv1.MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_ALLERGY, dentalv1.MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_CONDITION
+	const warning, critical = dentalv1.MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_WARNING, dentalv1.MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_CRITICAL
+	// save sends a WARNING unless the request has a severity.
+	save := func(token string, req *request) (*dentalv1.PortalMedicalAlert, error) {
+		if req.Severity == 0 {
+			req.Severity = warning
+		}
+		res, err := e.portal(token).SaveMedicalAlert(ctx, req)
+		return res.GetAlert(), err
+	}
+	alice, bob := e.sync(e.clinicToken(1, "alice")), e.sync(e.clinicToken(2, "bob"))
+	aliceID := e.userID("alice")
+	push := func(clinic dentalv1connect.SyncServiceClient, req *dentalv1.PushRequest) {
+		t.Helper()
+		if res, err := clinic.Push(ctx, req); err != nil || len(res.GetRejected()) != 0 {
+			t.Fatalf("push: %v, %v", res, err)
+		}
+	}
+
+	sara := testPatient(personCode(8400), "Sara", now.Add(-3*time.Hour))
+	sara.Phone = "09121234567"
+	other := testPatient(personCode(8401), "Other", now.Add(-3*time.Hour))
+	other.Phone = "09121234568"
+	penicillin := testAlert(1, 1, 0, sara, aliceID, "Penicillin", now.Add(-2*time.Hour))
+	penicillin.Severity = critical
+	removed := testAlert(3, 2, 2, sara, aliceID, "Aspirin", now.Add(-time.Hour))
+	removed.Removed = true
+	push(alice, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{sara, other}, MedicalAlerts: []*dentalv1.MedicalAlert{
+		penicillin, testAlert(2, 2, 0, sara, aliceID, "Aspirin", now.Add(-2*time.Hour)), removed,
+		testAlert(4, 4, 0, other, aliceID, "Latex", now.Add(-2*time.Hour)),
+	}})
+	push(bob, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{sara}})
+	aliceRevision, bobRevision := pullAll(t, alice, 0).GetRevision(), pullAll(t, bob, 0).GetRevision()
+
+	token := e.portalLogin("09121234567").Value
+	id := e.portalIDs(token)["Sara"]
+
+	// The severity is the one the patient sends, also when it is lower than the clinic's.
+	added, err := save(token, &request{PatientId: id, Category: condition, Title: "دیابت", Details: "Type 2", Severity: critical})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !equalMessages(added, &dentalv1.PortalMedicalAlert{
+		Id: added.GetId(), Category: condition, Severity: critical, Title: "دیابت", Details: "Type 2", RecordedAt: timestamppb.New(now),
+	}) || len(added.GetId()) != 16 {
+		t.Errorf("added = %v", added)
+	}
+	edited, err := save(token, &request{PatientId: id, AlertId: alertID(1), Category: allergy, Title: "Penicillin and amoxicillin"})
+	if err != nil || edited.GetSeverity() != warning || bytes.Equal(edited.GetId(), alertID(1)) {
+		t.Fatalf("edited = %v, %v", edited, err)
+	}
+	record, err := e.portal(token).GetRecord(ctx, &dentalv1.PatientPortalServiceGetRecordRequest{PatientId: id})
+	if err != nil || len(record.GetMedicalAlerts()) != 2 {
+		t.Fatalf("record = %v, %v", record, err)
+	}
+	for _, a := range record.GetMedicalAlerts() {
+		if !equalMessages(a, added) && !equalMessages(a, edited) {
+			t.Errorf("alert in the record = %v", a)
+		}
+	}
+
+	// Every clinic that has the patient receives both, as versions like any other.
+	for name, pulled := range map[string][]*dentalv1.MedicalAlert{
+		"alice": pullAll(t, alice, aliceRevision).GetMedicalAlerts(), "bob": pullAll(t, bob, bobRevision).GetMedicalAlerts(),
+	} {
+		if len(pulled) != 2 {
+			t.Fatalf("%s pulled %v", name, pulled)
+		}
+		noRecorder(t, pulled)
+		if a := pulled[0]; !bytes.Equal(a.GetEntryId(), added.GetId()) || len(a.GetReplacesId()) != 0 || !bytes.Equal(a.GetPatientId(), sara.GetId()) {
+			t.Errorf("%s pulled the new alert as %v", name, a)
+		}
+		if a := pulled[1]; !bytes.Equal(a.GetId(), edited.GetId()) || !bytes.Equal(a.GetEntryId(), alertID(1)) || !bytes.Equal(a.GetReplacesId(), alertID(1)) ||
+			a.GetSeverity() != warning {
+			t.Errorf("%s pulled the edit as %v", name, a)
+		}
+	}
+
+	// The admin panel sees every version, and which ones no clinic recorded.
+	res, err := e.admin(e.newAdmin("root")).GetPatient(ctx, &dentalv1.GetPatientRequest{Id: sara.GetId()})
+	if err != nil || len(res.GetMedicalAlerts()) != 5 {
+		t.Fatalf("admin alerts = %v, %v", res.GetMedicalAlerts(), err)
+	}
+	for _, r := range res.GetMedicalAlerts() {
+		byPatient := bytes.Equal(r.GetAlert().GetId(), added.GetId()) || bytes.Equal(r.GetAlert().GetId(), edited.GetId())
+		want := 16
+		if byPatient {
+			want = 0
+		}
+		if len(r.GetAlert().GetRecordedBy()) != want || len(r.GetClinicId()) != want || len(r.GetInstallationId()) != want ||
+			(r.GetRecordedByName() == "") != byPatient {
+			t.Errorf("admin alert = %v", r)
+		}
+	}
+
+	// What changes nothing records nothing.
+	same, err := save(token, &request{PatientId: id, AlertId: edited.GetId(), Category: allergy, Title: "Penicillin and amoxicillin"})
+	if err != nil || !equalMessages(same, edited) || e.count(`medical_alerts WHERE recorded_by IS NULL`) != 2 {
+		t.Errorf("saved again = %v, %v", same, err)
+	}
+
+	// A new severity alone is a change.
+	edited, err = save(token, &request{PatientId: id, AlertId: edited.GetId(), Category: allergy, Title: "Penicillin and amoxicillin",
+		Severity: dentalv1.MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_INFO})
+	if err != nil || edited.GetSeverity() != dentalv1.MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_INFO {
+		t.Fatalf("edited severity = %v, %v", edited, err)
+	}
+
+	// A version that is not current any more cannot be edited, nor a removed alert, nor
+	// another patient's.
+	for alert, want := range map[byte]struct {
+		code   connect.Code
+		reason string
+	}{
+		1:  {connect.CodeFailedPrecondition, reasonAlertChanged},
+		2:  {connect.CodeFailedPrecondition, reasonAlertChanged},
+		3:  {connect.CodeFailedPrecondition, reasonAlertChanged},
+		4:  {connect.CodeNotFound, reasonAlertNotFound},
+		99: {connect.CodeNotFound, reasonAlertNotFound},
+	} {
+		_, err := save(token, &request{PatientId: id, AlertId: alertID(alert), Category: allergy, Title: "Changed"})
+		wantCode(t, err, want.code, want.reason)
+	}
+
+	// A clinic edits the patient's version like any other.
+	push(bob, &dentalv1.PushRequest{MedicalAlerts: []*dentalv1.MedicalAlert{func() *dentalv1.MedicalAlert {
+		a := testAlert(5, 1, 0, sara, e.userID("bob"), "Penicillin, checked", now)
+		a.ReplacesId = edited.GetId()
+		return a
+	}()}})
+	_, err = save(token, &request{PatientId: id, AlertId: edited.GetId(), Category: allergy, Title: "Changed"})
+	wantCode(t, err, connect.CodeFailedPrecondition, reasonAlertChanged)
+
+	for name, req := range map[string]*request{
+		"no category": {Title: "Latex"}, "unknown category": {Category: 9, Title: "Latex"}, "no title": {Category: allergy},
+		"padded title": {Category: allergy, Title: " Latex"}, "two lines": {Category: allergy, Title: "La\ntex"},
+		"long title":   {Category: allergy, Title: strings.Repeat("a", 201)},
+		"long details": {Category: allergy, Title: "Latex", Details: strings.Repeat("a", 2001)},
+		"alert id":     {Category: allergy, Title: "Latex", AlertId: []byte{1}}, "unknown severity": {Category: allergy, Title: "Latex", Severity: 9},
+	} {
+		t.Log(name)
+		req.PatientId = id
+		_, err := save(token, req)
+		wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+
+	_, err = e.portal(token).SaveMedicalAlert(ctx, &request{PatientId: id, Category: allergy, Title: "Latex"})
+	wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
+
+	// Only the session's own patients.
+	otherToken := e.portalLogin("09121234568").Value
+	otherID := e.portalIDs(otherToken)["Other"]
+	for name, id := range map[string][]byte{"Patient.id": sara.GetId(), "another number": otherID} {
+		t.Log(name)
+		_, err := save(token, &request{PatientId: id, Category: allergy, Title: "Changed"})
+		wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
+	}
+	_, err = save("", &request{PatientId: id, Category: allergy, Title: "Changed"})
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+	if n := e.count(`medical_alerts WHERE title = 'Changed'`); n != 0 {
+		t.Errorf("%d versions recorded by refused calls", n)
+	}
+
+	// At most maxPortalAlertVersions in a day, for each patient on their own.
+	for range maxPortalAlertVersions - 3 {
+		if _, err := save(token, &request{PatientId: id, Category: allergy, Title: "Latex"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err = save(e.portalLogin("09121234567").Value, &request{PatientId: id, Category: allergy, Title: "Latex"})
+	wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
+	again := e.portalLogin("09121234567").Value
+	_, err = save(again, &request{PatientId: e.portalIDs(again)["Sara"], Category: allergy, Title: "Latex"})
+	wantCode(t, err, connect.CodeResourceExhausted, reasonTooManyChanges)
+	if _, err := save(otherToken, &request{PatientId: otherID, Category: allergy, Title: "Latex"}); err != nil {
+		t.Errorf("another patient: %v", err)
+	}
+	now = now.Add(portalAlertWindow)
+	if _, err := save(token, &request{PatientId: id, Category: allergy, Title: "Latex"}); err != nil {
+		t.Errorf("a day later: %v", err)
+	}
+}

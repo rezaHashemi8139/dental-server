@@ -12,8 +12,9 @@ import (
 )
 
 // Medical alerts of patients (see MedicalAlert in proto/dental/v1/patient.proto):
-// written by SyncService.Push. Every version is a row of its own that is never
-// changed. Clinics read only current versions (SyncService.Pull,
+// written by SyncService.Push, and by patients themselves
+// (PatientPortalService.SaveMedicalAlert). Every version is a row of its own that is
+// never changed. Clinics read only current versions (SyncService.Pull,
 // PatientService.GetPatientHistory); the admin panel reads every version
 // (AdminService.GetPatient).
 
@@ -209,14 +210,15 @@ func scanMedicalAlert(row pgx.Row, extra ...any) (*dentalv1.MedicalAlertRecord, 
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
-	a.Id, a.EntryId, a.PatientId, a.RecordedBy = uuidBytes(id), uuidBytes(entry), uuidBytes(patient), uuidBytes(recordedBy)
+	a.Id, a.EntryId, a.PatientId = uuidBytes(id), uuidBytes(entry), uuidBytes(patient)
 	if replaces.Valid {
 		a.ReplacesId = uuidBytes(replaces)
 	}
 	a.Category = alertCategoryFromName(category)
 	a.Severity = alertSeverityFromName(severity)
 	a.RecordedAt = timestamppb.New(recordedAt)
-	r.ClinicId, r.InstallationId = uuidBytes(clinic), uuidBytes(installation)
+	// None of them when the patient recorded it.
+	a.RecordedBy, r.ClinicId, r.InstallationId = idBytes(recordedBy), idBytes(clinic), idBytes(installation)
 	r.ReceivedAt = timestamppb.New(receivedAt)
 	return r, nil
 }
