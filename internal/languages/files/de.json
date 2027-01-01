@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 152,
+    "version": 153,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -253,6 +253,8 @@
   },
   "guide": {
     "label": "Anleitung",
+    "page": "Diese Seite",
+    "app": "Die ganze App",
     "done": "Fertig",
     "sections": {
       "home": "Sehen Sie die Termine jedes Tages im Kalender, vergeben Sie neue und setzen Sie Erinnerungen für wichtige Aufgaben.",
@@ -286,6 +288,207 @@
       "display": "Machen Sie das Zahnfleisch durchsichtig, um Wurzeln und retinierte Zähne zu sehen, öffnen und schließen Sie den Mund und blenden Sie Gaumen und Zunge aus. Diese Einstellungen werden nicht gespeichert.",
       "details": "Erfassen Sie hier Zustand, Befunde, Behandlungen, Winkel, Tiefe und Notizen des gewählten Zahns. Änderungen werden automatisch gespeichert und mit allen Praxen dieses Patienten geteilt.",
       "chart": "Sehen Sie alle Zähne auf einmal. Die farbigen Punkte zeigen, was zu jedem Zahn erfasst ist."
+    },
+    "titles": {
+      "activity": "Aktivität der Praxis",
+      "colleagues": "Kollegen",
+      "connectivity": "Verbindung",
+      "filters": "Filter",
+      "items": "Rechnungspositionen",
+      "messageBox": "Nachricht schreiben",
+      "month": "Monat",
+      "period": "Berichtszeitraum",
+      "sync": "Synchronisierung",
+      "tabs": "Registerkarten",
+      "totals": "Summen"
+    },
+    "shared": {
+      "pagination": "Sehen Sie, wie viele Zeilen es gibt, wählen Sie die Anzahl pro Seite und blättern Sie zwischen den Seiten.",
+      "month": "Mit den Pfeilen wechseln Sie zum vorigen oder nächsten Monat. Alles auf dieser Seite gilt für den hier gezeigten Monat."
+    },
+    "header": {
+      "sidebar": "Wählen Sie, ob das Menü an der Seite offen bleibt, eingeklappt bleibt oder sich selbst öffnet und schließt.",
+      "phone": "Ihr Handy ist mit dieser App verbunden. Ein Klick öffnet die Liste Ihrer Handys.",
+      "sync": "Zeigt, ob Ihre Änderungen auf dem Server sind. Die Zahl daneben zählt die Änderungen, die noch gesendet werden. Ein Klick synchronisiert sofort.",
+      "connectivity": "Grün heißt, Sie sind mit dem Server verbunden, Orange, dass der Server nicht antwortet, und Rot, dass kein Netzwerk da ist. Die App funktioniert auch ohne Verbindung.",
+      "guide": "Öffnen Sie hier auf jeder Seite deren Anleitung: Sie erklärt die Bereiche und Schaltflächen nacheinander.",
+      "theme": "Stellen Sie die App hell oder dunkel ein oder lassen Sie sie der Systemeinstellung folgen.",
+      "account": "Bearbeiten Sie Ihr Profil, sperren Sie die App, wenn Sie den Computer verlassen, oder melden Sie sich ab."
+    },
+    "home": {
+      "calendar": "Uhrzeit, heutiges Datum und Monatskalender. Klicken Sie auf einen Tag, um seine Termine neben dem Kalender zu sehen. Die Symbole an den Tagen zeigen Termine, Geburtstage und Erinnerungen. Zeigen Sie auf einen Tag, erscheint eine Glocke für eine Erinnerung.",
+      "account": "Ihr Name und Ihre Rolle in der Praxis.",
+      "appointments": "Die Termine des im Kalender gewählten Tages mit Patientenname und Uhrzeit. Ein Klick auf den Namen öffnet die Akte. Der Stift bearbeitet einen Termin, das rote Symbol sagt ihn ab.",
+      "closeVisit": "Wenn der Patient fertig ist, erfassen Sie hier Behandlungen, Zahlung und nächsten Termin in einem Schritt.",
+      "events": "Anlässe, Feiertage, Geburtstage der Kollegen und Ihre Erinnerungen im Monat des Kalenders. Der gewählte Tag ist hervorgehoben."
+    },
+    "patients": {
+      "add": "Legen Sie eine Akte für einen neuen Patienten an: Name, Ausweisnummer, Telefon und weitere Angaben.",
+      "search": "Geben Sie einen Teil von Name, Aktennummer, Ausweisnummer oder Telefon ein. Bei einem kleinen Schreibfehler werden ähnliche Namen gezeigt.",
+      "list": "Patienten mit einem Termin heute stehen zuerst. Jede Zeile zeigt Aktennummer, Name, Ausweisnummer, Handynummer und Blutgruppe und ob ein Betrag offen ist. Ein Klick auf die Zeile öffnet die Akte.",
+      "payment": "Erfassen Sie eine Zahlung dieses Patienten, ohne die Akte zu öffnen.",
+      "appointment": "Vergeben Sie einen Termin für diesen Patienten, ohne die Akte zu öffnen."
+    },
+    "patient": {
+      "details": "Name, Aktennummer, Ausweisnummer und Telefonnummern des Patienten.",
+      "closeVisit": "Erfassen Sie heutige Behandlungen, Zahlung und nächsten Termin dieses Patienten auf einer Seite mit einmaligem Speichern.",
+      "edit": "Korrigieren Sie Name, Ausweisnummer, Telefon, Blutgruppe und weitere Angaben.",
+      "otherDetails": "Zum Öffnen klicken: Name des Vaters, Geburtsdatum, Geschlecht, Zusatzversicherung, E-Mail und Adresse.",
+      "tabs": "Wechseln Sie zwischen der Akte und dem 3D-Modell der Zähne. Jede Registerkarte hat ihre eigene Anleitung.",
+      "alerts": "Allergien, Krankheiten und Medikamente, die Sie vor der Behandlung kennen sollten, und die Blutgruppe. Kritische Warnhinweise sind rot. Ein Klick auf die Reihe zeigt Einzelheiten. Sie werden mit allen Praxen dieses Patienten geteilt.",
+      "addAlert": "Erfassen Sie einen neuen Warnhinweis mit Art, Schweregrad und Einzelheiten.",
+      "appointments": "Die Termine dieses Patienten ab heute, mit Arzt und wer sie eingetragen hat.",
+      "addAppointment": "Wählen Sie Datum, Uhrzeit und Arzt für einen neuen Termin.",
+      "treatments": "Die Behandlungen in dieser Praxis, neueste zuerst: Art, Zahn, Datum, Behandler und Gebühr. Der Stift bearbeitet, der Papierkorb löscht.",
+      "otherClinics": "Sehen Sie die Behandlungen, die andere Praxen für diesen Patienten erfasst haben. Benötigt Internet.",
+      "addTreatment": "Erfassen Sie eine neue Behandlung mit Art, Zahn, Behandler, Datum und Gebühr.",
+      "finance": "Das Konto dieses Patienten: Gebühren, Zahlungen und Erstattungen nach Datum. Nichts davon wird an den Server gesendet.",
+      "refund": "Erfassen Sie Geld, das Sie dem Patienten zurückgegeben haben.",
+      "payment": "Erfassen Sie, was der Patient gezahlt hat, auf welche Weise und mit welchem Rabatt.",
+      "debt": "Die Summen der Gebühren und Zahlungen, darunter der offene Betrag oder das Guthaben des Patienten."
+    },
+    "closeVisit": {
+      "patient": "Der Patient, dessen Besuch Sie abschließen, mit seinen medizinischen Warnhinweisen. Die Schaltfläche neben dem Namen führt zurück.",
+      "today": "Was heute schon für diesen Patienten erfasst wurde und seine künftigen Termine, damit nichts doppelt erfasst wird.",
+      "treatments": "Tragen Sie die Behandlungen dieses Besuchs ein: Art, Zahn, Behandler und Gebühr. Rabatt und Notizen sind freiwillig.",
+      "addTreatment": "Fügen Sie eine weitere Zeile hinzu, wenn bei diesem Besuch mehr als eine Behandlung erfolgte.",
+      "payment": "Geben Sie an, wie viel der Patient gezahlt hat und wie. Die Aufstellung zeigt frühere Schulden, die Gebühren dieses Besuchs und den Rest.",
+      "next": "Wenn der Patient wiederkommen soll, wählen Sie Datum, Uhrzeit und Arzt des nächsten Termins. Die anderen Termine dieses Tages werden ebenfalls gezeigt.",
+      "summary": "Sehen Sie vor dem Speichern, was erfasst wird und was noch fehlt.",
+      "done": "Mit diesem Häkchen wird der heutige Termin des Patienten als erledigt markiert.",
+      "save": "Speichert Behandlungen, Zahlung und nächsten Termin zusammen."
+    },
+    "messages": {
+      "list": "Die Kollegen, mit denen Sie schon geschrieben haben oder die gerade im Netzwerk der Praxis sind. Ein grüner Punkt heißt online, Orange, dass der Bildschirm gesperrt ist. Die Zahl neben dem Namen zählt ungelesene Nachrichten.",
+      "delete": "Löscht diese Unterhaltung nur auf Ihrem Computer; Ihr Kollege behält sie.",
+      "chat": "Die ausgetauschten Nachrichten und Dateien. Empfangene Dateien speichern Sie von hier aus.",
+      "text": "Schreiben Sie eine Nachricht und drücken Sie die Eingabetaste. Für eine neue Zeile drücken Sie Umschalt und Eingabe.",
+      "file": "Senden Sie diesem Kollegen eine Datei von Ihrem Computer."
+    },
+    "assistant": {
+      "log": "Sehen Sie, was der Assistent getan hat, für welchen Patienten, wann und auf wessen Wunsch.",
+      "settings": "Schalten Sie den Assistenten ein oder aus, sehen Sie das Guthaben oder verwalten Sie das verbundene Handy. Gezeigt wird nur, was Sie betrifft.",
+      "new": "Beginnen Sie für ein neues Thema eine neue Unterhaltung. Die bisherige bleibt in der Liste.",
+      "conversations": "Ihre früheren Unterhaltungen mit dem Assistenten. Ein Klick öffnet eine, der Papierkorb löscht sie.",
+      "chat": "Hier erscheinen die Antworten und Karten des Assistenten. Vor wichtigen Änderungen, etwa einer Terminabsage, bittet eine Karte um Bestätigung.",
+      "text": "Schreiben Sie einfach, was Sie brauchen, zum Beispiel „Zeige die Termine von morgen“, und senden Sie es ab.",
+      "voice": "Sprechen Sie, statt zu tippen. Ihre Stimme wird in Text umgewandelt.",
+      "attach": "Fügen Sie Ihrer Nachricht ein Bild oder eine Audiodatei hinzu, je nachdem, was gerade möglich ist.",
+      "off": "Solange er aus ist, nimmt der Assistent keine Nachrichten an. Nur die Praxisinhaberin oder der Praxisinhaber kann ihn nach dem Lesen der Hinweise einschalten."
+    },
+    "reports": {
+      "period": "Wählen Sie einen Monats- oder Jahresbericht und wechseln Sie mit den Pfeilen zum vorigen oder nächsten Zeitraum.",
+      "money": "Einnahmen, Ausgaben und Gewinn dieses Zeitraums und was Patienten noch schulden. Die Prozente zeigen die Änderung zum vorigen Zeitraum.",
+      "activity": "Die Zahl der Behandlungen, Termine und neuen Patienten sowie die Gebühren für die Behandlungen dieses Zeitraums.",
+      "cashFlow": "Vergleichen Sie Einnahmen und Ausgaben nach Tag oder Monat. Zeigen Sie auf eine Säule, um den genauen Betrag zu sehen.",
+      "activityChart": "Sehen Sie an der Zahl der Behandlungen und Termine, welche Tage oder Monate voll und welche ruhig waren.",
+      "procedures": "Die häufigsten Behandlungen dieses Zeitraums, jeweils mit Anzahl und Gebühren.",
+      "methods": "Sehen Sie, wie viel Patienten mit jeder Zahlungsart gezahlt haben, etwa bar oder mit Karte."
+    },
+    "treatmentsReport": {
+      "filters": "Legen Sie den Zeitraum fest und zeigen Sie bei Bedarf nur eine Behandlungsart oder einen Arzt.",
+      "totals": "Gebühren, Rabatte, erhaltene und offene Beträge aller mit diesen Filtern gefundenen Behandlungen.",
+      "list": "Jede Zeile ist eine Behandlung: Patient, Datum, Art, Behandler und Beträge. Ein Klick auf den Namen öffnet die Akte."
+    },
+    "expenses": {
+      "nav": "Wechseln Sie zwischen Übersicht, laufenden Kosten, Rechnungen und Zahlungen an Kollegen.",
+      "totals": "Was die Praxis in diesem Monat gezahlt hat und was sie den Lieferanten gerade schuldet.",
+      "sections": "Der Anteil jedes Bereichs an den Zahlungen dieses Monats. Ein Klick öffnet seine Seite.",
+      "owed": "Die Lieferanten, denen Sie Geld schulden, vom höchsten zum niedrigsten Betrag.",
+      "recent": "Die neuesten Zahlungen dieses Monats aus allen Bereichen mit Datum und Zahlungsart. Eine Rechnung öffnen Sie über den Link bei ihrer Zahlung."
+    },
+    "runningCosts": {
+      "categories": "Legen Sie Kostenkategorien wie Miete und Rechnungen an, benennen Sie sie um oder löschen Sie sie.",
+      "add": "Erfassen Sie neue Kosten mit Titel, Betrag, Kategorie, Datum und Zahlungsart.",
+      "list": "Die erfassten Kosten, neueste zuerst, und ihre Summe. Der Stift bearbeitet, der Papierkorb löscht, sofern Ihre Rolle es erlaubt.",
+      "search": "Suchen Sie nach Titel, Empfänger oder Notizen. Die Summe oben zählt dann nur die Treffer."
+    },
+    "invoices": {
+      "add": "Erfassen Sie eine Lieferantenrechnung mit Positionen, Beträgen und Datum.",
+      "search": "Suchen Sie nach Lieferant, Rechnungsnummer oder Notizen.",
+      "openOnly": "Eingeschaltet sehen Sie nur Rechnungen, die noch nicht ganz bezahlt sind.",
+      "list": "Nummer, Lieferant, Datum, Betrag, Rest und Status jeder Rechnung. Ein Klick auf die Zeile öffnet sie mit Positionen und Zahlungen."
+    },
+    "invoice": {
+      "edit": "Korrigieren Sie Lieferant, Datum, Positionen und Rabatt der Rechnung.",
+      "cancel": "Die Rechnung zählt nicht mehr als offen, bleibt aber in der Liste.",
+      "delete": "Löscht die Rechnung und ihre Zahlungen endgültig.",
+      "totals": "Der Rechnungsbetrag, was Sie bisher gezahlt haben und was noch offen ist.",
+      "items": "Die Waren oder Leistungen dieser Rechnung mit Menge, Einzelpreis und Summe.",
+      "payments": "Die für diese Rechnung erfassten Zahlungen mit Datum, Zahlungsart und Referenznummer.",
+      "pay": "Erfassen Sie eine Zahlung über den ganzen Rest oder einen Teil davon.",
+      "log": "Jede Änderung an der Rechnung und ihren Zahlungen mit Zeitpunkt und wer sie gemacht hat."
+    },
+    "colleaguePayments": {
+      "add": "Erfassen Sie Gehalt, Vorschuss, Bonus oder Arztanteil eines Kollegen.",
+      "colleague": "Sehen Sie die Zahlungen aller Kollegen oder nur einer Person.",
+      "total": "Die Summe der Zahlungen dieses Monats.",
+      "byColleague": "Summe und Zahl der Zahlungen an jeden Kollegen in diesem Monat, vom höchsten zum niedrigsten Betrag.",
+      "list": "Jede Zahlung dieses Monats mit Zweck, Zahlungsart, Datum und wer sie erfasst hat. Sie können sie bearbeiten oder löschen, sofern Ihre Rolle es erlaubt."
+    },
+    "suppliers": {
+      "add": "Fügen Sie einen neuen Lieferanten oder ein Labor hinzu. Hat eine andere Praxis es schon erfasst, wird es beim Tippen vorgeschlagen.",
+      "search": "Geben Sie einen Teil des Namens oder der Telefonnummer ein.",
+      "list": "Angaben, Kontakte und offener Betrag jedes Lieferanten. Der Stift bearbeitet, der Papierkorb löscht. Lieferanten mit Rechnungen lassen sich nicht löschen."
+    },
+    "workHours": {
+      "report": "Öffnen Sie den Monatsbericht der Arbeitsstunden.",
+      "addColleague": "Fügen Sie der Praxis einen neuen Kollegen hinzu, damit auch seine Stunden erfasst werden.",
+      "colleague": "Wählen Sie, wessen Stunden Sie sehen oder erfassen. Dürfen Sie nur Ihre eigenen sehen, steht hier nur Ihr Name.",
+      "manual": "Tragen Sie die Zeiten selbst ein oder korrigieren Sie sie, für heute oder frühere Tage.",
+      "clock": "Ein Klick erfasst Beginn oder Ende der Arbeit zur aktuellen Uhrzeit.",
+      "recent": "Zeiten und Summe jedes der letzten sieben Tage. Ein Klick auf eine Zeit korrigiert sie. Zeigen Sie auf einen Tag, erscheint die Schaltfläche für Notizen."
+    },
+    "workHoursReport": {
+      "tabs": "Sehen Sie den Bericht Tag für Tag oder die Gesamtstunden jedes Kollegen.",
+      "colleague": "Sehen Sie den Bericht aller Kollegen oder nur einer Person.",
+      "totals": "Die Gesamtstunden dieses Monats, die Arbeitstage und die Zahl der Kollegen oder der Tagesdurchschnitt.",
+      "days": "Jede Zeile ist ein Arbeitstag eines Kollegen. Ein Klick zeigt die Einzelheiten, die Sie mit Berechtigung korrigieren können.",
+      "staff": "Gesamtstunden und Arbeitstage jedes Kollegen. Ein grüner Punkt heißt, dass die Person gerade arbeitet. Ein Klick zeigt ihre Tage."
+    },
+    "employees": {
+      "add": "Fügen Sie der Praxis einen neuen Kollegen hinzu. Die Person registriert sich später mit ihren eigenen Angaben.",
+      "list": "Alle jetzigen und früheren Kollegen der Praxis mit Status, Beginn und Ende der Beschäftigung.",
+      "doctor": "Legen Sie fest, ob diese Person Arzt ist. Ärzte können für Termine und Behandlungen gewählt werden und brauchen eine Arztnummer.",
+      "edit": "Korrigieren Sie die Angaben eines Kollegen, der sich noch nicht registriert hat.",
+      "history": "Sehen Sie alle Zeiträume, in denen diese Person in der Praxis gearbeitet hat.",
+      "end": "Beenden Sie die Beschäftigung. Die Person kann sich bei dieser Praxis nicht mehr anmelden, ihr Verlauf bleibt aber erhalten.",
+      "restart": "Nehmen Sie die Beschäftigung einer ausgeschiedenen Person wieder auf.",
+      "pending": "Ohne Internet hinzugefügte Kollegen, die noch nicht auf dem Server sind. Der Papierkorb löscht sie."
+    },
+    "roles": {
+      "add": "Erstellen Sie eine neue Rolle von Grund auf oder aus einer Vorlage wie Arzt oder Empfang.",
+      "tabs": "Auf einer Registerkarte erstellen und ändern Sie Rollen, auf der anderen geben Sie jedem Kollegen eine Rolle.",
+      "list": "Jede Rolle mit der Zahl ihrer Berechtigungen und den Kollegen, die sie haben.",
+      "access": "Sehen Sie genau, was diese Rolle erlaubt.",
+      "edit": "Ändern Sie Name, Beschreibung und Berechtigungen dieser Rolle.",
+      "copy": "Erstellen Sie eine neue Rolle mit denselben Berechtigungen und passen Sie sie an.",
+      "delete": "Löschen Sie diese Rolle. Eine Rolle, die noch jemand hat, lässt sich nicht löschen.",
+      "employees": "Die Kollegen der Praxis und ihre Rollen. Ihre eigene Rolle können Sie nicht ändern.",
+      "selectAll": "Markieren Sie alle oder einige Kollegen, um ihnen gemeinsam eine Rolle zu geben.",
+      "role": "Wählen Sie die Rolle dieses Kollegen aus der Liste. Sie gilt ab der nächsten Anmeldung.",
+      "employeeAccess": "Sehen Sie, was dieser Kollege mit seiner jetzigen Rolle nutzen darf."
+    },
+    "database": {
+      "backup": "Erstellen Sie eine verschlüsselte Datei mit allen Daten der Praxis. Bewahren Sie Passwort und Wiederherstellungsschlüssel sicher auf: Ohne sie lässt sich die Datei nicht öffnen.",
+      "restore": "Stellen Sie die Daten aus einer Sicherungsdatei wieder her. Sie brauchen deren Passwort und Wiederherstellungsschlüssel.",
+      "share": "Halten Sie die Daten der Praxis auf diesem und den anderen Computern der Praxis gleich, über das lokale Netzwerk und ohne Server.",
+      "conflicts": "Wurde dasselbe auf zwei Computern unterschiedlich geändert, wählen Sie hier den richtigen Wert.",
+      "clear": "Löscht alle Daten der Praxis unwiderruflich von diesem Computer. Erstellen Sie zuerst eine Sicherung."
+    },
+    "phones": {
+      "list": "Die mit Ihrem Konto angemeldeten Handys mit erster und letzter Verbindung und ob sie gerade verbunden sind.",
+      "remove": "Entfernen Sie ein verlorenes oder nicht mehr genutztes Handy, damit es sich ohne neue Anmeldung nicht mehr verbinden kann."
+    },
+    "subscription": {
+      "refresh": "Laden Sie Abonnement und Zahlungen neu vom Server.",
+      "current": "Der jetzige Tarif, sein Beginn und Ende und wie viele Praxen und Computer er abdeckt.",
+      "clinics": "Ihre Praxen, die Zahl ihrer Computer und ob das Abonnement sie abdeckt.",
+      "pending": "Eine von Ihnen erfasste Zahlung, die auf Freigabe wartet. War sie ein Irrtum, können Sie sie stornieren.",
+      "aiBalance": "Das Guthaben jeder Praxis für den smarten Assistenten und das gemeinsame Guthaben aller Praxen.",
+      "topUp": "Laden Sie das Guthaben des Assistenten für eine oder alle Praxen auf.",
+      "plans": "Vergleichen Sie die Tarife nach Preis, Laufzeit und Zahl der Praxen und Computer und kaufen oder verlängern Sie ein Abonnement.",
+      "history": "Alle Ihre Zahlungen mit Datum, Betrag und Ergebnis."
     }
   },
   "demo": {

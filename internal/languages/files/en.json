@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 152,
+    "version": 153,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -253,6 +253,8 @@
   },
   "guide": {
     "label": "Guide",
+    "page": "This page",
+    "app": "The whole app",
     "done": "Finish",
     "sections": {
       "home": "See each day's appointments on the calendar, book new ones and set reminders for important tasks.",
@@ -286,6 +288,207 @@
       "display": "Make the gum clear to see the roots and impacted teeth, open and close the mouth, and hide the palate and tongue. These settings are not stored.",
       "details": "Record the state, findings, treatments, angle, depth and notes of the selected tooth here. Changes are saved by themselves and shared with every clinic of this patient.",
       "chart": "See all teeth at once. The coloured dots show what is recorded about each tooth."
+    },
+    "titles": {
+      "activity": "Clinic activity",
+      "colleagues": "Colleagues",
+      "connectivity": "Connection",
+      "filters": "Filters",
+      "items": "Invoice items",
+      "messageBox": "Writing a message",
+      "month": "Month",
+      "period": "Report period",
+      "sync": "Syncing",
+      "tabs": "Tabs",
+      "totals": "Totals"
+    },
+    "shared": {
+      "pagination": "See how many rows there are, choose how many a page shows, and move between pages.",
+      "month": "Use the arrows to go to the month before or after. Everything on this page is about the month shown here."
+    },
+    "header": {
+      "sidebar": "Choose whether the menu at the side stays open, stays collapsed, or opens and closes by itself.",
+      "phone": "Your phone is connected to this app. Click it to open the list of your phones.",
+      "sync": "Shows whether your changes have reached the server. The number beside it counts the changes waiting to be sent. Click it to sync now.",
+      "connectivity": "Green means you are connected to the server, orange that the server does not answer, and red that there is no network. The app also works without a connection.",
+      "guide": "Wherever you are, open the guide of that page here to have its parts and buttons explained one by one.",
+      "theme": "Make the app light or dark, or let it follow your system's setting.",
+      "account": "Edit your profile, lock the app when you leave the computer, or log out."
+    },
+    "home": {
+      "calendar": "The time, today's date and the month's calendar. Click a day to see its appointments beside the calendar. The icons on the days mark appointments, birthdays and reminders. Point at a day for a bell that sets a reminder.",
+      "account": "Your name and your role in the clinic.",
+      "appointments": "The appointments of the day picked on the calendar, with the patient's name and the time. Click a name to open that patient's record. The pencil edits an appointment and the red icon cancels it.",
+      "closeVisit": "When the patient is finished, record their treatments, payment and next appointment here in one go.",
+      "events": "The occasions, holidays, colleagues' birthdays and your reminders in the month on the calendar. The day you picked stands out."
+    },
+    "patients": {
+      "add": "Make a record for a new patient: name, identification code, phone and other details.",
+      "search": "Type part of a name, file number, identification code or phone number. If a name is slightly misspelled, similar names are shown.",
+      "list": "Patients with an appointment today come first. Each row has the file number, name, identification code, mobile number and blood type, and says if the patient owes money. Click a row to open the record.",
+      "payment": "Record what this patient paid without opening the record.",
+      "appointment": "Book an appointment for this patient without opening the record."
+    },
+    "patient": {
+      "details": "The patient's name, file number, identification code and phone numbers.",
+      "closeVisit": "Record today's treatments, the payment and the next appointment of this patient on one page, saved once.",
+      "edit": "Correct the patient's name, identification code, phone, blood type and other details.",
+      "otherDetails": "Click to open: father's name, birth date, gender, supplementary insurance, email and address.",
+      "tabs": "Switch between the patient's record and the 3D model of their teeth. Each tab has its own guide.",
+      "alerts": "Allergies, illnesses and medicines to know about before treatment, and the blood type. Critical alerts are red. Click the row of alerts for the details. They are shared with every clinic of this patient.",
+      "addAlert": "Record a new alert with its kind, severity and details.",
+      "appointments": "This patient's appointments from today on, with the doctor and who booked each.",
+      "addAppointment": "Choose the date, time and doctor of a new appointment.",
+      "treatments": "The treatments done in this clinic, newest first: type, tooth, date, doctor and fee. The pencil edits one and the bin deletes it.",
+      "otherClinics": "See the treatments other clinics recorded for this patient. Needs the internet.",
+      "addTreatment": "Record a new treatment with its type, tooth, doctor, date and fee.",
+      "finance": "This patient's account: fees, payments and refunds by date. None of it is sent to the server.",
+      "refund": "Record money you gave back to the patient.",
+      "payment": "Record what the patient paid, how, and any discount.",
+      "debt": "The totals of fees and payments, and below them what the patient still owes or has in credit."
+    },
+    "closeVisit": {
+      "patient": "The patient whose visit you are closing, with their medical alerts. The button beside the name takes you back.",
+      "today": "What was already recorded for this patient today and their future appointments, so that nothing is recorded twice.",
+      "treatments": "Enter the treatments of this visit: type, tooth, doctor and fee. A discount and notes are optional.",
+      "addTreatment": "Add another row if more than one treatment was done in this visit.",
+      "payment": "Say how much the patient paid and how. The bill shows the earlier debt, the fees of this visit and what remains.",
+      "next": "If the patient should come back, choose the date, time and doctor of the next appointment. The other appointments of that day are shown too.",
+      "summary": "See before saving what will be recorded and what is still incomplete.",
+      "done": "With this ticked, the patient's appointment today is marked as done.",
+      "save": "Saves the treatments, the payment and the next appointment together."
+    },
+    "messages": {
+      "list": "The colleagues you talked with before or who are on the clinic's network now. A green dot means online and orange that their screen is locked. The number beside a name counts unread messages.",
+      "delete": "Deletes this conversation from your computer only; your colleague keeps theirs.",
+      "chat": "The messages and files you exchanged. Save a file you received from here.",
+      "text": "Write a message and press Enter. Press Shift and Enter for a new line.",
+      "file": "Send this colleague a file from your computer."
+    },
+    "assistant": {
+      "log": "See what the assistant did, for which patient, when, and which colleague asked for it.",
+      "settings": "Turn the assistant on or off, see the balance or manage the connected phone. Each is shown only if it concerns you.",
+      "new": "Start a new conversation for a new subject. The earlier one stays in the list.",
+      "conversations": "Your earlier conversations with the assistant. Click one to open it, or delete it with the bin.",
+      "chat": "The assistant's answers and cards appear here. Before important changes, such as cancelling an appointment, a card asks you to confirm.",
+      "text": "Write what you need in plain words, such as \"show tomorrow's appointments\", and send it.",
+      "voice": "Speak instead of typing. Your voice is turned into text.",
+      "attach": "Add a photo or an audio file to your message, whichever can be sent now.",
+      "off": "While it is off the assistant takes no messages. Only the clinic's owner can turn it on, after reading the explanation."
+    },
+    "reports": {
+      "period": "Choose a monthly or yearly report and use the arrows to go to the period before or after.",
+      "money": "The income, expenses and profit of this period, and what patients still owe. The percentages show the change since the period before.",
+      "activity": "The number of treatments, appointments and new patients, and the fees set for the treatments of this period.",
+      "cashFlow": "Compare income and expenses by day or by month. Point at a bar for the exact amount.",
+      "activityChart": "See the clinic's busy and quiet days or months by the number of treatments and appointments.",
+      "procedures": "The treatments done most in this period, with the number and fees of each.",
+      "methods": "See how much patients paid by each method, such as cash or card."
+    },
+    "treatmentsReport": {
+      "filters": "Set the dates and, if you like, see only one type of treatment or one doctor.",
+      "totals": "The total fees, discounts, amounts received and amounts owed of all treatments found with these filters.",
+      "list": "Each row is one treatment: patient, date, type, doctor and amounts. Click a patient's name to open their record."
+    },
+    "expenses": {
+      "nav": "Switch between the summary, running costs, invoices and payments to colleagues.",
+      "totals": "What the clinic paid this month and what it owes its suppliers right now.",
+      "sections": "Each section's share of this month's payments. Click one to open its page.",
+      "owed": "The suppliers you owe money, from the most to the least.",
+      "recent": "This month's latest payments of every section, with date and method. Open an invoice from the link beside its payment."
+    },
+    "runningCosts": {
+      "categories": "Add, rename or delete the categories of costs, such as rent and bills.",
+      "add": "Record a new cost with its title, amount, category, date and payment method.",
+      "list": "The recorded costs, newest first, and their sum. The pencil edits one and the bin deletes it, if your role allows.",
+      "search": "Search by title, payee or notes. The sum above then counts only what was found."
+    },
+    "invoices": {
+      "add": "Record a supplier's invoice with its items, amounts and date.",
+      "search": "Search by supplier's name, invoice number or notes.",
+      "openOnly": "Turn it on to see only the invoices not fully paid yet.",
+      "list": "The number, supplier, date, amount, rest and status of each invoice. Click a row to open it with its items and payments."
+    },
+    "invoice": {
+      "edit": "Correct the invoice's supplier, date, items and discount.",
+      "cancel": "The invoice no longer counts as owed, but stays in the list.",
+      "delete": "Deletes the invoice and its payments for good.",
+      "totals": "The amount of the invoice, what you have paid so far and what remains.",
+      "items": "The goods or services on this invoice, each with its quantity, unit price and total.",
+      "payments": "The payments recorded for this invoice, with date, method and reference number.",
+      "pay": "Record a payment of all or part of what remains.",
+      "log": "Every change to the invoice and its payments, with the time and who made it."
+    },
+    "colleaguePayments": {
+      "add": "Record a colleague's salary, advance, bonus or doctor's share.",
+      "colleague": "See the payments of every colleague or of one only.",
+      "total": "The total paid this month.",
+      "byColleague": "The total and number of payments of each colleague this month, from the most to the least.",
+      "list": "Each payment of this month, with what it was for, the method, the date and who recorded it. You can edit or delete them if your role allows."
+    },
+    "suppliers": {
+      "add": "Add a new supplier or laboratory. If another clinic has already added it, it is suggested while you type.",
+      "search": "Type part of the supplier's name or phone number.",
+      "list": "Each supplier's details, contacts and what you owe them. The pencil edits one and the bin deletes it. A supplier with invoices cannot be deleted."
+    },
+    "workHours": {
+      "report": "Open the month-by-month report of working hours.",
+      "addColleague": "Add a new colleague to the clinic so that their hours can be recorded too.",
+      "colleague": "Choose whose hours you see or record. If you may only see your own, only your name is here.",
+      "manual": "Enter or correct the times yourself, for today or earlier days.",
+      "clock": "One click records the start or end of work at the current time.",
+      "recent": "The times and total of each of the last seven days. Click a time to correct it. Point at a day for the button that adds notes."
+    },
+    "workHoursReport": {
+      "tabs": "See the report day by day, or the total hours of each colleague.",
+      "colleague": "See the report of every colleague or of one only.",
+      "totals": "The total hours of this month, the days worked, and the number of colleagues or the daily average.",
+      "days": "Each row is one colleague's day. Click it for the day's details, which you can correct if you are allowed to.",
+      "staff": "Each colleague's total hours and days worked. A green dot means they are at work now. Click one to see their days."
+    },
+    "employees": {
+      "add": "Add a new colleague to the clinic. They register later with their own details.",
+      "list": "All present and former colleagues of the clinic, with their status and the dates they started and ended.",
+      "doctor": "Say whether this colleague is a doctor. Doctors can be chosen for appointments and treatments and need a medical council code.",
+      "edit": "Correct the details of a colleague who has not registered yet.",
+      "history": "See every period this person has worked at the clinic.",
+      "end": "End this person's employment. They can no longer log in to this clinic, but their history stays.",
+      "restart": "Start the employment of someone who left again.",
+      "pending": "Colleagues added without the internet who have not reached the server yet. The bin deletes them."
+    },
+    "roles": {
+      "add": "Make a new role from scratch or from a ready template, such as doctor or receptionist.",
+      "tabs": "One tab is for making and changing roles, the other for giving each colleague a role.",
+      "list": "Each role with the number of its permissions and the colleagues who have it.",
+      "access": "See exactly what this role allows.",
+      "edit": "Change the name, description and permissions of this role.",
+      "copy": "Make a new role with the same permissions, then change it.",
+      "delete": "Delete this role. A role that a colleague still has cannot be deleted.",
+      "employees": "The clinic's colleagues and the role of each. You cannot change your own role.",
+      "selectAll": "Tick everyone or a few colleagues to give them all a role at once.",
+      "role": "Choose this colleague's role from the list. It applies from their next login.",
+      "employeeAccess": "See what this colleague may use with their present role."
+    },
+    "database": {
+      "backup": "Make an encrypted file of all the clinic's data. Keep the password and the recovery key safe: without them the file cannot be opened.",
+      "restore": "Bring the data back from a backup file. You need that file's password and recovery key.",
+      "share": "Keep the clinic's data the same on this computer and the clinic's others, over the local network and without the server.",
+      "conflicts": "If the same thing was changed differently on two computers, choose the right value here.",
+      "clear": "Deletes all the clinic's data from this computer, with no way back. Make a backup first."
+    },
+    "phones": {
+      "list": "The phones logged in to your account, with their first and last connection and whether they are connected now.",
+      "remove": "Remove a phone you lost or no longer have, so that it cannot connect again without logging in."
+    },
+    "subscription": {
+      "refresh": "Read the subscription and payments from the server again.",
+      "current": "The present plan, when it starts and ends, and how many clinics and computers it covers.",
+      "clinics": "Your clinics, how many computers each has, and whether the subscription covers them.",
+      "pending": "A payment you recorded that waits for approval. You can cancel it if it was a mistake.",
+      "aiBalance": "Each clinic's balance for the smart assistant, and the balance all clinics share.",
+      "topUp": "Top up the assistant's balance for one clinic or for all of them.",
+      "plans": "Compare the plans by price, length and number of clinics and computers, and buy or renew a subscription.",
+      "history": "All your payments, each with its date, amount and outcome."
     }
   },
   "demo": {
