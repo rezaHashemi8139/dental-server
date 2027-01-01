@@ -15,10 +15,12 @@ import (
 const PublicClinicsPattern = "GET /public/clinics"
 
 // publicClinic is what anyone may see of a clinic. Nothing else of a clinic belongs here:
-// not its license number, owner, members, subscription or patients.
+// not its license number, members, subscription or patients, and of its owner only the name.
 type publicClinic struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// The owner's full name.
+	Owner    string `json:"owner,omitempty"`
 	Phone    string `json:"phone"`
 	Province string `json:"province"`
 	City     string `json:"city"`
@@ -38,8 +40,8 @@ func PublicClinicsHandler(db *pgxpool.Pool, notReady func() error) http.Handler 
 			return
 		}
 		rows, err := db.Query(r.Context(), `
-			SELECT c.id, c.name, c.phone, coalesce(pr.name, ''), c.city, c.address, c.latitude, c.longitude
-			FROM clinics c LEFT JOIN provinces pr ON pr.id = c.province_id
+			SELECT c.id, c.name, o.full_name, c.phone, coalesce(pr.name, ''), c.city, c.address, c.latitude, c.longitude
+			FROM clinics c JOIN users o ON o.id = c.owner_id LEFT JOIN provinces pr ON pr.id = c.province_id
 			WHERE c.website_listed_at IS NOT NULL
 			ORDER BY c.name, c.id`)
 		if err != nil {
@@ -49,7 +51,7 @@ func PublicClinicsHandler(db *pgxpool.Pool, notReady func() error) http.Handler 
 		clinics, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (publicClinic, error) {
 			var id pgtype.UUID
 			var c publicClinic
-			err := row.Scan(&id, &c.Name, &c.Phone, &c.Province, &c.City, &c.Address, &c.Latitude, &c.Longitude)
+			err := row.Scan(&id, &c.Name, &c.Owner, &c.Phone, &c.Province, &c.City, &c.Address, &c.Latitude, &c.Longitude)
 			c.ID = id.String()
 			return c, err
 		})

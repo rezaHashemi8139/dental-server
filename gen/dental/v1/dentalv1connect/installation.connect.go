@@ -118,8 +118,8 @@ type InstallationServiceClient interface {
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
 	// Whether the session's clinic is shown on the public website, to anyone: its name,
-	// phone, province, city, address and location, nothing else. Off until the owner
-	// agrees. Needs a session of the clinic's owner; a billing-only one will do.
+	// phone, province, city, address and location and its owner's full name, nothing else.
+	// Off until the owner agrees. Needs a session of the clinic's owner; a billing-only one will do.
 	//
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	GetWebsiteListing(context.Context, *v1.GetWebsiteListingRequest) (*v1.GetWebsiteListingResponse, error)
@@ -332,8 +332,8 @@ type InstallationServiceHandler interface {
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
 	// Whether the session's clinic is shown on the public website, to anyone: its name,
-	// phone, province, city, address and location, nothing else. Off until the owner
-	// agrees. Needs a session of the clinic's owner; a billing-only one will do.
+	// phone, province, city, address and location and its owner's full name, nothing else.
+	// Off until the owner agrees. Needs a session of the clinic's owner; a billing-only one will do.
 	//
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	GetWebsiteListing(context.Context, *v1.GetWebsiteListingRequest) (*v1.GetWebsiteListingResponse, error)

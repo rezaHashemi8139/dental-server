@@ -67,9 +67,12 @@ func TestPublicClinics(t *testing.T) {
 		t.Fatalf("clinics = %v", clinics)
 	}
 	// Exactly these fields are public. A new one needs a decision, not only a column.
-	public := []string{"address", "city", "id", "latitude", "longitude", "name", "phone", "province"}
+	public := []string{"address", "city", "id", "latitude", "longitude", "name", "owner", "phone", "province"}
 	if got := slices.Sorted(maps.Keys(clinics[0])); !slices.Equal(got, public) {
 		t.Errorf("fields = %v, want %v", got, public)
+	}
+	if clinics[0]["owner"] != "Dr. alice" {
+		t.Errorf("owner = %v", clinics[0]["owner"])
 	}
 	for field, value := range clinics[0] {
 		if value == "" || value == nil {

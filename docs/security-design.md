@@ -259,9 +259,9 @@ logins keep working until their grant expires, so keep offline access short.
 
 ## Public list of clinics
 
-`GET /public/clinics` gives anyone, without a login, the id, name, phone, province, city, address and location of
+`GET /public/clinics` gives anyone, without a login, the id, name, phone, province, city, address and location, and the owner's full name, of
 the clinics whose owner agreed to it, for the public website (`../dental-web`). Nothing else of a clinic is in it: no
-license number, owner, members, subscription or patients. Every clinic starts unlisted. Only its owner can change that, in
+license number, members, subscription or patients, and nothing else of the owner. Every clinic starts unlisted. Only its owner can change that, in
 the app (`InstallationService.SetWebsiteListing`, also without a subscription); `clinics.website_listed_at` and
 `website_listed_by` record the consent, and withdrawing it clears them. The website shows a withdrawal once it reads the
 list again.
