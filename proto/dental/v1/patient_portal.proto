@@ -3,6 +3,7 @@ syntax = "proto3";
 package dental.v1;
 
 import "buf/validate/validate.proto";
+import "dental/v1/installation.proto";
 import "dental/v1/patient.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -40,6 +41,14 @@ service PatientPortalService {
   // The appointments of the patients GetProfile returns, at every clinic, without the
   // canceled ones.
   rpc ListAppointments(PatientPortalServiceListAppointmentsRequest) returns (PatientPortalServiceListAppointmentsResponse) {}
+
+  // What the clinics recorded about one of GetProfile's patients, to look at only: their
+  // details, their treatments at every clinic, the medical alerts that apply and their
+  // teeth. Without the identification code and who recorded what; amounts are never on the
+  // server.
+  //
+  // Fails with NOT_FOUND "patient_not_found" for every other id, whether or not it exists.
+  rpc GetRecord(PatientPortalServiceGetRecordRequest) returns (PatientPortalServiceGetRecordResponse) {}
 }
 
 message RequestLoginCodeRequest {
@@ -83,7 +92,7 @@ message PatientPortalServiceListAppointmentsResponse {
 message PortalAppointment {
   // Appointment.id.
   bytes id = 1;
-  // One of GetProfile's patients.
+  // One of GetProfile's patients (PortalPatient.id).
   bytes patient_id = 2;
   google.protobuf.Timestamp scheduled_at = 3;
   AppointmentStatus status = 4;
@@ -93,11 +102,86 @@ message PortalAppointment {
   string clinic_phone = 7;
   string clinic_city = 8;
   string clinic_address = 9;
+  // Unset for clinics registered before locations existed.
+  GeoLocation clinic_location = 10;
+}
+
+message PatientPortalServiceGetRecordRequest {
+  // PortalPatient.id.
+  bytes patient_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+message PatientPortalServiceGetRecordResponse {
+  PortalPatientDetails patient = 1;
+  // Latest performed_at first.
+  repeated PortalTreatment treatments = 2;
+  // The current versions that still apply, latest recorded_at first.
+  repeated PortalMedicalAlert medical_alerts = 3;
+  // By number. A tooth that is not here has the default values (see PatientTooth).
+  repeated PortalTooth teeth = 4;
+}
+
+// The fields of Patient that the portal shows.
+message PortalPatientDetails {
+  string birth_date = 1;
+  Gender gender = 2;
+  BloodType blood_type = 3;
+  string father_name = 4;
+  string phone = 5;
+  string landline = 6;
+  string email = 7;
+  string address = 8;
+  string supplementary_insurance = 9;
+  string medical_notes = 10;
+}
+
+// The fields of Treatment that the portal shows, with the names they refer to.
+message PortalTreatment {
+  // Treatment.id.
+  bytes id = 1;
+  google.protobuf.Timestamp performed_at = 2;
+  // Empty for treatments recorded before treatment types existed.
+  string treatment_type_name = 3;
+  string procedure = 4;
+  string tooth = 5;
+  string notes = 6;
+  // Empty if not given.
+  string performed_by_name = 7;
+  string clinic_name = 8;
+  string clinic_city = 9;
+}
+
+// The fields of MedicalAlert that the portal shows.
+message PortalMedicalAlert {
+  // MedicalAlert.id.
+  bytes id = 1;
+  MedicalAlertCategory category = 2;
+  MedicalAlertSeverity severity = 3;
+  string title = 4;
+  string details = 5;
+  google.protobuf.Timestamp recorded_at = 6;
+}
+
+// The fields of PatientTooth that the portal shows. Without its id, which is made from
+// Patient.id.
+message PortalTooth {
+  int32 number = 1;
+  ToothStatus status = 2;
+  bool caries = 3;
+  bool filled = 4;
+  bool root_canal = 5;
+  bool crown = 6;
+  int32 mesial_tilt = 7;
+  int32 buccal_tilt = 8;
+  int32 depth = 9;
+  string notes = 10;
 }
 
 // A patient as the portal shows them.
 message PortalPatient {
-  // Patient.id.
+  // 16 bytes that stand for the patient in this session only: another login gives others.
+  // Not Patient.id, which is made from the identification code: whoever has it can find
+  // the code by trying them all.
   bytes id = 1;
   string first_name = 2;
   string last_name = 3;

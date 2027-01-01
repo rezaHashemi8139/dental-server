@@ -48,6 +48,9 @@ const (
 	// PatientPortalServiceListAppointmentsProcedure is the fully-qualified name of the
 	// PatientPortalService's ListAppointments RPC.
 	PatientPortalServiceListAppointmentsProcedure = "/dental.v1.PatientPortalService/ListAppointments"
+	// PatientPortalServiceGetRecordProcedure is the fully-qualified name of the PatientPortalService's
+	// GetRecord RPC.
+	PatientPortalServiceGetRecordProcedure = "/dental.v1.PatientPortalService/GetRecord"
 )
 
 // PatientPortalServiceClient is a client for the dental.v1.PatientPortalService service.
@@ -66,6 +69,13 @@ type PatientPortalServiceClient interface {
 	// The appointments of the patients GetProfile returns, at every clinic, without the
 	// canceled ones.
 	ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error)
+	// What the clinics recorded about one of GetProfile's patients, to look at only: their
+	// details, their treatments at every clinic, the medical alerts that apply and their
+	// teeth. Without the identification code and who recorded what; amounts are never on the
+	// server.
+	//
+	// Fails with NOT_FOUND "patient_not_found" for every other id, whether or not it exists.
+	GetRecord(context.Context, *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error)
 }
 
 // NewPatientPortalServiceClient constructs a client for the dental.v1.PatientPortalService service.
@@ -109,6 +119,12 @@ func NewPatientPortalServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(patientPortalServiceMethods.ByName("ListAppointments")),
 			connect.WithClientOptions(opts...),
 		),
+		getRecord: connect.NewClient[v1.PatientPortalServiceGetRecordRequest, v1.PatientPortalServiceGetRecordResponse](
+			httpClient,
+			baseURL+PatientPortalServiceGetRecordProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("GetRecord")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -119,6 +135,7 @@ type patientPortalServiceClient struct {
 	logout           *connect.Client[v1.PatientPortalServiceLogoutRequest, v1.PatientPortalServiceLogoutResponse]
 	getProfile       *connect.Client[v1.PatientPortalServiceGetProfileRequest, v1.PatientPortalServiceGetProfileResponse]
 	listAppointments *connect.Client[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse]
+	getRecord        *connect.Client[v1.PatientPortalServiceGetRecordRequest, v1.PatientPortalServiceGetRecordResponse]
 }
 
 // RequestLoginCode calls dental.v1.PatientPortalService.RequestLoginCode.
@@ -166,6 +183,15 @@ func (c *patientPortalServiceClient) ListAppointments(ctx context.Context, req *
 	return nil, err
 }
 
+// GetRecord calls dental.v1.PatientPortalService.GetRecord.
+func (c *patientPortalServiceClient) GetRecord(ctx context.Context, req *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error) {
+	response, err := c.getRecord.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // PatientPortalServiceHandler is an implementation of the dental.v1.PatientPortalService service.
 type PatientPortalServiceHandler interface {
 	// Asks for a login code for a mobile number. Succeeds for every number, and does not say
@@ -182,6 +208,13 @@ type PatientPortalServiceHandler interface {
 	// The appointments of the patients GetProfile returns, at every clinic, without the
 	// canceled ones.
 	ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error)
+	// What the clinics recorded about one of GetProfile's patients, to look at only: their
+	// details, their treatments at every clinic, the medical alerts that apply and their
+	// teeth. Without the identification code and who recorded what; amounts are never on the
+	// server.
+	//
+	// Fails with NOT_FOUND "patient_not_found" for every other id, whether or not it exists.
+	GetRecord(context.Context, *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error)
 }
 
 // NewPatientPortalServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -221,6 +254,12 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 		connect.WithSchema(patientPortalServiceMethods.ByName("ListAppointments")),
 		connect.WithHandlerOptions(opts...),
 	)
+	patientPortalServiceGetRecordHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceGetRecordProcedure,
+		svc.GetRecord,
+		connect.WithSchema(patientPortalServiceMethods.ByName("GetRecord")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.PatientPortalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PatientPortalServiceRequestLoginCodeProcedure:
@@ -233,6 +272,8 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 			patientPortalServiceGetProfileHandler.ServeHTTP(w, r)
 		case PatientPortalServiceListAppointmentsProcedure:
 			patientPortalServiceListAppointmentsHandler.ServeHTTP(w, r)
+		case PatientPortalServiceGetRecordProcedure:
+			patientPortalServiceGetRecordHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -260,4 +301,8 @@ func (UnimplementedPatientPortalServiceHandler) GetProfile(context.Context, *v1.
 
 func (UnimplementedPatientPortalServiceHandler) ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.ListAppointments is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) GetRecord(context.Context, *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.GetRecord is not implemented"))
 }

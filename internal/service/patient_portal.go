@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
@@ -42,6 +44,7 @@ const (
 // PatientSession is the logged-in number of a PatientPortalService request, set by
 // PatientSessionInterceptor.
 type PatientSession struct {
+	// Never sent to the browser: it is the key of portalPatientID.
 	ID     pgtype.UUID
 	Mobile string
 }
@@ -103,6 +106,14 @@ func patientSessionFrom(ctx context.Context) PatientSession {
 	return s
 }
 
+// portalPatientID is the id that stands for a patient in a session (see PortalPatient.id in
+// patient_portal.proto).
+func portalPatientID(session PatientSession, patientID pgtype.UUID) []byte {
+	mac := hmac.New(sha256.New, session.ID.Bytes[:])
+	mac.Write(patientID.Bytes[:])
+	return mac.Sum(nil)[:16]
+}
+
 // patientAccount is the name of a mobile number for Attempts. Not the number itself:
 // Attempts writes the name to the log.
 func patientAccount(mobile string) string {
@@ -157,10 +168,10 @@ func (s *PatientPortalService) Logout(ctx context.Context, _ *dentalv1.PatientPo
 }
 
 func (s *PatientPortalService) GetProfile(ctx context.Context, _ *dentalv1.PatientPortalServiceGetProfileRequest) (*dentalv1.PatientPortalServiceGetProfileResponse, error) {
-	mobile := patientSessionFrom(ctx).Mobile
+	session := patientSessionFrom(ctx)
 	rows, err := s.d.DB.Query(ctx, `
 		SELECT id, first_name, last_name FROM patients
-		WHERE phone = ANY($1) ORDER BY first_name, last_name, id`, mobileSpellings(mobile))
+		WHERE phone = ANY($1) ORDER BY first_name, last_name, id`, mobileSpellings(session.Mobile))
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -168,24 +179,25 @@ func (s *PatientPortalService) GetProfile(ctx context.Context, _ *dentalv1.Patie
 		var id pgtype.UUID
 		p := &dentalv1.PortalPatient{}
 		err := row.Scan(&id, &p.FirstName, &p.LastName)
-		p.Id = uuidBytes(id)
+		p.Id = portalPatientID(session, id)
 		return p, err
 	})
 	if err != nil {
 		return nil, internal(err)
 	}
-	return &dentalv1.PatientPortalServiceGetProfileResponse{Mobile: mobile, Patients: patients}, nil
+	return &dentalv1.PatientPortalServiceGetProfileResponse{Mobile: session.Mobile, Patients: patients}, nil
 }
 
 func (s *PatientPortalService) ListAppointments(ctx context.Context, _ *dentalv1.PatientPortalServiceListAppointmentsRequest) (*dentalv1.PatientPortalServiceListAppointmentsResponse, error) {
+	session := patientSessionFrom(ctx)
 	rows, err := s.d.DB.Query(ctx, `
-		SELECT a.id, a.patient_id, a.scheduled_at, a.status, coalesce(d.full_name, ''), c.name, c.phone, c.city, c.address
+		SELECT a.id, a.patient_id, a.scheduled_at, a.status, coalesce(d.full_name, ''), c.name, c.phone, c.city, c.address, c.latitude, c.longitude
 		FROM patients p
 		JOIN appointments a ON a.patient_id = p.id
 		JOIN clinics c ON c.id = a.clinic_id
 		LEFT JOIN users d ON d.id = a.doctor_id
 		WHERE p.phone = ANY($1) AND a.deleted_at IS NULL
-		ORDER BY a.scheduled_at DESC, a.id LIMIT $2`, mobileSpellings(patientSessionFrom(ctx).Mobile), maxPortalAppointments)
+		ORDER BY a.scheduled_at DESC, a.id LIMIT $2`, mobileSpellings(session.Mobile), maxPortalAppointments)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -193,16 +205,98 @@ func (s *PatientPortalService) ListAppointments(ctx context.Context, _ *dentalv1
 		var id, patientID pgtype.UUID
 		var scheduledAt time.Time
 		var status string
+		var latitude, longitude pgtype.Float8
 		a := &dentalv1.PortalAppointment{}
-		err := row.Scan(&id, &patientID, &scheduledAt, &status, &a.DoctorName, &a.ClinicName, &a.ClinicPhone, &a.ClinicCity, &a.ClinicAddress)
-		a.Id, a.PatientId, a.ScheduledAt = uuidBytes(id), uuidBytes(patientID), timestamppb.New(scheduledAt)
+		err := row.Scan(&id, &patientID, &scheduledAt, &status, &a.DoctorName, &a.ClinicName, &a.ClinicPhone, &a.ClinicCity, &a.ClinicAddress,
+			&latitude, &longitude)
+		a.Id, a.PatientId, a.ScheduledAt = uuidBytes(id), portalPatientID(session, patientID), timestamppb.New(scheduledAt)
 		a.Status = appointmentStatusFromName(status)
+		if latitude.Valid && longitude.Valid {
+			a.ClinicLocation = &dentalv1.GeoLocation{Latitude: latitude.Float64, Longitude: longitude.Float64}
+		}
 		return a, err
 	})
 	if err != nil {
 		return nil, internal(err)
 	}
 	return &dentalv1.PatientPortalServiceListAppointmentsResponse{Appointments: appointments}, nil
+}
+
+func (s *PatientPortalService) GetRecord(ctx context.Context, req *dentalv1.PatientPortalServiceGetRecordRequest) (*dentalv1.PatientPortalServiceGetRecordResponse, error) {
+	patient, err := s.portalPatient(ctx, req.GetPatientId())
+	if err != nil {
+		return nil, err
+	}
+	patientID := optionalUUID(patient.GetId())
+	res := &dentalv1.PatientPortalServiceGetRecordResponse{Patient: &dentalv1.PortalPatientDetails{
+		BirthDate: patient.GetBirthDate(), Gender: patient.GetGender(), BloodType: patient.GetBloodType(),
+		FatherName: patient.GetFatherName(), Phone: patient.GetPhone(), Landline: patient.GetLandline(),
+		Email: patient.GetEmail(), Address: patient.GetAddress(),
+		SupplementaryInsurance: patient.GetSupplementaryInsurance(), MedicalNotes: patient.GetMedicalNotes(),
+	}}
+
+	treatments, err := patientTreatments(ctx, s.d.DB, patientID)
+	if err != nil {
+		return nil, internal(err)
+	}
+	for _, e := range treatments {
+		t := e.GetTreatment()
+		res.Treatments = append(res.Treatments, &dentalv1.PortalTreatment{
+			Id: t.GetId(), PerformedAt: t.GetPerformedAt(), TreatmentTypeName: e.GetTreatmentTypeName(),
+			Procedure: t.GetProcedure(), Tooth: t.GetTooth(), Notes: t.GetNotes(),
+			PerformedByName: e.GetPerformedByName(), ClinicName: e.GetClinicName(), ClinicCity: e.GetClinicCity(),
+		})
+	}
+
+	alerts, err := currentMedicalAlerts(ctx, s.d.DB, patientID)
+	if err != nil {
+		return nil, internal(err)
+	}
+	for _, a := range alerts {
+		res.MedicalAlerts = append(res.MedicalAlerts, &dentalv1.PortalMedicalAlert{
+			Id: a.GetId(), Category: a.GetCategory(), Severity: a.GetSeverity(), Title: a.GetTitle(),
+			Details: a.GetDetails(), RecordedAt: a.GetRecordedAt(),
+		})
+	}
+
+	rows, err := s.d.DB.Query(ctx, `
+		SELECT `+toothColumns+` FROM patient_teeth t WHERE t.patient_id = $1 ORDER BY t.number`, patientID)
+	if err != nil {
+		return nil, internal(err)
+	}
+	res.Teeth, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.PortalTooth, error) {
+		t, err := scanTooth(row)
+		return &dentalv1.PortalTooth{
+			Number: t.GetNumber(), Status: t.GetStatus(), Caries: t.GetCaries(), Filled: t.GetFilled(),
+			RootCanal: t.GetRootCanal(), Crown: t.GetCrown(), MesialTilt: t.GetMesialTilt(),
+			BuccalTilt: t.GetBuccalTilt(), Depth: t.GetDepth(), Notes: t.GetNotes(),
+		}, err
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
+}
+
+// portalPatient is the patient that id stands for in the session (portalPatientID), if they
+// have the session's number now.
+func (s *PatientPortalService) portalPatient(ctx context.Context, id []byte) (*dentalv1.Patient, error) {
+	session := patientSessionFrom(ctx)
+	rows, err := s.d.DB.Query(ctx,
+		`SELECT `+patientColumns+` FROM patients p WHERE p.phone = ANY($1)`, mobileSpellings(session.Mobile))
+	if err != nil {
+		return nil, internal(err)
+	}
+	patients, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.Patient, error) { return scanPatient(row) })
+	if err != nil {
+		return nil, internal(err)
+	}
+	for _, p := range patients {
+		if hmac.Equal(portalPatientID(session, optionalUUID(p.GetId())), id) {
+			return p, nil
+		}
+	}
+	return nil, fail(connect.CodeNotFound, reasonPatientNotFound)
 }
 
 // mobileSpellings is every way Patient.phone may hold an Iranian mobile number given as

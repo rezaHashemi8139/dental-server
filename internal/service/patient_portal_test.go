@@ -53,6 +53,20 @@ func (e *testEnv) portalNames(token string) []string {
 	return names
 }
 
+// portalIDs is the ids a session has for its patients, by first name.
+func (e *testEnv) portalIDs(token string) map[string][]byte {
+	e.t.Helper()
+	res, err := e.portal(token).GetProfile(context.Background(), &dentalv1.PatientPortalServiceGetProfileRequest{})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	ids := map[string][]byte{}
+	for _, p := range res.GetPatients() {
+		ids[p.GetFirstName()] = p.GetId()
+	}
+	return ids
+}
+
 func TestPatientPortal(t *testing.T) {
 	e := newTestEnv(t)
 	e.deps.PatientLoginTestCode = testLoginCode
@@ -194,18 +208,25 @@ func TestPatientPortalAppointments(t *testing.T) {
 	next := testAppointment(4, child, now.Add(48*time.Hour), now)
 	push(bob, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{child}, Appointments: []*dentalv1.Appointment{next}})
 
+	if _, err := e.deps.DB.Exec(ctx, `UPDATE clinics SET latitude = NULL, longitude = NULL WHERE name = 'Clinic bob'`); err != nil {
+		t.Fatal(err)
+	}
+
 	token := e.portalLogin("09121234567").Value
+	ids := e.portalIDs(token)
 	got, err := list(token)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("appointments = %v, %v", got, err)
 	}
-	if a := got[0]; !bytes.Equal(a.GetId(), next.GetId()) || !bytes.Equal(a.GetPatientId(), child.GetId()) ||
-		a.GetStatus() != dentalv1.AppointmentStatus_APPOINTMENT_STATUS_SCHEDULED || a.GetDoctorName() != "" || a.GetClinicName() != "Clinic bob" {
+	if a := got[0]; !bytes.Equal(a.GetId(), next.GetId()) || !bytes.Equal(a.GetPatientId(), ids["Child"]) ||
+		a.GetStatus() != dentalv1.AppointmentStatus_APPOINTMENT_STATUS_SCHEDULED || a.GetDoctorName() != "" || a.GetClinicName() != "Clinic bob" ||
+		a.GetClinicLocation() != nil {
 		t.Errorf("next appointment = %v", a)
 	}
-	if a := got[1]; !bytes.Equal(a.GetId(), past.GetId()) || !bytes.Equal(a.GetPatientId(), parent.GetId()) ||
+	if a := got[1]; !bytes.Equal(a.GetId(), past.GetId()) || !bytes.Equal(a.GetPatientId(), ids["Parent"]) ||
 		a.GetStatus() != dentalv1.AppointmentStatus_APPOINTMENT_STATUS_DONE || a.GetDoctorName() != "Dr. alice" ||
 		a.GetClinicName() != "Clinic alice" || a.GetClinicPhone() != "02112345678" || a.GetClinicCity() == "" || a.GetClinicAddress() != "1 Test Street" ||
+		a.GetClinicLocation().GetLatitude() != 35.6892 || a.GetClinicLocation().GetLongitude() != 51.3890 ||
 		a.GetScheduledAt().AsTime().Sub(past.GetScheduledAt().AsTime()).Abs() > time.Millisecond {
 		t.Errorf("past appointment = %v", a)
 	}
@@ -243,4 +264,111 @@ func TestPatientPortalAppointments(t *testing.T) {
 	e.deps.Now = func() time.Time { return now.Add(patientSessionTTL + time.Minute) }
 	_, err = list(expiring)
 	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+}
+
+func TestPatientPortalRecord(t *testing.T) {
+	e := newTestEnv(t)
+	e.deps.PatientLoginTestCode = testLoginCode
+	ctx := context.Background()
+	now := time.Now().Truncate(time.Microsecond)
+	record := func(token string, id []byte) (*dentalv1.PatientPortalServiceGetRecordResponse, error) {
+		return e.portal(token).GetRecord(ctx, &dentalv1.PatientPortalServiceGetRecordRequest{PatientId: id})
+	}
+	alice := e.sync(e.clinicToken(1, "alice"))
+	aliceID := e.userID("alice")
+
+	sara := testPatient(personCode(8200), "Sara", now.Add(-time.Hour))
+	sara.Phone, sara.Landline, sara.Email, sara.Address = "09121234567", "02112345678", "sara@example.com", "2 Test Street"
+	sara.BirthDate, sara.BloodType, sara.FatherName = "1990-01-02", dentalv1.BloodType_BLOOD_TYPE_O_NEGATIVE, "Ali"
+	sara.SupplementaryInsurance, sara.MedicalNotes = "Insurance", "Asthma"
+	empty := testPatient(personCode(8201), "Empty", now.Add(-time.Hour))
+	empty.Phone = "09121234567"
+	other := testPatient(personCode(8202), "Other", now.Add(-time.Hour))
+	other.Phone = "09121234568"
+
+	older, newer := testTreatment(1, sara, "Filling", now.Add(-2*time.Hour)), testTreatment(2, sara, "Crown", now.Add(-time.Hour))
+	newer.PerformedBy, newer.Notes, newer.RecordedBy = aliceID, "Come back in a year", aliceID
+	deleted := testTreatment(3, sara, "Mistake", now.Add(-time.Hour))
+	deleted.DeletedAt = timestamppb.New(now)
+	removed := testAlert(5, 4, 4, sara, aliceID, "Removed", now.Add(-time.Hour))
+	removed.Removed = true
+	tooth := testTooth(sara, 36, now.Add(-time.Hour))
+	tooth.Status, tooth.Caries, tooth.Filled = dentalv1.ToothStatus_TOOTH_STATUS_IMPLANT, true, true
+	tooth.RootCanal, tooth.Crown, tooth.MesialTilt, tooth.BuccalTilt, tooth.Depth, tooth.Notes = true, true, -10, 5, 12, "Check"
+	res, err := alice.Push(ctx, &dentalv1.PushRequest{
+		Patients:   []*dentalv1.Patient{sara, empty, other},
+		Treatments: []*dentalv1.Treatment{older, newer, deleted, testTreatment(4, other, "Other", now)},
+		MedicalAlerts: []*dentalv1.MedicalAlert{
+			testAlert(1, 1, 0, sara, aliceID, "Old title", now.Add(-3*time.Hour)),
+			testAlert(2, 1, 1, sara, aliceID, "Penicillin", now.Add(-2*time.Hour)),
+			testAlert(4, 4, 0, sara, aliceID, "Removed", now.Add(-2*time.Hour)), removed,
+		},
+		Teeth: []*dentalv1.PatientTooth{tooth, testTooth(sara, 11, now.Add(-time.Hour))},
+	})
+	if err != nil || len(res.GetRejected()) != 0 {
+		t.Fatalf("push: %v %v", res, err)
+	}
+
+	token := e.portalLogin("09121234567").Value
+	ids := e.portalIDs(token)
+	got, err := record(token, ids["Sara"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (&dentalv1.PortalPatientDetails{
+		BirthDate: "1990-01-02", Gender: dentalv1.Gender_GENDER_FEMALE, BloodType: dentalv1.BloodType_BLOOD_TYPE_O_NEGATIVE,
+		FatherName: "Ali", Phone: "09121234567", Landline: "02112345678", Email: "sara@example.com", Address: "2 Test Street",
+		SupplementaryInsurance: "Insurance", MedicalNotes: "Asthma",
+	}); !equalMessages(got.GetPatient(), want) {
+		t.Errorf("patient = %v, want %v", got.GetPatient(), want)
+	}
+	if len(got.GetTreatments()) != 2 || !bytes.Equal(got.GetTreatments()[1].GetId(), older.GetId()) || got.GetTreatments()[1].GetPerformedByName() != "" {
+		t.Fatalf("treatments = %v", got.GetTreatments())
+	}
+	if tr := got.GetTreatments()[0]; !bytes.Equal(tr.GetId(), newer.GetId()) || !tr.GetPerformedAt().AsTime().Equal(newer.GetPerformedAt().AsTime()) ||
+		tr.GetTreatmentTypeName() == "" || tr.GetProcedure() != "Crown" || tr.GetTooth() != "36" || tr.GetNotes() != "Come back in a year" ||
+		tr.GetPerformedByName() != "Dr. alice" || tr.GetClinicName() != "Clinic alice" || tr.GetClinicCity() == "" {
+		t.Errorf("treatment = %v", tr)
+	}
+	if len(got.GetMedicalAlerts()) != 1 || !equalMessages(got.GetMedicalAlerts()[0], &dentalv1.PortalMedicalAlert{
+		Id: alertID(2), Category: dentalv1.MedicalAlertCategory_MEDICAL_ALERT_CATEGORY_ALLERGY,
+		Severity: dentalv1.MedicalAlertSeverity_MEDICAL_ALERT_SEVERITY_WARNING, Title: "Penicillin",
+		RecordedAt: timestamppb.New(now.Add(-2 * time.Hour)),
+	}) {
+		t.Errorf("alerts = %v", got.GetMedicalAlerts())
+	}
+	if len(got.GetTeeth()) != 2 || got.GetTeeth()[0].GetNumber() != 11 || !equalMessages(got.GetTeeth()[1], &dentalv1.PortalTooth{
+		Number: 36, Status: dentalv1.ToothStatus_TOOTH_STATUS_IMPLANT, Caries: true, Filled: true, RootCanal: true, Crown: true,
+		MesialTilt: -10, BuccalTilt: 5, Depth: 12, Notes: "Check",
+	}) {
+		t.Errorf("teeth = %v", got.GetTeeth())
+	}
+
+	// Nothing recorded, nothing shown.
+	if got, err := record(token, ids["Empty"]); err != nil || len(got.GetTreatments())+len(got.GetMedicalAlerts())+len(got.GetTeeth()) != 0 {
+		t.Errorf("record of a patient without any = %v, %v", got, err)
+	}
+
+	// The ids are the session's own: not Patient.id, and another session's do not work, nor
+	// does another number's patient. All are refused alike.
+	otherToken := e.portalLogin("09121234568").Value
+	again := e.portalLogin("09121234567").Value
+	for name, id := range map[string][]byte{
+		"Patient.id": sara.GetId(), "another number": e.portalIDs(otherToken)["Other"], "its Patient.id": other.GetId(),
+		"another session": e.portalIDs(again)["Sara"], "unknown": make([]byte, 16),
+	} {
+		t.Log(name)
+		_, err := record(token, id)
+		wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
+	}
+	_, err = record("", ids["Sara"])
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+
+	// A number that a clinic changes closes the record at once.
+	sara.Phone, sara.UpdatedAt = "09121234569", timestamppb.New(now)
+	if _, err := alice.Push(ctx, &dentalv1.PushRequest{Patients: []*dentalv1.Patient{sara}}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = record(token, ids["Sara"])
+	wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
 }

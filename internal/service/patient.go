@@ -6,6 +6,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	dentalv1 "dental-server/gen/dental/v1"
 	"dental-server/gen/dental/v1/dentalv1connect"
@@ -50,36 +51,10 @@ func (s *PatientService) GetPatientHistory(ctx context.Context, req *dentalv1.Ge
 		return nil, internal(err)
 	}
 
-	rows, err := tx.Query(ctx, `
-		SELECT `+treatmentColumns+`, c.name, c.city, coalesce(u.full_name, ''), coalesce(tt.name, '')
-		FROM treatments t
-		JOIN clinics c ON c.id = t.clinic_id
-		LEFT JOIN users u ON u.id = t.performed_by
-		LEFT JOIN treatment_types tt ON tt.id = t.treatment_type_id
-		WHERE t.patient_id = $1 AND t.deleted_at IS NULL
-		ORDER BY t.performed_at DESC, t.id`, patientID)
-	if err != nil {
-		return nil, internal(err)
-	}
 	res := &dentalv1.GetPatientHistoryResponse{Patient: patient}
-	for rows.Next() {
-		entry := &dentalv1.TreatmentHistoryEntry{}
-		entry.Treatment, err = scanTreatment(rows, &entry.ClinicName, &entry.ClinicCity, &entry.PerformedByName,
-			&entry.TreatmentTypeName)
-		if err != nil {
-			rows.Close()
-			return nil, internal(err)
-		}
-		// Who recorded it and where stay within the clinic that recorded it.
-		entry.Treatment.RecordedBy = nil
-		entry.Treatment.RecordedInstallationId = nil
-		entry.Treatment.RecordedInstallationName = ""
-		res.Treatments = append(res.Treatments, entry)
-	}
-	if err := rows.Err(); err != nil {
+	if res.Treatments, err = patientTreatments(ctx, tx, patientID); err != nil {
 		return nil, internal(err)
 	}
-
 	if res.MedicalAlerts, err = currentMedicalAlerts(ctx, tx, patientID); err != nil {
 		return nil, internal(err)
 	}
@@ -88,4 +63,34 @@ func (s *PatientService) GetPatientHistory(ctx context.Context, req *dentalv1.Ge
 		return nil, internal(err)
 	}
 	return res, nil
+}
+
+// patientTreatments is every treatment of a patient in every clinic, latest first, without
+// the deleted ones and without who recorded them and where: that stays within the clinic
+// that recorded it.
+func patientTreatments(ctx context.Context, q querier, patientID pgtype.UUID) ([]*dentalv1.TreatmentHistoryEntry, error) {
+	rows, err := q.Query(ctx, `
+		SELECT `+treatmentColumns+`, c.name, c.city, coalesce(u.full_name, ''), coalesce(tt.name, '')
+		FROM treatments t
+		JOIN clinics c ON c.id = t.clinic_id
+		LEFT JOIN users u ON u.id = t.performed_by
+		LEFT JOIN treatment_types tt ON tt.id = t.treatment_type_id
+		WHERE t.patient_id = $1 AND t.deleted_at IS NULL
+		ORDER BY t.performed_at DESC, t.id`, patientID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*dentalv1.TreatmentHistoryEntry, error) {
+		entry := &dentalv1.TreatmentHistoryEntry{}
+		var err error
+		entry.Treatment, err = scanTreatment(row, &entry.ClinicName, &entry.ClinicCity, &entry.PerformedByName,
+			&entry.TreatmentTypeName)
+		if err != nil {
+			return nil, err
+		}
+		entry.Treatment.RecordedBy = nil
+		entry.Treatment.RecordedInstallationId = nil
+		entry.Treatment.RecordedInstallationName = ""
+		return entry, nil
+	})
 }

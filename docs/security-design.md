@@ -345,9 +345,12 @@ number and a 6-digit code.
 - There is no patient account. A session belongs to the number and shows the patients who have it as their
   phone at that moment, so a family with one number sees all of its members, and a number that a clinic
   changes stops showing the patient at once. Whoever holds the number a clinic entered sees the patient:
-  a mistyped number shows them to a stranger. The portal shows names and appointments (when, with which doctor, at which
-  clinic), and nothing of treatments; decide on a second proof (e.g. the identification code) before it
-  shows anything medical.
+  a mistyped number shows them to a stranger. The portal shows names, appointments and the patient's record, to look at only: details, treatments,
+  medical alerts and teeth, with the notes of the staff in them. The number is the only proof, so
+  **decide on a second one (e.g. the identification code) before real patients use it**.
+- The portal never shows the identification code, nor `Patient.id`, from which the code can be found by trying
+  all of them: patients have ids that are valid only in one session (`portalPatientID`). Amounts are never on
+  the server.
 - The session token is random, in an HttpOnly, Secure, SameSite=Strict cookie sent only to this service;
   the server keeps its SHA-256 (`patient_sessions`). It lasts 7 days and ends at once on logout. It works
   nowhere else, and no other session works here.
