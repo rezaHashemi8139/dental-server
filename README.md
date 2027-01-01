@@ -83,6 +83,7 @@ internal/logging/       the log: every line is searched for secrets before it is
 internal/releases/      updates of the desktop and phone apps from UPDATES_DIR, one release for each system, forced updates
 internal/service/       RPC implementations
 internal/statuspage/    HTML status page at / (server + database health)
+internal/webpush/       Web Push messages to browsers: encryption, signature, allowed push services
 main.go                 server setup, interceptors, graceful shutdown
 createadmin.go          `create-admin` command: the first administrator of the admin panel
 migrate.go              `migrate` command: migrations and rights, with the login that owns the tables
@@ -100,7 +101,7 @@ header it sets to the client's address (e.g. `X-Real-IP`), so password guessing 
 client (see `AuthService` in `proto/dental/v1/auth.proto`).
 
 Keep the secrets out of the environment: set `DATABASE_URL_FILE`, `KEY_ENCRYPTION_KEY_FILE`,
-`SIGNING_KEY_FILE`, `ADMIN_TOKEN_KEY_FILE` and `AVALAI_API_KEY_FILE` to files only the server's user can read (e.g.
+`SIGNING_KEY_FILE`, `ADMIN_TOKEN_KEY_FILE`, `VAPID_PRIVATE_KEY_FILE` and `AVALAI_API_KEY_FILE` to files only the server's user can read (e.g.
 Docker or systemd secrets) instead of the variables themselves.
 
 ### Database login of the server
@@ -118,6 +119,14 @@ with `internal/database/roles.sql` (how is written in that file). From then on:
 
 In development `ALLOW_MIGRATIONS_AT_START=true` together with `MIGRATION_DATABASE_URL` lets the server do both at
 every start. While `DATABASE_URL` is the owner, nothing of this is needed.
+
+### Notifications to patients
+
+With `VAPID_PRIVATE_KEY_FILE` and `VAPID_SUBJECT` set (see `.env.example`), patients can allow notifications in the
+patient portal. The server then tells their browsers about appointments that are booked, moved or canceled, and
+reminds them at 18:00 Iran time on the day before (`internal/service/patient_push.go`). It must be able to reach the
+push services of the browsers: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and
+`*.notify.windows.com`.
 
 ### AI assistant
 

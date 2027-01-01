@@ -163,8 +163,14 @@ func (s *PatientPortalService) Login(ctx context.Context, req *dentalv1.PatientP
 }
 
 func (s *PatientPortalService) Logout(ctx context.Context, _ *dentalv1.PatientPortalServiceLogoutRequest) (*dentalv1.PatientPortalServiceLogoutResponse, error) {
-	if _, err := s.d.DB.Exec(ctx, `UPDATE patient_sessions SET revoked_at = $2 WHERE id = $1`,
-		patientSessionFrom(ctx).ID, s.d.Now()); err != nil {
+	session := patientSessionFrom(ctx)
+	if err := pgx.BeginFunc(ctx, s.d.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE patient_sessions SET revoked_at = $2 WHERE id = $1`, session.ID, s.d.Now()); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM patient_push_subscriptions WHERE session_id = $1`, session.ID)
+		return err
+	}); err != nil {
 		return nil, internal(err)
 	}
 	if err := setCookie(ctx, patientCookie("", -1)); err != nil {

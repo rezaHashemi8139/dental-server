@@ -32,6 +32,8 @@ type Deps struct {
 	// The one code that logs in to the patient portal until codes can be sent by SMS. Only
 	// for development; empty: nobody can log in there.
 	PatientLoginTestCode string
+	// Sends push messages to the browsers of patients; nil: the portal offers none.
+	PatientPush PushSender
 	// Limits password guessing; nil sets no limit.
 	Attempts *Attempts
 	// The AI companies with an adapter, and the kill switch for all of them (nil: always off).
@@ -60,6 +62,7 @@ const (
 	reasonInvalidCredentials  = "invalid_credentials"
 	reasonInvalidLoginCode    = "invalid_login_code"
 	reasonSMSUnavailable      = "sms_unavailable"
+	reasonPushUnavailable     = "push_unavailable"
 	reasonUserDisabled        = "user_disabled"
 	reasonNotAMember          = "not_a_member"
 	reasonUsernameTaken       = "username_taken"

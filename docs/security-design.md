@@ -365,6 +365,15 @@ number and a 6-digit code.
 - The session token is random, in an HttpOnly, Secure, SameSite=Strict cookie sent only to this service;
   the server keeps its SHA-256 (`patient_sessions`). It lasts 7 days and ends at once on logout. It works
   nowhere else, and no other session works here.
+- Patients can allow push notifications about their appointments (`internal/service/patient_push.go`). The server
+  sends to the address the browser gave, only over HTTPS and only to the push services of the browsers
+  (`internal/webpush`), and follows no redirect. A message has the kind of change, the time, the clinic and, if several
+  patients have the number, the first name: it shows on a locked phone. It is encrypted for the browser, so the push
+  services see that and when a device gets a message, not what it says. It goes to the devices of the number
+  the patient has at that moment. At most 10 devices for one number. A device stays until logout, until the push
+  service says it is gone, or 90 days after the portal was last opened there with a session: **longer than the session**,
+  so somebody else using a device without a logout sees the messages. Endpoints and keys are in the database
+  (`patient_push_subscriptions`) as they are, and never in the log.
 - Asking for a code and logging in do not reveal whether a patient has the number. Wrong codes are limited
   per number and per address, like passwords.
 - **Codes are not sent yet.** `PATIENT_LOGIN_TEST_CODE` is one code for every number, for development only:

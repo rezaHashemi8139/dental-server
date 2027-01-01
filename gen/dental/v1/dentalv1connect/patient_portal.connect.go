@@ -57,6 +57,15 @@ const (
 	// PatientPortalServiceSaveMedicalAlertProcedure is the fully-qualified name of the
 	// PatientPortalService's SaveMedicalAlert RPC.
 	PatientPortalServiceSaveMedicalAlertProcedure = "/dental.v1.PatientPortalService/SaveMedicalAlert"
+	// PatientPortalServiceGetPushKeyProcedure is the fully-qualified name of the PatientPortalService's
+	// GetPushKey RPC.
+	PatientPortalServiceGetPushKeyProcedure = "/dental.v1.PatientPortalService/GetPushKey"
+	// PatientPortalServiceSavePushSubscriptionProcedure is the fully-qualified name of the
+	// PatientPortalService's SavePushSubscription RPC.
+	PatientPortalServiceSavePushSubscriptionProcedure = "/dental.v1.PatientPortalService/SavePushSubscription"
+	// PatientPortalServiceDeletePushSubscriptionProcedure is the fully-qualified name of the
+	// PatientPortalService's DeletePushSubscription RPC.
+	PatientPortalServiceDeletePushSubscriptionProcedure = "/dental.v1.PatientPortalService/DeletePushSubscription"
 )
 
 // PatientPortalServiceClient is a client for the dental.v1.PatientPortalService service.
@@ -68,7 +77,8 @@ type PatientPortalServiceClient interface {
 	// returns none). Fails with UNAUTHENTICATED "invalid_login_code", or RESOURCE_EXHAUSTED
 	// "too_many_attempts" (too many wrong codes for the number or from this address).
 	Login(context.Context, *v1.PatientPortalServiceLoginRequest) (*v1.PatientPortalServiceLoginResponse, error)
-	// Ends the session at once and removes its cookie.
+	// Ends the session at once and removes its cookie. The browsers that were registered for
+	// notifications with it (SavePushSubscription) get none any more.
 	Logout(context.Context, *v1.PatientPortalServiceLogoutRequest) (*v1.PatientPortalServiceLogoutResponse, error)
 	// The number logged in with and the patients who have it.
 	GetProfile(context.Context, *v1.PatientPortalServiceGetProfileRequest) (*v1.PatientPortalServiceGetProfileResponse, error)
@@ -106,6 +116,32 @@ type PatientPortalServiceClient interface {
 	// RESOURCE_EXHAUSTED "too_many_changes" (20 versions from the portal in the last 24 hours
 	// for this patient).
 	SaveMedicalAlert(context.Context, *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error)
+	// The key a browser needs to subscribe to notifications (Web Push) about the appointments of
+	// GetProfile's patients. Fails with FAILED_PRECONDITION "push_unavailable" when the server
+	// sends none.
+	//
+	// A notification is JSON, encrypted for the browser (RFC 8291):
+	//   kind           "booked", "moved" (to another time), "canceled", or "reminder" (at 18:00
+	//                  Iran time on the day before)
+	//   appointmentId  PortalAppointment.id in base64
+	//   scheduledAt    the time of the visit, RFC 3339 in UTC
+	//   clinicName
+	//   patientName    the first name, only when several patients have the number
+	// Only about visits still to come, and only about changes made less than an hour ago: a
+	// clinic that was offline longer sends nothing for what it changed meanwhile.
+	GetPushKey(context.Context, *v1.PatientPortalServiceGetPushKeyRequest) (*v1.PatientPortalServiceGetPushKeyResponse, error)
+	// Registers a browser for notifications, or confirms it: call it again whenever the portal is
+	// opened. The browser then belongs to this session and its number. It is forgotten 90 days
+	// after the last call, on Logout, and when its push service does not know it any more; the
+	// end of the session alone does not stop it. At most 10 browsers for one number: the one
+	// confirmed longest ago makes room.
+	//
+	// Fails with FAILED_PRECONDITION "push_unavailable", or INVALID_ARGUMENT
+	// "invalid_argument", also for an endpoint that is not of a browser's push service.
+	SavePushSubscription(context.Context, *v1.PatientPortalServiceSavePushSubscriptionRequest) (*v1.PatientPortalServiceSavePushSubscriptionResponse, error)
+	// Stops the notifications to a browser of the session's number. Succeeds also when it is not
+	// registered.
+	DeletePushSubscription(context.Context, *v1.PatientPortalServiceDeletePushSubscriptionRequest) (*v1.PatientPortalServiceDeletePushSubscriptionResponse, error)
 }
 
 // NewPatientPortalServiceClient constructs a client for the dental.v1.PatientPortalService service.
@@ -167,19 +203,40 @@ func NewPatientPortalServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(patientPortalServiceMethods.ByName("SaveMedicalAlert")),
 			connect.WithClientOptions(opts...),
 		),
+		getPushKey: connect.NewClient[v1.PatientPortalServiceGetPushKeyRequest, v1.PatientPortalServiceGetPushKeyResponse](
+			httpClient,
+			baseURL+PatientPortalServiceGetPushKeyProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("GetPushKey")),
+			connect.WithClientOptions(opts...),
+		),
+		savePushSubscription: connect.NewClient[v1.PatientPortalServiceSavePushSubscriptionRequest, v1.PatientPortalServiceSavePushSubscriptionResponse](
+			httpClient,
+			baseURL+PatientPortalServiceSavePushSubscriptionProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("SavePushSubscription")),
+			connect.WithClientOptions(opts...),
+		),
+		deletePushSubscription: connect.NewClient[v1.PatientPortalServiceDeletePushSubscriptionRequest, v1.PatientPortalServiceDeletePushSubscriptionResponse](
+			httpClient,
+			baseURL+PatientPortalServiceDeletePushSubscriptionProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("DeletePushSubscription")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // patientPortalServiceClient implements PatientPortalServiceClient.
 type patientPortalServiceClient struct {
-	requestLoginCode *connect.Client[v1.RequestLoginCodeRequest, v1.RequestLoginCodeResponse]
-	login            *connect.Client[v1.PatientPortalServiceLoginRequest, v1.PatientPortalServiceLoginResponse]
-	logout           *connect.Client[v1.PatientPortalServiceLogoutRequest, v1.PatientPortalServiceLogoutResponse]
-	getProfile       *connect.Client[v1.PatientPortalServiceGetProfileRequest, v1.PatientPortalServiceGetProfileResponse]
-	listAppointments *connect.Client[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse]
-	getRecord        *connect.Client[v1.PatientPortalServiceGetRecordRequest, v1.PatientPortalServiceGetRecordResponse]
-	updateDetails    *connect.Client[v1.PatientPortalServiceUpdateDetailsRequest, v1.PatientPortalServiceUpdateDetailsResponse]
-	saveMedicalAlert *connect.Client[v1.PatientPortalServiceSaveMedicalAlertRequest, v1.PatientPortalServiceSaveMedicalAlertResponse]
+	requestLoginCode       *connect.Client[v1.RequestLoginCodeRequest, v1.RequestLoginCodeResponse]
+	login                  *connect.Client[v1.PatientPortalServiceLoginRequest, v1.PatientPortalServiceLoginResponse]
+	logout                 *connect.Client[v1.PatientPortalServiceLogoutRequest, v1.PatientPortalServiceLogoutResponse]
+	getProfile             *connect.Client[v1.PatientPortalServiceGetProfileRequest, v1.PatientPortalServiceGetProfileResponse]
+	listAppointments       *connect.Client[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse]
+	getRecord              *connect.Client[v1.PatientPortalServiceGetRecordRequest, v1.PatientPortalServiceGetRecordResponse]
+	updateDetails          *connect.Client[v1.PatientPortalServiceUpdateDetailsRequest, v1.PatientPortalServiceUpdateDetailsResponse]
+	saveMedicalAlert       *connect.Client[v1.PatientPortalServiceSaveMedicalAlertRequest, v1.PatientPortalServiceSaveMedicalAlertResponse]
+	getPushKey             *connect.Client[v1.PatientPortalServiceGetPushKeyRequest, v1.PatientPortalServiceGetPushKeyResponse]
+	savePushSubscription   *connect.Client[v1.PatientPortalServiceSavePushSubscriptionRequest, v1.PatientPortalServiceSavePushSubscriptionResponse]
+	deletePushSubscription *connect.Client[v1.PatientPortalServiceDeletePushSubscriptionRequest, v1.PatientPortalServiceDeletePushSubscriptionResponse]
 }
 
 // RequestLoginCode calls dental.v1.PatientPortalService.RequestLoginCode.
@@ -254,6 +311,33 @@ func (c *patientPortalServiceClient) SaveMedicalAlert(ctx context.Context, req *
 	return nil, err
 }
 
+// GetPushKey calls dental.v1.PatientPortalService.GetPushKey.
+func (c *patientPortalServiceClient) GetPushKey(ctx context.Context, req *v1.PatientPortalServiceGetPushKeyRequest) (*v1.PatientPortalServiceGetPushKeyResponse, error) {
+	response, err := c.getPushKey.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SavePushSubscription calls dental.v1.PatientPortalService.SavePushSubscription.
+func (c *patientPortalServiceClient) SavePushSubscription(ctx context.Context, req *v1.PatientPortalServiceSavePushSubscriptionRequest) (*v1.PatientPortalServiceSavePushSubscriptionResponse, error) {
+	response, err := c.savePushSubscription.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// DeletePushSubscription calls dental.v1.PatientPortalService.DeletePushSubscription.
+func (c *patientPortalServiceClient) DeletePushSubscription(ctx context.Context, req *v1.PatientPortalServiceDeletePushSubscriptionRequest) (*v1.PatientPortalServiceDeletePushSubscriptionResponse, error) {
+	response, err := c.deletePushSubscription.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // PatientPortalServiceHandler is an implementation of the dental.v1.PatientPortalService service.
 type PatientPortalServiceHandler interface {
 	// Asks for a login code for a mobile number. Succeeds for every number, and does not say
@@ -263,7 +347,8 @@ type PatientPortalServiceHandler interface {
 	// returns none). Fails with UNAUTHENTICATED "invalid_login_code", or RESOURCE_EXHAUSTED
 	// "too_many_attempts" (too many wrong codes for the number or from this address).
 	Login(context.Context, *v1.PatientPortalServiceLoginRequest) (*v1.PatientPortalServiceLoginResponse, error)
-	// Ends the session at once and removes its cookie.
+	// Ends the session at once and removes its cookie. The browsers that were registered for
+	// notifications with it (SavePushSubscription) get none any more.
 	Logout(context.Context, *v1.PatientPortalServiceLogoutRequest) (*v1.PatientPortalServiceLogoutResponse, error)
 	// The number logged in with and the patients who have it.
 	GetProfile(context.Context, *v1.PatientPortalServiceGetProfileRequest) (*v1.PatientPortalServiceGetProfileResponse, error)
@@ -301,6 +386,32 @@ type PatientPortalServiceHandler interface {
 	// RESOURCE_EXHAUSTED "too_many_changes" (20 versions from the portal in the last 24 hours
 	// for this patient).
 	SaveMedicalAlert(context.Context, *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error)
+	// The key a browser needs to subscribe to notifications (Web Push) about the appointments of
+	// GetProfile's patients. Fails with FAILED_PRECONDITION "push_unavailable" when the server
+	// sends none.
+	//
+	// A notification is JSON, encrypted for the browser (RFC 8291):
+	//   kind           "booked", "moved" (to another time), "canceled", or "reminder" (at 18:00
+	//                  Iran time on the day before)
+	//   appointmentId  PortalAppointment.id in base64
+	//   scheduledAt    the time of the visit, RFC 3339 in UTC
+	//   clinicName
+	//   patientName    the first name, only when several patients have the number
+	// Only about visits still to come, and only about changes made less than an hour ago: a
+	// clinic that was offline longer sends nothing for what it changed meanwhile.
+	GetPushKey(context.Context, *v1.PatientPortalServiceGetPushKeyRequest) (*v1.PatientPortalServiceGetPushKeyResponse, error)
+	// Registers a browser for notifications, or confirms it: call it again whenever the portal is
+	// opened. The browser then belongs to this session and its number. It is forgotten 90 days
+	// after the last call, on Logout, and when its push service does not know it any more; the
+	// end of the session alone does not stop it. At most 10 browsers for one number: the one
+	// confirmed longest ago makes room.
+	//
+	// Fails with FAILED_PRECONDITION "push_unavailable", or INVALID_ARGUMENT
+	// "invalid_argument", also for an endpoint that is not of a browser's push service.
+	SavePushSubscription(context.Context, *v1.PatientPortalServiceSavePushSubscriptionRequest) (*v1.PatientPortalServiceSavePushSubscriptionResponse, error)
+	// Stops the notifications to a browser of the session's number. Succeeds also when it is not
+	// registered.
+	DeletePushSubscription(context.Context, *v1.PatientPortalServiceDeletePushSubscriptionRequest) (*v1.PatientPortalServiceDeletePushSubscriptionResponse, error)
 }
 
 // NewPatientPortalServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -358,6 +469,24 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 		connect.WithSchema(patientPortalServiceMethods.ByName("SaveMedicalAlert")),
 		connect.WithHandlerOptions(opts...),
 	)
+	patientPortalServiceGetPushKeyHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceGetPushKeyProcedure,
+		svc.GetPushKey,
+		connect.WithSchema(patientPortalServiceMethods.ByName("GetPushKey")),
+		connect.WithHandlerOptions(opts...),
+	)
+	patientPortalServiceSavePushSubscriptionHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceSavePushSubscriptionProcedure,
+		svc.SavePushSubscription,
+		connect.WithSchema(patientPortalServiceMethods.ByName("SavePushSubscription")),
+		connect.WithHandlerOptions(opts...),
+	)
+	patientPortalServiceDeletePushSubscriptionHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceDeletePushSubscriptionProcedure,
+		svc.DeletePushSubscription,
+		connect.WithSchema(patientPortalServiceMethods.ByName("DeletePushSubscription")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.PatientPortalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PatientPortalServiceRequestLoginCodeProcedure:
@@ -376,6 +505,12 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 			patientPortalServiceUpdateDetailsHandler.ServeHTTP(w, r)
 		case PatientPortalServiceSaveMedicalAlertProcedure:
 			patientPortalServiceSaveMedicalAlertHandler.ServeHTTP(w, r)
+		case PatientPortalServiceGetPushKeyProcedure:
+			patientPortalServiceGetPushKeyHandler.ServeHTTP(w, r)
+		case PatientPortalServiceSavePushSubscriptionProcedure:
+			patientPortalServiceSavePushSubscriptionHandler.ServeHTTP(w, r)
+		case PatientPortalServiceDeletePushSubscriptionProcedure:
+			patientPortalServiceDeletePushSubscriptionHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -415,4 +550,16 @@ func (UnimplementedPatientPortalServiceHandler) UpdateDetails(context.Context, *
 
 func (UnimplementedPatientPortalServiceHandler) SaveMedicalAlert(context.Context, *v1.PatientPortalServiceSaveMedicalAlertRequest) (*v1.PatientPortalServiceSaveMedicalAlertResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.SaveMedicalAlert is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) GetPushKey(context.Context, *v1.PatientPortalServiceGetPushKeyRequest) (*v1.PatientPortalServiceGetPushKeyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.GetPushKey is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) SavePushSubscription(context.Context, *v1.PatientPortalServiceSavePushSubscriptionRequest) (*v1.PatientPortalServiceSavePushSubscriptionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.SavePushSubscription is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) DeletePushSubscription(context.Context, *v1.PatientPortalServiceDeletePushSubscriptionRequest) (*v1.PatientPortalServiceDeletePushSubscriptionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.DeletePushSubscription is not implemented"))
 }

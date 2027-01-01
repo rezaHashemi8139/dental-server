@@ -29,6 +29,7 @@ import (
 	"dental-server/internal/secure"
 	"dental-server/internal/service"
 	"dental-server/internal/statuspage"
+	"dental-server/internal/webpush"
 )
 
 // Set at build time: go build -ldflags "-X main.version=1.2.3"
@@ -156,6 +157,11 @@ func run() error {
 	if cfg.PatientLoginTestCode != "" {
 		slog.Warn("anyone can log in to the patient portal as any patient with the test code (PATIENT_LOGIN_TEST_CODE): only for development")
 	}
+	if cfg.VAPIDPrivateKey != nil {
+		if deps.PatientPush, err = webpush.New(cfg.VAPIDPrivateKey, cfg.VAPIDSubject); err != nil {
+			return err
+		}
+	}
 	if cfg.AvalAIKey.IsSet() {
 		slog.Info("AI key set", "disclosure_approved", deps.AIDisclosure != nil)
 	}
@@ -193,6 +199,10 @@ func run() error {
 	go service.RunAiBilling(ctx, deps, db.NotReady)
 	// Compares AvalAI's account with our own calls, and switches AI off when money is missing.
 	go service.RunAiSpendChecks(ctx, deps, db.NotReady)
+	// Tells patients about their appointments.
+	if deps.PatientPush != nil {
+		go service.RunPatientPush(ctx, deps, db.NotReady)
+	}
 	// The desktop app's updater: release info, installers and the speech model (plain HTTP, no session).
 	releases.Register(mux, appReleases, signer)
 	// The public website's list of clinics (plain HTTP, no session).

@@ -32,7 +32,8 @@ service PatientPortalService {
   // "too_many_attempts" (too many wrong codes for the number or from this address).
   rpc Login(PatientPortalServiceLoginRequest) returns (PatientPortalServiceLoginResponse) {}
 
-  // Ends the session at once and removes its cookie.
+  // Ends the session at once and removes its cookie. The browsers that were registered for
+  // notifications with it (SavePushSubscription) get none any more.
   rpc Logout(PatientPortalServiceLogoutRequest) returns (PatientPortalServiceLogoutResponse) {}
 
   // The number logged in with and the patients who have it.
@@ -75,6 +76,35 @@ service PatientPortalService {
   // RESOURCE_EXHAUSTED "too_many_changes" (20 versions from the portal in the last 24 hours
   // for this patient).
   rpc SaveMedicalAlert(PatientPortalServiceSaveMedicalAlertRequest) returns (PatientPortalServiceSaveMedicalAlertResponse) {}
+
+  // The key a browser needs to subscribe to notifications (Web Push) about the appointments of
+  // GetProfile's patients. Fails with FAILED_PRECONDITION "push_unavailable" when the server
+  // sends none.
+  //
+  // A notification is JSON, encrypted for the browser (RFC 8291):
+  //   kind           "booked", "moved" (to another time), "canceled", or "reminder" (at 18:00
+  //                  Iran time on the day before)
+  //   appointmentId  PortalAppointment.id in base64
+  //   scheduledAt    the time of the visit, RFC 3339 in UTC
+  //   clinicName
+  //   patientName    the first name, only when several patients have the number
+  // Only about visits still to come, and only about changes made less than an hour ago: a
+  // clinic that was offline longer sends nothing for what it changed meanwhile.
+  rpc GetPushKey(PatientPortalServiceGetPushKeyRequest) returns (PatientPortalServiceGetPushKeyResponse) {}
+
+  // Registers a browser for notifications, or confirms it: call it again whenever the portal is
+  // opened. The browser then belongs to this session and its number. It is forgotten 90 days
+  // after the last call, on Logout, and when its push service does not know it any more; the
+  // end of the session alone does not stop it. At most 10 browsers for one number: the one
+  // confirmed longest ago makes room.
+  //
+  // Fails with FAILED_PRECONDITION "push_unavailable", or INVALID_ARGUMENT
+  // "invalid_argument", also for an endpoint that is not of a browser's push service.
+  rpc SavePushSubscription(PatientPortalServiceSavePushSubscriptionRequest) returns (PatientPortalServiceSavePushSubscriptionResponse) {}
+
+  // Stops the notifications to a browser of the session's number. Succeeds also when it is not
+  // registered.
+  rpc DeletePushSubscription(PatientPortalServiceDeletePushSubscriptionRequest) returns (PatientPortalServiceDeletePushSubscriptionResponse) {}
 }
 
 message RequestLoginCodeRequest {
@@ -230,6 +260,36 @@ message PortalPatientDetails {
   string supplementary_insurance = 9;
   string medical_notes = 10;
 }
+
+message PatientPortalServiceGetPushKeyRequest {}
+
+message PatientPortalServiceGetPushKeyResponse {
+  // applicationServerKey: an uncompressed point of P-256 (65 bytes) in base64url without padding.
+  string public_key = 1;
+}
+
+// What the browser's PushSubscription holds.
+message PatientPortalServiceSavePushSubscriptionRequest {
+  string endpoint = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+  // 65 bytes.
+  bytes p256dh = 2 [(buf.validate.field).bytes.len = 65];
+  // 16 bytes.
+  bytes auth = 3 [(buf.validate.field).bytes.len = 16];
+}
+
+message PatientPortalServiceSavePushSubscriptionResponse {}
+
+message PatientPortalServiceDeletePushSubscriptionRequest {
+  string endpoint = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+}
+
+message PatientPortalServiceDeletePushSubscriptionResponse {}
 
 // The fields of Treatment that the portal shows, with the names they refer to.
 message PortalTreatment {

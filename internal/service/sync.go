@@ -405,7 +405,7 @@ func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv
 	if a.GetDeletedAt() != nil {
 		deletedAt = pgtype.Timestamptz{Time: clientTime(a.GetDeletedAt(), now), Valid: true}
 	}
-	var stored bool
+	var before, after appointmentState
 	err = tx.QueryRow(ctx, `
 		INSERT INTO appointments (id, patient_id, clinic_id, doctor_id, scheduled_at, updated_at, deleted_at,
 		                          updated_by, recorded_by, recorded_installation_id, recorded_installation_name, status)
@@ -420,10 +420,12 @@ func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv
 			status = CASE WHEN $11::text = '' THEN appointments.status ELSE EXCLUDED.status END,
 			revision = nextval('sync_revision_seq')
 		WHERE appointments.clinic_id = EXCLUDED.clinic_id AND appointments.updated_at < EXCLUDED.updated_at
-		RETURNING true`,
+		RETURNING old.patient_id, old.scheduled_at, old.deleted_at, coalesce(old.status, ''),
+		          new.patient_id, new.scheduled_at, new.deleted_at, new.status`,
 		id, patient, session.ClinicID, doctor, a.GetScheduledAt().AsTime(),
 		clientTime(a.GetUpdatedAt(), now), deletedAt, session.UserID, recordedBy, session.InstallationID, status,
-	).Scan(&stored)
+	).Scan(&before.PatientID, &before.ScheduledAt, &before.DeletedAt, &before.Status,
+		&after.PatientID, &after.ScheduledAt, &after.DeletedAt, &after.Status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not stored: the server's copy is newer, or it is another clinic's appointment.
 		var owner pgtype.UUID
@@ -436,6 +438,9 @@ func pushAppointment(ctx context.Context, tx pgx.Tx, session Session, a *dentalv
 		return "", nil
 	}
 	if err != nil {
+		return "", err
+	}
+	if err := queueAppointmentPush(ctx, tx, id, before, after, clientTime(a.GetUpdatedAt(), now), now); err != nil {
 		return "", err
 	}
 	return "", linkPatient(ctx, tx, session.ClinicID, patient)

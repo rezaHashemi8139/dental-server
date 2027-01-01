@@ -54,6 +54,11 @@ type Config struct {
 	// The one code that logs in to the patient portal until codes can be sent by SMS
 	// (PATIENT_LOGIN_TEST_CODE). Only for development. Empty: nobody can log in there.
 	PatientLoginTestCode string
+	// The key that signs push messages to the browsers of patients (VAPID, P-256, 32 bytes), and
+	// the mailto: or https: address the push services get to reach whoever runs the server. Not
+	// set: the patient portal offers no notifications.
+	VAPIDPrivateKey []byte
+	VAPIDSubject    string
 	// Folder with the desktop app release on offer (release.json + installer), see internal/releases.
 	UpdatesDir string
 	// The one key of the AI company AvalAI, for AI calls and for looking up their cost. Not
@@ -140,6 +145,9 @@ func Load() (Config, error) {
 	if cfg.PatientLoginTestCode, err = patientLoginTestCode(cfg); err != nil {
 		return Config{}, err
 	}
+	if cfg.VAPIDPrivateKey, cfg.VAPIDSubject, err = vapid(); err != nil {
+		return Config{}, err
+	}
 	if cfg.KeyEncryptionKey, err = base64Key("KEY_ENCRYPTION_KEY"); err != nil {
 		return Config{}, err
 	}
@@ -198,6 +206,27 @@ func patientLoginTestCode(cfg Config) (string, error) {
 			"never together with TLS_CERT_FILE or CLIENT_IP_HEADER")
 	}
 	return code, nil
+}
+
+// vapid reads VAPID_PRIVATE_KEY (see secret) and VAPID_SUBJECT: both or none.
+func vapid() ([]byte, string, error) {
+	value, err := secret("VAPID_PRIVATE_KEY")
+	if err != nil {
+		return nil, "", err
+	}
+	subject := strings.TrimSpace(os.Getenv("VAPID_SUBJECT"))
+	if value == "" && subject == "" {
+		return nil, "", nil
+	}
+	if value == "" || subject == "" {
+		return nil, "", errors.New("VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together")
+	}
+	u, err := url.Parse(subject)
+	if err != nil || !(u.Scheme == "mailto" && strings.Contains(u.Opaque, "@") || u.Scheme == "https" && u.Host != "") {
+		return nil, "", errors.New("VAPID_SUBJECT must be a contact: mailto:<email address> or https://<website>")
+	}
+	key, err := decodeKey("VAPID_PRIVATE_KEY", value)
+	return key, subject, err
 }
 
 // avalAIKey reads AVALAI_API_KEY (see secret). Its errors never contain the value.

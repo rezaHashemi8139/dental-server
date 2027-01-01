@@ -19,7 +19,7 @@ func setBase(t *testing.T) {
 	for _, name := range []string{"ADDR", "DATABASE_URL", "TLS_CERT_FILE", "TLS_KEY_FILE", "PLAIN_HTTP", "CLIENT_IP_HEADER",
 		"KEY_ENCRYPTION_KEY", "PREVIOUS_KEY_ENCRYPTION_KEYS", "SIGNING_KEY", "ADMIN_TOKEN_KEY", "SESSION_TTL", "UPDATES_DIR",
 		"MIGRATION_DATABASE_URL", "ALLOW_MIGRATIONS_AT_START", "AVALAI_API_KEY", "AVALAI_BASE_URL",
-		"PATIENT_LOGIN_TEST_CODE"} {
+		"PATIENT_LOGIN_TEST_CODE", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"} {
 		t.Setenv(name, "")
 		t.Setenv(name+"_FILE", "")
 	}
@@ -58,6 +58,30 @@ func TestTLSRequired(t *testing.T) {
 	wantError(t, "choose one")
 	t.Setenv("PLAIN_HTTP", "yes")
 	wantError(t, "PLAIN_HTTP")
+}
+
+func TestVAPID(t *testing.T) {
+	setBase(t)
+	if cfg, err := Load(); err != nil || cfg.VAPIDPrivateKey != nil || cfg.VAPIDSubject != "" {
+		t.Fatalf("without a key: %v", err)
+	}
+	t.Setenv("VAPID_PRIVATE_KEY", key(4))
+	wantError(t, "VAPID_SUBJECT")
+	for _, subject := range []string{"mailto:push@example.com", "https://example.com"} {
+		t.Setenv("VAPID_SUBJECT", subject)
+		if cfg, err := Load(); err != nil || len(cfg.VAPIDPrivateKey) != 32 || cfg.VAPIDSubject != subject {
+			t.Errorf("%s: %v", subject, err)
+		}
+	}
+	for _, subject := range []string{"push@example.com", "mailto:", "mailto:push", "http://example.com", "https://"} {
+		t.Setenv("VAPID_SUBJECT", subject)
+		wantError(t, "VAPID_SUBJECT")
+	}
+	t.Setenv("VAPID_SUBJECT", "mailto:push@example.com")
+	t.Setenv("VAPID_PRIVATE_KEY", "c2hvcnQ=")
+	wantError(t, "VAPID_PRIVATE_KEY")
+	t.Setenv("VAPID_PRIVATE_KEY", "")
+	wantError(t, "VAPID_PRIVATE_KEY")
 }
 
 // The test code must never work on a server that is set up for the internet.
