@@ -139,12 +139,31 @@ func effectiveAiModel(route aiRoute, eligible []*aiModel, fixedListed bool) (*ai
 	return find(route.fallback), reasonAiModelNotEligible
 }
 
+// anotherAiModel is the model that takes over when those in tried failed: the fallback an administrator
+// chose, else the cheapest one. nil: there is no other.
+func anotherAiModel(route aiRoute, eligible []*aiModel, tried []pgtype.UUID) *aiModel {
+	var cheapest *aiModel
+	for _, m := range eligible {
+		if slices.Contains(tried, m.id) {
+			continue
+		}
+		if m.id == route.fallback {
+			return m
+		}
+		if cheapest == nil {
+			cheapest = m
+		}
+	}
+	return cheapest
+}
+
 // Why a call used its model, as stored in ai_provider_calls.routing (AC-26).
 const (
 	routedAutomatic         = "automatic"
 	routedFixed             = "fixed"
 	routedFixedNotListed    = "automatic_fixed_not_listed"
 	routedFallbackForUnused = "fallback_fixed_not_eligible"
+	routedAfterFailure      = "other_after_failure"
 )
 
 // aiRouteReason names the case in which effectiveAiModel found a model.

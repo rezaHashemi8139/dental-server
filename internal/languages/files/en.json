@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 151,
+    "version": 152,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -1771,6 +1771,7 @@
       "transcribing": "Turning it into text...",
       "recordingHint": "The recording ends by itself after 2 minutes (6 MB at most). You can listen to it before you send it.",
       "readyHint": "At first it is only written down. You see the text, correct it and send it yourself.",
+      "sendHint": "This recording is turned into text, and that text is sent. You can listen to it first.",
       "check": "This text was written from a recording. Check the names and numbers, then send it.",
       "shorten": "This text was written from a recording and has more than 2,000 characters. Shorten it to send it.",
       "errors": {
@@ -1899,7 +1900,7 @@
     },
     "reasons": {
       "noAutoPermission": "Automatic booking is not on for your role.",
-      "attachment": "The message had an attachment.",
+      "attachment": "The message had an attachment or was spoken.",
       "patientNotCertain": "The patient was not found with full certainty.",
       "doctorNotCertain": "The doctor's name is not exactly as you wrote it.",
       "notChecked": "The clinic's other computers were not checked.",

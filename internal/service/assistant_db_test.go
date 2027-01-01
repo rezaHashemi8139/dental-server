@@ -418,8 +418,9 @@ func TestOverrunInDatabase(t *testing.T) {
 func TestFailedCallsInDatabase(t *testing.T) {
 	statuses := []int{502, 504, 408, 400}
 	e := newAssistantDB(t, func(n int, _ provider.ChatRequest) (provider.ChatReply, error) {
-		category := map[int]provider.Category{502: provider.Unavailable, 504: provider.Timeout, 408: provider.Timeout, 400: provider.BadRequest}[statuses[n]]
-		return provider.ChatReply{RequestID: "x"}, &provider.Error{Category: category, Status: statuses[n]}
+		status := statuses[n/maxAttempts] // a failed call is made once more
+		category := map[int]provider.Category{502: provider.Unavailable, 504: provider.Timeout, 408: provider.Timeout, 400: provider.BadRequest}[status]
+		return provider.ChatReply{RequestID: "x"}, &provider.Error{Category: category, Status: status}
 	})
 	counted := new(big.Rat)
 	for i, status := range statuses {
@@ -428,7 +429,7 @@ func TestFailedCallsInDatabase(t *testing.T) {
 		}
 		worst := new(big.Rat)
 		if status != 400 {
-			worst = rat(e.text(`SELECT reserved_cost_rials::text FROM ai_provider_calls ORDER BY created_at DESC LIMIT 1`))
+			worst = rat(e.text(`SELECT sum(reserved_cost_rials)::text FROM ai_provider_calls WHERE turn_id = (SELECT id FROM ai_turns ORDER BY created_at DESC, id DESC LIMIT 1)`))
 			counted.Add(counted, worst)
 		}
 		if day := rat(e.text(countedDay)); worst.Sign() == 0 != (status == 400) || new(big.Rat).Sub(counted, day).Cmp(big.NewRat(1, 1000)) > 0 || day.Cmp(counted) > 0 {
@@ -439,8 +440,8 @@ func TestFailedCallsInDatabase(t *testing.T) {
 		t.Errorf("the owner is charged %s", month.FloatString(6))
 	}
 	if n := e.count(`ai_provider_calls WHERE status = 'failed' AND provider_request_id IS NOT NULL
-		AND (cost_status, cost_rials = 0, http_status = 400) IN (('pending', false, false), ('estimated', true, true))`); n != 4 {
-		t.Errorf("%d complete records of a failed call, want 4", n)
+		AND (cost_status, cost_rials = 0, http_status = 400) IN (('pending', false, false), ('estimated', true, true))`); n != 4*maxAttempts {
+		t.Errorf("%d complete records of a failed call, want %d", n, 4*maxAttempts)
 	}
 
 	asked := 0
@@ -453,7 +454,7 @@ func TestFailedCallsInDatabase(t *testing.T) {
 	}
 	e.exec(`UPDATE ai_cost_queue SET next_attempt_at = now() - interval '1 minute'`)
 	e.bill()
-	if day, month := rat(e.text(countedDay)), rat(e.text(countedMonth)); asked != 3 || day.Cmp(rat("60")) != 0 || month.Sign() != 0 {
+	if day, month := rat(e.text(countedDay)), rat(e.text(countedMonth)); asked != 3*maxAttempts || day.Cmp(rat("120")) != 0 || month.Sign() != 0 {
 		t.Errorf("after %d exact costs: %s today and %s this month", asked, day.FloatString(6), month.FloatString(6))
 	}
 	e.wantBooks("failed calls")

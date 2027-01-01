@@ -614,8 +614,8 @@ func TestModelIsToldWhatTheRoleDoesNotAllow(t *testing.T) {
 	}
 }
 
-// Whatever the model answers, the desktop only gets calls that passed every check, and an
-// invalid answer is not asked for again.
+// Whatever the model answers, the desktop only gets calls that passed every check. An invalid answer
+// is asked for once more.
 func TestInvalidModelOutput(t *testing.T) {
 	search := provider.ToolCall{Name: "search_patients", Arguments: `{"name":"Ali"}`}
 	create := provider.ToolCall{Name: "create_appointment", Arguments: `{"patient":"p_x7q2mk9a4b","date":{"relativeDays":1},"time":"16:30"}`}
@@ -634,7 +634,7 @@ func TestInvalidModelOutput(t *testing.T) {
 		if turn.GetStatus() != failedTurn || turn.GetFailureReason() != reasonAiInvalidModelOutput || len(turn.GetToolCalls()) != 0 {
 			t.Errorf("%s: %v", name, turn)
 		}
-		if len(e.ai.Requests()) != 1 || len(e.store.results) != 1 || e.store.results[0].chargeRials.Sign() <= 0 {
+		if len(e.ai.Requests()) != maxAttempts || len(e.store.results) != maxAttempts || e.store.results[0].chargeRials.Sign() <= 0 {
 			t.Errorf("%s: %d calls, records %+v", name, len(e.ai.Requests()), e.store.results)
 		}
 	}
@@ -664,8 +664,12 @@ func TestProviderFailures(t *testing.T) {
 		if turn.GetStatus() != failedTurn || turn.GetFailureReason() != test.reason {
 			t.Errorf("%s: %v", test.name, turn)
 		}
+		attempts := 1
+		if test.reason == reasonAiUnavailable {
+			attempts = maxAttempts
+		}
 		r := e.store.results[0]
-		if len(e.ai.Requests()) != 1 || r.status != test.status || r.errorCategory != test.category || r.requestID != test.reply.RequestID || r.chargeRials.Sign() != 0 {
+		if len(e.ai.Requests()) != attempts || r.status != test.status || r.errorCategory != test.category || r.requestID != test.reply.RequestID || r.chargeRials.Sign() != 0 {
 			t.Errorf("%s: %d calls, record %+v", test.name, len(e.ai.Requests()), r)
 		}
 		want := new(big.Rat)
@@ -676,8 +680,54 @@ func TestProviderFailures(t *testing.T) {
 			t.Errorf("%s: cost %s, want %s", test.name, r.costRials.FloatString(6), want.FloatString(6))
 		}
 		// What a call reserved stays counted here: only the database replaces it (billCall).
-		if e.store.day.Cmp(worst(e)) != 0 {
+		if e.store.day.Cmp(new(big.Rat).Mul(worst(e), big.NewRat(int64(attempts), 1))) != 0 {
 			t.Errorf("%s: counted %s", test.name, e.store.day.FloatString(6))
+		}
+	}
+}
+
+// A model that does not answer, or writes something unusable, is replaced by another one within the same step.
+func TestAnotherModelTakesOver(t *testing.T) {
+	yes := true
+	other := func(n byte, key, price string) *aiModel {
+		return aiTestModel(n, key, func(m *aiModel) {
+			m.FunctionCalling, m.Price = &yes, provider.Price{InputPer1M: price, OutputPer1M: price}
+		})
+	}
+	cheap, dear := other(2, "gpt-cheap", "0.1"), other(3, "gpt-dear", "5")
+	for name, test := range map[string]struct {
+		others   []*aiModel
+		fallback *aiModel
+		want     string
+	}{
+		"the cheapest other one":                  {[]*aiModel{cheap, dear}, nil, "gpt-cheap"},
+		"the one an administrator chose":          {[]*aiModel{cheap, dear}, dear, "gpt-dear"},
+		"the same one again if there is no other": {nil, nil, assistantModel},
+	} {
+		for failure, first := range map[string]func() (provider.ChatReply, error){
+			"timeout": func() (provider.ChatReply, error) {
+				return provider.ChatReply{}, &provider.Error{Category: provider.Timeout}
+			},
+			"nothing": func() (provider.ChatReply, error) { return says(""), nil },
+		} {
+			e := newAssistantEnv(t, func(n int, _ provider.ChatRequest) (provider.ChatReply, error) {
+				if n == 0 {
+					return first()
+				}
+				return says("Hello."), nil
+			})
+			e.store.models = append(slices.Clone(test.others), e.store.models...)
+			if test.fallback != nil {
+				e.store.route.fallback = test.fallback.id
+			}
+			turn := e.start(startRequest(1, "Hello"))
+			sent := e.ai.Requests()
+			if turn.GetStatus() != completed || turn.GetStep() != 1 || len(sent) != 2 || sent[0].Model != assistantModel || sent[1].Model != test.want {
+				t.Errorf("%s after %s: %v, %d requests", name, failure, turn, len(sent))
+			}
+			if made := e.store.calls; made[0].timeLimit != firstAnswerLimit || made[1].timeLimit <= firstAnswerLimit {
+				t.Errorf("%s after %s: limits %v and %v", name, failure, made[0].timeLimit, made[1].timeLimit)
+			}
 		}
 	}
 }

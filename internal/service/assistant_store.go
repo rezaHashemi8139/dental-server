@@ -346,7 +346,7 @@ func (s *dbTurnStore) reserve(ctx context.Context, turn *storedTurn, req *aiRequ
 		if tag.RowsAffected() == 0 {
 			return refuse(reasonAiTurnLimit)
 		}
-		routing, err := json.Marshal(aiRouting{Stage: "rules", Reason: call.routedBy, FallbackUsed: call.routedBy == routedFallbackForUnused, Candidates: len(models), MaxInputTokens: call.maxInput,
+		routing, err := json.Marshal(aiRouting{Stage: "rules", Reason: call.routedBy, FallbackUsed: call.routedBy == routedFallbackForUnused || call.routedBy == routedAfterFailure, Candidates: len(models), MaxInputTokens: call.maxInput,
 			EstimatedCostUSD: new(big.Rat).Quo(call.reservedCost, call.rate).FloatString(12)})
 		if err != nil {
 			return err

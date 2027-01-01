@@ -125,6 +125,37 @@ func TestVersion2Checks(t *testing.T) {
 	}
 }
 
+// Version 3 is version 2 with other spellings of a searched name.
+func TestVersion3(t *testing.T) {
+	c := All[3]
+	if c == nil || len(c.Tools) != len(All[2].Tools) || c.SystemPrompt != All[2].SystemPrompt {
+		t.Fatalf("version 3 = %+v", c)
+	}
+	for i, old := range All[2].Tools {
+		tool := c.Tools[i]
+		searches := old.Name == "search_patients" || old.Name == "list_doctors"
+		if tool.Name != old.Name || tool.Description != old.Description || tool.Writes != old.Writes || bytes.Equal(tool.Parameters, old.Parameters) == searches {
+			t.Errorf("%s is not as expected", old.Name)
+		}
+	}
+	for _, test := range []struct {
+		text string
+		ok   bool
+	}{
+		{`{"name":"بهادینی","spellings":["بهاءالدینی","بهاالدینی"]}`, true},
+		{`{"name":"بهادینی","spellings":[]}`, true},
+		{`{"name":"بهادینی"}`, true},
+		{`{"name":"بهادینی","spellings":["۰۹۱۲۱۲۳۴۵۶۷"]}`, false},
+		{`{"name":"بهادینی","spellings":["aa","bb","cc","dd","ee","ff","gg"]}`, false},
+	} {
+		for _, name := range []string{"search_patients", "list_doctors"} {
+			if _, ok := c.Find(name).Arguments(test.text); ok != test.ok {
+				t.Errorf("%s(%s) accepted = %v", name, test.text, ok)
+			}
+		}
+	}
+}
+
 func TestArguments(t *testing.T) {
 	for _, test := range []struct {
 		tool, text string

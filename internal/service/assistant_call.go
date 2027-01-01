@@ -20,23 +20,44 @@ import (
 	"dental-server/internal/secure"
 )
 
-// How long the outcome of a step may take to store, after the step's own time is over.
-const saveTimeout = 10 * time.Second
+const (
+	// How long the outcome of a step may take to store, after the step's own time is over.
+	saveTimeout = 10 * time.Second
+	// How often a step asks for a reply: see nextReply.
+	maxAttempts = 2
+	// How long the first model may take. What is left of the desktop's wait is enough for another one.
+	firstAnswerLimit = 40 * time.Second
+)
 
-// step asks the model once and stores what comes of it: an answer, tool calls or a failure.
+// step asks for the model's next reply and stores what comes of it: an answer, tool calls or a failure.
 // It goes on when the desktop hangs up, so that a repeat of the request finds the reply.
 func (s *AssistantService) step(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (*dentalv1.AssistantTurn, error) {
 	ctx = context.WithoutCancel(ctx)
-	reply, reason, err := s.askModel(ctx, turn, state, tools)
-	if err == nil && reason == "" {
-		reason = takeReply(turn, state, tools, reply)
-	}
+	reason, err := s.nextReply(ctx, turn, state, tools)
 	end := &turnEnd{status: turnAwaitingTools, toolCalls: len(state.Calls)}
 	if reason == "" && len(state.Calls) == 0 {
 		// Only the reply stays: the working content goes in the same transaction.
 		end.status, state = turnCompleted, &turnState{Text: state.Text}
 	}
 	return s.endStep(ctx, turn, state, end, reason, err)
+}
+
+// nextReply puts the model's next reply into the state. When a model does not answer in time, or its
+// reply is unusable, the step goes to another one (anotherAiModel), once. reason and err are as in paidCall.
+func (s *AssistantService) nextReply(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (reason string, err error) {
+	chat := chatRequestFor(state, tools)
+	req := &aiRequest{chat: &chat}
+	for range maxAttempts {
+		var reply provider.ChatReply
+		reply, reason, err = s.askModel(ctx, turn, req)
+		if err == nil && reason == "" {
+			reason = takeReply(turn, state, tools, reply)
+		}
+		if err != nil || (reason != reasonAiUnavailable && reason != reasonAiInvalidModelOutput) {
+			break
+		}
+	}
+	return reason, err
 }
 
 // transcribe turns the recording of a turn into text and ends the turn: no chat model sees
@@ -90,15 +111,14 @@ func (s *AssistantService) endStep(ctx context.Context, turn *storedTurn, state 
 }
 
 // askModel asks the chat model for its next reply. reason and err are as in paidCall.
-func (s *AssistantService) askModel(ctx context.Context, turn *storedTurn, state *turnState, tools *offer) (reply provider.ChatReply, reason string, err error) {
-	req := chatRequestFor(state, tools)
-	reason, err = s.paidCall(ctx, turn, &aiRequest{chat: &req}, func(ctx context.Context, p provider.Provider) (callReply, error) {
+func (s *AssistantService) askModel(ctx context.Context, turn *storedTurn, req *aiRequest) (reply provider.ChatReply, reason string, err error) {
+	reason, err = s.paidCall(ctx, turn, req, func(ctx context.Context, p provider.Provider) (callReply, error) {
 		chatter, ok := p.(provider.Chatter)
 		if !ok {
 			return callReply{}, provider.ErrNotConfigured
 		}
 		var err error
-		reply, err = chatter.Chat(ctx, req)
+		reply, err = chatter.Chat(ctx, *req.chat)
 		return callReply{requestID: reply.RequestID, usage: reply.Usage}, err
 	})
 	if err == nil && reason == "" && reply.Refused {
@@ -114,6 +134,8 @@ type aiRequest struct {
 	length time.Duration
 	// The topic filter's, see assistant_topic.go.
 	decision *provider.DecisionRequest
+	// The models that were already asked for this reply.
+	tried []pgtype.UUID
 }
 
 func (r *aiRequest) task() string {
@@ -186,6 +208,8 @@ func (s *AssistantService) paidCall(ctx context.Context, turn *storedTurn, req *
 		}
 		return "", fmt.Errorf("reserve: %w", err)
 	}
+
+	req.tried = append(req.tried, call.model.id)
 
 	sendCtx, cancel := context.WithTimeout(ctx, call.timeLimit)
 	started := time.Now()
@@ -325,7 +349,6 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 		// The models that see photos; here they must know tools too.
 		models = slices.DeleteFunc(slices.Clone(models), func(m *aiModel) bool { return !aiModelCan(m, dentalv1.AiTaskType_AI_TASK_TYPE_ASSISTANT_TOOLS) })
 	}
-	// One model per call. After a failed call no other is tried: AC-23 is not built.
 	model, warning := effectiveAiModel(route, models, fixedListed)
 	if req.audio != nil && model != nil {
 		// Only a model that takes this format, by the same rules.
@@ -337,13 +360,21 @@ func planCall(standing *aiStanding, turn *storedTurn, models []*aiModel, route a
 	if model == nil {
 		return nil, reasonAiNoModel
 	}
+	routedBy, timeLimit := aiRouteReason(route, warning), time.Duration(limits.TurnMaxSeconds)*time.Second
+	if len(req.tried) > 0 {
+		if other := anotherAiModel(route, models, req.tried); other != nil {
+			model, routedBy = other, routedAfterFailure
+		}
+	} else if req.chat != nil {
+		timeLimit = min(timeLimit, firstAnswerLimit)
+	}
 	maxOutput := int(limits.CallMaxOutputTokens)
 	if model.MaxOutputTokens != nil && int(*model.MaxOutputTokens) < maxOutput {
 		maxOutput = int(*model.MaxOutputTokens)
 	}
 	call := &aiCall{
 		providerKey: model.providerKey, model: model, maxOutput: maxOutput,
-		routedBy: aiRouteReason(route, warning), timeLimit: time.Duration(limits.TurnMaxSeconds) * time.Second, pricing: standing.pricing, rate: rat(standing.rate),
+		routedBy: routedBy, timeLimit: timeLimit, pricing: standing.pricing, rate: rat(standing.rate),
 	}
 	if req.audio != nil {
 		req.audio.Model = model.Key

@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 151,
+    "version": 152,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -1771,6 +1771,7 @@
       "transcribing": "Wird in Text umgewandelt...",
       "recordingHint": "Die Aufnahme endet nach 2 Minuten von selbst (höchstens 6 MB). Vor dem Senden können Sie sie anhören.",
       "readyHint": "Zuerst wird sie nur aufgeschrieben. Sie sehen den Text, korrigieren ihn und senden ihn selbst.",
+      "sendHint": "Diese Aufnahme wird in Text umgewandelt und dieser Text gesendet. Sie können sie vorher anhören.",
       "check": "Dieser Text stammt aus einer Aufnahme. Prüfen Sie Namen und Zahlen und senden Sie ihn dann.",
       "shorten": "Dieser Text stammt aus einer Aufnahme und hat mehr als 2.000 Zeichen. Kürzen Sie ihn, um ihn zu senden.",
       "errors": {
@@ -1899,7 +1900,7 @@
     },
     "reasons": {
       "noAutoPermission": "Automatisches Buchen ist für Ihre Rolle nicht aktiviert.",
-      "attachment": "Die Nachricht hatte einen Anhang.",
+      "attachment": "Die Nachricht hatte einen Anhang oder wurde gesprochen.",
       "patientNotCertain": "Der Patient wurde nicht mit voller Sicherheit gefunden.",
       "doctorNotCertain": "Der Name des Arztes stimmt nicht genau mit Ihrer Eingabe überein.",
       "notChecked": "Die anderen Computer der Praxis wurden nicht geprüft.",
