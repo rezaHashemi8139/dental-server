@@ -257,6 +257,15 @@ default, server-wide only. `SESSION_TTL` on the server sets admin panel sessions
 Set `installations.revoked_at`: no more logins or keys from the server. Offline
 logins keep working until their grant expires, so keep offline access short.
 
+## Public list of clinics
+
+`GET /public/clinics` gives anyone, without a login, the id, name, phone, province, city, address and location of
+the clinics whose owner agreed to it, for the public website (`../dental-web`). Nothing else of a clinic is in it: no
+license number, owner, members, subscription or patients. Every clinic starts unlisted. Only its owner can change that, in
+the app (`InstallationService.SetWebsiteListing`, also without a subscription); `clinics.website_listed_at` and
+`website_listed_by` record the consent, and withdrawing it clears them. The website shows a withdrawal once it reads the
+list again.
+
 ## Patient records
 
 The desktop app always works on its local database, online or offline. Patients

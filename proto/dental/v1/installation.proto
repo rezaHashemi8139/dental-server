@@ -86,6 +86,21 @@ service InstallationService {
   // Fails with PERMISSION_DENIED "not_clinic_owner".
   rpc Deactivate(DeactivateRequest) returns (DeactivateResponse) {}
 
+  // Whether the session's clinic is shown on the public website, to anyone: its name,
+  // phone, province, city, address and location, nothing else. Off until the owner
+  // agrees. Needs a session of the clinic's owner; a billing-only one will do.
+  //
+  // Fails with PERMISSION_DENIED "not_clinic_owner".
+  rpc GetWebsiteListing(GetWebsiteListingRequest) returns (GetWebsiteListingResponse) {}
+
+  // Shows the session's clinic on the public website, or takes it off. Call it with
+  // listed only after the owner was told what becomes public (see GetWebsiteListing)
+  // and agreed: the server records who agreed and when. The website itself follows
+  // when it reads the list again.
+  //
+  // Fails with PERMISSION_DENIED "not_clinic_owner".
+  rpc SetWebsiteListing(SetWebsiteListingRequest) returns (SetWebsiteListingResponse) {}
+
   // When AuthService.Login works again on this installation after too many wrong
   // passwords in a row (it fails with RESOURCE_EXHAUSTED "installation_locked" until
   // then). No session: proven with the installation secret, like Login.
@@ -99,6 +114,18 @@ service InstallationService {
 message DeactivateRequest {}
 
 message DeactivateResponse {}
+
+message GetWebsiteListingRequest {}
+
+message GetWebsiteListingResponse {
+  bool listed = 1;
+}
+
+message SetWebsiteListingRequest {
+  bool listed = 1;
+}
+
+message SetWebsiteListingResponse {}
 
 message GetLoginLockoutRequest {
   // 16 raw UUID bytes, from Register.

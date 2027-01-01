@@ -31,11 +31,13 @@ type Session struct {
 type sessionKey struct{}
 
 // billingOnlyProcedures are what a billing-only session may call, besides every
-// BillingService procedure.
+// BillingService procedure. An owner can take the clinic off the website without paying first.
 var billingOnlyProcedures = map[string]bool{
-	dentalv1connect.AuthServiceLogoutProcedure:        true,
-	dentalv1connect.AuthServiceGetProfileProcedure:    true,
-	dentalv1connect.AuthServiceUpdateProfileProcedure: true,
+	dentalv1connect.AuthServiceLogoutProcedure:                    true,
+	dentalv1connect.AuthServiceGetProfileProcedure:                true,
+	dentalv1connect.AuthServiceUpdateProfileProcedure:             true,
+	dentalv1connect.InstallationServiceGetWebsiteListingProcedure: true,
+	dentalv1connect.InstallationServiceSetWebsiteListingProcedure: true,
 }
 
 // allowedBillingOnly reports whether a billing-only session may call the procedure.
@@ -62,7 +64,7 @@ var publicProcedures = map[string]bool{
 // the user is not disabled, the installation is not revoked or deactivated, the user is still a
 // member of its clinic whose employment has not ended, and the clinic owner still has a subscription in force.
 // (The subscription's limits on clinics and installations are checked at login.)
-// A billing-only session needs no subscription, but may only buy one: other calls
+// A billing-only session needs no subscription, but may do little more than buy one: other calls
 // fail with PERMISSION_DENIED "subscription_required".
 //
 // AdminService is not served with it: see AdminSessionInterceptor.

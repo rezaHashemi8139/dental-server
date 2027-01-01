@@ -245,6 +245,41 @@ func (s *InstallationService) Deactivate(ctx context.Context, _ *dentalv1.Deacti
 	return &dentalv1.DeactivateResponse{}, nil
 }
 
+// GetWebsiteListing says whether the session's clinic is in PublicClinicsHandler's list.
+func (s *InstallationService) GetWebsiteListing(ctx context.Context, _ *dentalv1.GetWebsiteListingRequest) (*dentalv1.GetWebsiteListingResponse, error) {
+	if _, err := ownerOf(ctx); err != nil {
+		return nil, err
+	}
+	res := &dentalv1.GetWebsiteListingResponse{}
+	if err := s.d.DB.QueryRow(ctx, `SELECT website_listed_at IS NOT NULL FROM clinics WHERE id = $1`, sessionFrom(ctx).ClinicID).
+		Scan(&res.Listed); err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
+}
+
+// SetWebsiteListing records the owner's consent to list the clinic, or withdraws it. Agreeing
+// again changes nothing, so that the first consent stays on record.
+func (s *InstallationService) SetWebsiteListing(ctx context.Context, req *dentalv1.SetWebsiteListingRequest) (*dentalv1.SetWebsiteListingResponse, error) {
+	ownerID, err := ownerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	clinicID := sessionFrom(ctx).ClinicID
+	if req.GetListed() {
+		_, err = s.d.DB.Exec(ctx, `
+			UPDATE clinics SET website_listed_at = $2, website_listed_by = $3 WHERE id = $1 AND website_listed_at IS NULL`,
+			clinicID, s.d.Now(), ownerID)
+	} else {
+		_, err = s.d.DB.Exec(ctx, `
+			UPDATE clinics SET website_listed_at = NULL, website_listed_by = NULL WHERE id = $1`, clinicID)
+	}
+	if err != nil {
+		return nil, internal(err)
+	}
+	return &dentalv1.SetWebsiteListingResponse{}, nil
+}
+
 // GetLoginLockout says until when Login is locked on the installation (see wrongLoginPassword).
 func (s *InstallationService) GetLoginLockout(ctx context.Context, req *dentalv1.GetLoginLockoutRequest) (*dentalv1.GetLoginLockoutResponse, error) {
 	id, ok := toUUID(req.GetInstallationId())

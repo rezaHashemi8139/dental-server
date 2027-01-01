@@ -45,6 +45,12 @@ const (
 	// InstallationServiceDeactivateProcedure is the fully-qualified name of the InstallationService's
 	// Deactivate RPC.
 	InstallationServiceDeactivateProcedure = "/dental.v1.InstallationService/Deactivate"
+	// InstallationServiceGetWebsiteListingProcedure is the fully-qualified name of the
+	// InstallationService's GetWebsiteListing RPC.
+	InstallationServiceGetWebsiteListingProcedure = "/dental.v1.InstallationService/GetWebsiteListing"
+	// InstallationServiceSetWebsiteListingProcedure is the fully-qualified name of the
+	// InstallationService's SetWebsiteListing RPC.
+	InstallationServiceSetWebsiteListingProcedure = "/dental.v1.InstallationService/SetWebsiteListing"
 	// InstallationServiceGetLoginLockoutProcedure is the fully-qualified name of the
 	// InstallationService's GetLoginLockout RPC.
 	InstallationServiceGetLoginLockoutProcedure = "/dental.v1.InstallationService/GetLoginLockout"
@@ -111,6 +117,19 @@ type InstallationServiceClient interface {
 	//
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
+	// Whether the session's clinic is shown on the public website, to anyone: its name,
+	// phone, province, city, address and location, nothing else. Off until the owner
+	// agrees. Needs a session of the clinic's owner; a billing-only one will do.
+	//
+	// Fails with PERMISSION_DENIED "not_clinic_owner".
+	GetWebsiteListing(context.Context, *v1.GetWebsiteListingRequest) (*v1.GetWebsiteListingResponse, error)
+	// Shows the session's clinic on the public website, or takes it off. Call it with
+	// listed only after the owner was told what becomes public (see GetWebsiteListing)
+	// and agreed: the server records who agreed and when. The website itself follows
+	// when it reads the list again.
+	//
+	// Fails with PERMISSION_DENIED "not_clinic_owner".
+	SetWebsiteListing(context.Context, *v1.SetWebsiteListingRequest) (*v1.SetWebsiteListingResponse, error)
 	// When AuthService.Login works again on this installation after too many wrong
 	// passwords in a row (it fails with RESOURCE_EXHAUSTED "installation_locked" until
 	// then). No session: proven with the installation secret, like Login.
@@ -156,6 +175,18 @@ func NewInstallationServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(installationServiceMethods.ByName("Deactivate")),
 			connect.WithClientOptions(opts...),
 		),
+		getWebsiteListing: connect.NewClient[v1.GetWebsiteListingRequest, v1.GetWebsiteListingResponse](
+			httpClient,
+			baseURL+InstallationServiceGetWebsiteListingProcedure,
+			connect.WithSchema(installationServiceMethods.ByName("GetWebsiteListing")),
+			connect.WithClientOptions(opts...),
+		),
+		setWebsiteListing: connect.NewClient[v1.SetWebsiteListingRequest, v1.SetWebsiteListingResponse](
+			httpClient,
+			baseURL+InstallationServiceSetWebsiteListingProcedure,
+			connect.WithSchema(installationServiceMethods.ByName("SetWebsiteListing")),
+			connect.WithClientOptions(opts...),
+		),
 		getLoginLockout: connect.NewClient[v1.GetLoginLockoutRequest, v1.GetLoginLockoutResponse](
 			httpClient,
 			baseURL+InstallationServiceGetLoginLockoutProcedure,
@@ -167,11 +198,13 @@ func NewInstallationServiceClient(httpClient connect.HTTPClient, baseURL string,
 
 // installationServiceClient implements InstallationServiceClient.
 type installationServiceClient struct {
-	register        *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
-	listMyClinics   *connect.Client[v1.ListMyClinicsRequest, v1.ListMyClinicsResponse]
-	listCities      *connect.Client[v1.ListCitiesRequest, v1.ListCitiesResponse]
-	deactivate      *connect.Client[v1.DeactivateRequest, v1.DeactivateResponse]
-	getLoginLockout *connect.Client[v1.GetLoginLockoutRequest, v1.GetLoginLockoutResponse]
+	register          *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
+	listMyClinics     *connect.Client[v1.ListMyClinicsRequest, v1.ListMyClinicsResponse]
+	listCities        *connect.Client[v1.ListCitiesRequest, v1.ListCitiesResponse]
+	deactivate        *connect.Client[v1.DeactivateRequest, v1.DeactivateResponse]
+	getWebsiteListing *connect.Client[v1.GetWebsiteListingRequest, v1.GetWebsiteListingResponse]
+	setWebsiteListing *connect.Client[v1.SetWebsiteListingRequest, v1.SetWebsiteListingResponse]
+	getLoginLockout   *connect.Client[v1.GetLoginLockoutRequest, v1.GetLoginLockoutResponse]
 }
 
 // Register calls dental.v1.InstallationService.Register.
@@ -204,6 +237,24 @@ func (c *installationServiceClient) ListCities(ctx context.Context, req *v1.List
 // Deactivate calls dental.v1.InstallationService.Deactivate.
 func (c *installationServiceClient) Deactivate(ctx context.Context, req *v1.DeactivateRequest) (*v1.DeactivateResponse, error) {
 	response, err := c.deactivate.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetWebsiteListing calls dental.v1.InstallationService.GetWebsiteListing.
+func (c *installationServiceClient) GetWebsiteListing(ctx context.Context, req *v1.GetWebsiteListingRequest) (*v1.GetWebsiteListingResponse, error) {
+	response, err := c.getWebsiteListing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetWebsiteListing calls dental.v1.InstallationService.SetWebsiteListing.
+func (c *installationServiceClient) SetWebsiteListing(ctx context.Context, req *v1.SetWebsiteListingRequest) (*v1.SetWebsiteListingResponse, error) {
+	response, err := c.setWebsiteListing.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -280,6 +331,19 @@ type InstallationServiceHandler interface {
 	//
 	// Fails with PERMISSION_DENIED "not_clinic_owner".
 	Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error)
+	// Whether the session's clinic is shown on the public website, to anyone: its name,
+	// phone, province, city, address and location, nothing else. Off until the owner
+	// agrees. Needs a session of the clinic's owner; a billing-only one will do.
+	//
+	// Fails with PERMISSION_DENIED "not_clinic_owner".
+	GetWebsiteListing(context.Context, *v1.GetWebsiteListingRequest) (*v1.GetWebsiteListingResponse, error)
+	// Shows the session's clinic on the public website, or takes it off. Call it with
+	// listed only after the owner was told what becomes public (see GetWebsiteListing)
+	// and agreed: the server records who agreed and when. The website itself follows
+	// when it reads the list again.
+	//
+	// Fails with PERMISSION_DENIED "not_clinic_owner".
+	SetWebsiteListing(context.Context, *v1.SetWebsiteListingRequest) (*v1.SetWebsiteListingResponse, error)
 	// When AuthService.Login works again on this installation after too many wrong
 	// passwords in a row (it fails with RESOURCE_EXHAUSTED "installation_locked" until
 	// then). No session: proven with the installation secret, like Login.
@@ -321,6 +385,18 @@ func NewInstallationServiceHandler(svc InstallationServiceHandler, opts ...conne
 		connect.WithSchema(installationServiceMethods.ByName("Deactivate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	installationServiceGetWebsiteListingHandler := connect.NewUnaryHandlerSimple(
+		InstallationServiceGetWebsiteListingProcedure,
+		svc.GetWebsiteListing,
+		connect.WithSchema(installationServiceMethods.ByName("GetWebsiteListing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	installationServiceSetWebsiteListingHandler := connect.NewUnaryHandlerSimple(
+		InstallationServiceSetWebsiteListingProcedure,
+		svc.SetWebsiteListing,
+		connect.WithSchema(installationServiceMethods.ByName("SetWebsiteListing")),
+		connect.WithHandlerOptions(opts...),
+	)
 	installationServiceGetLoginLockoutHandler := connect.NewUnaryHandlerSimple(
 		InstallationServiceGetLoginLockoutProcedure,
 		svc.GetLoginLockout,
@@ -337,6 +413,10 @@ func NewInstallationServiceHandler(svc InstallationServiceHandler, opts ...conne
 			installationServiceListCitiesHandler.ServeHTTP(w, r)
 		case InstallationServiceDeactivateProcedure:
 			installationServiceDeactivateHandler.ServeHTTP(w, r)
+		case InstallationServiceGetWebsiteListingProcedure:
+			installationServiceGetWebsiteListingHandler.ServeHTTP(w, r)
+		case InstallationServiceSetWebsiteListingProcedure:
+			installationServiceSetWebsiteListingHandler.ServeHTTP(w, r)
 		case InstallationServiceGetLoginLockoutProcedure:
 			installationServiceGetLoginLockoutHandler.ServeHTTP(w, r)
 		default:
@@ -362,6 +442,14 @@ func (UnimplementedInstallationServiceHandler) ListCities(context.Context, *v1.L
 
 func (UnimplementedInstallationServiceHandler) Deactivate(context.Context, *v1.DeactivateRequest) (*v1.DeactivateResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.Deactivate is not implemented"))
+}
+
+func (UnimplementedInstallationServiceHandler) GetWebsiteListing(context.Context, *v1.GetWebsiteListingRequest) (*v1.GetWebsiteListingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.GetWebsiteListing is not implemented"))
+}
+
+func (UnimplementedInstallationServiceHandler) SetWebsiteListing(context.Context, *v1.SetWebsiteListingRequest) (*v1.SetWebsiteListingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.InstallationService.SetWebsiteListing is not implemented"))
 }
 
 func (UnimplementedInstallationServiceHandler) GetLoginLockout(context.Context, *v1.GetLoginLockoutRequest) (*v1.GetLoginLockoutResponse, error) {

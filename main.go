@@ -195,6 +195,8 @@ func run() error {
 	go service.RunAiSpendChecks(ctx, deps, db.NotReady)
 	// The desktop app's updater: release info, installers and the speech model (plain HTTP, no session).
 	releases.Register(mux, appReleases, signer)
+	// The public website's list of clinics (plain HTTP, no session).
+	mux.Handle(service.PublicClinicsPattern, service.PublicClinicsHandler(db.Pool, db.NotReady))
 	// The admin panel has its own sessions: AdminSessionInterceptor instead of SessionInterceptor.
 	mux.Handle(dentalv1connect.NewAdminServiceHandler(service.NewAdminService(deps), connect.WithInterceptors(
 		loggingInterceptor(),
