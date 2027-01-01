@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 153,
+    "version": 154,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -285,7 +285,7 @@
     "teeth": {
       "views": "See the model from the front, the side or over each jaw, go straight to the wisdom teeth, or save this view as a picture.",
       "model": "Drag the model to turn it and use the mouse wheel to zoom. Click a tooth to select it.",
-      "display": "Make the gum clear to see the roots and impacted teeth, open and close the mouth, and hide the palate and tongue. These settings are not stored.",
+      "display": "Make the gum clear to see the roots and impacted teeth, open and close the mouth, and hide the palate and tongue. These settings are saved for you, and every patient's teeth open with them.",
       "details": "Record the state, findings, treatments, angle, depth and notes of the selected tooth here. Changes are saved by themselves and shared with every clinic of this patient.",
       "chart": "See all teeth at once. The coloured dots show what is recorded about each tooth."
     },

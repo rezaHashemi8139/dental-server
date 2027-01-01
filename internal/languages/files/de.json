@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 153,
+    "version": 154,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -285,7 +285,7 @@
     "teeth": {
       "views": "Sehen Sie das Modell von vorne, von der Seite oder über jedem Kiefer, gehen Sie direkt zu den Weisheitszähnen oder speichern Sie diese Ansicht als Bild.",
       "model": "Ziehen Sie am Modell, um es zu drehen, und zoomen Sie mit dem Mausrad. Klicken Sie auf einen Zahn, um ihn auszuwählen.",
-      "display": "Machen Sie das Zahnfleisch durchsichtig, um Wurzeln und retinierte Zähne zu sehen, öffnen und schließen Sie den Mund und blenden Sie Gaumen und Zunge aus. Diese Einstellungen werden nicht gespeichert.",
+      "display": "Machen Sie das Zahnfleisch durchsichtig, um Wurzeln und retinierte Zähne zu sehen, öffnen und schließen Sie den Mund und blenden Sie Gaumen und Zunge aus. Diese Einstellungen werden für Sie gespeichert, und die Zähne aller Patienten werden damit geöffnet.",
       "details": "Erfassen Sie hier Zustand, Befunde, Behandlungen, Winkel, Tiefe und Notizen des gewählten Zahns. Änderungen werden automatisch gespeichert und mit allen Praxen dieses Patienten geteilt.",
       "chart": "Sehen Sie alle Zähne auf einmal. Die farbigen Punkte zeigen, was zu jedem Zahn erfasst ist."
     },
