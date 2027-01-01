@@ -4,7 +4,7 @@
     "name": "English",
     "abbr": "EN",
     "dir": "ltr",
-    "version": 154,
+    "version": 157,
     "currency": {
       "default": "USD",
       "minorUnit": true
@@ -278,8 +278,9 @@
       "language": "Change the app's language. You can download other languages from \"Manage languages\".",
       "calendar": "Dates are shown in this calendar. On automatic, it follows the app's language.",
       "currency": "Amounts are shown and entered in this currency. On automatic, it follows the app's language.",
-      "font": "Choose the font you prefer for the app's text.",
+      "font": "Choose the font you prefer for the app's text. Nazanin and IRANSans are listed only if they are installed on this computer.",
       "lan": "While this is on, colleagues on the clinic's network can see you and send you messages.",
+      "website": "With your consent, the clinic's name, phone, address and location and its owner's name are shown to everyone on the public website. Only the clinic owner sees this setting, and can withdraw the consent at any time.",
       "device": "Disconnects this computer from the clinic and erases all of the clinic's data on it, so make a backup first. Only the clinic owner can do it, and it needs the internet."
     },
     "teeth": {
@@ -3182,6 +3183,22 @@
       "enabled": "Messaging on the local network",
       "hint": "When off, this computer is not visible on the network and receives no messages while you are logged in."
     },
+    "website": {
+      "title": "Public website",
+      "listed": "Show the clinic on the website",
+      "onHint": "The clinic's contact details and location and your name are shown to everyone on the website. If you turn this off, they are usually removed within about an hour.",
+      "offHint": "The clinic is shown on the website only with your consent.",
+      "consent": {
+        "title": "Make the clinic's details public?",
+        "public": "The clinic's name, phone, province, city, address and exact location on the map, and your full name as its owner, will be shown to everyone on the website, and search engines can find them. Nothing about patients or other colleagues, the license number or the subscription is shown.",
+        "withdraw": "You can withdraw your consent at any time. These details are then usually removed from the website within about an hour, but copies saved elsewhere, such as by search engines, may remain.",
+        "agree": "I agree"
+      },
+      "errors": {
+        "ownerOnly": "Only the clinic owner can decide whether the clinic is shown on the website.",
+        "needsServer": "Seeing and changing this setting needs a connection to the server."
+      }
+    },
     "device": {
       "title": "This computer"
     },
@@ -3209,7 +3226,9 @@
     "label": "Font",
     "vazirmatn": "Vazirmatn",
     "estedad": "Estedad",
-    "shabnam": "Shabnam"
+    "shabnam": "Shabnam",
+    "nazanin": "Nazanin",
+    "iranSans": "IRANSans"
   },
   "dateField": {
     "day": "Day",

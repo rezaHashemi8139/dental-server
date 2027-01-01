@@ -4,7 +4,7 @@
     "name": "Deutsch",
     "abbr": "DE",
     "dir": "ltr",
-    "version": 154,
+    "version": 157,
     "currency": {
       "default": "EUR",
       "minorUnit": true
@@ -278,8 +278,9 @@
       "language": "Ändern Sie die Sprache der App. Über „Sprachen verwalten“ können Sie weitere Sprachen herunterladen.",
       "calendar": "Datumsangaben werden in diesem Kalender angezeigt. Bei automatischer Einstellung richtet er sich nach der Sprache der App.",
       "currency": "Beträge werden in dieser Währung angezeigt und eingegeben. Bei automatischer Einstellung richtet sie sich nach der Sprache der App.",
-      "font": "Wählen Sie die Schriftart, die Ihnen für die Texte der App am besten gefällt.",
+      "font": "Wählen Sie die Schriftart, die Ihnen für die Texte der App am besten gefällt. Nazanin und IRANSans erscheinen nur, wenn sie auf diesem Computer installiert sind.",
       "lan": "Solange dies eingeschaltet ist, können Kollegen im Netzwerk der Praxis Sie sehen und Ihnen Nachrichten senden.",
+      "website": "Mit Ihrer Einwilligung werden Name, Telefonnummer, Adresse und Standort der Praxis sowie der Name des Inhabers auf der öffentlichen Website für alle angezeigt. Diese Einstellung sieht nur der Inhaber der Praxis, der die Einwilligung jederzeit widerrufen kann.",
       "device": "Trennt diesen Computer von der Praxis und löscht alle Praxisdaten darauf, erstellen Sie also zuerst eine Sicherung. Das kann nur der Inhaber der Praxis, und es wird eine Internetverbindung benötigt."
     },
     "teeth": {
@@ -3182,6 +3183,22 @@
       "enabled": "Nachrichten im lokalen Netzwerk",
       "hint": "Wenn ausgeschaltet, ist dieser Computer im Netzwerk nicht sichtbar und empfängt keine Nachrichten, solange Sie angemeldet sind."
     },
+    "website": {
+      "title": "Öffentliche Website",
+      "listed": "Praxis auf der Website anzeigen",
+      "onHint": "Kontaktdaten und Standort der Praxis sowie Ihr Name werden auf der Website für alle angezeigt. Wenn Sie dies ausschalten, werden sie meist innerhalb von etwa einer Stunde entfernt.",
+      "offHint": "Die Praxis wird nur mit Ihrer Einwilligung auf der Website angezeigt.",
+      "consent": {
+        "title": "Praxisdaten veröffentlichen?",
+        "public": "Name, Telefonnummer, Provinz, Stadt, Adresse und genauer Standort der Praxis auf der Karte sowie Ihr vollständiger Name als Inhaber werden auf der Website für alle angezeigt und können von Suchmaschinen gefunden werden. Daten zu Patienten und anderen Kollegen, die Lizenznummer und das Abonnement werden nicht angezeigt.",
+        "withdraw": "Sie können Ihre Einwilligung jederzeit widerrufen. Diese Angaben werden dann meist innerhalb von etwa einer Stunde von der Website entfernt, anderswo gespeicherte Kopien, etwa bei Suchmaschinen, können jedoch bestehen bleiben.",
+        "agree": "Ich willige ein"
+      },
+      "errors": {
+        "ownerOnly": "Nur der Inhaber der Praxis kann entscheiden, ob die Praxis auf der Website angezeigt wird.",
+        "needsServer": "Um diese Einstellung zu sehen und zu ändern, ist eine Verbindung zum Server nötig."
+      }
+    },
     "device": {
       "title": "Dieser Computer"
     },
@@ -3209,7 +3226,9 @@
     "label": "Schriftart",
     "vazirmatn": "Vazirmatn",
     "estedad": "Estedad",
-    "shabnam": "Shabnam"
+    "shabnam": "Shabnam",
+    "nazanin": "Nazanin",
+    "iranSans": "IRANSans"
   },
   "dateField": {
     "day": "Tag",
