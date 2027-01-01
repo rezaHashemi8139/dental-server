@@ -16,16 +16,37 @@ import (
 // The list of treatment types (TreatmentType in proto/dental/v1/patient.proto): kept
 // by the administrators here, sent to every installation by SyncService.Pull.
 
-const treatmentTypeColumns = `tt.id, tt.name, tt.active`
+const treatmentTypeColumns = `tt.id, tt.name, tt.active, tt.tooth_effect`
+
+// toothEffectNames are the values of treatment_types.tooth_effect.
+var toothEffectNames = map[dentalv1.ToothEffect]string{
+	dentalv1.ToothEffect_TOOTH_EFFECT_UNSPECIFIED: "",
+	dentalv1.ToothEffect_TOOTH_EFFECT_FILLING:     "filling",
+	dentalv1.ToothEffect_TOOTH_EFFECT_ROOT_CANAL:  "root_canal",
+	dentalv1.ToothEffect_TOOTH_EFFECT_CROWN:       "crown",
+	dentalv1.ToothEffect_TOOTH_EFFECT_EXTRACTION:  "extraction",
+	dentalv1.ToothEffect_TOOTH_EFFECT_IMPLANT:     "implant",
+}
+
+func toothEffectFromName(name string) dentalv1.ToothEffect {
+	for e, n := range toothEffectNames {
+		if n == name {
+			return e
+		}
+	}
+	return dentalv1.ToothEffect_TOOTH_EFFECT_UNSPECIFIED
+}
 
 // scanTreatmentType reads treatmentTypeColumns, then `extra`.
 func scanTreatmentType(row pgx.Row, extra ...any) (*dentalv1.TreatmentType, error) {
 	var id pgtype.UUID
+	var effect string
 	tt := &dentalv1.TreatmentType{}
-	if err := row.Scan(append([]any{&id, &tt.Name, &tt.Active}, extra...)...); err != nil {
+	if err := row.Scan(append([]any{&id, &tt.Name, &tt.Active, &effect}, extra...)...); err != nil {
 		return nil, err
 	}
 	tt.Id = uuidBytes(id)
+	tt.ToothEffect = toothEffectFromName(effect)
 	return tt, nil
 }
 
@@ -87,10 +108,10 @@ func (s *AdminService) CreateTreatmentType(ctx context.Context, req *dentalv1.Cr
 	}
 	adminID := adminSessionFrom(ctx).AdminID
 	tt, err := s.saveTreatmentType(ctx, `
-		INSERT INTO treatment_types AS tt (name, name_key, created_by, updated_by)
-		VALUES ($1, $2, $3, $3)
+		INSERT INTO treatment_types AS tt (name, name_key, tooth_effect, created_by, updated_by)
+		VALUES ($1, $2, $3, $4, $4)
 		RETURNING `+treatmentTypeColumns,
-		req.GetName(), key, adminID)
+		req.GetName(), key, toothEffectNames[req.GetToothEffect()], adminID)
 	if err != nil {
 		return nil, err
 	}
@@ -107,11 +128,11 @@ func (s *AdminService) UpdateTreatmentType(ctx context.Context, req *dentalv1.Up
 		return nil, fail(connect.CodeInvalidArgument, reasonInvalidTreatmentTypeName)
 	}
 	tt, err := s.saveTreatmentType(ctx, `
-		UPDATE treatment_types tt SET name = $2, name_key = $3, active = $4, updated_by = $5, updated_at = now(),
-		                              revision = nextval('sync_revision_seq')
+		UPDATE treatment_types tt SET name = $2, name_key = $3, active = $4, tooth_effect = $5, updated_by = $6,
+		                              updated_at = now(), revision = nextval('sync_revision_seq')
 		WHERE tt.id = $1
 		RETURNING `+treatmentTypeColumns,
-		id, req.GetName(), key, req.GetActive(), adminSessionFrom(ctx).AdminID)
+		id, req.GetName(), key, req.GetActive(), toothEffectNames[req.GetToothEffect()], adminSessionFrom(ctx).AdminID)
 	if err != nil {
 		return nil, err
 	}

@@ -921,6 +921,7 @@ message CreateTreatmentTypeRequest {
     max_len: 200
     pattern: "^\\S(.*\\S)?$"
   }];
+  ToothEffect tooth_effect = 2 [(buf.validate.field).enum.defined_only = true];
 }
 
 message CreateTreatmentTypeResponse {
@@ -936,6 +937,8 @@ message UpdateTreatmentTypeRequest {
     pattern: "^\\S(.*\\S)?$"
   }];
   bool active = 3;
+  // Replaces the effect.
+  ToothEffect tooth_effect = 4 [(buf.validate.field).enum.defined_only = true];
 }
 
 message UpdateTreatmentTypeResponse {

@@ -122,6 +122,20 @@ message TreatmentType {
   // that have it, and the server still accepts treatments with it (recorded offline,
   // or before it was deactivated).
   bool active = 3;
+  // What a treatment of this type leaves on the teeth it names. Installations update the
+  // patient's teeth profile (PatientTooth) with it; the server does not.
+  ToothEffect tooth_effect = 4;
+}
+
+// What a treatment leaves on a tooth, as the teeth profile shows it (PatientTooth).
+enum ToothEffect {
+  // None, e.g. a consultation or scaling.
+  TOOTH_EFFECT_UNSPECIFIED = 0;
+  TOOTH_EFFECT_FILLING = 1;
+  TOOTH_EFFECT_ROOT_CANAL = 2;
+  TOOTH_EFFECT_CROWN = 3;
+  TOOTH_EFFECT_EXTRACTION = 4;
+  TOOTH_EFFECT_IMPLANT = 5;
 }
 
 // One treatment, recorded by a clinic. Text is sent trimmed.

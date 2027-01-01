@@ -91,6 +91,43 @@ func TestTreatmentTypeAdminAndPull(t *testing.T) {
 	}
 }
 
+// What a type leaves on the teeth is set with it, changed with it and sent to every installation.
+func TestTreatmentTypeToothEffect(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	admin := e.admin(e.newAdmin("root"))
+	alice := e.sync(e.clinicToken(1, "alice"))
+
+	for effect, name := range toothEffectNames {
+		created, err := admin.CreateTreatmentType(ctx, &dentalv1.CreateTreatmentTypeRequest{Name: "Type " + effect.String(), ToothEffect: effect})
+		if err != nil || created.GetTreatmentType().GetToothEffect() != effect {
+			t.Fatalf("%q: %v %v", name, created, err)
+		}
+	}
+	a := pullAll(t, alice, 0)
+	pulled := map[dentalv1.ToothEffect]*dentalv1.TreatmentType{}
+	for _, tt := range a.GetTreatmentTypes() {
+		pulled[tt.GetToothEffect()] = tt
+	}
+	if len(pulled) != len(toothEffectNames) {
+		t.Fatalf("pulled %v", a.GetTreatmentTypes())
+	}
+
+	crown := pulled[dentalv1.ToothEffect_TOOTH_EFFECT_CROWN]
+	if _, err := admin.UpdateTreatmentType(ctx, &dentalv1.UpdateTreatmentTypeRequest{
+		Id: crown.GetId(), Name: crown.GetName(), Active: true, ToothEffect: dentalv1.ToothEffect_TOOTH_EFFECT_FILLING,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	changed := pullAll(t, alice, a.GetRevision()).GetTreatmentTypes()
+	if len(changed) != 1 || changed[0].GetToothEffect() != dentalv1.ToothEffect_TOOTH_EFFECT_FILLING {
+		t.Fatalf("pulled %v", changed)
+	}
+
+	_, err := admin.CreateTreatmentType(ctx, &dentalv1.CreateTreatmentTypeRequest{Name: "Unknown effect", ToothEffect: 99})
+	wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
+}
+
 // Every new treatment names a known type; old treatments without one still sync.
 func TestTreatmentTypeOnPush(t *testing.T) {
 	e := newTestEnv(t)
