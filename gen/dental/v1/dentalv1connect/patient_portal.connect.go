@@ -51,6 +51,9 @@ const (
 	// PatientPortalServiceGetRecordProcedure is the fully-qualified name of the PatientPortalService's
 	// GetRecord RPC.
 	PatientPortalServiceGetRecordProcedure = "/dental.v1.PatientPortalService/GetRecord"
+	// PatientPortalServiceUpdateDetailsProcedure is the fully-qualified name of the
+	// PatientPortalService's UpdateDetails RPC.
+	PatientPortalServiceUpdateDetailsProcedure = "/dental.v1.PatientPortalService/UpdateDetails"
 )
 
 // PatientPortalServiceClient is a client for the dental.v1.PatientPortalService service.
@@ -69,13 +72,20 @@ type PatientPortalServiceClient interface {
 	// The appointments of the patients GetProfile returns, at every clinic, without the
 	// canceled ones.
 	ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error)
-	// What the clinics recorded about one of GetProfile's patients, to look at only: their
+	// What the clinics recorded about one of GetProfile's patients: their
 	// details, their treatments at every clinic, the medical alerts that apply and their
 	// teeth. Without the identification code and who recorded what; amounts are never on the
 	// server.
 	//
 	// Fails with NOT_FOUND "patient_not_found" for every other id, whether or not it exists.
 	GetRecord(context.Context, *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error)
+	// Changes the personal details of one of GetProfile's patients, as the patient gives them.
+	// Nothing else in GetRecord can be changed here. Every clinic that has the patient receives
+	// the change (SyncService.Pull) like one made by a clinic: the latest change wins. It is not
+	// recorded as made by anybody in a clinic.
+	//
+	// Fails with NOT_FOUND "patient_not_found" like GetRecord.
+	UpdateDetails(context.Context, *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error)
 }
 
 // NewPatientPortalServiceClient constructs a client for the dental.v1.PatientPortalService service.
@@ -125,6 +135,12 @@ func NewPatientPortalServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(patientPortalServiceMethods.ByName("GetRecord")),
 			connect.WithClientOptions(opts...),
 		),
+		updateDetails: connect.NewClient[v1.PatientPortalServiceUpdateDetailsRequest, v1.PatientPortalServiceUpdateDetailsResponse](
+			httpClient,
+			baseURL+PatientPortalServiceUpdateDetailsProcedure,
+			connect.WithSchema(patientPortalServiceMethods.ByName("UpdateDetails")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -136,6 +152,7 @@ type patientPortalServiceClient struct {
 	getProfile       *connect.Client[v1.PatientPortalServiceGetProfileRequest, v1.PatientPortalServiceGetProfileResponse]
 	listAppointments *connect.Client[v1.PatientPortalServiceListAppointmentsRequest, v1.PatientPortalServiceListAppointmentsResponse]
 	getRecord        *connect.Client[v1.PatientPortalServiceGetRecordRequest, v1.PatientPortalServiceGetRecordResponse]
+	updateDetails    *connect.Client[v1.PatientPortalServiceUpdateDetailsRequest, v1.PatientPortalServiceUpdateDetailsResponse]
 }
 
 // RequestLoginCode calls dental.v1.PatientPortalService.RequestLoginCode.
@@ -192,6 +209,15 @@ func (c *patientPortalServiceClient) GetRecord(ctx context.Context, req *v1.Pati
 	return nil, err
 }
 
+// UpdateDetails calls dental.v1.PatientPortalService.UpdateDetails.
+func (c *patientPortalServiceClient) UpdateDetails(ctx context.Context, req *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error) {
+	response, err := c.updateDetails.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // PatientPortalServiceHandler is an implementation of the dental.v1.PatientPortalService service.
 type PatientPortalServiceHandler interface {
 	// Asks for a login code for a mobile number. Succeeds for every number, and does not say
@@ -208,13 +234,20 @@ type PatientPortalServiceHandler interface {
 	// The appointments of the patients GetProfile returns, at every clinic, without the
 	// canceled ones.
 	ListAppointments(context.Context, *v1.PatientPortalServiceListAppointmentsRequest) (*v1.PatientPortalServiceListAppointmentsResponse, error)
-	// What the clinics recorded about one of GetProfile's patients, to look at only: their
+	// What the clinics recorded about one of GetProfile's patients: their
 	// details, their treatments at every clinic, the medical alerts that apply and their
 	// teeth. Without the identification code and who recorded what; amounts are never on the
 	// server.
 	//
 	// Fails with NOT_FOUND "patient_not_found" for every other id, whether or not it exists.
 	GetRecord(context.Context, *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error)
+	// Changes the personal details of one of GetProfile's patients, as the patient gives them.
+	// Nothing else in GetRecord can be changed here. Every clinic that has the patient receives
+	// the change (SyncService.Pull) like one made by a clinic: the latest change wins. It is not
+	// recorded as made by anybody in a clinic.
+	//
+	// Fails with NOT_FOUND "patient_not_found" like GetRecord.
+	UpdateDetails(context.Context, *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error)
 }
 
 // NewPatientPortalServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -260,6 +293,12 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 		connect.WithSchema(patientPortalServiceMethods.ByName("GetRecord")),
 		connect.WithHandlerOptions(opts...),
 	)
+	patientPortalServiceUpdateDetailsHandler := connect.NewUnaryHandlerSimple(
+		PatientPortalServiceUpdateDetailsProcedure,
+		svc.UpdateDetails,
+		connect.WithSchema(patientPortalServiceMethods.ByName("UpdateDetails")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/dental.v1.PatientPortalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PatientPortalServiceRequestLoginCodeProcedure:
@@ -274,6 +313,8 @@ func NewPatientPortalServiceHandler(svc PatientPortalServiceHandler, opts ...con
 			patientPortalServiceListAppointmentsHandler.ServeHTTP(w, r)
 		case PatientPortalServiceGetRecordProcedure:
 			patientPortalServiceGetRecordHandler.ServeHTTP(w, r)
+		case PatientPortalServiceUpdateDetailsProcedure:
+			patientPortalServiceUpdateDetailsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -305,4 +346,8 @@ func (UnimplementedPatientPortalServiceHandler) ListAppointments(context.Context
 
 func (UnimplementedPatientPortalServiceHandler) GetRecord(context.Context, *v1.PatientPortalServiceGetRecordRequest) (*v1.PatientPortalServiceGetRecordResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.GetRecord is not implemented"))
+}
+
+func (UnimplementedPatientPortalServiceHandler) UpdateDetails(context.Context, *v1.PatientPortalServiceUpdateDetailsRequest) (*v1.PatientPortalServiceUpdateDetailsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("dental.v1.PatientPortalService.UpdateDetails is not implemented"))
 }

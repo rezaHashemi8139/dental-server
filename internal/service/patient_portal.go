@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
@@ -223,17 +224,12 @@ func (s *PatientPortalService) ListAppointments(ctx context.Context, _ *dentalv1
 }
 
 func (s *PatientPortalService) GetRecord(ctx context.Context, req *dentalv1.PatientPortalServiceGetRecordRequest) (*dentalv1.PatientPortalServiceGetRecordResponse, error) {
-	patient, err := s.portalPatient(ctx, req.GetPatientId())
+	patient, err := portalPatient(ctx, s.d.DB, req.GetPatientId())
 	if err != nil {
 		return nil, err
 	}
 	patientID := optionalUUID(patient.GetId())
-	res := &dentalv1.PatientPortalServiceGetRecordResponse{Patient: &dentalv1.PortalPatientDetails{
-		BirthDate: patient.GetBirthDate(), Gender: patient.GetGender(), BloodType: patient.GetBloodType(),
-		FatherName: patient.GetFatherName(), Phone: patient.GetPhone(), Landline: patient.GetLandline(),
-		Email: patient.GetEmail(), Address: patient.GetAddress(),
-		SupplementaryInsurance: patient.GetSupplementaryInsurance(), MedicalNotes: patient.GetMedicalNotes(),
-	}}
+	res := &dentalv1.PatientPortalServiceGetRecordResponse{Patient: portalPatientDetails(patient)}
 
 	treatments, err := patientTreatments(ctx, s.d.DB, patientID)
 	if err != nil {
@@ -278,11 +274,86 @@ func (s *PatientPortalService) GetRecord(ctx context.Context, req *dentalv1.Pati
 	return res, nil
 }
 
+// UpdateDetails is a synced write like those of SyncService.Push: it holds syncWriteLock, so
+// no clinic changes the patient between reading and writing them, and takes a new revision,
+// so every clinic that has the patient pulls the change.
+func (s *PatientPortalService) UpdateDetails(ctx context.Context, req *dentalv1.PatientPortalServiceUpdateDetailsRequest) (*dentalv1.PatientPortalServiceUpdateDetailsResponse, error) {
+	if date := req.GetBirthDate(); date != "" {
+		if _, err := time.Parse(time.DateOnly, date); err != nil {
+			return nil, fail(connect.CodeInvalidArgument, reasonInvalidArgument)
+		}
+	}
+
+	tx, err := s.d.DB.Begin(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(syncWriteLock)); err != nil {
+		return nil, internal(err)
+	}
+	stored, err := portalPatient(ctx, tx, req.GetPatientId())
+	if err != nil {
+		return nil, err
+	}
+
+	p := proto.CloneOf(stored)
+	setIfSent(&p.FirstName, req.FirstName)
+	setIfSent(&p.LastName, req.LastName)
+	setIfSent(&p.BirthDate, req.BirthDate)
+	setIfSent(&p.Gender, req.Gender)
+	setIfSent(&p.BloodType, req.BloodType)
+	setIfSent(&p.FatherName, req.FatherName)
+	setIfSent(&p.Landline, req.Landline)
+	setIfSent(&p.Email, req.Email)
+	setIfSent(&p.Address, req.Address)
+	setIfSent(&p.SupplementaryInsurance, req.SupplementaryInsurance)
+	res := &dentalv1.PatientPortalServiceUpdateDetailsResponse{Patient: portalPatientDetails(p)}
+	if proto.Equal(p, stored) {
+		return res, nil
+	}
+
+	// The time is read while holding the lock, so it is never before the stored change's.
+	// Without updated_by and updated_in: nobody in a clinic made the change.
+	if _, err := tx.Exec(ctx, `
+		UPDATE patients SET
+			first_name = $2, last_name = $3, birth_date = $4, gender = $5, blood_type = $6, father_name = $7,
+			landline = $8, email = $9, address = $10, supplementary_insurance = $11,
+			updated_at = $12, updated_by = NULL, updated_in = NULL, revision = nextval('sync_revision_seq')
+		WHERE id = $1`,
+		optionalUUID(p.GetId()), p.GetFirstName(), p.GetLastName(), p.GetBirthDate(), genderNames[p.GetGender()],
+		bloodTypeNames[p.GetBloodType()], p.GetFatherName(), p.GetLandline(), p.GetEmail(), p.GetAddress(),
+		p.GetSupplementaryInsurance(), s.d.Now(),
+	); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, internal(err)
+	}
+	return res, nil
+}
+
+// setIfSent sets a field to the value of an optional request field, if the client sent it.
+func setIfSent[T any](field, sent *T) {
+	if sent != nil {
+		*field = *sent
+	}
+}
+
+func portalPatientDetails(p *dentalv1.Patient) *dentalv1.PortalPatientDetails {
+	return &dentalv1.PortalPatientDetails{
+		BirthDate: p.GetBirthDate(), Gender: p.GetGender(), BloodType: p.GetBloodType(),
+		FatherName: p.GetFatherName(), Phone: p.GetPhone(), Landline: p.GetLandline(),
+		Email: p.GetEmail(), Address: p.GetAddress(),
+		SupplementaryInsurance: p.GetSupplementaryInsurance(), MedicalNotes: p.GetMedicalNotes(),
+	}
+}
+
 // portalPatient is the patient that id stands for in the session (portalPatientID), if they
 // have the session's number now.
-func (s *PatientPortalService) portalPatient(ctx context.Context, id []byte) (*dentalv1.Patient, error) {
+func portalPatient(ctx context.Context, q querier, id []byte) (*dentalv1.Patient, error) {
 	session := patientSessionFrom(ctx)
-	rows, err := s.d.DB.Query(ctx,
+	rows, err := q.Query(ctx,
 		`SELECT `+patientColumns+` FROM patients p WHERE p.phone = ANY($1)`, mobileSpellings(session.Mobile))
 	if err != nil {
 		return nil, internal(err)

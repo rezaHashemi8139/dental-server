@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dentalv1 "dental-server/gen/dental/v1"
@@ -371,4 +373,143 @@ func TestPatientPortalRecord(t *testing.T) {
 	}
 	_, err = record(token, ids["Sara"])
 	wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
+}
+
+func TestPatientPortalUpdateDetails(t *testing.T) {
+	e := newTestEnv(t)
+	e.deps.PatientLoginTestCode = testLoginCode
+	ctx := context.Background()
+	now := time.Now().Truncate(time.Microsecond)
+	e.deps.Now = func() time.Time { return now }
+	type request = dentalv1.PatientPortalServiceUpdateDetailsRequest
+	update := func(token string, req *request) (*dentalv1.PortalPatientDetails, error) {
+		res, err := e.portal(token).UpdateDetails(ctx, req)
+		return res.GetPatient(), err
+	}
+	alice, bob := e.sync(e.clinicToken(1, "alice")), e.sync(e.clinicToken(2, "bob"))
+	push := func(clinic dentalv1connect.SyncServiceClient, patients ...*dentalv1.Patient) {
+		t.Helper()
+		if res, err := clinic.Push(ctx, &dentalv1.PushRequest{Patients: patients}); err != nil || len(res.GetRejected()) != 0 {
+			t.Fatalf("push: %v, %v", res, err)
+		}
+	}
+	// pull is the patients a clinic receives after a revision, and the next one.
+	pull := func(clinic dentalv1connect.SyncServiceClient, since int64) ([]*dentalv1.Patient, int64) {
+		t.Helper()
+		res, err := clinic.Pull(ctx, &dentalv1.PullRequest{SinceRevision: since})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.GetPatients(), res.GetRevision()
+	}
+
+	sara := testPatient(personCode(8300), "Sara", now.Add(-2*time.Hour))
+	sara.Phone, sara.Landline, sara.Address, sara.MedicalNotes = "09121234567", "02112345678", "2 Test Street", "Asthma"
+	other := testPatient(personCode(8301), "Other", now.Add(-2*time.Hour))
+	other.Phone = "09121234568"
+	push(alice, sara, other)
+	push(bob, sara)
+	_, aliceRevision := pull(alice, 0)
+	_, bobRevision := pull(bob, 0)
+
+	token := e.portalLogin("09121234567").Value
+	id := e.portalIDs(token)["Sara"]
+
+	// A clinic changes the address while the patient's form is open: it stays, as the
+	// patient does not send it.
+	sara.Address, sara.UpdatedAt = "3 Test Street", timestamppb.New(now.Add(-time.Hour))
+	push(alice, sara)
+	got, err := update(token, &request{
+		PatientId: id, FirstName: proto.String("سارا"), LastName: proto.String("Karimi Rad"), BirthDate: proto.String("1990-01-02"),
+		Gender: dentalv1.Gender_GENDER_MALE.Enum(), BloodType: dentalv1.BloodType_BLOOD_TYPE_O_NEGATIVE.Enum(),
+		FatherName: proto.String("Ali"), Landline: proto.String(""), Email: proto.String("sara@example.com"),
+		SupplementaryInsurance: proto.String("Insurance"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (&dentalv1.PortalPatientDetails{
+		BirthDate: "1990-01-02", Gender: dentalv1.Gender_GENDER_MALE, BloodType: dentalv1.BloodType_BLOOD_TYPE_O_NEGATIVE,
+		FatherName: "Ali", Phone: "09121234567", Email: "sara@example.com", Address: "3 Test Street",
+		SupplementaryInsurance: "Insurance", MedicalNotes: "Asthma",
+	}); !equalMessages(got, want) {
+		t.Errorf("details = %v, want %v", got, want)
+	}
+
+	// Every clinic that has the patient receives it as the latest change, and only this patient.
+	want := proto.CloneOf(sara)
+	want.FirstName, want.LastName, want.BirthDate, want.Gender = "سارا", "Karimi Rad", "1990-01-02", dentalv1.Gender_GENDER_MALE
+	want.BloodType, want.FatherName, want.Landline = dentalv1.BloodType_BLOOD_TYPE_O_NEGATIVE, "Ali", ""
+	want.Email, want.SupplementaryInsurance, want.UpdatedAt = "sara@example.com", "Insurance", timestamppb.New(now)
+	patients, aliceRevision := pull(alice, aliceRevision)
+	if len(patients) != 1 || !equalMessages(patients[0], want) {
+		t.Errorf("alice pulled %v, want %v", patients, want)
+	}
+	if patients, _ := pull(bob, bobRevision); len(patients) != 1 || !equalMessages(patients[0], want) {
+		t.Errorf("bob pulled %v, want %v", patients, want)
+	}
+	if n := e.count(`patients WHERE first_name = 'سارا' AND updated_by IS NULL AND updated_in IS NULL`); n != 1 {
+		t.Error("the change is recorded as made by a clinic")
+	}
+
+	// An older change of a clinic loses, a later one wins.
+	sara.Address, sara.UpdatedAt = "4 Test Street", timestamppb.New(now.Add(-time.Minute))
+	push(alice, sara)
+	if got, err := update(token, &request{PatientId: id}); err != nil || got.GetAddress() != "3 Test Street" || got.GetFatherName() != "Ali" {
+		t.Errorf("details after an older change = %v, %v", got, err)
+	}
+
+	// What changes nothing is not sent to the clinics again.
+	if _, err := update(token, &request{PatientId: id, FatherName: proto.String("Ali")}); err != nil {
+		t.Fatal(err)
+	}
+	if patients, _ := pull(alice, aliceRevision); len(patients) != 0 {
+		t.Errorf("pulled without a change: %v", patients)
+	}
+
+	// Every optional detail can be removed.
+	got, err = update(token, &request{
+		PatientId: id, BirthDate: proto.String(""), Gender: dentalv1.Gender_GENDER_UNSPECIFIED.Enum(),
+		BloodType: dentalv1.BloodType_BLOOD_TYPE_UNSPECIFIED.Enum(), FatherName: proto.String(""), Email: proto.String(""),
+		Address: proto.String(""), SupplementaryInsurance: proto.String(""),
+	})
+	if err != nil || !equalMessages(got, &dentalv1.PortalPatientDetails{Phone: "09121234567", MedicalNotes: "Asthma"}) {
+		t.Errorf("details after removing = %v, %v", got, err)
+	}
+
+	for name, req := range map[string]*request{
+		"no first name": {FirstName: proto.String("")}, "blank last name": {LastName: proto.String(" ")},
+		"untrimmed name": {FirstName: proto.String("Sara ")}, "two lines": {FirstName: proto.String("Sa\nra")},
+		"long name":  {LastName: proto.String(strings.Repeat("a", 101))},
+		"birth date": {BirthDate: proto.String("1990/01/02")}, "no such date": {BirthDate: proto.String("1990-02-30")},
+		"gender": {Gender: dentalv1.Gender(9).Enum()}, "blood type": {BloodType: dentalv1.BloodType(99).Enum()},
+		"father's name": {FatherName: proto.String(strings.Repeat("a", 101))}, "landline": {Landline: proto.String("123")},
+		"email": {Email: proto.String("sara")}, "address": {Address: proto.String(strings.Repeat("a", 501))},
+		"insurance": {SupplementaryInsurance: proto.String(strings.Repeat("a", 101))},
+	} {
+		t.Log(name)
+		req.PatientId = id
+		_, err := update(token, req)
+		wantCode(t, err, connect.CodeInvalidArgument, reasonInvalidArgument)
+	}
+
+	// Only the session's own patients, as in GetRecord.
+	otherToken := e.portalLogin("09121234568").Value
+	for name, id := range map[string][]byte{
+		"Patient.id": sara.GetId(), "another number": e.portalIDs(otherToken)["Other"], "its Patient.id": other.GetId(),
+	} {
+		t.Log(name)
+		_, err := update(token, &request{PatientId: id, FirstName: proto.String("Changed")})
+		wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
+	}
+	_, err = update("", &request{PatientId: id, FirstName: proto.String("Changed")})
+	wantCode(t, err, connect.CodeUnauthenticated, reasonUnauthenticated)
+	sara.Phone, sara.UpdatedAt = "09121234569", timestamppb.New(now.Add(time.Minute))
+	e.deps.Now = func() time.Time { return now.Add(time.Hour) }
+	push(alice, sara)
+	_, err = update(token, &request{PatientId: id, FirstName: proto.String("Changed")})
+	wantCode(t, err, connect.CodeNotFound, reasonPatientNotFound)
+	if n := e.count(`patients WHERE first_name = 'Changed'`); n != 0 {
+		t.Errorf("%d patients changed by refused calls", n)
+	}
 }

@@ -42,13 +42,21 @@ service PatientPortalService {
   // canceled ones.
   rpc ListAppointments(PatientPortalServiceListAppointmentsRequest) returns (PatientPortalServiceListAppointmentsResponse) {}
 
-  // What the clinics recorded about one of GetProfile's patients, to look at only: their
+  // What the clinics recorded about one of GetProfile's patients: their
   // details, their treatments at every clinic, the medical alerts that apply and their
   // teeth. Without the identification code and who recorded what; amounts are never on the
   // server.
   //
   // Fails with NOT_FOUND "patient_not_found" for every other id, whether or not it exists.
   rpc GetRecord(PatientPortalServiceGetRecordRequest) returns (PatientPortalServiceGetRecordResponse) {}
+
+  // Changes the personal details of one of GetProfile's patients, as the patient gives them.
+  // Nothing else in GetRecord can be changed here. Every clinic that has the patient receives
+  // the change (SyncService.Pull) like one made by a clinic: the latest change wins. It is not
+  // recorded as made by anybody in a clinic.
+  //
+  // Fails with NOT_FOUND "patient_not_found" like GetRecord.
+  rpc UpdateDetails(PatientPortalServiceUpdateDetailsRequest) returns (PatientPortalServiceUpdateDetailsResponse) {}
 }
 
 message RequestLoginCodeRequest {
@@ -119,6 +127,45 @@ message PatientPortalServiceGetRecordResponse {
   repeated PortalMedicalAlert medical_alerts = 3;
   // By number. A tooth that is not here has the default values (see PatientTooth).
   repeated PortalTooth teeth = 4;
+}
+
+// Only the fields that are set change, so a form left open does not undo what a clinic
+// changed meanwhile. An empty value (UNSPECIFIED) removes the detail; the names cannot be
+// empty. Not here: the phone, which is what the patient logs in with, the identification
+// code, and what only a clinic decides (medical notes, alerts, teeth).
+message PatientPortalServiceUpdateDetailsRequest {
+  // PortalPatient.id.
+  bytes patient_id = 1 [(buf.validate.field).bytes.len = 16];
+  // 1–100 characters each, on one line, without leading or trailing spaces.
+  optional string first_name = 2 [(buf.validate.field).string = {
+    max_len: 100
+    pattern: "^\\S(.*\\S)?$"
+  }];
+  optional string last_name = 3 [(buf.validate.field).string = {
+    max_len: 100
+    pattern: "^\\S(.*\\S)?$"
+  }];
+  // The rules of Patient for each; birth_date must also be a date that exists.
+  optional string birth_date = 4 [(buf.validate.field).string.pattern = "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$"];
+  optional Gender gender = 5 [(buf.validate.field).enum.defined_only = true];
+  optional BloodType blood_type = 6 [(buf.validate.field).enum.defined_only = true];
+  optional string father_name = 7 [(buf.validate.field).string.max_len = 100];
+  optional string landline = 8 [(buf.validate.field).string.pattern = "^(\\+?[0-9]{7,15})?$"];
+  optional string email = 9 [
+    (buf.validate.field).string.max_len = 254,
+    (buf.validate.field).cel = {
+      id: "email_or_empty"
+      message: "must be empty or an email address"
+      expression: "this == '' || this.isEmail()"
+    }
+  ];
+  optional string address = 10 [(buf.validate.field).string.max_len = 500];
+  optional string supplementary_insurance = 11 [(buf.validate.field).string.max_len = 100];
+}
+
+message PatientPortalServiceUpdateDetailsResponse {
+  // All the details after the change, as in GetRecord.
+  PortalPatientDetails patient = 1;
 }
 
 // The fields of Patient that the portal shows.

@@ -345,12 +345,18 @@ number and a 6-digit code.
 - There is no patient account. A session belongs to the number and shows the patients who have it as their
   phone at that moment, so a family with one number sees all of its members, and a number that a clinic
   changes stops showing the patient at once. Whoever holds the number a clinic entered sees the patient:
-  a mistyped number shows them to a stranger. The portal shows names, appointments and the patient's record, to look at only: details, treatments,
+  a mistyped number shows them to a stranger. The portal shows names, appointments and the patient's record: details, treatments,
   medical alerts and teeth, with the notes of the staff in them. The number is the only proof, so
   **decide on a second one (e.g. the identification code) before real patients use it**.
 - The portal never shows the identification code, nor `Patient.id`, from which the code can be found by trying
   all of them: patients have ids that are valid only in one session (`portalPatientID`). Amounts are never on
   the server.
+- Whoever is logged in can also change the patient's personal details (`UpdateDetails`): names, birth date,
+  gender, blood type, father's name, landline, email, address and supplementary insurance. Every clinic that
+  has the patient receives the change. Not the phone, which is the proof, the identification code, the
+  medical notes, the alerts or the teeth. The change is stored with neither a user nor a clinic
+  (`patients.updated_by`, `updated_in`), so it is not taken for one of the staff's, but the earlier values are
+  not kept, clinics are not told that the patient made it, and the number of changes is not limited.
 - The session token is random, in an HttpOnly, Secure, SameSite=Strict cookie sent only to this service;
   the server keeps its SHA-256 (`patient_sessions`). It lasts 7 days and ends at once on logout. It works
   nowhere else, and no other session works here.
